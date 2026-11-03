@@ -3,6 +3,15 @@
 Statuses: Working / Needs Configuration / Blocked / Planned
 Acceptance list for each phase: docs/original-crm-gap-checklist.md (original CRM screens mapped to phases).
 
+## Current priority — Inventory & Print Portal
+- [ ] Dealer-scoped trusted existing destinations and safe mapping intake
+- [ ] Versioned self-service templates and actual-size Letter layouts
+- [ ] Single/bulk PDF, QR PNG/SVG, snapshot print/reprint history
+- [ ] Synthetic tests, QR decode, signed-in browser verification
+- [ ] Needs Configuration: real existing vehicle URL/export and authorized source interface; no automatic sync adapter yet
+
+CRM/Dave rebuild phases below are deferred, not deleted. Existing DealerIQ remains the customer sales experience. No publish, production domain changes, or live migration.
+
 - [x] Phase 1 — Accounts, roles, dealerships, locations, invitations, workspaces, isolation
 - [x] Inspected Academy: feed parser reusable (not its delete-missing rule); no Core Key QR found
 - [x] Found Core Key QR = KoreKey in HomeGuide AI project (code reference only, no shared data)
