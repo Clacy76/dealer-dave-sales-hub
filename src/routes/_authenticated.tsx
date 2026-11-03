@@ -1,23 +1,25 @@
-import { createFileRoute, Outlet, useNavigate, useLocation } from "@tanstack/react-router";
-import { useEffect, useRef } from "react";
+import { createFileRoute, Outlet, redirect, useNavigate } from "@tanstack/react-router";
+import { useEffect } from "react";
+import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
+  beforeLoad: async ({ location }) => {
+    const { data } = await supabase.auth.getSession();
+    if (!data.session) throw redirect({ to: "/auth", search: { next: location.href } });
+  },
   component: AuthGate,
 });
 
 function AuthGate() {
   const { user, loading } = useAuth();
   const navigate = useNavigate();
-  const location = useLocation();
-  const redirected = useRef(false);
 
+  // Signed out while inside the app (e.g. sign out button) -> back to sign-in.
   useEffect(() => {
-    if (loading || user || redirected.current) return;
-    redirected.current = true;
-    navigate({ to: "/auth", search: { next: location.href }, replace: true });
-  }, [loading, user, navigate, location.href]);
+    if (!loading && !user) navigate({ to: "/auth", replace: true });
+  }, [loading, user, navigate]);
 
   if (loading || !user) {
     return (
