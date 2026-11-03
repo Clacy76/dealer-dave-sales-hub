@@ -26,6 +26,8 @@ export function validateTemplate(t:Template):string[] {
  const errors:string[]=[];
  if(![t.width,t.height,t.qrSize,t.qrX,t.qrY,t.textX,t.textY,t.textWidth,t.fontSize].every(Number.isFinite))errors.push('All dimensions must be finite.');
  if(t.width<25||t.width>215.9||t.height<25||t.height>279.4)errors.push('Sticker must fit Letter paper.');
+ if(!['Barlow','Archivo','Arial'].includes(t.font)||t.fontSize<8||t.fontSize>36)errors.push('Use an approved font at 8–36 pt.');
+ for(const asset of [t.logo,t.photo])if(asset&&!/^data:image\/(png|jpeg);base64,/.test(asset))errors.push('Only uploaded approved PNG/JPEG assets are allowed.');
  if(t.qrSize<20||t.qrX<0||t.qrY<0||t.qrX+t.qrSize>t.width||t.qrY+t.qrSize>t.height)errors.push('QR must be at least 20 mm and entirely inside the sticker.');
  if(t.textX<0||t.textY<0||t.textWidth<10||t.textX+t.textWidth>t.width||t.textY>t.height-10)errors.push('Text must stay inside the sticker.');
  if(t.textX<t.qrX+t.qrSize&&t.textX+t.textWidth>t.qrX&&t.textY<t.qrY+t.qrSize&&t.textY+30>t.qrY)errors.push('Text and QR areas must not overlap.');

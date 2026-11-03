@@ -17,7 +17,7 @@ export async function qrPng(target:string,test=false):Promise<string> {
 async function loadImage(src:string):Promise<HTMLImageElement>{return new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(Error('Image could not be rendered'));img.src=src;});}
 function wrap(ctx:CanvasRenderingContext2D,text:string,width:number):string[]{const lines:string[]=[];let line='';for(const word of text.split(' ')){if(ctx.measureText(line+(line?' ':'')+word).width<=width){line+=(line?' ':'')+word;continue;}if(line){lines.push(line);line='';}if(ctx.measureText(word).width<=width){line=word;continue;}for(const char of word){if(ctx.measureText(line+char).width>width&&line){lines.push(line);line=char;}else line+=char;}}if(line)lines.push(line);return lines;}
 export async function renderLabel(t:Template,item:PrintItem,test=false):Promise<HTMLCanvasElement>{
- const errs=validateTemplate(t);if(errs.length)throw Error(errs.join(' '));
+ const errs=validateTemplate(t);if(test&&t.qrY+t.qrSize>t.height-8)errs.push('TEST footer requires 8 mm clear below QR.');if(errs.length)throw Error(errs.join(' '));
  await document.fonts.ready;
  const scale=300/25.4;const canvas=document.createElement('canvas');canvas.width=Math.round(t.width*scale);canvas.height=Math.round(t.height*scale);const ctx=canvas.getContext('2d');if(!ctx)throw Error('Canvas unavailable');
  ctx.scale(scale,scale);ctx.fillStyle=paper;ctx.fillRect(0,0,t.width,t.height);ctx.fillStyle=accents[t.accent]??accents['graphite']??ink;ctx.fillRect(0,0,t.width,1.5);

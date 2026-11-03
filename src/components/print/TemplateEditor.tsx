@@ -4,7 +4,10 @@ import {supabase} from '@/integrations/supabase/client';
 import {preset,validateTemplate,type Template} from '@/lib/print/model';
 import {renderLabel} from '@/lib/print/render';
 import {toast} from 'sonner';
+import {useQuery} from '@tanstack/react-query';
 export function TemplateEditor({value,onChange,dealer,canEdit}:{value:Template;onChange:(t:Template)=>void;dealer:string;canEdit:boolean}){
+ const {data:photos=[]}=useQuery({queryKey:['approved-print-photos',dealer],queryFn:async()=>{const {data,error}=await supabase.from('vehicle_photos').select('id,storage_path,vehicle_id,caption').eq('dealership_id',dealer).eq('approved',true);if(error)throw error;return data;}});
+ async function selectPhoto(id:string){const photo=photos.find(p=>p.id===id);if(!photo){update('photo',undefined);return;}const {data,error}=await supabase.storage.from('vehicle-photos').download(photo.storage_path);if(error){toast.error(error.message);return;}const reader=new FileReader();reader.onload=()=>{if(typeof reader.result==='string')update('photo',reader.result);};reader.readAsDataURL(data);}
  const [preview,setPreview]=useState('');const [error,setError]=useState('');const canvasRef=useRef<HTMLImageElement>(null);
  useEffect(()=>{let active=true;renderLabel(value,{id:'synthetic',title:'2026 Toyota Camry · Edición Especial',price:32900,stock_number:'TEST-001',mileage:2500,destination:'https://synthetic.invalid/TEST/vehicle'},true).then(c=>{if(active){setPreview(c.toDataURL());setError('');}}).catch(e=>{if(active)setError(e.message);});return()=>{active=false;};},[value]);
  const update=(key:keyof Template,v:unknown)=>onChange({...value,[key]:v});
@@ -19,6 +22,7 @@ export function TemplateEditor({value,onChange,dealer,canEdit}:{value:Template;o
  <label className="block text-xs">Call to action<Input aria-label="Call to action" maxLength={160} value={value.cta} onChange={e=>update('cta',e.target.value)}/></label>
  <div className="grid grid-cols-2 gap-2 text-xs">{['price','stock_number','vin','mileage','exterior_color'].map(f=><label key={f} className="flex gap-2 items-center"><input type="checkbox" checked={value.fields.includes(f)} onChange={e=>update('fields',e.target.checked?[...value.fields,f]:value.fields.filter(v=>v!==f))}/>{f.replaceAll('_',' ')}</label>)}</div>
  <label className="block text-xs">Approved dealership logo<input aria-label="Approved dealership logo" className="mt-2 w-full" type="file" accept="image/png,image/jpeg" onChange={e=>logo(e.target.files?.[0])}/></label>
+ <label className="block text-xs">Approved photo (fixed template image)<select aria-label="Approved template photo" className="mt-1 h-9 w-full border rounded-md bg-background px-2" defaultValue="" onChange={e=>selectPhoto(e.target.value)}><option value="">No photo / remove</option>{photos.map(p=><option key={p.id} value={p.id}>{p.caption??p.storage_path.split('/').at(-1)}</option>)}</select></label>
  {value.logo&&<Button variant="ghost" size="sm" onClick={()=>update('logo',undefined)}>Remove logo</Button>}
  </fieldset>
  <div className="min-w-0">
