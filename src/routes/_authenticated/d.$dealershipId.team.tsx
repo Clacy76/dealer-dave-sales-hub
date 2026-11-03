@@ -1,0 +1,139 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { toast } from "sonner";
+import { Copy, Trash2 } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { PageHeader } from "@/components/WorkspaceShell";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
+import { invitationsQuery, teamQuery } from "@/lib/queries";
+import { useWorkspace } from "@/lib/use-workspace";
+import { ROLE_LABELS, isManager, type DealershipRole } from "@/lib/modules";
+
+export const Route = createFileRoute("/_authenticated/d/$dealershipId/team")({
+  component: Team,
+});
+
+function Team() {
+  const { dealershipId } = Route.useParams();
+  const { user, roles } = useWorkspace(dealershipId);
+  const qc = useQueryClient();
+  const team = useQuery(teamQuery(dealershipId));
+  const canInvite = isManager(roles);
+  const isOwner = roles.includes("owner");
+  const invites = useQuery({ ...invitationsQuery(dealershipId), enabled: canInvite });
+  const [busy, setBusy] = useState(false);
+
+  const link = (token: string) => `${window.location.origin}/invite/${token}`;
+
+  async function invite(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const f = new FormData(form);
+    setBusy(true);
+    const { data, error } = await supabase
+      .from("invitations")
+      .insert({ dealership_id: dealershipId, email: String(f.get("email")).trim().toLowerCase(), role: f.get("role") as DealershipRole, invited_by: user.id })
+      .select("token")
+      .single();
+    setBusy(false);
+    if (error) return toast.error(error.message);
+    await supabase.from("audit_events").insert({ dealership_id: dealershipId, actor_id: user.id, action: "invitation.created", entity: "invitation", details: { role: f.get("role") } });
+    await navigator.clipboard.writeText(link(data.token)).catch(() => {});
+    toast.success("Invitation created. Link copied — send it to your teammate.");
+    form.reset();
+    qc.invalidateQueries({ queryKey: ["invitations", dealershipId] });
+  }
+
+  async function setActive(id: string, active: boolean) {
+    const { error } = await supabase.from("memberships").update({ active }).eq("id", id);
+    if (error) return toast.error(error.message);
+    await supabase.from("audit_events").insert({ dealership_id: dealershipId, actor_id: user.id, action: active ? "membership.reactivated" : "membership.deactivated", entity: "membership", entity_id: id });
+    toast.success(active ? "Access restored." : "Access removed. History is preserved.");
+    qc.invalidateQueries({ queryKey: ["team", dealershipId] });
+  }
+
+  async function revoke(id: string) {
+    const { error } = await supabase.from("invitations").delete().eq("id", id);
+    if (error) return toast.error(error.message);
+    qc.invalidateQueries({ queryKey: ["invitations", dealershipId] });
+  }
+
+  return (
+    <>
+      <PageHeader title="Sales Team" description="Who can access this dealership, and in what role." />
+
+      {canInvite && (
+        <form onSubmit={invite} className="mb-8 flex flex-wrap items-end gap-3 rounded-lg border bg-card p-5 shadow-card">
+          <div className="min-w-56 flex-1 space-y-1.5">
+            <Label htmlFor="email">Invite by email</Label>
+            <Input id="email" name="email" type="email" required placeholder="consultant@dealership.com" />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="role">Role</Label>
+            <select id="role" name="role" defaultValue="consultant" className="h-9 rounded-md border border-input bg-background px-3 text-sm">
+              {(Object.keys(ROLE_LABELS) as DealershipRole[])
+                .filter((r) => isOwner || r !== "owner")
+                .map((r) => (
+                  <option key={r} value={r}>{ROLE_LABELS[r]}</option>
+                ))}
+            </select>
+          </div>
+          <Button type="submit" disabled={busy}>{busy ? "Creating…" : "Create invitation"}</Button>
+        </form>
+      )}
+
+      <div className="overflow-x-auto rounded-lg border bg-card">
+        <table className="w-full text-sm">
+          <thead className="border-b bg-muted text-left text-muted-foreground">
+            <tr><th className="p-3">Name</th><th className="p-3">Role</th><th className="p-3">Status</th>{isOwner && <th className="p-3" />}</tr>
+          </thead>
+          <tbody>
+            {team.isLoading && <tr><td className="p-3 text-muted-foreground" colSpan={4}>Loading…</td></tr>}
+            {team.data?.map((m) => (
+              <tr key={m.id} className="border-b last:border-0">
+                <td className="p-3"><div className="font-medium">{m.profile?.full_name ?? "—"}</div><div className="text-muted-foreground">{m.profile?.email}</div></td>
+                <td className="p-3">{ROLE_LABELS[m.role]}</td>
+                <td className="p-3">{m.active ? <Badge className="bg-success text-success-foreground">Active</Badge> : <Badge variant="secondary">Deactivated</Badge>}</td>
+                {isOwner && (
+                  <td className="p-3 text-right">
+                    {m.user_id !== user.id && (
+                      <Button size="sm" variant="ghost" onClick={() => setActive(m.id, !m.active)}>{m.active ? "Deactivate" : "Reactivate"}</Button>
+                    )}
+                  </td>
+                )}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {canInvite && (invites.data?.length ?? 0) > 0 && (
+        <>
+          <h2 className="mt-10 mb-3 text-lg font-bold">Invitations</h2>
+          <ul className="divide-y rounded-lg border bg-card">
+            {invites.data!.map((i) => {
+              const expired = new Date(i.expires_at) < new Date();
+              return (
+                <li key={i.id} className="flex flex-wrap items-center justify-between gap-2 p-4 text-sm">
+                  <div><span className="font-medium">{i.email}</span> <span className="text-muted-foreground">· {ROLE_LABELS[i.role]}</span></div>
+                  <div className="flex items-center gap-2">
+                    {i.accepted_at ? <Badge className="bg-success text-success-foreground">Accepted</Badge> : expired ? <Badge variant="secondary">Expired</Badge> : (
+                      <>
+                        <Button size="sm" variant="outline" onClick={() => navigator.clipboard.writeText(link(i.token)).then(() => toast.success("Link copied"))}><Copy /> Copy link</Button>
+                        <Button size="sm" variant="ghost" aria-label="Revoke invitation" onClick={() => revoke(i.id)}><Trash2 /></Button>
+                      </>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      )}
+    </>
+  );
+}

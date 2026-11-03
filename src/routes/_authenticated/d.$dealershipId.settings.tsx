@@ -1,0 +1,152 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { PageHeader } from "@/components/WorkspaceShell";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { locationsQuery } from "@/lib/queries";
+import { useWorkspace } from "@/lib/use-workspace";
+import { isManager } from "@/lib/modules";
+
+export const Route = createFileRoute("/_authenticated/d/$dealershipId/settings")({
+  component: Settings,
+});
+
+const sel = "h-9 w-full rounded-md border border-input bg-background px-3 text-sm";
+
+function Settings() {
+  const { dealershipId } = Route.useParams();
+  const { dealership, roles, user } = useWorkspace(dealershipId);
+  const locations = useQuery(locationsQuery(dealershipId));
+  const qc = useQueryClient();
+  const [busy, setBusy] = useState(false);
+  const canEdit = isManager(roles);
+  const isOwner = roles.includes("owner");
+  if (!dealership) return null;
+
+  async function save(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const f = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
+    setBusy(true);
+    const { error } = await supabase
+      .from("dealerships")
+      .update({
+        name: f.name, phone: f.phone || null, email: f.email || null, website: f.website || null,
+        brand_color: f.brand_color, dave_greeting: f.dave_greeting, default_language: f.default_language,
+        lead_routing: f.lead_routing, print_paper_size: f.print_paper_size, inventory_source: f.inventory_source,
+        timezone: f.timezone, onboarding_completed: true, updated_at: new Date().toISOString(),
+      })
+      .eq("id", dealershipId);
+    setBusy(false);
+    if (error) return toast.error(error.message);
+    await supabase.from("audit_events").insert({ dealership_id: dealershipId, actor_id: user.id, action: "dealership.settings_updated", entity: "dealership", entity_id: dealershipId });
+    toast.success("Settings saved.");
+    qc.invalidateQueries({ queryKey: ["dealership", dealershipId] });
+    qc.invalidateQueries({ queryKey: ["memberships"] });
+  }
+
+  async function addLocation(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const f = Object.fromEntries(new FormData(form)) as Record<string, string>;
+    const { error } = await supabase.from("locations").insert({ dealership_id: dealershipId, name: f.lname, city: f.lcity || null, state: f.lstate || null, timezone: dealership!.timezone });
+    if (error) return toast.error(error.message);
+    toast.success("Location added.");
+    form.reset();
+    qc.invalidateQueries({ queryKey: ["locations", dealershipId] });
+  }
+
+  const d = dealership;
+  return (
+    <>
+      <PageHeader title="Settings" description="Branding, contact details, Dave, lead routing, and print defaults." />
+      <form onSubmit={save} className="space-y-8">
+        <fieldset disabled={!canEdit} className="grid gap-4 rounded-lg border bg-card p-6 shadow-card md:grid-cols-2">
+          <legend className="px-1 font-bold">Dealership</legend>
+          <F label="Name" name="name" defaultValue={d.name} required />
+          <F label="Main phone" name="phone" defaultValue={d.phone ?? ""} type="tel" />
+          <F label="Contact email" name="email" defaultValue={d.email ?? ""} type="email" />
+          <F label="Website" name="website" defaultValue={d.website ?? ""} type="url" />
+          <div className="space-y-1.5">
+            <Label htmlFor="timezone">Timezone</Label>
+            <Input id="timezone" name="timezone" defaultValue={d.timezone} required />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="brand_color">Brand color</Label>
+            <Input id="brand_color" name="brand_color" type="color" defaultValue={d.brand_color ?? "#E8772E"} className="h-9 w-24 p-1" />
+          </div>
+        </fieldset>
+
+        <fieldset disabled={!canEdit} className="grid gap-4 rounded-lg border bg-card p-6 shadow-card md:grid-cols-2">
+          <legend className="px-1 font-bold">Dave & leads</legend>
+          <div className="space-y-1.5 md:col-span-2">
+            <Label htmlFor="dave_greeting">Dave's greeting</Label>
+            <Textarea id="dave_greeting" name="dave_greeting" defaultValue={d.dave_greeting ?? ""} maxLength={300} />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="default_language">Default language</Label>
+            <select id="default_language" name="default_language" defaultValue={d.default_language} className={sel}>
+              <option value="en">English</option><option value="es">Español</option>
+            </select>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="lead_routing">Lead routing</Label>
+            <select id="lead_routing" name="lead_routing" defaultValue={d.lead_routing} className={sel}>
+              <option value="round_robin">Round-robin</option>
+              <option value="referral_first">Referring consultant first</option>
+              <option value="manager_assign">Manager assigns</option>
+            </select>
+          </div>
+        </fieldset>
+
+        <fieldset disabled={!canEdit} className="grid gap-4 rounded-lg border bg-card p-6 shadow-card md:grid-cols-2">
+          <legend className="px-1 font-bold">Inventory & printing</legend>
+          <div className="space-y-1.5">
+            <Label htmlFor="inventory_source">Inventory source</Label>
+            <select id="inventory_source" name="inventory_source" defaultValue={d.inventory_source} className={sel}>
+              <option value="manual">Manual entry</option><option value="csv">CSV upload</option>
+              <option value="feed">Scheduled feed URL</option><option value="vauto">vAuto</option>
+              <option value="cdk">CDK</option><option value="reynolds">Reynolds and Reynolds</option>
+            </select>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="print_paper_size">Default paper size</Label>
+            <select id="print_paper_size" name="print_paper_size" defaultValue={d.print_paper_size} className={sel}>
+              <option value="letter">US Letter</option><option value="legal">US Legal</option><option value="a4">A4</option>
+            </select>
+          </div>
+        </fieldset>
+
+        {canEdit && <Button type="submit" disabled={busy}>{busy ? "Saving…" : "Save settings"}</Button>}
+      </form>
+
+      <h2 className="mt-12 mb-3 text-lg font-bold">Locations</h2>
+      <ul className="divide-y rounded-lg border bg-card">
+        {locations.data?.map((l) => (
+          <li key={l.id} className="p-4 text-sm"><span className="font-medium">{l.name}</span> <span className="text-muted-foreground">{[l.city, l.state].filter(Boolean).join(", ")}</span></li>
+        ))}
+      </ul>
+      {isOwner && (
+        <form onSubmit={addLocation} className="mt-4 flex flex-wrap items-end gap-3">
+          <F label="New location" name="lname" required />
+          <F label="City" name="lcity" />
+          <F label="State" name="lstate" maxLength={2} />
+          <Button type="submit" variant="outline">Add location</Button>
+        </form>
+      )}
+    </>
+  );
+}
+
+function F({ label, name, ...rest }: { label: string; name: string } & React.InputHTMLAttributes<HTMLInputElement>) {
+  return (
+    <div className="space-y-1.5">
+      <Label htmlFor={name}>{label}</Label>
+      <Input id={name} name={name} {...rest} />
+    </div>
+  );
+}
