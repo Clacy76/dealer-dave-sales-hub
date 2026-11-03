@@ -4,7 +4,7 @@ import { ArrowLeftRight, LogOut, Menu, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 
-export type NavItem = { to: string; label: string; badge?: string };
+export type NavItem = { to: string; label: string; badge?: string | undefined };
 
 export function WorkspaceShell({ title, subtitle, nav, children }: { title: string; subtitle: string; nav: NavItem[]; children: ReactNode }) {
   const [open, setOpen] = useState(false);
@@ -72,7 +72,7 @@ export function WorkspaceShell({ title, subtitle, nav, children }: { title: stri
   );
 }
 
-export function PageHeader({ title, description, action }: { title: string; description?: string; action?: ReactNode }) {
+export function PageHeader({ title, description, action }: { title: string; description?: string | undefined; action?: ReactNode }) {
   return (
     <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
       <div>
