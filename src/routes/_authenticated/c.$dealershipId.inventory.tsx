@@ -5,6 +5,8 @@ import { InventoryList } from "@/components/inventory/InventoryList";
 export const Route = createFileRoute("/_authenticated/c/$dealershipId/inventory")({
   head: () => ({
     meta: [
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { title: "Inventory — DealerIQ Consultant" },
       { name: "description", content: "Browse your dealership's vehicles." },
       { property: "og:title", content: "Inventory — DealerIQ Consultant" },

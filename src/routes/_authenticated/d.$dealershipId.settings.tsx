@@ -1,3 +1,4 @@
+import { pageMeta } from "@/lib/route-meta";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -13,6 +14,7 @@ import { useWorkspace } from "@/lib/use-workspace";
 import { isManager } from "@/lib/modules";
 
 export const Route = createFileRoute("/_authenticated/d/$dealershipId/settings")({
+  head: () => pageMeta("Dealership Settings — DealerIQ Sales Hub", "Configure dealership details and locations."),
   component: Settings,
 });
 

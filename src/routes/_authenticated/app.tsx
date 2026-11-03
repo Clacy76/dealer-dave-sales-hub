@@ -14,6 +14,8 @@ import { Label } from "@/components/ui/label";
 export const Route = createFileRoute("/_authenticated/app")({
   head: () => ({
     meta: [
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { title: "Your workspaces — DealerIQ Platform" },
       { name: "description", content: "Choose a dealership or consultant workspace, or set up a new dealership." },
       { property: "og:title", content: "Your workspaces — DealerIQ Platform" },

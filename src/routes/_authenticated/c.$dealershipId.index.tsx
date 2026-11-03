@@ -1,9 +1,11 @@
+import { pageMeta } from "@/lib/route-meta";
 import { createFileRoute } from "@tanstack/react-router";
 import { PageHeader } from "@/components/WorkspaceShell";
 import { useWorkspace } from "@/lib/use-workspace";
 import { ROLE_LABELS } from "@/lib/modules";
 
 export const Route = createFileRoute("/_authenticated/c/$dealershipId/")({
+  head: () => pageMeta("My Day — DealerIQ Consultant", "Your dealership consultant workspace; sales workflow rebuild is deferred."),
   component: MyDay,
 });
 

@@ -6,6 +6,8 @@ import { DEALERSHIP_MODULES } from "@/lib/modules";
 export const Route = createFileRoute("/_authenticated/d/$dealershipId")({
   head: () => ({
     meta: [
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { title: "Dealership workspace — DealerIQ Platform" },
       { name: "description", content: "Manage inventory, QR printing, leads, appointments, deals, and your sales team." },
       { property: "og:title", content: "Dealership workspace — DealerIQ Platform" },

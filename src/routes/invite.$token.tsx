@@ -11,6 +11,8 @@ export const Route = createFileRoute("/invite/$token")({
   ssr: false,
   head: () => ({
     meta: [
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { title: "Join your dealership — DealerIQ Platform" },
       { name: "description", content: "Accept your invitation to a DealerIQ dealership workspace." },
       { property: "og:title", content: "Join your dealership — DealerIQ Platform" },
