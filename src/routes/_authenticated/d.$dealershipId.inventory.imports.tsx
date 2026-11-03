@@ -7,8 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/integrations/supabase/client";
 import { useWorkspace } from "@/lib/use-workspace";
 import { canEditInventory, conflictsQuery, importsQuery } from "@/lib/inventory/queries";
-import { errorsToCSV, type RowError } from "@/lib/inventory/csv";
-import { downloadText } from "./d.$dealershipId.inventory.import";
+import { downloadText, errorsToCSV, type RowError } from "@/lib/inventory/csv";
 
 export const Route = createFileRoute("/_authenticated/d/$dealershipId/inventory/imports")({
   head: () => ({

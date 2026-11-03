@@ -8,7 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useWorkspace } from "@/lib/use-workspace";
 import { locationsQuery } from "@/lib/queries";
 import { canEditInventory } from "@/lib/inventory/queries";
-import { IMPORT_FIELDS, autoMap, errorsToCSV, parseCSV, sha256, validateRows, type ImportField, type Mapping } from "@/lib/inventory/csv";
+import { IMPORT_FIELDS, autoMap, downloadText, errorsToCSV, parseCSV, sha256, validateRows, type ImportField, type Mapping } from "@/lib/inventory/csv";
 
 export const Route = createFileRoute("/_authenticated/d/$dealershipId/inventory/import")({
   head: () => ({
@@ -21,13 +21,6 @@ export const Route = createFileRoute("/_authenticated/d/$dealershipId/inventory/
   }),
   component: ImportPage,
 });
-
-export function downloadText(name: string, text: string) {
-  const url = URL.createObjectURL(new Blob([text], { type: "text/csv" }));
-  const a = document.createElement("a");
-  a.href = url; a.download = name; a.click();
-  URL.revokeObjectURL(url);
-}
 
 function ImportPage() {
   const { dealershipId } = Route.useParams();
