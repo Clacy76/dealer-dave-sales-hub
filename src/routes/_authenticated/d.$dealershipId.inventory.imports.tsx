@@ -74,7 +74,7 @@ function ImportsPage() {
         {runs.length === 0 ? <p className="text-sm text-muted-foreground">No imports yet.</p> : (
           <div className="overflow-x-auto rounded-lg border bg-card">
             <table className="w-full text-sm">
-              <thead className="bg-muted text-left"><tr>{["When", "File", "Type", "Result", "Created", "Updated", "Unchanged", "Errors", "Conflicts", "Flagged missing", ""].map((h) => <th key={h} className="px-3 py-2">{h}</th>)}</tr></thead>
+              <thead className="bg-muted text-left"><tr>{["When", "File", "Type", "Result", "Created", "Updated", "Unchanged", "Row problems", "Conflicts", "Flagged missing", ""].map((h) => <th key={h} className="px-3 py-2">{h}</th>)}</tr></thead>
               <tbody>
                 {runs.map((r) => (
                   <tr key={r.id} className="border-t align-top">
