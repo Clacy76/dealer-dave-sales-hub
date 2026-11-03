@@ -1,0 +1,132 @@
+import { useMemo, useState } from "react";
+import { Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { Car, LayoutGrid, List, AlertTriangle } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { CONDITION_LABELS, STATUS_LABELS, money, signedPhotoUrls, vehicleTitle, vehiclesQuery } from "@/lib/inventory/queries";
+
+const selectCls = "h-9 rounded-md border bg-background px-2 text-sm";
+
+export function InventoryList({ dealershipId, linkBase }: { dealershipId: string; linkBase?: string }) {
+  const { data = [], isLoading, error } = useQuery(vehiclesQuery(dealershipId));
+  const [q, setQ] = useState("");
+  const [status, setStatus] = useState("active");
+  const [condition, setCondition] = useState("");
+  const [make, setMake] = useState("");
+  const [sort, setSort] = useState("newest");
+  const [view, setView] = useState<"cards" | "list">("cards");
+
+  const makes = useMemo(() => [...new Set(data.map((v) => v.make).filter(Boolean))].sort() as string[], [data]);
+  const filtered = useMemo(() => {
+    const s = q.trim().toLowerCase();
+    const list = data.filter((v) => {
+      if (status === "active" && (v.status === "sold" || v.status === "hidden")) return false;
+      if (status === "missing" && !v.missing_since) return false;
+      if (status && !["active", "missing"].includes(status) && v.status !== status) return false;
+      if (condition && v.condition !== condition) return false;
+      if (make && v.make !== make) return false;
+      if (s && ![v.vin, v.stock_number, v.make, v.model, v.trim_level, v.exterior_color, String(v.year ?? "")].some((f) => f?.toLowerCase().includes(s))) return false;
+      return true;
+    });
+    const by: Record<string, (a: (typeof list)[0], b: (typeof list)[0]) => number> = {
+      newest: (a, b) => b.created_at.localeCompare(a.created_at),
+      price_asc: (a, b) => (a.price ?? Infinity) - (b.price ?? Infinity),
+      price_desc: (a, b) => (b.price ?? -1) - (a.price ?? -1),
+      year_desc: (a, b) => (b.year ?? 0) - (a.year ?? 0),
+    };
+    return [...list].sort(by[sort]);
+  }, [data, q, status, condition, make, sort]);
+
+  const coverPaths = filtered.map((v) => [...v.vehicle_photos].sort((a, b) => a.position - b.position)[0]?.storage_path).filter(Boolean) as string[];
+  const { data: urls = {} } = useQuery({ queryKey: ["cover-urls", coverPaths], queryFn: () => signedPhotoUrls(coverPaths), staleTime: 30 * 60 * 1000 });
+
+  if (isLoading) return <p role="status" className="text-muted-foreground">Loading inventory…</p>;
+  if (error) return <p className="text-destructive">Could not load inventory: {(error as Error).message}</p>;
+
+  return (
+    <div>
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        <Input aria-label="Search inventory" placeholder="Search VIN, stock, make, model…" value={q} onChange={(e) => setQ(e.target.value)} className="h-9 w-64" />
+        <select aria-label="Status filter" className={selectCls} value={status} onChange={(e) => setStatus(e.target.value)}>
+          <option value="active">Active (not sold/hidden)</option>
+          <option value="">All statuses</option>
+          {Object.entries(STATUS_LABELS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+          <option value="missing">Missing from last full import</option>
+        </select>
+        <select aria-label="Condition filter" className={selectCls} value={condition} onChange={(e) => setCondition(e.target.value)}>
+          <option value="">Any condition</option>
+          {Object.entries(CONDITION_LABELS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+        </select>
+        <select aria-label="Make filter" className={selectCls} value={make} onChange={(e) => setMake(e.target.value)}>
+          <option value="">Any make</option>
+          {makes.map((m) => <option key={m}>{m}</option>)}
+        </select>
+        <select aria-label="Sort" className={selectCls} value={sort} onChange={(e) => setSort(e.target.value)}>
+          <option value="newest">Newest added</option>
+          <option value="price_asc">Price: low to high</option>
+          <option value="price_desc">Price: high to low</option>
+          <option value="year_desc">Year: newest</option>
+        </select>
+        <div className="ml-auto flex gap-1">
+          <Button size="sm" variant={view === "cards" ? "default" : "outline"} onClick={() => setView("cards")} aria-label="Card view"><LayoutGrid className="size-4" /></Button>
+          <Button size="sm" variant={view === "list" ? "default" : "outline"} onClick={() => setView("list")} aria-label="List view"><List className="size-4" /></Button>
+        </div>
+      </div>
+      <p className="mb-3 text-sm text-muted-foreground" aria-live="polite">{filtered.length} of {data.length} vehicles</p>
+
+      {filtered.length === 0 ? (
+        <div className="rounded-lg border border-dashed p-10 text-center text-muted-foreground">
+          {data.length === 0 ? "No vehicles yet. Add one or import a CSV." : "No vehicles match these filters."}
+        </div>
+      ) : view === "cards" ? (
+        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {filtered.map((v) => {
+            const cover = [...v.vehicle_photos].sort((a, b) => a.position - b.position)[0];
+            const body = (
+              <>
+                <div className="flex aspect-[4/3] items-center justify-center overflow-hidden bg-muted">
+                  {cover && urls[cover.storage_path] ? <img src={urls[cover.storage_path]} alt={vehicleTitle(v)} className="size-full object-cover" /> : <Car className="size-10 text-muted-foreground" />}
+                </div>
+                <div className="space-y-1 p-4">
+                  <div className="flex items-start justify-between gap-2">
+                    <h3 className="font-semibold leading-tight">{vehicleTitle(v)}</h3>
+                    <Badge variant={v.status === "available" ? "default" : "secondary"}>{STATUS_LABELS[v.status]}</Badge>
+                  </div>
+                  <p className="font-display text-xl font-bold">{money(v.price)}</p>
+                  <p className="text-xs text-muted-foreground">Stock {v.stock_number ?? "—"} · {CONDITION_LABELS[v.condition]}{v.mileage != null ? ` · ${v.mileage.toLocaleString()} mi` : ""}</p>
+                  <p className="truncate font-mono text-xs text-muted-foreground">{v.vin ?? "No VIN"}</p>
+                  {v.missing_since && <p className="flex items-center gap-1 text-xs text-destructive"><AlertTriangle className="size-3" /> Missing from last full import</p>}
+                </div>
+              </>
+            );
+            return (
+              <li key={v.id} className="overflow-hidden rounded-lg border bg-card">
+                {linkBase ? <Link to={`${linkBase}/${v.id}`} className="block hover:bg-accent/40">{body}</Link> : body}
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <div className="overflow-x-auto rounded-lg border bg-card">
+          <table className="w-full text-sm">
+            <thead className="bg-muted text-left"><tr>{["Vehicle", "Stock", "VIN", "Mileage", "Price", "Status"].map((h) => <th key={h} className="px-3 py-2 font-semibold">{h}</th>)}</tr></thead>
+            <tbody>
+              {filtered.map((v) => (
+                <tr key={v.id} className="border-t">
+                  <td className="px-3 py-2">{linkBase ? <Link className="font-medium text-primary hover:underline" to={`${linkBase}/${v.id}`}>{vehicleTitle(v)}</Link> : vehicleTitle(v)}</td>
+                  <td className="px-3 py-2">{v.stock_number ?? "—"}</td>
+                  <td className="px-3 py-2 font-mono text-xs">{v.vin ?? "—"}</td>
+                  <td className="px-3 py-2">{v.mileage?.toLocaleString() ?? "—"}</td>
+                  <td className="px-3 py-2">{money(v.price)}</td>
+                  <td className="px-3 py-2">{STATUS_LABELS[v.status]}{v.missing_since ? " · missing" : ""}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
