@@ -10,33 +10,207 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
+import { Route as AuthRouteImport } from './routes/auth'
+import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
+import { Route as AuthenticatedAppRouteImport } from './routes/_authenticated/app'
+import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
+import { Route as InviteTokenRouteImport } from './routes/invite.$token'
+import { Route as AuthenticatedCDealershipIdRouteImport } from './routes/_authenticated/c.$dealershipId'
+import { Route as AuthenticatedDDealershipIdRouteImport } from './routes/_authenticated/d.$dealershipId'
+import { Route as AuthenticatedCDealershipIdIndexRouteImport } from './routes/_authenticated/c.$dealershipId.index'
+import { Route as AuthenticatedDDealershipIdIndexRouteImport } from './routes/_authenticated/d.$dealershipId.index'
+import { Route as AuthenticatedDDealershipIdSettingsRouteImport } from './routes/_authenticated/d.$dealershipId.settings'
+import { Route as AuthenticatedDDealershipIdTeamRouteImport } from './routes/_authenticated/d.$dealershipId.team'
+import { Route as AuthenticatedCDealershipIdMModuleRouteImport } from './routes/_authenticated/c.$dealershipId.m.$module'
+import { Route as AuthenticatedDDealershipIdMModuleRouteImport } from './routes/_authenticated/d.$dealershipId.m.$module'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedRoute = AuthenticatedRouteImport.update({
+  id: '/_authenticated',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthRoute = AuthRouteImport.update({
+  id: '/auth',
+  path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedAppRoute = AuthenticatedAppRouteImport.update({
+  id: '/app',
+  path: '/app',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
+  id: '/dashboard',
+  path: '/dashboard',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const InviteTokenRoute = InviteTokenRouteImport.update({
+  id: '/invite/$token',
+  path: '/invite/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedCDealershipIdRoute =
+  AuthenticatedCDealershipIdRouteImport.update({
+    id: '/c/$dealershipId',
+    path: '/c/$dealershipId',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedDDealershipIdRoute =
+  AuthenticatedDDealershipIdRouteImport.update({
+    id: '/d/$dealershipId',
+    path: '/d/$dealershipId',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedCDealershipIdIndexRoute =
+  AuthenticatedCDealershipIdIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AuthenticatedCDealershipIdRoute,
+  } as any)
+const AuthenticatedDDealershipIdIndexRoute =
+  AuthenticatedDDealershipIdIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AuthenticatedDDealershipIdRoute,
+  } as any)
+const AuthenticatedDDealershipIdSettingsRoute =
+  AuthenticatedDDealershipIdSettingsRouteImport.update({
+    id: '/settings',
+    path: '/settings',
+    getParentRoute: () => AuthenticatedDDealershipIdRoute,
+  } as any)
+const AuthenticatedDDealershipIdTeamRoute =
+  AuthenticatedDDealershipIdTeamRouteImport.update({
+    id: '/team',
+    path: '/team',
+    getParentRoute: () => AuthenticatedDDealershipIdRoute,
+  } as any)
+const AuthenticatedCDealershipIdMModuleRoute =
+  AuthenticatedCDealershipIdMModuleRouteImport.update({
+    id: '/m/$module',
+    path: '/m/$module',
+    getParentRoute: () => AuthenticatedCDealershipIdRoute,
+  } as any)
+const AuthenticatedDDealershipIdMModuleRoute =
+  AuthenticatedDDealershipIdMModuleRouteImport.update({
+    id: '/m/$module',
+    path: '/m/$module',
+    getParentRoute: () => AuthenticatedDDealershipIdRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
+  '/admin': typeof AuthenticatedAdminRoute
+  '/app': typeof AuthenticatedAppRoute
+  '/dashboard': typeof AuthenticatedDashboardRoute
+  '/invite/$token': typeof InviteTokenRoute
+  '/c/$dealershipId': typeof AuthenticatedCDealershipIdRouteWithChildren
+  '/d/$dealershipId': typeof AuthenticatedDDealershipIdRouteWithChildren
+  '/d/$dealershipId/settings': typeof AuthenticatedDDealershipIdSettingsRoute
+  '/d/$dealershipId/team': typeof AuthenticatedDDealershipIdTeamRoute
+  '/c/$dealershipId/': typeof AuthenticatedCDealershipIdIndexRoute
+  '/d/$dealershipId/': typeof AuthenticatedDDealershipIdIndexRoute
+  '/c/$dealershipId/m/$module': typeof AuthenticatedCDealershipIdMModuleRoute
+  '/d/$dealershipId/m/$module': typeof AuthenticatedDDealershipIdMModuleRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
+  '/admin': typeof AuthenticatedAdminRoute
+  '/app': typeof AuthenticatedAppRoute
+  '/dashboard': typeof AuthenticatedDashboardRoute
+  '/invite/$token': typeof InviteTokenRoute
+  '/d/$dealershipId/settings': typeof AuthenticatedDDealershipIdSettingsRoute
+  '/d/$dealershipId/team': typeof AuthenticatedDDealershipIdTeamRoute
+  '/c/$dealershipId': typeof AuthenticatedCDealershipIdIndexRoute
+  '/d/$dealershipId': typeof AuthenticatedDDealershipIdIndexRoute
+  '/c/$dealershipId/m/$module': typeof AuthenticatedCDealershipIdMModuleRoute
+  '/d/$dealershipId/m/$module': typeof AuthenticatedDDealershipIdMModuleRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/_authenticated': typeof AuthenticatedRouteWithChildren
+  '/auth': typeof AuthRoute
+  '/_authenticated/admin': typeof AuthenticatedAdminRoute
+  '/_authenticated/app': typeof AuthenticatedAppRoute
+  '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
+  '/invite/$token': typeof InviteTokenRoute
+  '/_authenticated/c/$dealershipId': typeof AuthenticatedCDealershipIdRouteWithChildren
+  '/_authenticated/d/$dealershipId': typeof AuthenticatedDDealershipIdRouteWithChildren
+  '/_authenticated/d/$dealershipId/settings': typeof AuthenticatedDDealershipIdSettingsRoute
+  '/_authenticated/d/$dealershipId/team': typeof AuthenticatedDDealershipIdTeamRoute
+  '/_authenticated/c/$dealershipId/': typeof AuthenticatedCDealershipIdIndexRoute
+  '/_authenticated/d/$dealershipId/': typeof AuthenticatedDDealershipIdIndexRoute
+  '/_authenticated/c/$dealershipId/m/$module': typeof AuthenticatedCDealershipIdMModuleRoute
+  '/_authenticated/d/$dealershipId/m/$module': typeof AuthenticatedDDealershipIdMModuleRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/auth'
+    | '/admin'
+    | '/app'
+    | '/dashboard'
+    | '/invite/$token'
+    | '/c/$dealershipId'
+    | '/d/$dealershipId'
+    | '/d/$dealershipId/settings'
+    | '/d/$dealershipId/team'
+    | '/c/$dealershipId/'
+    | '/d/$dealershipId/'
+    | '/c/$dealershipId/m/$module'
+    | '/d/$dealershipId/m/$module'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/auth'
+    | '/admin'
+    | '/app'
+    | '/dashboard'
+    | '/invite/$token'
+    | '/d/$dealershipId/settings'
+    | '/d/$dealershipId/team'
+    | '/c/$dealershipId'
+    | '/d/$dealershipId'
+    | '/c/$dealershipId/m/$module'
+    | '/d/$dealershipId/m/$module'
+  id:
+    | '__root__'
+    | '/'
+    | '/_authenticated'
+    | '/auth'
+    | '/_authenticated/admin'
+    | '/_authenticated/app'
+    | '/_authenticated/dashboard'
+    | '/invite/$token'
+    | '/_authenticated/c/$dealershipId'
+    | '/_authenticated/d/$dealershipId'
+    | '/_authenticated/d/$dealershipId/settings'
+    | '/_authenticated/d/$dealershipId/team'
+    | '/_authenticated/c/$dealershipId/'
+    | '/_authenticated/d/$dealershipId/'
+    | '/_authenticated/c/$dealershipId/m/$module'
+    | '/_authenticated/d/$dealershipId/m/$module'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AuthenticatedRoute: typeof AuthenticatedRouteWithChildren
+  AuthRoute: typeof AuthRoute
+  InviteTokenRoute: typeof InviteTokenRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +222,171 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated': {
+      id: '/_authenticated'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthenticatedRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth': {
+      id: '/auth'
+      path: '/auth'
+      fullPath: '/auth'
+      preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/admin': {
+      id: '/_authenticated/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AuthenticatedAdminRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/app': {
+      id: '/_authenticated/app'
+      path: '/app'
+      fullPath: '/app'
+      preLoaderRoute: typeof AuthenticatedAppRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/dashboard': {
+      id: '/_authenticated/dashboard'
+      path: '/dashboard'
+      fullPath: '/dashboard'
+      preLoaderRoute: typeof AuthenticatedDashboardRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/invite/$token': {
+      id: '/invite/$token'
+      path: '/invite/$token'
+      fullPath: '/invite/$token'
+      preLoaderRoute: typeof InviteTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/c/$dealershipId': {
+      id: '/_authenticated/c/$dealershipId'
+      path: '/c/$dealershipId'
+      fullPath: '/c/$dealershipId'
+      preLoaderRoute: typeof AuthenticatedCDealershipIdRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/d/$dealershipId': {
+      id: '/_authenticated/d/$dealershipId'
+      path: '/d/$dealershipId'
+      fullPath: '/d/$dealershipId'
+      preLoaderRoute: typeof AuthenticatedDDealershipIdRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/c/$dealershipId/': {
+      id: '/_authenticated/c/$dealershipId/'
+      path: '/'
+      fullPath: '/c/$dealershipId/'
+      preLoaderRoute: typeof AuthenticatedCDealershipIdIndexRouteImport
+      parentRoute: typeof AuthenticatedCDealershipIdRoute
+    }
+    '/_authenticated/d/$dealershipId/': {
+      id: '/_authenticated/d/$dealershipId/'
+      path: '/'
+      fullPath: '/d/$dealershipId/'
+      preLoaderRoute: typeof AuthenticatedDDealershipIdIndexRouteImport
+      parentRoute: typeof AuthenticatedDDealershipIdRoute
+    }
+    '/_authenticated/d/$dealershipId/settings': {
+      id: '/_authenticated/d/$dealershipId/settings'
+      path: '/settings'
+      fullPath: '/d/$dealershipId/settings'
+      preLoaderRoute: typeof AuthenticatedDDealershipIdSettingsRouteImport
+      parentRoute: typeof AuthenticatedDDealershipIdRoute
+    }
+    '/_authenticated/d/$dealershipId/team': {
+      id: '/_authenticated/d/$dealershipId/team'
+      path: '/team'
+      fullPath: '/d/$dealershipId/team'
+      preLoaderRoute: typeof AuthenticatedDDealershipIdTeamRouteImport
+      parentRoute: typeof AuthenticatedDDealershipIdRoute
+    }
+    '/_authenticated/c/$dealershipId/m/$module': {
+      id: '/_authenticated/c/$dealershipId/m/$module'
+      path: '/m/$module'
+      fullPath: '/c/$dealershipId/m/$module'
+      preLoaderRoute: typeof AuthenticatedCDealershipIdMModuleRouteImport
+      parentRoute: typeof AuthenticatedCDealershipIdRoute
+    }
+    '/_authenticated/d/$dealershipId/m/$module': {
+      id: '/_authenticated/d/$dealershipId/m/$module'
+      path: '/m/$module'
+      fullPath: '/d/$dealershipId/m/$module'
+      preLoaderRoute: typeof AuthenticatedDDealershipIdMModuleRouteImport
+      parentRoute: typeof AuthenticatedDDealershipIdRoute
+    }
   }
 }
 
+interface AuthenticatedCDealershipIdRouteChildren {
+  AuthenticatedCDealershipIdIndexRoute: typeof AuthenticatedCDealershipIdIndexRoute
+  AuthenticatedCDealershipIdMModuleRoute: typeof AuthenticatedCDealershipIdMModuleRoute
+}
+
+const AuthenticatedCDealershipIdRouteChildren: AuthenticatedCDealershipIdRouteChildren =
+  {
+    AuthenticatedCDealershipIdIndexRoute: AuthenticatedCDealershipIdIndexRoute,
+    AuthenticatedCDealershipIdMModuleRoute:
+      AuthenticatedCDealershipIdMModuleRoute,
+  }
+
+const AuthenticatedCDealershipIdRouteWithChildren =
+  AuthenticatedCDealershipIdRoute._addFileChildren(
+    AuthenticatedCDealershipIdRouteChildren,
+  )
+
+interface AuthenticatedDDealershipIdRouteChildren {
+  AuthenticatedDDealershipIdSettingsRoute: typeof AuthenticatedDDealershipIdSettingsRoute
+  AuthenticatedDDealershipIdTeamRoute: typeof AuthenticatedDDealershipIdTeamRoute
+  AuthenticatedDDealershipIdIndexRoute: typeof AuthenticatedDDealershipIdIndexRoute
+  AuthenticatedDDealershipIdMModuleRoute: typeof AuthenticatedDDealershipIdMModuleRoute
+}
+
+const AuthenticatedDDealershipIdRouteChildren: AuthenticatedDDealershipIdRouteChildren =
+  {
+    AuthenticatedDDealershipIdSettingsRoute:
+      AuthenticatedDDealershipIdSettingsRoute,
+    AuthenticatedDDealershipIdTeamRoute: AuthenticatedDDealershipIdTeamRoute,
+    AuthenticatedDDealershipIdIndexRoute: AuthenticatedDDealershipIdIndexRoute,
+    AuthenticatedDDealershipIdMModuleRoute:
+      AuthenticatedDDealershipIdMModuleRoute,
+  }
+
+const AuthenticatedDDealershipIdRouteWithChildren =
+  AuthenticatedDDealershipIdRoute._addFileChildren(
+    AuthenticatedDDealershipIdRouteChildren,
+  )
+
+interface AuthenticatedRouteChildren {
+  AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
+  AuthenticatedAppRoute: typeof AuthenticatedAppRoute
+  AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
+  AuthenticatedCDealershipIdRoute: typeof AuthenticatedCDealershipIdRouteWithChildren
+  AuthenticatedDDealershipIdRoute: typeof AuthenticatedDDealershipIdRouteWithChildren
+}
+
+const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
+  AuthenticatedAdminRoute: AuthenticatedAdminRoute,
+  AuthenticatedAppRoute: AuthenticatedAppRoute,
+  AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
+  AuthenticatedCDealershipIdRoute: AuthenticatedCDealershipIdRouteWithChildren,
+  AuthenticatedDDealershipIdRoute: AuthenticatedDDealershipIdRouteWithChildren,
+}
+
+const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(
+  AuthenticatedRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AuthenticatedRoute: AuthenticatedRouteWithChildren,
+  AuthRoute: AuthRoute,
+  InviteTokenRoute: InviteTokenRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

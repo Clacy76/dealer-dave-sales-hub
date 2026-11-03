@@ -1,0 +1,40 @@
+import { createFileRoute, Outlet } from "@tanstack/react-router";
+import { WorkspaceShell, Denied } from "@/components/WorkspaceShell";
+import { useWorkspace } from "@/lib/use-workspace";
+import { DEALERSHIP_MODULES } from "@/lib/modules";
+
+export const Route = createFileRoute("/_authenticated/d/$dealershipId")({
+  head: () => ({
+    meta: [
+      { title: "Dealership workspace — DealerIQ Platform" },
+      { name: "description", content: "Manage inventory, QR printing, leads, appointments, deals, and your sales team." },
+      { property: "og:title", content: "Dealership workspace — DealerIQ Platform" },
+      { property: "og:description", content: "DealerIQ dealership operations." },
+    ],
+  }),
+  component: DealershipLayout,
+});
+
+function DealershipLayout() {
+  const { dealershipId } = Route.useParams();
+  const { roles, dealership, loading } = useWorkspace(dealershipId);
+  if (loading) return <div className="p-10 text-muted-foreground" role="status">Loading…</div>;
+  const staff = roles.some((r) => r !== "consultant");
+  if (!dealership || !staff) return <Denied message="You don't have dealership staff access to this workspace." />;
+
+  const base = `/d/${dealershipId}`;
+  const mod = (slug: string) => DEALERSHIP_MODULES.find((m) => m.slug === slug)!;
+  const nav = [
+    { to: base, label: "Dashboard" },
+    ...["inventory", "qr-print", "leads", "conversations", "appointments", "deals"].map((s) => ({ to: `${base}/m/${s}`, label: mod(s).label, badge: `P${mod(s).phase}` })),
+    { to: `${base}/team`, label: "Sales Team" },
+    { to: `${base}/m/reports`, label: "Reports", badge: "P12" },
+    { to: `${base}/m/integrations`, label: "Integrations", badge: "P2" },
+    { to: `${base}/settings`, label: "Settings" },
+  ];
+  return (
+    <WorkspaceShell title={dealership.name} subtitle="Dealership workspace" nav={nav}>
+      <Outlet />
+    </WorkspaceShell>
+  );
+}
