@@ -6,6 +6,8 @@ import { useAuth } from "@/lib/auth";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { title: "DealerIQ Platform — Dealership operations powered by Dave" },
       { name: "description", content: "Inventory, permanent vehicle QR codes, consultant cards, and Dave, the bilingual AI sales agent, in one dealership workspace." },
       { property: "og:title", content: "DealerIQ Platform" },

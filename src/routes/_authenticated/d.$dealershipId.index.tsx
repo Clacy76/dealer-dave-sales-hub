@@ -1,3 +1,4 @@
+import { pageMeta } from "@/lib/route-meta";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { PageHeader } from "@/components/WorkspaceShell";
@@ -6,6 +7,7 @@ import { useWorkspace } from "@/lib/use-workspace";
 import { isManager } from "@/lib/modules";
 
 export const Route = createFileRoute("/_authenticated/d/$dealershipId/")({
+  head: () => pageMeta("Inventory dashboard — DealerIQ Sales Hub", "Dealership inventory and print portal overview."),
   component: Dashboard,
 });
 

@@ -6,6 +6,8 @@ import { DEALERSHIP_MODULES } from "@/lib/modules";
 export const Route = createFileRoute("/_authenticated/d/$dealershipId")({
   head: () => ({
     meta: [
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { title: "Dealership workspace — DealerIQ Platform" },
       { name: "description", content: "Manage inventory, QR printing, leads, appointments, deals, and your sales team." },
       { property: "og:title", content: "Dealership workspace — DealerIQ Platform" },
@@ -23,11 +25,12 @@ function DealershipLayout() {
   if (!dealership || !staff) return <Denied message="You don't have dealership staff access to this workspace." />;
 
   const base = `/d/${dealershipId}`;
-  const mod = (slug: string) => DEALERSHIP_MODULES.find((m) => m.slug === slug)!;
+  const mod = (slug: string) => DEALERSHIP_MODULES.find((m) => m.slug === slug);
   const nav = [
     { to: base, label: "Dashboard" },
     { to: `${base}/inventory`, label: "Inventory" },
-    ...["qr-print", "leads", "conversations", "appointments", "deals", "finance", "follow-up"].map((s) => ({ to: `${base}/m/${s}`, label: mod(s).label, badge: `P${mod(s).phase}` })),
+    { to: `${base}/print`, label: "Inventory & Print" },
+    ...["leads", "conversations", "appointments", "deals", "finance", "follow-up"].map((s) => ({ to: `${base}/m/${s}`, label: mod(s)?.label ?? s, badge: "Deferred" })),
     { to: `${base}/team`, label: "Sales Team" },
     { to: `${base}/m/reports`, label: "Reports", badge: "P12" },
     { to: `${base}/m/integrations`, label: "Integrations", badge: "P2" },

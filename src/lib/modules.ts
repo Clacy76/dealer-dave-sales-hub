@@ -22,7 +22,7 @@ export type ModuleInfo = {
 /** Dealership workspace modules, in the navigation order from the specification. */
 export const DEALERSHIP_MODULES: ModuleInfo[] = [
   { slug: "inventory", label: "Inventory", phase: 2, status: "Working", summary: "Vehicle photo cards, filters, photo gallery, manual entry, CSV upload with column mapping, import history, and safe re-imports with permanent vehicle IDs." },
-  { slug: "qr-print", label: "QR & Print", phase: 3, status: "Planned", summary: "Permanent vehicle QR codes, public vehicle pages, window labels, badges, signs, and actual-size bulk print batches." },
+  { slug: "qr-print", label: "QR & Print", phase: 3, status: "Needs Configuration", summary: "Inventory & Print Portal: independent versioned stickers, Letter PDFs and QR exports. Production printing requires verified existing DealerIQ destinations; portal public tokens are not used." },
   { slug: "leads", label: "Leads", phase: 6, status: "Planned", summary: "Lead table with filters and statuses, routing, assignment history, next actions, and the Dave conversation for each lead." },
   { slug: "conversations", label: "Conversations", phase: 4, status: "Planned", summary: "Dave conversations with staff takeover, pause, and resume. Conversation Flow Manager arrives in Phase 8." },
   { slug: "appointments", label: "Appointments", phase: 6, status: "Planned", summary: "Test drives and visits using real business hours and conflict checks." },

@@ -9,9 +9,12 @@
 export type ImportField =
   | "vin" | "stock_number" | "source_key" | "year" | "make" | "model" | "trim_level" | "body_style"
   | "exterior_color" | "interior_color" | "mileage" | "price" | "msrp" | "condition" | "status"
-  | "engine" | "transmission" | "drivetrain" | "fuel_type" | "description" | "source_updated_at";
+  | "engine" | "transmission" | "drivetrain" | "fuel_type" | "description" | "source_updated_at" | "external_vehicle_id" | "external_dealer_id" | "original_vehicle_url";
 
 export const IMPORT_FIELDS: { key: ImportField; label: string; aliases: string[] }[] = [
+  { key: "external_vehicle_id", label: "Existing DealerIQ vehicle ID", aliases: ["external_vehicle_id", "dealeriq vehicle id", "original vehicle id"] },
+  { key: "external_dealer_id", label: "Existing DealerIQ dealer ID", aliases: ["external_dealer_id", "dealeriq dealer id", "original dealer id"] },
+  { key: "original_vehicle_url", label: "Original DealerIQ URL", aliases: ["original_vehicle_url", "vehicle url", "qr url", "destination url", "original qr url"] },
   { key: "vin", label: "VIN", aliases: ["vin", "vin number", "vehicle vin", "vin #"] },
   { key: "stock_number", label: "Stock #", aliases: ["stock", "stock number", "stock #", "stock no", "stocknumber", "stock_no", "stock_number"] },
   { key: "source_key", label: "Feed ID", aliases: ["id", "vehicle id", "feed id", "listing id", "source id"] },
@@ -148,9 +151,9 @@ export function validateRows(rows: string[][], mapping: Mapping, startRow = 2) {
       if (Number.isNaN(d.getTime())) errs.push({ row: rowNum, field: "source_updated_at", message: `Date "${updated}" is not valid` });
       else data.source_updated_at = d.toISOString();
     }
-    for (const f of ["source_key", "make", "model", "trim_level", "body_style", "exterior_color", "interior_color", "engine", "transmission", "drivetrain", "fuel_type", "description"] as const) {
+    for (const f of ["source_key", "make", "model", "trim_level", "body_style", "exterior_color", "interior_color", "engine", "transmission", "drivetrain", "fuel_type", "description", "external_vehicle_id", "external_dealer_id", "original_vehicle_url"] as const) {
       const v = get(f);
-      if (v) data[f] = v.slice(0, f === "description" ? 5000 : 200);
+      if (v) data[f] = v.slice(0, f === "description" ? 5000 : f === "original_vehicle_url" ? 2000 : 200);
     }
 
     if (errs.length) { errors.push(...errs); return; }

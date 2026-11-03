@@ -15,6 +15,8 @@ export const Route = createFileRoute("/auth")({
   validateSearch: searchSchema,
   head: () => ({
     meta: [
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { title: "Sign in — DealerIQ Platform" },
       { name: "description", content: "Sign in to your DealerIQ dealership or consultant workspace." },
       { property: "og:title", content: "Sign in — DealerIQ Platform" },

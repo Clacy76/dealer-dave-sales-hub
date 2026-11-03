@@ -1,3 +1,4 @@
+import { pageMeta } from "@/lib/route-meta";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -14,6 +15,7 @@ import { useWorkspace } from "@/lib/use-workspace";
 import { ROLE_LABELS, isManager, type DealershipRole } from "@/lib/modules";
 
 export const Route = createFileRoute("/_authenticated/d/$dealershipId/team")({
+  head: () => pageMeta("Sales Team — DealerIQ Sales Hub", "Manage dealership team access and invitation links."),
   component: Team,
 });
 

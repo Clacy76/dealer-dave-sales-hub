@@ -3,12 +3,23 @@
 Statuses: Working / Needs Configuration / Blocked / Planned
 Acceptance list for each phase: docs/original-crm-gap-checklist.md (original CRM screens mapped to phases).
 
+## Current priority — Inventory & Print Portal
+- [x] Dealer-scoped configuration, pending CSV URL/ID intake, manager confirmation, server-side unmapped/cross-dealer production blocking
+- [x] Immutable draft/published versions, duplicate/revert, bounded millimetre controls, live TEST proof, custom Letter layouts
+- [x] Single/bulk TEST PDF, QR PNG/SVG downloads, exact snapshot history and original/refreshed reprint controls
+- [x] 17 tests passed; signed-in save/publish/revert/export/reprint; server-side rejection checks; four PDF QR codes decoded; two Letter pages with start label 5
+- [ ] Needs Configuration: real existing vehicle URL/export and authorized source interface; no automatic sync adapter yet
+- [ ] Needs Configuration: physical phone-scan/printer calibration and exact Avery dimensions
+- Remaining limitations: no drag/resize handles; numeric positioning works. Connection test checks mapping only, not reachability/ownership. Production destination export and lower-role account flows need real configuration and dedicated synthetic-role fixtures before being called verified.
+
+CRM/Dave rebuild phases below are deferred, not deleted. Existing DealerIQ remains the customer sales experience. No publish, production domain changes, or live migration.
+
 - [x] Phase 1 — Accounts, roles, dealerships, locations, invitations, workspaces, isolation
 - [x] Inspected Academy: feed parser reusable (not its delete-missing rule); no Core Key QR found
 - [x] Found Core Key QR = KoreKey in HomeGuide AI project (code reference only, no shared data)
 - [x] Original CRM gap checklist reconciled with phases
 - [x] Phase 2 — Inventory (photo cards, gallery, manual entry, CSV mapping, import runs/history, safe re-imports) — Working; scheduled HTTPS/FTP/SFTP feeds Needs Configuration
-- [ ] Phase 3 — Vehicle pages, permanent QR, bulk print — reuse KoreKey (HomeGuide AI project) QR approach: qrcode.react pointing at a permanent public page, PNG download
+- [ ] Original Phase 3 public pages — deferred; print portal uses existing DealerIQ destination URLs instead of new public pages/tokens
 - [ ] Phase 4 — Dave core + website widget + analytics data
 - [ ] Phase 5 — Consultant cards, staff QR, badges, referrals
 - [ ] Phase 6 — Leads, appointments, tasks, handoff, global search

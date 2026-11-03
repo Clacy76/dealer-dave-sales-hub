@@ -434,6 +434,155 @@ export type Database = {
           },
         ]
       }
+      print_connections: {
+        Row: {
+          allowed_origin: string
+          dealership_id: string
+          external_dealer_id: string
+          general_url: string | null
+          general_verified_at: string | null
+          path_pattern: string
+          provenance: string
+          updated_at: string
+          updated_by: string
+        }
+        Insert: {
+          allowed_origin: string
+          dealership_id: string
+          external_dealer_id: string
+          general_url?: string | null
+          general_verified_at?: string | null
+          path_pattern: string
+          provenance: string
+          updated_at?: string
+          updated_by?: string
+        }
+        Update: {
+          allowed_origin?: string
+          dealership_id?: string
+          external_dealer_id?: string
+          general_url?: string | null
+          general_verified_at?: string | null
+          path_pattern?: string
+          provenance?: string
+          updated_at?: string
+          updated_by?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "print_connections_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: true
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      print_jobs: {
+        Row: {
+          action: string
+          content_mode: string
+          created_at: string
+          created_by: string
+          dealership_id: string
+          id: string
+          mode: string
+          reprint_of: string | null
+          snapshot: Json
+          template_version_id: string
+        }
+        Insert: {
+          action: string
+          content_mode?: string
+          created_at?: string
+          created_by?: string
+          dealership_id: string
+          id?: string
+          mode: string
+          reprint_of?: string | null
+          snapshot: Json
+          template_version_id: string
+        }
+        Update: {
+          action?: string
+          content_mode?: string
+          created_at?: string
+          created_by?: string
+          dealership_id?: string
+          id?: string
+          mode?: string
+          reprint_of?: string | null
+          snapshot?: Json
+          template_version_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "print_jobs_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "print_jobs_reprint_of_fkey"
+            columns: ["reprint_of"]
+            isOneToOne: false
+            referencedRelation: "print_jobs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "print_jobs_template_version_id_fkey"
+            columns: ["template_version_id"]
+            isOneToOne: false
+            referencedRelation: "print_template_versions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      print_template_versions: {
+        Row: {
+          config: Json
+          created_at: string
+          created_by: string
+          dealership_id: string
+          id: string
+          name: string
+          state: string
+          template_key: string
+          version: number
+        }
+        Insert: {
+          config: Json
+          created_at?: string
+          created_by?: string
+          dealership_id: string
+          id?: string
+          name: string
+          state: string
+          template_key?: string
+          version: number
+        }
+        Update: {
+          config?: Json
+          created_at?: string
+          created_by?: string
+          dealership_id?: string
+          id?: string
+          name?: string
+          state?: string
+          template_key?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "print_template_versions_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -478,6 +627,63 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      vehicle_destinations: {
+        Row: {
+          created_at: string
+          dealership_id: string
+          destination_url: string
+          external_dealer_id: string
+          external_vehicle_id: string
+          original_url: string
+          provenance: string
+          status: string
+          vehicle_id: string
+          verified_at: string | null
+          verified_by: string | null
+        }
+        Insert: {
+          created_at?: string
+          dealership_id: string
+          destination_url: string
+          external_dealer_id: string
+          external_vehicle_id: string
+          original_url: string
+          provenance: string
+          status?: string
+          vehicle_id: string
+          verified_at?: string | null
+          verified_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          dealership_id?: string
+          destination_url?: string
+          external_dealer_id?: string
+          external_vehicle_id?: string
+          original_url?: string
+          provenance?: string
+          status?: string
+          vehicle_id?: string
+          verified_at?: string | null
+          verified_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vehicle_destinations_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vehicle_destinations_vehicle_id_fkey"
+            columns: ["vehicle_id"]
+            isOneToOne: true
+            referencedRelation: "vehicles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       vehicle_photos: {
         Row: {
@@ -699,6 +905,19 @@ export type Database = {
         }
         Returns: string
       }
+      create_print_job: {
+        Args: {
+          _action: string
+          _dealership_id: string
+          _layout: Json
+          _mode: string
+          _original?: boolean
+          _reprint?: string
+          _template_id: string
+          _vehicle_ids: string[]
+        }
+        Returns: string
+      }
       has_dealership_role: {
         Args: {
           _dealership_id: string
@@ -727,6 +946,26 @@ export type Database = {
       is_member: {
         Args: { _dealership_id: string; _user_id: string }
         Returns: boolean
+      }
+      print_mapping_safe: {
+        Args: { _dealer: string; _external_id: string; _url: string }
+        Returns: boolean
+      }
+      print_url_safe: {
+        Args: { _origin: string; _url: string }
+        Returns: boolean
+      }
+      set_vehicle_destination: {
+        Args: {
+          _dealership_id: string
+          _external_id: string
+          _provenance: string
+          _replace?: boolean
+          _url: string
+          _vehicle_id: string
+          _verified?: boolean
+        }
+        Returns: undefined
       }
       shares_dealership: { Args: { _a: string; _b: string }; Returns: boolean }
     }
