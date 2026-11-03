@@ -21,14 +21,16 @@ export type ModuleInfo = {
 
 /** Dealership workspace modules, in the navigation order from the specification. */
 export const DEALERSHIP_MODULES: ModuleInfo[] = [
-  { slug: "inventory", label: "Inventory", phase: 2, status: "Planned", summary: "Manual entry, CSV upload with column mapping, scheduled feeds, and safe re-imports with permanent vehicle IDs." },
-  { slug: "qr-print", label: "QR & Print", phase: 3, status: "Planned", summary: "Permanent vehicle QR codes, window labels, badges, signs, and actual-size print batches." },
-  { slug: "leads", label: "Leads", phase: 6, status: "Planned", summary: "Captured customers, routing, assignment history, and next actions." },
-  { slug: "conversations", label: "Conversations", phase: 4, status: "Planned", summary: "Dave conversations with staff takeover, pause, and resume." },
+  { slug: "inventory", label: "Inventory", phase: 2, status: "Planned", summary: "Vehicle photo cards, filters, photo gallery, manual entry, CSV upload with column mapping, import history, and safe re-imports with permanent vehicle IDs." },
+  { slug: "qr-print", label: "QR & Print", phase: 3, status: "Planned", summary: "Permanent vehicle QR codes, public vehicle pages, window labels, badges, signs, and actual-size bulk print batches." },
+  { slug: "leads", label: "Leads", phase: 6, status: "Planned", summary: "Lead table with filters and statuses, routing, assignment history, next actions, and the Dave conversation for each lead." },
+  { slug: "conversations", label: "Conversations", phase: 4, status: "Planned", summary: "Dave conversations with staff takeover, pause, and resume. Conversation Flow Manager arrives in Phase 8." },
   { slug: "appointments", label: "Appointments", phase: 6, status: "Planned", summary: "Test drives and visits using real business hours and conflict checks." },
-  { slug: "deals", label: "Deals", phase: 10, status: "Planned", summary: "The 12-stage road to a sale with approvals and evidence." },
-  { slug: "reports", label: "Reports", phase: 12, status: "Planned", summary: "Inventory health, QR activity, leads, appointments, and confirmed sales from actual records." },
-  { slug: "integrations", label: "Integrations", phase: 2, status: "Planned", summary: "Inventory feeds, CRM/DMS, messaging, and transaction providers with sync status." },
+  { slug: "deals", label: "Deal Desk", phase: 10, status: "Planned", summary: "Road-to-a-sale tracker, deal structure, finance/lease payments, versioned proposals, manager approvals, and a Dave panel." },
+  { slug: "finance", label: "Finance", phase: 9, status: "Planned", summary: "Credit applications, lenders, and rebates with eligibility dates and audit history. Lender submission needs a provider (Phase 11)." },
+  { slug: "follow-up", label: "Follow-Up", phase: 7, status: "Planned", summary: "Automated email and SMS follow-up with consent, opt-out, quiet hours, and pause during staff takeover. Email and SMS need providers." },
+  { slug: "reports", label: "Reports", phase: 12, status: "Planned", summary: "Inventory health, QR activity, Dave analytics, leads, appointments, and confirmed sales from actual records." },
+  { slug: "integrations", label: "Integrations", phase: 2, status: "Planned", summary: "Inventory feeds (FTP/SFTP needs a real feed), CRM/DMS, messaging, and transaction providers with live health checks." },
 ];
 
 export const CONSULTANT_MODULES: ModuleInfo[] = [
