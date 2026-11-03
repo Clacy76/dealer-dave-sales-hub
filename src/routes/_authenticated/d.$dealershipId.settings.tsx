@@ -31,15 +31,15 @@ function Settings() {
   async function save(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
-    const f = new Proxy({} as Record<string, string>, { get: (_t, k: string) => String(fd.get(k) ?? "") }) as { [k: string]: string };
+    const f = (k: string) => String(fd.get(k) ?? "");
     setBusy(true);
     const { error } = await supabase
       .from("dealerships")
       .update({
-        name: f.name, phone: f.phone || null, email: f.email || null, website: f.website || null,
-        brand_color: f.brand_color, dave_greeting: f.dave_greeting, default_language: f.default_language,
-        lead_routing: f.lead_routing, print_paper_size: f.print_paper_size, inventory_source: f.inventory_source,
-        timezone: f.timezone, onboarding_completed: true, updated_at: new Date().toISOString(),
+        name: f("name"), phone: f("phone") || null, email: f("email") || null, website: f("website") || null,
+        brand_color: f("brand_color"), dave_greeting: f("dave_greeting"), default_language: f("default_language"),
+        lead_routing: f("lead_routing"), print_paper_size: f("print_paper_size"), inventory_source: f("inventory_source"),
+        timezone: f("timezone"), onboarding_completed: true, updated_at: new Date().toISOString(),
       })
       .eq("id", dealershipId);
     setBusy(false);
@@ -54,8 +54,8 @@ function Settings() {
     e.preventDefault();
     const form = e.currentTarget;
     const fd = new FormData(form);
-    const f = new Proxy({} as Record<string, string>, { get: (_t, k: string) => String(fd.get(k) ?? "") }) as { [k: string]: string };
-    const { error } = await supabase.from("locations").insert({ dealership_id: dealershipId, name: f.lname, city: f.lcity || null, state: f.lstate || null, timezone: dealership!.timezone });
+    const f = (k: string) => String(fd.get(k) ?? "");
+    const { error } = await supabase.from("locations").insert({ dealership_id: dealershipId, name: f("lname"), city: f("lcity") || null, state: f("lstate") || null, timezone: dealership!.timezone });
     if (error) { toast.error(error.message); return; }
     toast.success("Location added.");
     form.reset();

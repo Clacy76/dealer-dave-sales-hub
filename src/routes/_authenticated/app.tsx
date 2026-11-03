@@ -44,20 +44,20 @@ function WorkspacePicker() {
   async function create(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
-    const f = new Proxy({} as Record<string, string>, { get: (_t, k: string) => String(fd.get(k) ?? "") }) as { [k: string]: string };
+    const f = (k: string) => String(fd.get(k) ?? "");
     setBusy(true);
     const { data, error } = await supabase.rpc("create_dealership", {
-      _name: f.name.trim(),
-      _timezone: f.timezone,
-      _phone: f.phone,
-      _email: f.email,
-      _website: f.website,
-      _location_name: f.location,
-      _address: f.address,
-      _city: f.city,
-      _state: f.state,
-      _postal: f.postal,
-      _dealer_type: f.dealer_type,
+      _name: f("name").trim(),
+      _timezone: f("timezone"),
+      _phone: f("phone"),
+      _email: f("email"),
+      _website: f("website"),
+      _location_name: f("location"),
+      _address: f("address"),
+      _city: f("city"),
+      _state: f("state"),
+      _postal: f("postal"),
+      _dealer_type: f("dealer_type"),
     });
     setBusy(false);
     if (error) { toast.error(error.message); return; }
