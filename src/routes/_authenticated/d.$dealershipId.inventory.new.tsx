@@ -29,7 +29,7 @@ function NewVehicle() {
   if (!canEditInventory(roles)) return <p>Only owners, sales managers and inventory staff can add vehicles.</p>;
   return (
     <>
-      <PageHeader title="Add vehicle" description="A VIN or stock number is required. Everything else can be filled in later." action={<Link to={`/d/${dealershipId}/inventory`} className="text-sm text-primary hover:underline">Back to inventory</Link>} />
+      <PageHeader title="Add vehicle" description="A VIN or stock number is required. Everything else can be filled in later." action={<Link to="/d/$dealershipId/inventory" params={{ dealershipId }} className="text-sm text-primary hover:underline">Back to inventory</Link>} />
       <VehicleForm
         locations={locations}
         submitLabel="Add vehicle"
@@ -39,7 +39,7 @@ function NewVehicle() {
           await supabase.from("audit_events").insert({ dealership_id: dealershipId, actor_id: user.id, action: "vehicle.created", entity: "vehicle", entity_id: data.id });
           qc.invalidateQueries({ queryKey: ["vehicles", dealershipId] });
           toast.success("Vehicle added");
-          nav({ to: `/d/${dealershipId}/inventory/${data.id}` });
+          nav({ to: "/d/$dealershipId/inventory/$vehicleId", params: { dealershipId, vehicleId: data.id } });
         }}
       />
     </>

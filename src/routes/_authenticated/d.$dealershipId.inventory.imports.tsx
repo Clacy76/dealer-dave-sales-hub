@@ -34,17 +34,16 @@ function ImportsPage() {
   const { data: runs = [] } = useQuery(importsQuery(dealershipId));
   const { data: conflicts = [] } = useQuery(conflictsQuery(dealershipId));
   if (!canEditInventory(roles)) return <p>Only owners, sales managers and inventory staff can view import history.</p>;
-  const base = `/d/${dealershipId}/inventory`;
 
   async function resolve(id: string, status: "resolved" | "dismissed") {
     const { error } = await supabase.from("inventory_conflicts").update({ status, resolved_by: user.id, resolved_at: new Date().toISOString() }).eq("id", id);
-    if (error) return toast.error(error.message);
+    if (error) { toast.error(error.message); return; }
     qc.invalidateQueries({ queryKey: ["inventory-conflicts", dealershipId] });
   }
 
   return (
     <>
-      <PageHeader title="Import history" description="Every run is recorded. Failed or empty files never change vehicles." action={<Link to={base} className="text-sm text-primary hover:underline">Back to inventory</Link>} />
+      <PageHeader title="Import history" description="Every run is recorded. Failed or empty files never change vehicles." action={<Link to="/d/$dealershipId/inventory" params={{ dealershipId }} className="text-sm text-primary hover:underline">Back to inventory</Link>} />
 
       <section className="mb-10">
         <h2 className="mb-3 text-lg font-semibold">Conflicts to review ({conflicts.length})</h2>
@@ -58,8 +57,8 @@ function ImportsPage() {
                   <p className="font-mono text-xs text-muted-foreground">VIN {d["vin"] ?? "—"} · Stock {d["stock_number"] ?? "—"}</p>
                   <p className="text-xs text-muted-foreground">This row was not applied. Fix the vehicle or the file, then mark it resolved.</p>
                   <div className="mt-2 flex flex-wrap gap-2">
-                    {c.vehicle_id && <Button asChild size="sm" variant="outline"><Link to={`${base}/${c.vehicle_id}`}>Open matched vehicle</Link></Button>}
-                    {c.other_vehicle_id && <Button asChild size="sm" variant="outline"><Link to={`${base}/${c.other_vehicle_id}`}>Open other vehicle</Link></Button>}
+                    {c.vehicle_id && <Button asChild size="sm" variant="outline"><Link to="/d/$dealershipId/inventory/$vehicleId" params={{ dealershipId, vehicleId: c.vehicle_id }}>Open matched vehicle</Link></Button>}
+                    {c.other_vehicle_id && <Button asChild size="sm" variant="outline"><Link to="/d/$dealershipId/inventory/$vehicleId" params={{ dealershipId, vehicleId: c.other_vehicle_id }}>Open other vehicle</Link></Button>}
                     <Button size="sm" onClick={() => resolve(c.id, "resolved")}>Mark resolved</Button>
                     <Button size="sm" variant="ghost" onClick={() => resolve(c.id, "dismissed")}>Dismiss</Button>
                   </div>

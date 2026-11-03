@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { VehicleForm, OVERRIDABLE } from "@/components/inventory/VehicleForm";
 import { VehiclePhotos } from "@/components/inventory/VehiclePhotos";
 import { supabase } from "@/integrations/supabase/client";
+import type { Database } from "@/integrations/supabase/types";
 import { useWorkspace } from "@/lib/use-workspace";
 import { locationsQuery } from "@/lib/queries";
 import { STATUS_LABELS, canEditInventory, vehicleQuery, vehicleTitle } from "@/lib/inventory/queries";
@@ -36,9 +37,9 @@ function VehicleDetail() {
   if (!v || v.dealership_id !== dealershipId) return <p>Vehicle not found.</p>;
 
   const refresh = () => { qc.invalidateQueries({ queryKey: ["vehicle", vehicleId] }); qc.invalidateQueries({ queryKey: ["vehicles", dealershipId] }); };
-  const patch = async (p: Record<string, unknown>, msg: string, action: string) => {
+  const patch = async (p: Database["public"]["Tables"]["vehicles"]["Update"], msg: string, action: string) => {
     const { error } = await supabase.from("vehicles").update(p).eq("id", v.id);
-    if (error) return toast.error(error.message);
+    if (error) { toast.error(error.message); return; }
     await supabase.from("audit_events").insert({ dealership_id: dealershipId, actor_id: user.id, action, entity: "vehicle", entity_id: v.id, details: p as never });
     toast.success(msg); refresh();
   };
@@ -48,7 +49,7 @@ function VehicleDetail() {
       <PageHeader
         title={vehicleTitle(v)}
         description={`Stock ${v.stock_number ?? "—"} · VIN ${v.vin ?? "—"}`}
-        action={<Link to={`/d/${dealershipId}/inventory`} className="text-sm text-primary hover:underline">Back to inventory</Link>}
+        action={<Link to="/d/$dealershipId/inventory" params={{ dealershipId }} className="text-sm text-primary hover:underline">Back to inventory</Link>}
       />
       <div className="mb-6 grid gap-3 rounded-lg border bg-card p-4 text-sm sm:grid-cols-3">
         <div><span className="text-muted-foreground">Status</span><div><Badge>{STATUS_LABELS[v.status]}</Badge></div></div>

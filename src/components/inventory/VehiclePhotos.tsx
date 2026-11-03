@@ -49,7 +49,7 @@ export function VehiclePhotos({ vehicleId, dealershipId, canEdit }: { vehicleId:
   async function remove(id: string, path: string) {
     if (!confirm("Delete this photo?")) return;
     const { error } = await supabase.from("vehicle_photos").delete().eq("id", id);
-    if (error) return toast.error(error.message);
+    if (error) { toast.error(error.message); return; }
     await supabase.storage.from("vehicle-photos").remove([path]);
     refresh();
   }

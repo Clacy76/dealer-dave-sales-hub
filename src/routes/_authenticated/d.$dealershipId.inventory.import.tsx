@@ -44,7 +44,7 @@ function ImportPage() {
 
   async function onFile(f: File | undefined) {
     if (!f) return;
-    if (f.size > 10 * 1024 * 1024) return toast.error("File is larger than 10 MB");
+    if (f.size > 10 * 1024 * 1024) { toast.error("File is larger than 10 MB"); return; }
     const text = await f.text();
     const parsed = parseCSV(text);
     setFile({ name: f.name, text });
@@ -66,17 +66,18 @@ function ImportPage() {
       _total_rows: body.length,
     });
     setBusy(false);
-    if (error) return toast.error(`Import failed, nothing was changed: ${error.message}`);
+    if (error) { toast.error(`Import failed, nothing was changed: ${error.message}`); return; }
     qc.invalidateQueries({ queryKey: ["vehicles", dealershipId] });
     qc.invalidateQueries({ queryKey: ["inventory-imports", dealershipId] });
     qc.invalidateQueries({ queryKey: ["inventory-conflicts", dealershipId] });
     toast.success("Import finished");
-    nav({ to: `/d/${dealershipId}/inventory/imports`, search: { highlight: data } as never });
+    void data;
+    nav({ to: "/d/$dealershipId/inventory/imports", params: { dealershipId } });
   }
 
   return (
     <>
-      <PageHeader title="Import inventory CSV" description="Nothing changes until you confirm. Re-importing the same file is safe." action={<Link to={`/d/${dealershipId}/inventory`} className="text-sm text-primary hover:underline">Back to inventory</Link>} />
+      <PageHeader title="Import inventory CSV" description="Nothing changes until you confirm. Re-importing the same file is safe." action={<Link to="/d/$dealershipId/inventory" params={{ dealershipId }} className="text-sm text-primary hover:underline">Back to inventory</Link>} />
 
       <section className="space-y-6">
         <div className="rounded-lg border bg-card p-4">

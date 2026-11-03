@@ -31,9 +31,9 @@ function InventoryPage() {
         description="Every vehicle keeps a permanent ID and reserved public link, even across re-imports."
         action={edit ? (
           <div className="flex flex-wrap gap-2">
-            <Button asChild variant="outline"><Link to={`${base}/imports`}>Import history{conflicts.length ? ` (${conflicts.length} to review)` : ""}</Link></Button>
-            <Button asChild variant="outline"><Link to={`${base}/import`}>Import CSV</Link></Button>
-            <Button asChild><Link to={`${base}/new`}>Add vehicle</Link></Button>
+            <Button asChild variant="outline"><Link to="/d/$dealershipId/inventory/imports" params={{ dealershipId }}>Import history{conflicts.length ? ` (${conflicts.length} to review)` : ""}</Link></Button>
+            <Button asChild variant="outline"><Link to="/d/$dealershipId/inventory/import" params={{ dealershipId }}>Import CSV</Link></Button>
+            <Button asChild><Link to="/d/$dealershipId/inventory/new" params={{ dealershipId }}>Add vehicle</Link></Button>
           </div>
         ) : undefined}
       />

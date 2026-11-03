@@ -103,7 +103,7 @@ export function InventoryList({ dealershipId, linkBase }: { dealershipId: string
             );
             return (
               <li key={v.id} className="overflow-hidden rounded-lg border bg-card">
-                {linkBase ? <Link to={`${linkBase}/${v.id}`} className="block hover:bg-accent/40">{body}</Link> : body}
+                {linkBase ? <Link to="/d/$dealershipId/inventory/$vehicleId" params={{ dealershipId, vehicleId: v.id }} className="block hover:bg-accent/40">{body}</Link> : body}
               </li>
             );
           })}
@@ -115,7 +115,7 @@ export function InventoryList({ dealershipId, linkBase }: { dealershipId: string
             <tbody>
               {filtered.map((v) => (
                 <tr key={v.id} className="border-t">
-                  <td className="px-3 py-2">{linkBase ? <Link className="font-medium text-primary hover:underline" to={`${linkBase}/${v.id}`}>{vehicleTitle(v)}</Link> : vehicleTitle(v)}</td>
+                  <td className="px-3 py-2">{linkBase ? <Link className="font-medium text-primary hover:underline" to="/d/$dealershipId/inventory/$vehicleId" params={{ dealershipId, vehicleId: v.id }}>{vehicleTitle(v)}</Link> : vehicleTitle(v)}</td>
                   <td className="px-3 py-2">{v.stock_number ?? "—"}</td>
                   <td className="px-3 py-2 font-mono text-xs">{v.vin ?? "—"}</td>
                   <td className="px-3 py-2">{v.mileage?.toLocaleString() ?? "—"}</td>
