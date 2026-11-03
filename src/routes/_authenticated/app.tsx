@@ -43,7 +43,8 @@ function WorkspacePicker() {
 
   async function create(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const f = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
+    const fd = new FormData(e.currentTarget);
+    const f = new Proxy({} as Record<string, string>, { get: (_t, k: string) => String(fd.get(k) ?? "") }) as { [k: string]: string };
     setBusy(true);
     const { data, error } = await supabase.rpc("create_dealership", {
       _name: f.name.trim(),
@@ -59,7 +60,7 @@ function WorkspacePicker() {
       _dealer_type: f.dealer_type,
     });
     setBusy(false);
-    if (error) return toast.error(error.message);
+    if (error) { toast.error(error.message); return; }
     toast.success("Dealership created. You're the owner.");
     await qc.invalidateQueries({ queryKey: ["memberships"] });
     navigate({ to: "/d/$dealershipId/settings", params: { dealershipId: data as string } });

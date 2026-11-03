@@ -40,8 +40,8 @@ function Team() {
       .select("token")
       .single();
     setBusy(false);
-    if (error) return toast.error(error.message);
-    await supabase.from("audit_events").insert({ dealership_id: dealershipId, actor_id: user.id, action: "invitation.created", entity: "invitation", details: { role: f.get("role") } });
+    if (error) { toast.error(error.message); return; }
+    await supabase.from("audit_events").insert({ dealership_id: dealershipId, actor_id: user.id, action: "invitation.created", entity: "invitation", details: { role: String(f.get("role")) } });
     await navigator.clipboard.writeText(link(data.token)).catch(() => {});
     toast.success("Invitation created. Link copied — send it to your teammate.");
     form.reset();
@@ -50,7 +50,7 @@ function Team() {
 
   async function setActive(id: string, active: boolean) {
     const { error } = await supabase.from("memberships").update({ active }).eq("id", id);
-    if (error) return toast.error(error.message);
+    if (error) { toast.error(error.message); return; }
     await supabase.from("audit_events").insert({ dealership_id: dealershipId, actor_id: user.id, action: active ? "membership.reactivated" : "membership.deactivated", entity: "membership", entity_id: id });
     toast.success(active ? "Access restored." : "Access removed. History is preserved.");
     qc.invalidateQueries({ queryKey: ["team", dealershipId] });
@@ -58,7 +58,7 @@ function Team() {
 
   async function revoke(id: string) {
     const { error } = await supabase.from("invitations").delete().eq("id", id);
-    if (error) return toast.error(error.message);
+    if (error) { toast.error(error.message); return; }
     qc.invalidateQueries({ queryKey: ["invitations", dealershipId] });
   }
 

@@ -30,7 +30,8 @@ function Settings() {
 
   async function save(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const f = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
+    const fd = new FormData(e.currentTarget);
+    const f = new Proxy({} as Record<string, string>, { get: (_t, k: string) => String(fd.get(k) ?? "") }) as { [k: string]: string };
     setBusy(true);
     const { error } = await supabase
       .from("dealerships")
@@ -42,7 +43,7 @@ function Settings() {
       })
       .eq("id", dealershipId);
     setBusy(false);
-    if (error) return toast.error(error.message);
+    if (error) { toast.error(error.message); return; }
     await supabase.from("audit_events").insert({ dealership_id: dealershipId, actor_id: user.id, action: "dealership.settings_updated", entity: "dealership", entity_id: dealershipId });
     toast.success("Settings saved.");
     qc.invalidateQueries({ queryKey: ["dealership", dealershipId] });
@@ -52,9 +53,10 @@ function Settings() {
   async function addLocation(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = e.currentTarget;
-    const f = Object.fromEntries(new FormData(form)) as Record<string, string>;
+    const fd = new FormData(form);
+    const f = new Proxy({} as Record<string, string>, { get: (_t, k: string) => String(fd.get(k) ?? "") }) as { [k: string]: string };
     const { error } = await supabase.from("locations").insert({ dealership_id: dealershipId, name: f.lname, city: f.lcity || null, state: f.lstate || null, timezone: dealership!.timezone });
-    if (error) return toast.error(error.message);
+    if (error) { toast.error(error.message); return; }
     toast.success("Location added.");
     form.reset();
     qc.invalidateQueries({ queryKey: ["locations", dealershipId] });

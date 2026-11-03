@@ -39,7 +39,7 @@ function Invite() {
     setBusy(true);
     const { data, error } = await supabase.rpc("accept_invitation", { _token: token });
     setBusy(false);
-    if (error) return toast.error(error.message);
+    if (error) { toast.error(error.message); return; }
     await qc.invalidateQueries({ queryKey: ["memberships"] });
     toast.success("You've joined the dealership.");
     navigate({ to: "/c/$dealershipId", params: { dealershipId: data as string } });
