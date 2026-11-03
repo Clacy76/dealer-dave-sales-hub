@@ -1,12 +1,21 @@
 # DealerIQ Platform Roadmap
 
 Statuses: Working / Needs Configuration / Blocked / Planned
+Acceptance list for each phase: docs/original-crm-gap-checklist.md (original CRM screens mapped to phases).
 
-- [x] Phase 1 — Accounts, roles, dealerships, locations, invitations, workspaces, isolation (DB isolation verified; full UI/storage/export/Dave isolation re-tested as those modules land)
-- [x] Inspected Academy: CSV/JSON feed parser reusable for Phase 2 (its replace-by-VIN deletes missing vehicles, which the spec forbids — will not reuse that part). No QR code generator found in Academy code — only training text; ask user where Core Key QR lives
-- [ ] Phase 2 — Inventory and feeds
-- [ ] Phase 3 — Vehicle pages, permanent QR, print center
-- [ ] Phase 4 — Dave + website widget
-- [ ] Phases 5–12 per spec
-- [ ] Feature matrix (spec vs public pages vs original app)
+- [x] Phase 1 — Accounts, roles, dealerships, locations, invitations, workspaces, isolation
+- [x] Inspected Academy: feed parser reusable (not its delete-missing rule); no Core Key QR found
+- [x] Original CRM gap checklist reconciled with phases
+- [ ] Phase 2 — Inventory (photo cards, gallery, manual entry, CSV mapping, import runs/history, safe re-imports); FTP/SFTP Needs Configuration
+- [ ] Phase 3 — Vehicle pages, permanent QR, bulk print — blocked on: where Core Key QR lives
+- [ ] Phase 4 — Dave core + website widget + analytics data
+- [ ] Phase 5 — Consultant cards, staff QR, badges, referrals
+- [ ] Phase 6 — Leads, appointments, tasks, handoff, global search
+- [ ] Phase 7 — Follow-up automation (email/SMS need providers; WhatsApp/push Coming Soon)
+- [ ] Phase 8 — Academy integration (needs authorized interface) + Conversation Flow Manager
+- [ ] Phase 9 — Payments, warranties, F&I, credit apps, lenders, rebates
+- [ ] Phase 10 — Deal Desk / road-to-a-sale
+- [ ] Phase 11 — Lender submission, e-sign, CRM/DMS (need providers)
+- [ ] Phase 12 — Specialist workforce, voice, reporting, launch
 - [ ] Migration plan for app.dealeriq.co (no domain change until reviewed)
+- Open questions for Curtis: Core Key QR source; first feed type + sample; "Test customer" behavior; SMS/email providers

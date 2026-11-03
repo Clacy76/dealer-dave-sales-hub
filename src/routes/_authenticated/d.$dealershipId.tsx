@@ -26,7 +26,7 @@ function DealershipLayout() {
   const mod = (slug: string) => DEALERSHIP_MODULES.find((m) => m.slug === slug)!;
   const nav = [
     { to: base, label: "Dashboard" },
-    ...["inventory", "qr-print", "leads", "conversations", "appointments", "deals"].map((s) => ({ to: `${base}/m/${s}`, label: mod(s).label, badge: `P${mod(s).phase}` })),
+    ...["inventory", "qr-print", "leads", "conversations", "appointments", "deals", "finance", "follow-up"].map((s) => ({ to: `${base}/m/${s}`, label: mod(s).label, badge: `P${mod(s).phase}` })),
     { to: `${base}/team`, label: "Sales Team" },
     { to: `${base}/m/reports`, label: "Reports", badge: "P12" },
     { to: `${base}/m/integrations`, label: "Integrations", badge: "P2" },
