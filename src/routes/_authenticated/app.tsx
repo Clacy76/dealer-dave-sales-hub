@@ -1,0 +1,194 @@
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { toast } from "sonner";
+import { Building2, LogOut, Plus, Shield, UserRound } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/lib/auth";
+import { myMembershipsQuery, isPlatformAdminQuery } from "@/lib/queries";
+import { ROLE_LABELS, type DealershipRole } from "@/lib/modules";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+
+export const Route = createFileRoute("/_authenticated/app")({
+  head: () => ({
+    meta: [
+      { title: "Your workspaces — DealerIQ Platform" },
+      { name: "description", content: "Choose a dealership or consultant workspace, or set up a new dealership." },
+      { property: "og:title", content: "Your workspaces — DealerIQ Platform" },
+      { property: "og:description", content: "Choose a DealerIQ workspace." },
+    ],
+  }),
+  component: WorkspacePicker,
+});
+
+const TIMEZONES = ["America/New_York", "America/Chicago", "America/Denver", "America/Phoenix", "America/Los_Angeles", "America/Anchorage", "Pacific/Honolulu"];
+
+function WorkspacePicker() {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const qc = useQueryClient();
+  const memberships = useQuery(myMembershipsQuery(user!.id));
+  const admin = useQuery(isPlatformAdminQuery(user!.id));
+  const [creating, setCreating] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  const grouped = new Map<string, { name: string; roles: DealershipRole[] }>();
+  for (const m of memberships.data ?? []) {
+    const g = grouped.get(m.dealership_id) ?? { name: m.dealerships?.name ?? "Dealership", roles: [] };
+    g.roles.push(m.role);
+    grouped.set(m.dealership_id, g);
+  }
+
+  async function create(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const f = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
+    setBusy(true);
+    const { data, error } = await supabase.rpc("create_dealership", {
+      _name: f.name.trim(),
+      _timezone: f.timezone,
+      _phone: f.phone,
+      _email: f.email,
+      _website: f.website,
+      _location_name: f.location,
+      _address: f.address,
+      _city: f.city,
+      _state: f.state,
+      _postal: f.postal,
+      _dealer_type: f.dealer_type,
+    });
+    setBusy(false);
+    if (error) return toast.error(error.message);
+    toast.success("Dealership created. You're the owner.");
+    await qc.invalidateQueries({ queryKey: ["memberships"] });
+    navigate({ to: "/d/$dealershipId/settings", params: { dealershipId: data as string } });
+  }
+
+  return (
+    <div className="min-h-screen">
+      <header className="border-b bg-card">
+        <div className="mx-auto flex max-w-5xl items-center justify-between px-6 py-4">
+          <span className="font-display text-lg font-extrabold">
+            Dealer<span className="text-primary">IQ</span> Platform
+          </span>
+          <div className="flex items-center gap-3 text-sm text-muted-foreground">
+            {user!.email}
+            <Button variant="ghost" size="sm" onClick={() => supabase.auth.signOut()}>
+              <LogOut /> Sign out
+            </Button>
+          </div>
+        </div>
+      </header>
+      <main className="mx-auto max-w-5xl px-6 py-10">
+        <h1 className="text-3xl font-bold">Your workspaces</h1>
+        <p className="mt-1 text-muted-foreground">Each dealership's records are kept separate.</p>
+
+        {memberships.isLoading ? (
+          <p className="mt-8 text-muted-foreground">Loading…</p>
+        ) : memberships.isError ? (
+          <p className="mt-8 text-destructive">Couldn't load your workspaces. Refresh to try again.</p>
+        ) : grouped.size === 0 && !creating ? (
+          <div className="mt-8 rounded-lg border border-dashed bg-card p-10 text-center">
+            <Building2 className="mx-auto size-8 text-primary" />
+            <h2 className="mt-3 text-xl font-bold">No dealership yet</h2>
+            <p className="mt-1 text-muted-foreground">Set one up, or ask your manager for an invitation link.</p>
+            <Button className="mt-5" onClick={() => setCreating(true)}>
+              <Plus /> Set up a dealership
+            </Button>
+          </div>
+        ) : (
+          <div className="mt-8 grid gap-4 md:grid-cols-2">
+            {[...grouped.entries()].map(([id, g]) => {
+              const staff = g.roles.some((r) => r !== "consultant");
+              return (
+                <div key={id} className="rounded-lg border bg-card p-5 shadow-card">
+                  <h2 className="text-lg font-bold">{g.name}</h2>
+                  <p className="text-sm text-muted-foreground">{g.roles.map((r) => ROLE_LABELS[r]).join(" · ")}</p>
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    {staff && (
+                      <Button asChild size="sm">
+                        <Link to="/d/$dealershipId" params={{ dealershipId: id }}>
+                          <Building2 /> Dealership workspace
+                        </Link>
+                      </Button>
+                    )}
+                    <Button asChild size="sm" variant={staff ? "outline" : "default"}>
+                      <Link to="/c/$dealershipId" params={{ dealershipId: id }}>
+                        <UserRound /> My Day
+                      </Link>
+                    </Button>
+                  </div>
+                </div>
+              );
+            })}
+            {!creating && (
+              <button onClick={() => setCreating(true)} className="flex items-center justify-center gap-2 rounded-lg border border-dashed p-5 text-muted-foreground hover:border-primary hover:text-primary">
+                <Plus className="size-4" /> Add another dealership
+              </button>
+            )}
+          </div>
+        )}
+
+        {admin.data && (
+          <Button asChild variant="outline" className="mt-6">
+            <Link to="/admin">
+              <Shield /> DealerIQ administration
+            </Link>
+          </Button>
+        )}
+
+        {creating && (
+          <form onSubmit={create} className="mt-8 space-y-6 rounded-lg border bg-card p-6 shadow-card">
+            <h2 className="text-xl font-bold">Set up a dealership</h2>
+            <div className="grid gap-4 md:grid-cols-2">
+              <Field name="name" label="Dealership name" required />
+              <div className="space-y-1.5">
+                <Label htmlFor="dealer_type">Type</Label>
+                <select id="dealer_type" name="dealer_type" className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm">
+                  <option value="independent">Independent</option>
+                  <option value="franchise">Franchise store</option>
+                  <option value="group_store">Dealership group store</option>
+                </select>
+              </div>
+              <Field name="phone" label="Main phone" type="tel" />
+              <Field name="email" label="Contact email" type="email" />
+              <Field name="website" label="Website" type="url" placeholder="https://" />
+              <div className="space-y-1.5">
+                <Label htmlFor="timezone">Timezone</Label>
+                <select id="timezone" name="timezone" defaultValue="America/Chicago" className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm">
+                  {TIMEZONES.map((t) => (
+                    <option key={t}>{t}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+            <h3 className="font-bold">First location</h3>
+            <div className="grid gap-4 md:grid-cols-2">
+              <Field name="location" label="Location name" placeholder="Main Store" />
+              <Field name="address" label="Street address" />
+              <Field name="city" label="City" />
+              <div className="grid grid-cols-2 gap-4">
+                <Field name="state" label="State" maxLength={2} />
+                <Field name="postal" label="ZIP" />
+              </div>
+            </div>
+            <div className="flex gap-2">
+              <Button type="submit" disabled={busy}>{busy ? "Creating…" : "Create dealership"}</Button>
+              <Button type="button" variant="ghost" onClick={() => setCreating(false)}>Cancel</Button>
+            </div>
+          </form>
+        )}
+      </main>
+    </div>
+  );
+}
+
+function Field({ name, label, ...rest }: { name: string; label: string } & React.InputHTMLAttributes<HTMLInputElement>) {
+  return (
+    <div className="space-y-1.5">
+      <Label htmlFor={name}>{label}</Label>
+      <Input id={name} name={name} {...rest} />
+    </div>
+  );
+}
