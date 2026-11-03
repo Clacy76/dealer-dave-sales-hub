@@ -1,0 +1,43 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { PageHeader } from "@/components/WorkspaceShell";
+import { Button } from "@/components/ui/button";
+import { InventoryList } from "@/components/inventory/InventoryList";
+import { useWorkspace } from "@/lib/use-workspace";
+import { canEditInventory, conflictsQuery } from "@/lib/inventory/queries";
+
+export const Route = createFileRoute("/_authenticated/d/$dealershipId/inventory/")({
+  head: () => ({
+    meta: [
+      { title: "Inventory — DealerIQ Platform" },
+      { name: "description", content: "Vehicle photo cards, filters, manual entry and CSV imports." },
+      { property: "og:title", content: "Inventory — DealerIQ Platform" },
+      { property: "og:description", content: "Dealership vehicle inventory." },
+    ],
+  }),
+  component: InventoryPage,
+});
+
+function InventoryPage() {
+  const { dealershipId } = Route.useParams();
+  const { roles } = useWorkspace(dealershipId);
+  const edit = canEditInventory(roles);
+  const { data: conflicts = [] } = useQuery({ ...conflictsQuery(dealershipId), enabled: edit });
+  const base = `/d/${dealershipId}/inventory`;
+  return (
+    <>
+      <PageHeader
+        title="Inventory"
+        description="Every vehicle keeps a permanent ID and reserved public link, even across re-imports."
+        action={edit ? (
+          <div className="flex flex-wrap gap-2">
+            <Button asChild variant="outline"><Link to={`${base}/imports`}>Import history{conflicts.length ? ` (${conflicts.length} to review)` : ""}</Link></Button>
+            <Button asChild variant="outline"><Link to={`${base}/import`}>Import CSV</Link></Button>
+            <Button asChild><Link to={`${base}/new`}>Add vehicle</Link></Button>
+          </div>
+        ) : undefined}
+      />
+      <InventoryList dealershipId={dealershipId} linkBase={base} />
+    </>
+  );
+}
