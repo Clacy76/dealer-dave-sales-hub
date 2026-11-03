@@ -5,9 +5,10 @@ Acceptance list for each phase: docs/original-crm-gap-checklist.md (original CRM
 
 - [x] Phase 1 — Accounts, roles, dealerships, locations, invitations, workspaces, isolation
 - [x] Inspected Academy: feed parser reusable (not its delete-missing rule); no Core Key QR found
+- [x] Found Core Key QR = KoreKey in HomeGuide AI project (code reference only, no shared data)
 - [x] Original CRM gap checklist reconciled with phases
 - [ ] Phase 2 — Inventory (photo cards, gallery, manual entry, CSV mapping, import runs/history, safe re-imports); FTP/SFTP Needs Configuration
-- [ ] Phase 3 — Vehicle pages, permanent QR, bulk print — blocked on: where Core Key QR lives
+- [ ] Phase 3 — Vehicle pages, permanent QR, bulk print — reuse KoreKey (HomeGuide AI project) QR approach: qrcode.react pointing at a permanent public page, PNG download
 - [ ] Phase 4 — Dave core + website widget + analytics data
 - [ ] Phase 5 — Consultant cards, staff QR, badges, referrals
 - [ ] Phase 6 — Leads, appointments, tasks, handoff, global search
@@ -18,4 +19,4 @@ Acceptance list for each phase: docs/original-crm-gap-checklist.md (original CRM
 - [ ] Phase 11 — Lender submission, e-sign, CRM/DMS (need providers)
 - [ ] Phase 12 — Specialist workforce, voice, reporting, launch
 - [ ] Migration plan for app.dealeriq.co (no domain change until reviewed)
-- Open questions for Curtis: Core Key QR source; first feed type + sample; "Test customer" behavior; SMS/email providers
+- Open questions for Curtis: first feed type + sample; "Test customer" behavior; SMS/email providers
