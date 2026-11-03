@@ -17,5 +17,7 @@
 - Authenticated pages live under `src/routes/_authenticated` with `ssr: false` because the session is browser-held.
 - Dealership workspace is `/d/$dealershipId`, consultant workspace is `/c/$dealershipId`, platform admin is `/admin`.
 - Inventory imports commit only through the `commit_inventory_import` RPC (atomic, idempotent, VIN-then-stock matching, conflicts recorded not applied, `manual_overrides` respected); never delete or mark sold from a missing record — only flag `missing_since` after a clean complete snapshot.
-- Vehicle `id` and `public_token` are permanent (trigger-enforced); Phase 3 public pages/QR must key on `public_token`.
+- Vehicle `id` and `public_token` remain permanent; portal QR exports use validated existing external destinations, never the reserved portal token, to avoid creating a competing sales experience.
 - Vehicle photos live in the private `vehicle-photos` bucket at `<dealership_id>/<vehicle_id>/<file>`; public display only for `approved` photos via a server-side path.
+- Print mappings, immutable template versions and exact print snapshots live in dealer-scoped tables; production print jobs are authorized and validated by an RPC so UI bypass cannot authorize an unmapped target.
+- Print layout geometry and safety checks are pure modules; client canvas rasterization preserves Unicode/fonts in physical-size PDFs and square high-contrast QR with four-module margins.

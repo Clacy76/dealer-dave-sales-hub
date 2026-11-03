@@ -4,6 +4,13 @@ Source: a written description of sampled frames from Curtis's recording, not the
 
 Status labels: **Working** (built and tested in this project) / **Needs Configuration** / **Blocked** / **Planned**.
 
+## Approved priority pivot — Inventory & Print Portal
+Preserve Phases 1/2. Defer CRM/Dave/customer sales rebuild: existing DealerIQ already supplies those workflows. This portal stores a local inventory copy and independent templates; no write-back or competing inventory master.
+- Next milestone: trusted dealer-scoped original DealerIQ destinations; versioned visual sticker editor; physical Letter layouts; PDF and QR downloads; exact snapshot print/reprint history.
+- Production QR destination is the existing exact DealerIQ vehicle URL, not a reserved portal token. Unmapped/conflicting routes block production exports; synthetic proofs are TEST watermarked.
+- Needs Configuration: real original vehicle QR/export mapping, trusted dealer origin/path details, authorized sync interface. No automatic source adapter or independent ownership/phone-scan verification is claimed.
+- Original phase references below are retained as deferred scope, not deleted or newly working.
+
 ## What exists today
 - **Working (Phase 1):** sign-in, platform admin role, dealership creation, locations, roles kept per dealership (Owner, Sales Manager, Consultant, Inventory/Printing), email invitations, deactivating staff while keeping their history, audit events, dealership and consultant workspaces. Database checks confirmed that one dealership can't see another's data.
 - **Working (Phase 2, inventory):** vehicles with permanent IDs and reserved public tokens, VIN/stock identity, photo cards and list view, search/filters/sort, add/edit/detail, private photo upload with ordering and "approved for public" flag, CSV column mapping, preview, validation, downloadable row errors, safe repeatable imports, import history, conflict review, manual overrides kept on re-import, missing-vehicle review (never auto-deleted or auto-sold). Verified by unit tests, a rolled-back database test (13 checks) and a signed-in browser run with made-up data.
@@ -56,9 +63,9 @@ Status labels: **Working** (built and tested in this project) / **Needs Configur
 ## Recommended next steps (in order)
 1. **Update the roadmap:** add this checklist to the project's roadmap file and refine the placeholder descriptions so each menu item matches what was observed (rebates under Finance P9, Flow Manager P8, follow-up channels P7). No feature gets marked Working.
 2. **Phase 2, inventory (done, CSV/manual):** vehicles table with permanent IDs, photo storage, manual entry and edit form, photo-card grid with filters, CSV import with column mapping, import runs with history and errors, safe re-imports (missing vehicles marked, not deleted), and tests for the import rules. FTP/SFTP is marked Needs Configuration until a real feed is supplied.
-3. **Phase 3:** public vehicle page, permanent QR that never changes when a vehicle is re-imported, bulk print.
-4. **Phase 4:** Dave on real inventory, plus the website widget.
-5. Then Phases 5–12 in spec order, using this checklist as the acceptance list.
+3. **Current print milestone:** exact existing DealerIQ destinations, independent versioned templates, single/bulk exports, physical-size preview and snapshot reprints.
+4. **Deferred:** second public vehicle pages, Dave, website widget and CRM rebuild; existing DealerIQ remains the sales destination.
+5. Review any later CRM phases separately; do not resume them automatically.
 
 ## Open questions for Curtis
 - Which scheduled feed comes first (HTTPS, FTP or SFTP), with a sample and credentials? CSV upload already works, so this does not block anything.

@@ -18,6 +18,7 @@ import { Route as AuthenticatedDashboardRouteImport } from './routes/_authentica
 import { Route as InviteTokenRouteImport } from './routes/invite.$token'
 import { Route as AuthenticatedCDealershipIdRouteImport } from './routes/_authenticated/c.$dealershipId'
 import { Route as AuthenticatedDDealershipIdRouteImport } from './routes/_authenticated/d.$dealershipId'
+import { Route as AuthenticatedDPrintRouteImport } from './routes/_authenticated/d..print'
 import { Route as AuthenticatedCDealershipIdIndexRouteImport } from './routes/_authenticated/c.$dealershipId.index'
 import { Route as AuthenticatedCDealershipIdInventoryRouteImport } from './routes/_authenticated/c.$dealershipId.inventory'
 import { Route as AuthenticatedDDealershipIdIndexRouteImport } from './routes/_authenticated/d.$dealershipId.index'
@@ -77,6 +78,11 @@ const AuthenticatedDDealershipIdRoute =
     path: '/d/$dealershipId',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
+const AuthenticatedDPrintRoute = AuthenticatedDPrintRouteImport.update({
+  id: '/d/print',
+  path: '/d/print',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
 const AuthenticatedCDealershipIdIndexRoute =
   AuthenticatedCDealershipIdIndexRouteImport.update({
     id: '/',
@@ -159,6 +165,7 @@ export interface FileRoutesByFullPath {
   '/invite/$token': typeof InviteTokenRoute
   '/c/$dealershipId': typeof AuthenticatedCDealershipIdRouteWithChildren
   '/d/$dealershipId': typeof AuthenticatedDDealershipIdRouteWithChildren
+  '/d/print': typeof AuthenticatedDPrintRoute
   '/c/$dealershipId/inventory': typeof AuthenticatedCDealershipIdInventoryRoute
   '/d/$dealershipId/settings': typeof AuthenticatedDDealershipIdSettingsRoute
   '/d/$dealershipId/team': typeof AuthenticatedDDealershipIdTeamRoute
@@ -179,6 +186,7 @@ export interface FileRoutesByTo {
   '/app': typeof AuthenticatedAppRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/invite/$token': typeof InviteTokenRoute
+  '/d/print': typeof AuthenticatedDPrintRoute
   '/c/$dealershipId/inventory': typeof AuthenticatedCDealershipIdInventoryRoute
   '/d/$dealershipId/settings': typeof AuthenticatedDDealershipIdSettingsRoute
   '/d/$dealershipId/team': typeof AuthenticatedDDealershipIdTeamRoute
@@ -203,6 +211,7 @@ export interface FileRoutesById {
   '/invite/$token': typeof InviteTokenRoute
   '/_authenticated/c/$dealershipId': typeof AuthenticatedCDealershipIdRouteWithChildren
   '/_authenticated/d/$dealershipId': typeof AuthenticatedDDealershipIdRouteWithChildren
+  '/_authenticated/d/print': typeof AuthenticatedDPrintRoute
   '/_authenticated/c/$dealershipId/inventory': typeof AuthenticatedCDealershipIdInventoryRoute
   '/_authenticated/d/$dealershipId/settings': typeof AuthenticatedDDealershipIdSettingsRoute
   '/_authenticated/d/$dealershipId/team': typeof AuthenticatedDDealershipIdTeamRoute
@@ -227,6 +236,7 @@ export interface FileRouteTypes {
     | '/invite/$token'
     | '/c/$dealershipId'
     | '/d/$dealershipId'
+    | '/d/print'
     | '/c/$dealershipId/inventory'
     | '/d/$dealershipId/settings'
     | '/d/$dealershipId/team'
@@ -247,6 +257,7 @@ export interface FileRouteTypes {
     | '/app'
     | '/dashboard'
     | '/invite/$token'
+    | '/d/print'
     | '/c/$dealershipId/inventory'
     | '/d/$dealershipId/settings'
     | '/d/$dealershipId/team'
@@ -270,6 +281,7 @@ export interface FileRouteTypes {
     | '/invite/$token'
     | '/_authenticated/c/$dealershipId'
     | '/_authenticated/d/$dealershipId'
+    | '/_authenticated/d/print'
     | '/_authenticated/c/$dealershipId/inventory'
     | '/_authenticated/d/$dealershipId/settings'
     | '/_authenticated/d/$dealershipId/team'
@@ -354,6 +366,13 @@ declare module '@tanstack/react-router' {
       path: '/d/$dealershipId'
       fullPath: '/d/$dealershipId'
       preLoaderRoute: typeof AuthenticatedDDealershipIdRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/d/print': {
+      id: '/_authenticated/d/print'
+      path: '/d/print'
+      fullPath: '/d/print'
+      preLoaderRoute: typeof AuthenticatedDPrintRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/c/$dealershipId/': {
@@ -506,6 +525,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedCDealershipIdRoute: typeof AuthenticatedCDealershipIdRouteWithChildren
   AuthenticatedDDealershipIdRoute: typeof AuthenticatedDDealershipIdRouteWithChildren
+  AuthenticatedDPrintRoute: typeof AuthenticatedDPrintRoute
 }
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
@@ -514,6 +534,7 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedCDealershipIdRoute: AuthenticatedCDealershipIdRouteWithChildren,
   AuthenticatedDDealershipIdRoute: AuthenticatedDDealershipIdRouteWithChildren,
+  AuthenticatedDPrintRoute: AuthenticatedDPrintRoute,
 }
 
 const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(
