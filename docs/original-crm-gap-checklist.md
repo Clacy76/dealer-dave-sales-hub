@@ -6,24 +6,25 @@ Status labels: **Working** (built and tested in this project) / **Needs Configur
 
 ## What exists today
 - **Working (Phase 1):** sign-in, platform admin role, dealership creation, locations, roles kept per dealership (Owner, Sales Manager, Consultant, Inventory/Printing), email invitations, deactivating staff while keeping their history, audit events, dealership and consultant workspaces. Database checks confirmed that one dealership can't see another's data.
+- **Working (Phase 2, inventory):** vehicles with permanent IDs and reserved public tokens, VIN/stock identity, photo cards and list view, search/filters/sort, add/edit/detail, private photo upload with ordering and "approved for public" flag, CSV column mapping, preview, validation, downloadable row errors, safe repeatable imports, import history, conflict review, manual overrides kept on re-import, missing-vehicle review (never auto-deleted or auto-sold). Verified by unit tests, a rolled-back database test (13 checks) and a signed-in browser run with made-up data.
 - **Planned:** every other area appears in the menus only as an honest "Scheduled for Phase N" placeholder.
-- **Academy (dd897f60…):** I checked it as a code reference only. Its CSV/JSON feed parser can be reused. We won't reuse its rule that deletes vehicles missing from a feed. I found no QR or "Core Key" generator in its code. Its database is not shared.
+- **Academy (dd897f60…):** I checked it as a code reference only. Its CSV/JSON feed parser can be reused. We won't reuse its rule that deletes vehicles missing from a feed. No QR generator in Academy; the "Core Key" QR is **KoreKey in HomeGuide AI** (6af92c0f…) and Phase 3 reuses its approach (QR to a permanent public page, PNG download). Its database is not shared.
 
 ## Feature-to-phase checklist
 
 | # | Original screen / capability | Phase | Status | Notes / gap |
 |---|---|---|---|---|
 | 1 | Top menu (Dashboard, Vehicles, Leads, Finance, Analytics, Admin) | 1 | Partial | Menu works by role. Missing: global search (P6) and notifications (P7) |
-| 2a | Vehicle photo cards, filters, search, edit vehicle | 2 | Planned | |
-| 2b | Photo gallery and photo management | 2 | Planned | Needs a storage bucket with per-dealership access rules |
-| 2c | Manual entry, CSV import with column mapping | 2 | Planned | Reuse Academy's parser |
-| 2d | Permanent QR, bulk print, public vehicle page | 3 | Planned | QR source for "Core Key" still unknown (question below) |
+| 2a | Vehicle photo cards, filters, search, edit vehicle | 2 | Working | Card + list views, status/condition/make filters, sort |
+| 2b | Photo gallery and photo management | 2 | Working | Private bucket, per-dealership rules; reorder, approve, delete. Public display of approved photos ships with P3 pages |
+| 2c | Manual entry, CSV import with column mapping | 2 | Working | New parser using Academy-style header aliases; Academy's delete-missing rule not reused |
+| 2d | Permanent QR, bulk print, public vehicle page | 3 | Planned | Reuse KoreKey (HomeGuide AI) QR approach; public tokens already reserved per vehicle |
 | 3a | Dealership overview summaries | 1 / 12 | Partial | Today's dashboard shows team/setup only. Figures come from real records as modules go live |
 | 3b | Leads table, statuses, actions | 6 | Planned | |
 | 3c | AI conversation opened from a lead | 4 / 6 | Planned | |
 | 4 | D.A.I.V.E. Analytics | 4 (data) / 12 (reports) | Planned | Define real metrics: conversations, leads captured, appointments set, handoffs, response time. Never copy the example numbers from the screens |
-| 5a | FTP/SFTP import setup | 2 | Needs Configuration | Needs a real dealer feed and login details. SFTP may not work on our server platform and must be checked first. If it doesn't, use HTTPS feed URL or upload |
-| 5b | Manual sync, run history, errors | 2 | Planned | Imports can safely run twice; missing vehicles are marked, never deleted |
+| 5a | Scheduled HTTPS/FTP/SFTP feed | 2 | Needs Configuration | Needs a real dealer feed and login details. SFTP may not work on our server platform and must be checked first. If it doesn't, use HTTPS feed URL or upload |
+| 5b | Manual sync, run history, errors | 2 | Working (CSV upload) | Repeatable imports; failed/empty/partial files change nothing; complete-list omissions flagged for review only |
 | 6 | Conversation Flow Manager (steps, responses, controls) | 8 | Planned | Saved versions, approval checkpoints, staff takeover |
 | 7a | Credit applications (create, list, analytics) | 9 | Planned / Blocked for submitting | Sensitive data stays separate and restricted. Sending to real lenders needs a provider (P11) |
 | 7b | Lender management | 9 | Planned | |
@@ -34,7 +35,7 @@ Status labels: **Working** (built and tested in this project) / **Needs Configur
 | 8d | Finance submission, contract/e-sign | 11 | Blocked | Needs real lender and e-sign providers. Shows provider state honestly |
 | 8e | Manager approval | 10 | Planned | Explicit approval records |
 | 8f | Dave panel in the deal | 4 / 10 | Planned | No sensitive customer data in ordinary chat |
-| 8g | "Test customer" button | 10 | Needs clarification | Probably sandbox/demo data. Behavior unconfirmed |
+| 8g | "Test customer" button | 10 | Planned | Decision: an isolated synthetic demo workflow, never real customer actions |
 | 9a | Staff list, edit, permissions | 1 | Working (list/roles/deactivate) | Missing: profile photo card grid |
 | 9b | Staff QR, digital card, badge, referral tracking | 5 | Planned | |
 | 9c | Handing a departing consultant's leads to someone else | 5 / 6 | Planned | Deactivation already keeps history (Working). Lead reassignment comes with P6 |
@@ -49,21 +50,19 @@ Status labels: **Working** (built and tested in this project) / **Needs Configur
 | 11d | WhatsApp / push | 7 | Planned (shown as Coming Soon) | |
 | D | Dave core: bilingual, exact-vehicle answers, live search, customer memory | 4 | Planned | Depends on P2 inventory |
 | D | Dave website widget with consultant referral context | 4 / 5 | Planned | Embed script and a public, rate-limited endpoint |
-| D | Dave lead/appointment/deal actions, road-to-sale guidance | 6 / 10 | Planned | Only for authorized staff |
+| D | Dave lead/appointment/deal actions, road-to-sale guidance | 6 / 10 | Planned | Customer-facing Dave executes explicitly scoped lead/appointment actions for one dealership without a staff login (server-side, rate-limited, no open public writes across tenants). Privileged finance actions stay approval-controlled |
 | D | Academy sales-process content for Dave | 8 | Needs Configuration | Needs an authorized Academy interface (API/export). The database is not shared |
 
 ## Recommended next steps (in order)
 1. **Update the roadmap:** add this checklist to the project's roadmap file and refine the placeholder descriptions so each menu item matches what was observed (rebates under Finance P9, Flow Manager P8, follow-up channels P7). No feature gets marked Working.
-2. **Phase 2, inventory (start next):** vehicles table with permanent IDs, photo storage, manual entry and edit form, photo-card grid with filters, CSV import with column mapping, import runs with history and errors, safe re-imports (missing vehicles marked, not deleted), and tests for the import rules. FTP/SFTP is marked Needs Configuration until a real feed is supplied.
+2. **Phase 2, inventory (done, CSV/manual):** vehicles table with permanent IDs, photo storage, manual entry and edit form, photo-card grid with filters, CSV import with column mapping, import runs with history and errors, safe re-imports (missing vehicles marked, not deleted), and tests for the import rules. FTP/SFTP is marked Needs Configuration until a real feed is supplied.
 3. **Phase 3:** public vehicle page, permanent QR that never changes when a vehicle is re-imported, bulk print.
 4. **Phase 4:** Dave on real inventory, plus the website widget.
 5. Then Phases 5–12 in spec order, using this checklist as the acceptance list.
 
 ## Open questions for Curtis
-- Where does the Core Key QR work live (original app, another project, or a vendor)?
-- Which dealer feed format and transfer method comes first: SFTP, FTP, HTTPS URL, or CSV upload? A sample file would help.
-- What should the Deal Desk "Test customer" button do?
-- Which SMS and email providers does the original app use?
+- Which scheduled feed comes first (HTTPS, FTP or SFTP), with a sample and credentials? CSV upload already works, so this does not block anything.
+- Which SMS and email providers? Needed for Phase 7 only.
 
 ## Technical notes
 - New tables follow the existing setup: per-dealership access rules using the existing helper checks; table permissions granted in the same change; sensitive finance fields in separate, restricted tables.

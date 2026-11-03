@@ -121,6 +121,167 @@ export type Database = {
         }
         Relationships: []
       }
+      inventory_conflicts: {
+        Row: {
+          created_at: string
+          dealership_id: string
+          id: string
+          import_id: string
+          kind: string
+          other_vehicle_id: string | null
+          resolved_at: string | null
+          resolved_by: string | null
+          row_data: Json
+          row_number: number | null
+          status: string
+          vehicle_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          dealership_id: string
+          id?: string
+          import_id: string
+          kind: string
+          other_vehicle_id?: string | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          row_data?: Json
+          row_number?: number | null
+          status?: string
+          vehicle_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          dealership_id?: string
+          id?: string
+          import_id?: string
+          kind?: string
+          other_vehicle_id?: string | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          row_data?: Json
+          row_number?: number | null
+          status?: string
+          vehicle_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inventory_conflicts_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventory_conflicts_import_id_fkey"
+            columns: ["import_id"]
+            isOneToOne: false
+            referencedRelation: "inventory_imports"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventory_conflicts_other_vehicle_id_fkey"
+            columns: ["other_vehicle_id"]
+            isOneToOne: false
+            referencedRelation: "vehicles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventory_conflicts_vehicle_id_fkey"
+            columns: ["vehicle_id"]
+            isOneToOne: false
+            referencedRelation: "vehicles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      inventory_imports: {
+        Row: {
+          conflict_count: number
+          created_at: string
+          created_by: string
+          created_count: number
+          dealership_id: string
+          error_rows: number
+          errors: Json
+          file_name: string | null
+          file_sha256: string | null
+          id: string
+          location_id: string | null
+          mapping: Json
+          missing_flagged_count: number
+          mode: string
+          source: string
+          status: string
+          total_rows: number
+          unchanged_count: number
+          updated_count: number
+          valid_rows: number
+          warning: string | null
+        }
+        Insert: {
+          conflict_count?: number
+          created_at?: string
+          created_by: string
+          created_count?: number
+          dealership_id: string
+          error_rows?: number
+          errors?: Json
+          file_name?: string | null
+          file_sha256?: string | null
+          id?: string
+          location_id?: string | null
+          mapping?: Json
+          missing_flagged_count?: number
+          mode: string
+          source?: string
+          status: string
+          total_rows?: number
+          unchanged_count?: number
+          updated_count?: number
+          valid_rows?: number
+          warning?: string | null
+        }
+        Update: {
+          conflict_count?: number
+          created_at?: string
+          created_by?: string
+          created_count?: number
+          dealership_id?: string
+          error_rows?: number
+          errors?: Json
+          file_name?: string | null
+          file_sha256?: string | null
+          id?: string
+          location_id?: string | null
+          mapping?: Json
+          missing_flagged_count?: number
+          mode?: string
+          source?: string
+          status?: string
+          total_rows?: number
+          unchanged_count?: number
+          updated_count?: number
+          valid_rows?: number
+          warning?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inventory_imports_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventory_imports_location_id_fkey"
+            columns: ["location_id"]
+            isOneToOne: false
+            referencedRelation: "locations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       invitations: {
         Row: {
           accepted_at: string | null
@@ -318,12 +479,210 @@ export type Database = {
         }
         Relationships: []
       }
+      vehicle_photos: {
+        Row: {
+          approved: boolean
+          caption: string | null
+          created_at: string
+          dealership_id: string
+          id: string
+          position: number
+          storage_path: string
+          uploaded_by: string | null
+          vehicle_id: string
+        }
+        Insert: {
+          approved?: boolean
+          caption?: string | null
+          created_at?: string
+          dealership_id: string
+          id?: string
+          position?: number
+          storage_path: string
+          uploaded_by?: string | null
+          vehicle_id: string
+        }
+        Update: {
+          approved?: boolean
+          caption?: string | null
+          created_at?: string
+          dealership_id?: string
+          id?: string
+          position?: number
+          storage_path?: string
+          uploaded_by?: string | null
+          vehicle_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vehicle_photos_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vehicle_photos_vehicle_id_fkey"
+            columns: ["vehicle_id"]
+            isOneToOne: false
+            referencedRelation: "vehicles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      vehicles: {
+        Row: {
+          body_style: string | null
+          condition: string
+          created_at: string
+          created_by: string | null
+          dealership_id: string
+          description: string | null
+          drivetrain: string | null
+          engine: string | null
+          exterior_color: string | null
+          fuel_type: string | null
+          id: string
+          interior_color: string | null
+          last_import_id: string | null
+          last_seen_at: string | null
+          location_id: string | null
+          make: string | null
+          manual_overrides: string[]
+          mileage: number | null
+          missing_since: string | null
+          model: string | null
+          msrp: number | null
+          price: number | null
+          public_token: string
+          public_visible: boolean
+          source: string
+          source_key: string | null
+          source_updated_at: string | null
+          specs_verified: boolean
+          status: string
+          stock_number: string | null
+          transmission: string | null
+          trim_level: string | null
+          updated_at: string
+          vin: string | null
+          year: number | null
+        }
+        Insert: {
+          body_style?: string | null
+          condition?: string
+          created_at?: string
+          created_by?: string | null
+          dealership_id: string
+          description?: string | null
+          drivetrain?: string | null
+          engine?: string | null
+          exterior_color?: string | null
+          fuel_type?: string | null
+          id?: string
+          interior_color?: string | null
+          last_import_id?: string | null
+          last_seen_at?: string | null
+          location_id?: string | null
+          make?: string | null
+          manual_overrides?: string[]
+          mileage?: number | null
+          missing_since?: string | null
+          model?: string | null
+          msrp?: number | null
+          price?: number | null
+          public_token?: string
+          public_visible?: boolean
+          source?: string
+          source_key?: string | null
+          source_updated_at?: string | null
+          specs_verified?: boolean
+          status?: string
+          stock_number?: string | null
+          transmission?: string | null
+          trim_level?: string | null
+          updated_at?: string
+          vin?: string | null
+          year?: number | null
+        }
+        Update: {
+          body_style?: string | null
+          condition?: string
+          created_at?: string
+          created_by?: string | null
+          dealership_id?: string
+          description?: string | null
+          drivetrain?: string | null
+          engine?: string | null
+          exterior_color?: string | null
+          fuel_type?: string | null
+          id?: string
+          interior_color?: string | null
+          last_import_id?: string | null
+          last_seen_at?: string | null
+          location_id?: string | null
+          make?: string | null
+          manual_overrides?: string[]
+          mileage?: number | null
+          missing_since?: string | null
+          model?: string | null
+          msrp?: number | null
+          price?: number | null
+          public_token?: string
+          public_visible?: boolean
+          source?: string
+          source_key?: string | null
+          source_updated_at?: string | null
+          specs_verified?: boolean
+          status?: string
+          stock_number?: string | null
+          transmission?: string | null
+          trim_level?: string | null
+          updated_at?: string
+          vin?: string | null
+          year?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vehicles_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vehicles_location_id_fkey"
+            columns: ["location_id"]
+            isOneToOne: false
+            referencedRelation: "locations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
       accept_invitation: { Args: { _token: string }; Returns: string }
+      can_edit_inventory: {
+        Args: { _dealership_id: string; _user_id: string }
+        Returns: boolean
+      }
+      commit_inventory_import: {
+        Args: {
+          _dealership_id: string
+          _errors: Json
+          _file_name: string
+          _file_sha256: string
+          _location_id: string
+          _mapping: Json
+          _mode: string
+          _rows: Json
+          _total_rows: number
+        }
+        Returns: string
+      }
       create_dealership: {
         Args: {
           _address: string

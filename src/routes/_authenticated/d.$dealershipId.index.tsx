@@ -40,7 +40,7 @@ function Dashboard() {
       <ol className="mt-3 grid gap-3 md:grid-cols-3">
         <SetupStep n={1} title="Complete dealership settings" done={!!dealership?.onboarding_completed} to={`/d/${dealershipId}/settings`} />
         <SetupStep n={2} title="Invite your sales team" done={(team.data?.length ?? 0) > 1} to={`/d/${dealershipId}/team`} />
-        <SetupStep n={3} title="Import inventory" done={false} to={`/d/${dealershipId}/m/inventory`} />
+        <SetupStep n={3} title="Import inventory" done={false} to={`/d/${dealershipId}/inventory`} />
       </ol>
 
       {isManager(roles) && (

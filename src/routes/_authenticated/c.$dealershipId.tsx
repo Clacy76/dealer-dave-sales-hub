@@ -23,7 +23,7 @@ function ConsultantLayout() {
   const base = `/c/${dealershipId}`;
   const nav = [
     { to: base, label: "My Day" },
-    ...CONSULTANT_MODULES.map((m) => ({ to: `${base}/m/${m.slug}`, label: m.label, badge: `P${m.phase}` })),
+    ...CONSULTANT_MODULES.map((m) => (m.slug === "inventory" ? { to: `${base}/inventory`, label: m.label } : { to: `${base}/m/${m.slug}`, label: m.label, badge: `P${m.phase}` })),
   ];
   return (
     <WorkspaceShell title={dealership.name} subtitle="Consultant workspace" nav={nav}>

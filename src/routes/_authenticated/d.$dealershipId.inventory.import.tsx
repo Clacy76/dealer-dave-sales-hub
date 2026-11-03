@@ -1,0 +1,155 @@
+import { useMemo, useState } from "react";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { PageHeader } from "@/components/WorkspaceShell";
+import { Button } from "@/components/ui/button";
+import { supabase } from "@/integrations/supabase/client";
+import { useWorkspace } from "@/lib/use-workspace";
+import { locationsQuery } from "@/lib/queries";
+import { canEditInventory } from "@/lib/inventory/queries";
+import { IMPORT_FIELDS, autoMap, downloadText, errorsToCSV, parseCSV, sha256, validateRows, type ImportField, type Mapping } from "@/lib/inventory/csv";
+
+export const Route = createFileRoute("/_authenticated/d/$dealershipId/inventory/import")({
+  head: () => ({
+    meta: [
+      { title: "Import inventory CSV — DealerIQ Platform" },
+      { name: "description", content: "Map columns, preview, validate and safely import a vehicle CSV." },
+      { property: "og:title", content: "Import inventory CSV — DealerIQ Platform" },
+      { property: "og:description", content: "Safe, repeatable CSV inventory import." },
+    ],
+  }),
+  component: ImportPage,
+});
+
+function ImportPage() {
+  const { dealershipId } = Route.useParams();
+  const { roles } = useWorkspace(dealershipId);
+  const { data: locations = [] } = useQuery(locationsQuery(dealershipId));
+  const qc = useQueryClient();
+  const nav = useNavigate();
+  const [file, setFile] = useState<{ name: string; text: string } | null>(null);
+  const [mapping, setMapping] = useState<Mapping>({});
+  const [mode, setMode] = useState<"upsert" | "snapshot">("upsert");
+  const [locationId, setLocationId] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const rows = useMemo(() => (file ? parseCSV(file.text) : []), [file]);
+  const headers = rows[0] ?? [];
+  const body = rows.slice(1);
+  const result = useMemo(() => validateRows(body, mapping), [body, mapping]);
+  const mapped = mapping.vin !== undefined || mapping.stock_number !== undefined;
+
+  if (!canEditInventory(roles)) return <p>Only owners, sales managers and inventory staff can import inventory.</p>;
+
+  async function onFile(f: File | undefined) {
+    if (!f) return;
+    if (f.size > 10 * 1024 * 1024) { toast.error("File is larger than 10 MB"); return; }
+    const text = await f.text();
+    const parsed = parseCSV(text);
+    setFile({ name: f.name, text });
+    setMapping(autoMap(parsed[0] ?? []));
+  }
+
+  async function commit() {
+    if (!file) return;
+    setBusy(true);
+    const { data, error } = await supabase.rpc("commit_inventory_import", {
+      _dealership_id: dealershipId,
+      _location_id: (locationId || null) as string,
+      _file_name: file.name,
+      _file_sha256: await sha256(file.text),
+      _mode: mode,
+      _mapping: Object.fromEntries(Object.entries(mapping).map(([k, i]) => [k, headers[i as number]])),
+      _rows: result.valid,
+      _errors: result.errors,
+      _total_rows: body.length,
+    });
+    setBusy(false);
+    if (error) { toast.error(`Import failed, nothing was changed: ${error.message}`); return; }
+    qc.invalidateQueries({ queryKey: ["vehicles", dealershipId] });
+    qc.invalidateQueries({ queryKey: ["inventory-imports", dealershipId] });
+    qc.invalidateQueries({ queryKey: ["inventory-conflicts", dealershipId] });
+    toast.success("Import finished");
+    void data;
+    nav({ to: "/d/$dealershipId/inventory/imports", params: { dealershipId } });
+  }
+
+  return (
+    <>
+      <PageHeader title="Import inventory CSV" description="Nothing changes until you confirm. Re-importing the same file is safe." action={<Link to="/d/$dealershipId/inventory" params={{ dealershipId }} className="text-sm text-primary hover:underline">Back to inventory</Link>} />
+
+      <section className="space-y-6">
+        <div className="rounded-lg border bg-card p-4">
+          <label className="block text-sm font-semibold" htmlFor="csv">1. Choose a CSV file</label>
+          <input id="csv" type="file" accept=".csv,text/csv" className="mt-2 text-sm" onChange={(e) => onFile(e.target.files?.[0])} />
+          {file && <p className="mt-2 text-sm text-muted-foreground">{file.name}: {body.length} data rows, {headers.length} columns</p>}
+          {file && body.length === 0 && <p role="alert" className="mt-2 text-sm text-destructive">This file has no data rows. Nothing can be imported.</p>}
+        </div>
+
+        {file && headers.length > 0 && (
+          <div className="rounded-lg border bg-card p-4">
+            <h2 className="text-sm font-semibold">2. Match columns</h2>
+            <p className="text-xs text-muted-foreground">VIN or Stock # must be matched. Unmatched fields are left alone on existing vehicles.</p>
+            <div className="mt-3 grid gap-3 sm:grid-cols-3">
+              {IMPORT_FIELDS.map((f) => (
+                <label key={f.key} className="text-sm">
+                  <span className="block text-muted-foreground">{f.label}</span>
+                  <select aria-label={`Column for ${f.label}`} className="h-9 w-full rounded-md border bg-background px-2" value={mapping[f.key] ?? ""}
+                    onChange={(e) => setMapping((m) => { const n = { ...m }; if (e.target.value === "") delete n[f.key as ImportField]; else n[f.key as ImportField] = Number(e.target.value); return n; })}>
+                    <option value="">— not imported —</option>
+                    {headers.map((h, i) => <option key={i} value={i}>{h || `Column ${i + 1}`}</option>)}
+                  </select>
+                </label>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {file && mapped && body.length > 0 && (
+          <div className="rounded-lg border bg-card p-4">
+            <h2 className="text-sm font-semibold">3. Review</h2>
+            <div className="mt-2 flex flex-wrap gap-6 text-sm" aria-label="Validation summary">
+              <span><b>{result.valid.length}</b> ready</span>
+              <span className={result.errors.length ? "text-destructive" : ""}><b>{new Set(result.errors.map((e) => e.row)).size}</b> rows with errors (skipped)</span>
+              <span><b>{result.duplicates.length}</b> duplicates in file (sent for review)</span>
+            </div>
+            {result.errors.length > 0 && (
+              <div className="mt-3">
+                <Button size="sm" variant="outline" onClick={() => downloadText(`${file.name.replace(/\.csv$/i, "")}-errors.csv`, errorsToCSV(result.errors))}>Download row errors</Button>
+                <ul className="mt-2 max-h-40 overflow-y-auto text-xs text-destructive">
+                  {result.errors.slice(0, 20).map((e, i) => <li key={i}>Row {e.row}: {e.message}</li>)}
+                </ul>
+              </div>
+            )}
+            <div className="mt-4 overflow-x-auto">
+              <table className="w-full text-xs">
+                <thead className="bg-muted text-left"><tr><th className="px-2 py-1">Row</th>{["vin", "stock_number", "year", "make", "model", "price", "status"].map((k) => <th key={k} className="px-2 py-1">{k}</th>)}</tr></thead>
+                <tbody>{result.valid.slice(0, 10).map((r) => (
+                  <tr key={r.row_number} className="border-t"><td className="px-2 py-1">{r.row_number}</td>{(["vin", "stock_number", "year", "make", "model", "price", "status"] as const).map((k) => <td key={k} className="px-2 py-1">{r.data[k] ?? ""}</td>)}</tr>
+                ))}</tbody>
+              </table>
+              {result.valid.length > 10 && <p className="mt-1 text-xs text-muted-foreground">Showing first 10 of {result.valid.length}</p>}
+            </div>
+
+            <div className="mt-6 grid gap-4 sm:grid-cols-2">
+              <fieldset className="space-y-2 text-sm">
+                <legend className="font-semibold">Import type</legend>
+                <label className="flex gap-2"><input type="radio" name="mode" checked={mode === "upsert"} onChange={() => setMode("upsert")} /><span><b>Add & update</b> (default). Vehicles not in this file are left alone.</span></label>
+                <label className="flex gap-2"><input type="radio" name="mode" checked={mode === "snapshot"} onChange={() => setMode("snapshot")} /><span><b>Complete inventory list.</b> Vehicles missing from a clean, complete file are flagged for review — never deleted or marked sold automatically.</span></label>
+              </fieldset>
+              <label className="text-sm">
+                <span className="font-semibold">Location for new vehicles</span>
+                <select aria-label="Location for new vehicles" className="mt-1 h-9 w-full rounded-md border bg-background px-2" value={locationId} onChange={(e) => setLocationId(e.target.value)}>
+                  <option value="">All locations / none</option>
+                  {locations.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+                </select>
+              </label>
+            </div>
+            <Button className="mt-6" disabled={busy || result.valid.length === 0} onClick={commit}>{busy ? "Importing…" : `Import ${result.valid.length} rows`}</Button>
+          </div>
+        )}
+      </section>
+    </>
+  );
+}
