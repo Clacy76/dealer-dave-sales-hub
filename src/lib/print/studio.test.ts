@@ -80,7 +80,8 @@ describe('Design safety', () => {
     expect(validateLayout({ ...l, offsetX: 7 }, qt)).toContain('Printer offsets must be within ±6 mm.');
     expect(validateLayout({ ...l, scale: 1.05 }, qt)).toContain('Scale correction must be 97%–103%.');
     expect(validateLayout({ ...l, offsetX: -5 }, qt)).toContain('Offsets/scale push labels off the Letter page.');
-    expect(effectiveBleed({ ...qt, bleed: 3 }, l)).toBeCloseTo(1.5875, 3);
+    expect(effectiveBleed({ ...qt, bleed: 3 }, l)).toBe(0); // 5160 rows touch: no bleed possible
+    expect(effectiveBleed({ ...qt, bleed: 3 }, { ...l, gapX: 3, gapY: 3, marginX: 5, marginY: 5 })).toBe(1.5);
     expect(effectiveBleed({ ...qt, bleed: 3 }, presetLayout(AVERY_PRESETS.find((p) => p.id === '5165')!))).toBe(0);
   });
 });
