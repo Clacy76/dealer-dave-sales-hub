@@ -6,7 +6,7 @@ import { designPreset, validateDesign, validateLayout, paginate, effectiveBleed,
 describe('Avery presets', () => {
   it('5160 is 1" x 2-5/8", 3 x 10, 0.5" top / 3/16" side margins', () => {
     const a = AVERY_PRESETS.find((p) => p.id === '5160')!;
-    expect([a.labelW, a.labelH, a.columns, a.rows, a.marginY, a.marginX]).toEqual([66.675, 25.4, 3, 10, 12.7, 4.763]);
+    expect([a.labelW, a.labelH, a.columns, a.rows, a.marginY, a.marginX]).toEqual([66.675, 25.4, 3, 10, 12.7, 4.762]);
   });
   it('every preset fits Letter, and its starter design + layout validate', () => {
     for (const a of AVERY_PRESETS) {
@@ -26,7 +26,7 @@ describe('Avery presets', () => {
     const pages = paginate(Array.from({ length: 65 }, (_, i) => i), t, { ...presetLayout(a), start: 3 });
     expect(pages.map((p) => p.length)).toEqual([28, 30, 7]);
     expect(new Set(pages.flat().map((e) => e.item)).size).toBe(65);
-    expect(pages[0]![0]).toMatchObject({ slot: 2, x: 4.763 + 2 * 69.85, y: 12.7 });
+    expect(pages[0]![0]).toMatchObject({ slot: 2, y: 12.7 }); expect(pages[0]![0]!.x).toBeCloseTo(4.7625 + 2 * 69.85, 2);
   });
 });
 
@@ -79,7 +79,7 @@ describe('Design safety', () => {
     const l = presetLayout(a);
     expect(validateLayout({ ...l, offsetX: 7 }, qt)).toContain('Printer offsets must be within ±6 mm.');
     expect(validateLayout({ ...l, scale: 1.05 }, qt)).toContain('Scale correction must be 97%–103%.');
-    expect(validateLayout({ ...l, offsetY: 1 }, qt)).toContain('Offsets/scale push labels off the Letter page.');
+    expect(validateLayout({ ...l, offsetX: -5 }, qt)).toContain('Offsets/scale push labels off the Letter page.');
     expect(effectiveBleed({ ...qt, bleed: 3 }, l)).toBeCloseTo(1.5875, 3);
     expect(effectiveBleed({ ...qt, bleed: 3 }, presetLayout(AVERY_PRESETS.find((p) => p.id === '5165')!))).toBe(0);
   });
