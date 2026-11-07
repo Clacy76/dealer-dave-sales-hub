@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { DESIGN_FIELDS, ELEMENT_LABELS, DEFAULT_DISCLOSURE, syncQr, validateDesign, type DesignElement, type ElementType, type Template } from '@/lib/print/model';
 import { renderDesign } from '@/lib/print/render';
+import {samplePhoto} from '@/lib/print/sample-photo';
 
 const SAMPLE = {
   id: 'synthetic', title: '2026 Toyota Camry XSE (synthetic sample)', price: 32900, msrp: 34120, stock_number: 'TEST-001', vin: '4T1TEST0000000001', mileage: 12,
@@ -29,7 +30,7 @@ export function DesignStudio({ value, onChange, canEdit }: { value: Template; on
   useEffect(() => {
     let active = true;
     const id = setTimeout(() => {
-      renderDesign(value, SAMPLE, true).then((c) => { if (active) { setPreview(c.toDataURL()); setError(''); } }).catch((e) => { if (active) setError(e.message); });
+      samplePhoto().then(photo=>renderDesign(value, {...SAMPLE,photo_data:photo}, true)).then((c) => { if (active) { setPreview(c.toDataURL()); setError(''); } }).catch((e) => { if (active) setError(e.message); });
     }, 150);
     return () => { active = false; clearTimeout(id); };
   }, [value]);
