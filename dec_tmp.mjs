@@ -1,0 +1,2 @@
+import jsQR from 'jsqr';import {PNG} from 'pngjs';import fs from 'fs';
+for(const [f,box] of JSON.parse(process.argv[2])){const png=PNG.sync.read(fs.readFileSync(f));const [x,y,w,h]=box;const out=new Uint8ClampedArray(w*h*4);for(let j=0;j<h;j++)for(let i=0;i<w;i++){const s=((y+j)*png.width+(x+i))*4,d=(j*w+i)*4;for(let k=0;k<4;k++)out[d+k]=png.data[s+k];}console.log(f,box,jsQR(out,w,h)?.data??'NO DECODE');}
