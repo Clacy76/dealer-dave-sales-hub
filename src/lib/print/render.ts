@@ -56,7 +56,7 @@ export async function renderDesign(t:Template,item:PrintItem,test=false,bleed=0)
    case 'bar':{ctx.fillStyle=accent;const ex=(v:number,edge:number)=>Math.abs(v-edge)<0.01;const x0=ex(e.x,0)?-b:e.x,y0=ex(e.y,0)?-b:e.y,x1=ex(e.x+e.w,t.width)?t.width+b:e.x+e.w,y1=ex(e.y+e.h,t.height)?t.height+b:e.y+e.h;ctx.fillRect(x0,y0,x1-x0,y1-y0);break;}
    case 'qr':qrEl=e;break;
    case 'logo':if(t.logo)await drawContain(ctx,t.logo,e);break;
-   case 'photo':{const src=typeof item.photo_data==='string'?item.photo_data:t.photo;if(src)await drawContain(ctx,src,e);break;}
+   case 'photo':{if(typeof item.photo_data==='string')await drawContain(ctx,item.photo_data,e);else if(test){ctx.strokeStyle=ink;ctx.lineWidth=0.2;ctx.setLineDash([1,1]);ctx.strokeRect(e.x,e.y,e.w,e.h);ctx.setLineDash([]);ctx.font='400 2.5px Arial';fit(ctx,['Vehicle photo (none approved)'],e.x+1,e.y+1,e.w-2,e.h-2,3,'left','Photo');}break;}
    case 'title':fit(ctx,wrap(ctx,item.title||'Vehicle',e.w),e.x,e.y,e.w,e.h,lh,align,'Vehicle title');break;
    case 'dealer':fit(ctx,wrap(ctx,String(item.dealer_name??''),e.w),e.x,e.y,e.w,e.h,lh,align,'Dealer name');break;
    case 'text':case 'disclosure':fit(ctx,wrap(ctx,e.text??'',e.w),e.x,e.y,e.w,e.h,lh,align,e.type==='text'?'Custom text':'Disclosure');break;

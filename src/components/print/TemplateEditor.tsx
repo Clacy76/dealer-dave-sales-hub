@@ -20,7 +20,7 @@ export function TemplateEditor({value,onChange,dealer,canEdit}:{value:Template;o
  {value.logo&&<Button variant="ghost" size="sm" onClick={()=>update('logo',undefined)}>Remove logo</Button>}
  <label className="text-xs">Font<select aria-label="Font" className="mt-1 block h-9 border rounded-md bg-background px-2" value={value.font} onChange={e=>update('font',e.target.value)}>{['Barlow','Archivo','Arial'].map(f=><option key={f}>{f}</option>)}</select></label>
  <div className="flex gap-2 items-center text-xs">Brand color{['orange','graphite','green'].map(color=><Button aria-label={`${color} accent`} title={`${color} accent`} size="icon" variant={value.accent===color?'default':'outline'} key={color} onClick={()=>update('accent',color)}><span className={`size-4 rounded-full print-swatch-${color}`}/></Button>)}</div>
- <label className="text-xs">Fallback photo when a vehicle has none<select aria-label="Approved template photo" className="mt-1 block h-9 border rounded-md bg-background px-2" defaultValue="" onChange={e=>selectPhoto(e.target.value)}><option value="">None (leave blank)</option>{photos.map(p=><option key={p.id} value={p.id}>{p.caption??p.storage_path.split('/').at(-1)}</option>)}</select></label>
+ <p className="text-xs text-muted-foreground max-w-56">Photo boxes print each vehicle&apos;s own first approved photo; left blank if none.</p>
  </fieldset>
  <DesignStudio value={value} onChange={onChange} canEdit={canEdit}/>
  </div>;
