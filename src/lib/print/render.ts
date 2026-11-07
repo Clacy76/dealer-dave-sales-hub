@@ -1,6 +1,7 @@
 import QRCode from 'qrcode';
-import { PDFDocument } from 'pdf-lib';
-import { fieldText,paginate,validateTemplate,type PrintItem,type Template,type Snapshot } from './model';
+import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
+import { fieldText,paginate,validateTemplate,validateDesign,effectiveBleed,DESIGN_FIELDS,type PrintItem,type Template,type Snapshot,type Layout,type DesignElement } from './model';
+import { addendumTotals,CATEGORY_LABELS,type LineItem } from './addendum';
 const mm=72/25.4;
 const ink='#000000',paper='#ffffff'; // Fixed QR ink/paper contract: high contrast, no theming.
 const accents:Record<string,string>={orange:'#E8772E',graphite:'#25282B',green:'#17744A'};
@@ -35,9 +36,66 @@ export async function renderLabel(t:Template,item:PrintItem,test=false):Promise<
  if(test){ctx.fillStyle=paper;ctx.fillRect(0,t.height-8,t.width,8);ctx.fillStyle=ink;ctx.font='bold 3px Arial';ctx.textAlign='center';ctx.fillText('TEST · NOT FOR PRODUCTION',t.width/2,t.height-5);}
  return canvas;
 }
+export async function renderAny(t:Template,item:PrintItem,test=false,bleed=0):Promise<HTMLCanvasElement>{return t.elements?.length?renderDesign(t,item,test,bleed):renderLabel(t,item,test);}
+const usd=(n:number|null)=>n===null?'Not provided':n.toLocaleString('en-US',{style:'currency',currency:'USD'});
+function fit(ctx:CanvasRenderingContext2D,lines:string[],x:number,y:number,w:number,h:number,lh:number,align:'left'|'center'|'right',label:string){
+ if(lines.length*lh>h+0.01)throw Error(`${label} does not fit its box. Enlarge the box or reduce the font size.`);
+ ctx.textAlign=align;const ax=align==='left'?x:align==='center'?x+w/2:x+w;lines.forEach((l,i)=>ctx.fillText(l,ax,y+i*lh));ctx.textAlign='left';
+}
+async function drawContain(ctx:CanvasRenderingContext2D,src:string,e:DesignElement){const img=await loadImage(src);const r=Math.min(e.w/img.width,e.h/img.height);const w=img.width*r,h=img.height*r;ctx.drawImage(img,e.x+(e.w-w)/2,e.y+(e.h-h)/2,w,h);}
+/** Draw a designed sticker/addendum at 300 DPI. Every overflow is an error, never silent clipping. */
+export async function renderDesign(t:Template,item:PrintItem,test=false,bleed=0):Promise<HTMLCanvasElement>{
+ const errs=validateDesign(t);if(errs.length)throw Error(errs.join(' '));await document.fonts.ready;
+ const scale=300/25.4,b=bleed;const canvas=document.createElement('canvas');canvas.width=Math.round((t.width+2*b)*scale);canvas.height=Math.round((t.height+2*b)*scale);const ctx=canvas.getContext('2d');if(!ctx)throw Error('Canvas unavailable');
+ ctx.scale(scale,scale);ctx.translate(b,b);ctx.fillStyle=paper;ctx.fillRect(-b,-b,t.width+2*b,t.height+2*b);ctx.textBaseline='top';
+ const accent=accents[t.accent]??accents['graphite']??ink;const els=t.elements??[];let qrEl:DesignElement|undefined;
+ const lines=(item.addendum as LineItem[]|undefined)??[];const totals=addendumTotals(lines,item.msrp,item.price);
+ for(const e of els){
+  const pt=(e.fontSize??t.fontSize)*25.4/72;const lh=pt*1.2;ctx.font=`${e.bold?700:400} ${pt}px "${t.font}", Arial`;ctx.fillStyle=ink;const align=e.align??'left';
+  switch(e.type){
+   case 'bar':{ctx.fillStyle=accent;const ex=(v:number,edge:number)=>Math.abs(v-edge)<0.01;const x0=ex(e.x,0)?-b:e.x,y0=ex(e.y,0)?-b:e.y,x1=ex(e.x+e.w,t.width)?t.width+b:e.x+e.w,y1=ex(e.y+e.h,t.height)?t.height+b:e.y+e.h;ctx.fillRect(x0,y0,x1-x0,y1-y0);break;}
+   case 'qr':qrEl=e;break;
+   case 'logo':if(t.logo)await drawContain(ctx,t.logo,e);break;
+   case 'photo':{const src=typeof item.photo_data==='string'?item.photo_data:t.photo;if(src)await drawContain(ctx,src,e);break;}
+   case 'title':fit(ctx,wrap(ctx,item.title||'Vehicle',e.w),e.x,e.y,e.w,e.h,lh,align,'Vehicle title');break;
+   case 'dealer':fit(ctx,wrap(ctx,String(item.dealer_name??''),e.w),e.x,e.y,e.w,e.h,lh,align,'Dealer name');break;
+   case 'text':case 'disclosure':fit(ctx,wrap(ctx,e.text??'',e.w),e.x,e.y,e.w,e.h,lh,align,e.type==='text'?'Custom text':'Disclosure');break;
+   case 'field':{const f=e.field??'';const v=fieldText(item,f);fit(ctx,v?wrap(ctx,`${DESIGN_FIELDS[f]??f}: ${v}`,e.w):[],e.x,e.y,e.w,e.h,lh,align,DESIGN_FIELDS[f]??'Field');break;}
+   case 'lineItems':{const manu=e.field==='manufacturer';const list=manu?totals.manufacturer:totals.dealer;
+    const head=manu?'Manufacturer-installed equipment (not added to totals)':'Dealer-added accessories & fees';let y=e.y;ctx.font=`700 ${pt}px "${t.font}", Arial`;fit(ctx,[head],e.x,y,e.w,lh,lh,'left',head);y+=lh;ctx.fillRect(e.x,y,e.w,0.25);y+=0.8;ctx.font=`400 ${pt}px "${t.font}", Arial`;
+    if(!list.length){fit(ctx,['None listed'],e.x,y,e.w,e.y+e.h-y,lh,'left',head);break;}
+    for(const li of list){const price=li.price===null?'Price not provided':usd(li.price);const pw=ctx.measureText(price).width+3;const label=manu?li.description:`${li.description} · ${CATEGORY_LABELS[li.category].replace('Dealer-installed ','Dealer ').replace('Dealer fee / service','Dealer fee')}`;const ls=wrap(ctx,label,e.w-pw);if(y+ls.length*lh>e.y+e.h+0.01)throw Error(`${head}: ${list.length} items do not fit. Enlarge the box or reduce the font size.`);ls.forEach((l,i)=>ctx.fillText(l,e.x,y+i*lh));ctx.textAlign='right';ctx.fillText(price,e.x+e.w,y);ctx.textAlign='left';y+=ls.length*lh;}
+    break;}
+   case 'totals':{const rows:[string,string,boolean][]=[['MSRP (as supplied)',usd(totals.msrp),false],[`Dealer-added items${totals.missingDealerPrices?` (${totals.missingDealerPrices} unpriced)`:''}`,totals.dealer.length?usd(totals.dealerTotal):usd(0),false],['MSRP + dealer additions',usd(totals.msrpPlusDealer),true],['Dealer selling price',usd(totals.sellingPrice),true]];
+    if(rows.length*lh>e.h+0.01)throw Error('Price totals do not fit their box.');rows.forEach(([k,v,bold],i)=>{ctx.font=`${bold?700:400} ${pt}px "${t.font}", Arial`;ctx.fillText(k,e.x,e.y+i*lh);ctx.textAlign='right';ctx.fillText(v,e.x+e.w,e.y+i*lh);ctx.textAlign='left';});break;}
+  }
+ }
+ if(test){ctx.save();ctx.translate(t.width/2,t.height/2);ctx.rotate(-Math.atan2(t.height,t.width));ctx.globalAlpha=0.18;ctx.fillStyle=ink;const fs=Math.max(3,Math.min(t.width,t.height)/8);ctx.font=`700 ${fs}px Arial`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('TEST · NOT FOR PRODUCTION',0,0);ctx.restore();}
+ if(qrEl){const qr=await loadImage(await QRCode.toDataURL(item.destination,{width:1500,margin:4,errorCorrectionLevel:'M',color:{dark:ink,light:paper}}));ctx.imageSmoothingEnabled=false;ctx.drawImage(qr,qrEl.x,qrEl.y,qrEl.w,qrEl.w);ctx.imageSmoothingEnabled=true;}
+ return canvas;
+}
+/** Physical placement for a label slot after printer calibration (mm, top-left origin). */
+export function placement(entry:{x:number;y:number},t:Template,l:Layout,bleed:number){const s=l.scale??1;return {x:(entry.x-bleed)*s+(l.offsetX??0),y:(entry.y-bleed)*s+(l.offsetY??0),w:(t.width+2*bleed)*s,h:(t.height+2*bleed)*s};}
 export async function createPdf(snapshot:Snapshot,test=false):Promise<Uint8Array>{
- const pages=paginate(snapshot.items,snapshot.template,snapshot.layout);const doc=await PDFDocument.create();
- for(const entries of pages){const page=doc.addPage([215.9*mm,279.4*mm]);for(const entry of entries){const canvas=await renderLabel(snapshot.template,entry.item,test);const image=await doc.embedPng(canvas.toDataURL('image/png'));page.drawImage(image,{x:entry.x*mm,y:(279.4-entry.y-snapshot.template.height)*mm,width:snapshot.template.width*mm,height:snapshot.template.height*mm});}}
- doc.setTitle(`${test?'TEST ':''}${snapshot.template_name} v${snapshot.template_version}`);return doc.save();
+ const pages=paginate(snapshot.items,snapshot.template,snapshot.layout);const doc=await PDFDocument.create();const bleed=effectiveBleed(snapshot.template,snapshot.layout);
+ for(const entries of pages){const page=doc.addPage([215.9*mm,279.4*mm]);for(const entry of entries){const canvas=await renderAny(snapshot.template,entry.item,test,bleed);const image=await doc.embedPng(canvas.toDataURL('image/png'));const p=placement(entry,snapshot.template,snapshot.layout,bleed);page.drawImage(image,{x:p.x*mm,y:(279.4-p.y-p.h)*mm,width:p.w*mm,height:p.h*mm});}}
+ doc.setTitle(`${test?'TEST ':''}${snapshot.template_name} v${snapshot.template_version}`);doc.setSubject('Print at 100% / Actual size. Do not use Fit to page.');return doc.save();
+}
+/** Vector calibration sheet: label outlines (with offsets/scale) plus unscaled 100 mm rulers. */
+export async function createCalibrationPdf(t:Template,l:Layout):Promise<Uint8Array>{
+ const doc=await PDFDocument.create();const page=doc.addPage([215.9*mm,279.4*mm]);const font=await doc.embedFont(StandardFonts.Helvetica);const black=rgb(0,0,0);
+ const slots=paginate(Array.from({length:l.rows*l.columns},(_,i)=>i),t,{...l,start:1})[0]??[];
+ for(const s of slots){const p=placement(s,t,l,0);page.drawRectangle({x:p.x*mm,y:(279.4-p.y-p.h)*mm,width:p.w*mm,height:p.h*mm,borderColor:black,borderWidth:0.5});const cx=p.x+p.w/2,cy=279.4-p.y-p.h/2;page.drawLine({start:{x:(cx-3)*mm,y:cy*mm},end:{x:(cx+3)*mm,y:cy*mm},thickness:0.4,color:black});page.drawLine({start:{x:cx*mm,y:(cy-3)*mm},end:{x:cx*mm,y:(cy+3)*mm},thickness:0.4,color:black});page.drawText(String(s.slot+1),{x:(p.x+1)*mm,y:(279.4-p.y-4)*mm,size:7,font});}
+ const ox=57.95,oy=150;page.drawLine({start:{x:ox*mm,y:oy*mm},end:{x:(ox+100)*mm,y:oy*mm},thickness:0.6,color:black});for(let i=0;i<=100;i+=5)page.drawLine({start:{x:(ox+i)*mm,y:oy*mm},end:{x:(ox+i)*mm,y:(oy+(i%10?2:4))*mm},thickness:0.3,color:black});
+ page.drawLine({start:{x:ox*mm,y:oy*mm},end:{x:ox*mm,y:(oy-100)*mm},thickness:0.6,color:black});for(let i=0;i<=100;i+=5)page.drawLine({start:{x:ox*mm,y:(oy-i)*mm},end:{x:(ox+(i%10?2:4))*mm,y:(oy-i)*mm},thickness:0.3,color:black});
+ const notes=['DealerIQ calibration sheet - print on PLAIN paper at 100% / Actual size (turn OFF Fit to page).','1) Rulers must measure exactly 100 mm. If a ruler measures L mm, set Scale = 100 / L.','2) Hold over your label sheet: outlines should match label edges. Shift with X/Y offset.',`Template ${t.width} x ${t.height} mm - ${l.rows} x ${l.columns} - offset ${l.offsetX??0}/${l.offsetY??0} mm - scale ${((l.scale??1)*100).toFixed(1)}%`];
+ notes.forEach((n,i)=>page.drawText(n,{x:ox*mm,y:(oy+12+(notes.length-i)*4.5)*mm,size:7.5,font,color:black,maxWidth:150*mm}));
+ doc.setTitle('DealerIQ printer calibration');return doc.save();
+}
+/** PNG preview of one sheet at 150 DPI (TEST content only). */
+export async function pagePng(snapshot:Snapshot,pageIndex=0):Promise<Blob>{
+ const pages=paginate(snapshot.items,snapshot.template,snapshot.layout);const entries=pages[pageIndex]??[];const dpi=150/25.4;const c=document.createElement('canvas');c.width=Math.round(215.9*dpi);c.height=Math.round(279.4*dpi);const ctx=c.getContext('2d');if(!ctx)throw Error('Canvas unavailable');ctx.fillStyle=paper;ctx.fillRect(0,0,c.width,c.height);const bleed=effectiveBleed(snapshot.template,snapshot.layout);
+ for(const entry of entries){const img=await renderAny(snapshot.template,entry.item,true,bleed);const p=placement(entry,snapshot.template,snapshot.layout,bleed);ctx.drawImage(img,p.x*dpi,p.y*dpi,p.w*dpi,p.h*dpi);}
+ return new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(Error('PNG failed')),'image/png'));
 }
 export function downloadBlob(name:string,body:Blob){const url=URL.createObjectURL(body);const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);}
