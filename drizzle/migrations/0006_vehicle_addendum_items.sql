@@ -1,0 +1,44 @@
+CREATE TABLE public.vehicle_addendum_items (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+ dealership_id uuid NOT NULL REFERENCES public.dealerships(id) ON DELETE CASCADE,
+ vehicle_id uuid NOT NULL REFERENCES public.vehicles(id) ON DELETE CASCADE,
+ category text NOT NULL CHECK (category IN ('manufacturer_option','dealer_accessory','dealer_fee')),
+ description text NOT NULL CHECK (length(btrim(description)) BETWEEN 1 AND 200),
+ price numeric CHECK (price IS NULL OR (price >= 0 AND price < 1000000)),
+ position integer NOT NULL DEFAULT 0,
+ source text NOT NULL DEFAULT 'manual' CHECK (source IN ('manual','csv')),
+ created_by uuid DEFAULT auth.uid(),
+ created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX vehicle_addendum_items_vehicle_idx ON public.vehicle_addendum_items(vehicle_id, category, position);
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.vehicle_addendum_items TO authenticated;
+GRANT ALL ON public.vehicle_addendum_items TO service_role;
+ALTER TABLE public.vehicle_addendum_items ENABLE ROW LEVEL SECURITY;
+CREATE POLICY addendum_read ON public.vehicle_addendum_items FOR SELECT TO authenticated USING (public.is_member(auth.uid(), dealership_id));
+CREATE POLICY addendum_insert ON public.vehicle_addendum_items FOR INSERT TO authenticated WITH CHECK (public.can_edit_inventory(auth.uid(), dealership_id) AND EXISTS (SELECT 1 FROM public.vehicles v WHERE v.id = vehicle_id AND v.dealership_id = vehicle_addendum_items.dealership_id));
+CREATE POLICY addendum_update ON public.vehicle_addendum_items FOR UPDATE TO authenticated USING (public.can_edit_inventory(auth.uid(), dealership_id)) WITH CHECK (public.can_edit_inventory(auth.uid(), dealership_id) AND EXISTS (SELECT 1 FROM public.vehicles v WHERE v.id = vehicle_id AND v.dealership_id = vehicle_addendum_items.dealership_id));
+CREATE POLICY addendum_delete ON public.vehicle_addendum_items FOR DELETE TO authenticated USING (public.can_edit_inventory(auth.uid(), dealership_id));
+
+CREATE OR REPLACE FUNCTION public.replace_addendum_items(_dealership_id uuid, _rows jsonb) RETURNS integer LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$
+DECLARE r jsonb; vid uuid; ids uuid[] := '{}'; n int := 0;
+BEGIN
+ IF auth.uid() IS NULL OR NOT public.can_edit_inventory(auth.uid(), _dealership_id) THEN RAISE EXCEPTION 'Inventory edit access required'; END IF;
+ IF jsonb_typeof(_rows) <> 'array' OR jsonb_array_length(_rows) = 0 OR jsonb_array_length(_rows) > 5000 THEN RAISE EXCEPTION 'Provide 1-5000 rows'; END IF;
+ FOR r IN SELECT value FROM jsonb_array_elements(_rows) LOOP
+  SELECT id INTO vid FROM public.vehicles WHERE id = (r->>'vehicle_id')::uuid AND dealership_id = _dealership_id;
+  IF vid IS NULL THEN RAISE EXCEPTION 'Vehicle not in this dealership'; END IF;
+  IF NOT vid = ANY(ids) THEN ids := ids || vid; END IF;
+ END LOOP;
+ DELETE FROM public.vehicle_addendum_items WHERE dealership_id = _dealership_id AND source = 'csv' AND vehicle_id = ANY(ids);
+ FOR r IN SELECT value FROM jsonb_array_elements(_rows) LOOP
+  INSERT INTO public.vehicle_addendum_items(dealership_id, vehicle_id, category, description, price, position, source)
+  VALUES (_dealership_id, (r->>'vehicle_id')::uuid, r->>'category', btrim(r->>'description'), nullif(r->>'price','')::numeric, n, 'csv');
+  n := n + 1;
+ END LOOP;
+ INSERT INTO public.audit_events(dealership_id, actor_id, action, entity, details) VALUES (_dealership_id, auth.uid(), 'addendum.csv_import', 'vehicle_addendum_items', jsonb_build_object('rows', n, 'vehicles', array_length(ids,1)));
+ RETURN n;
+END $$;
+REVOKE ALL ON FUNCTION public.replace_addendum_items(uuid, jsonb) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.replace_addendum_items(uuid, jsonb) TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.create_print_job(_dealership_id uuid,_template_id uuid,_vehicle_ids uuid[],_mode text,_action text,_layout jsonb,_reprint uuid DEFAULT NULL,_original boolean DEFAULT false) RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$ DECLARE t public.print_template_versions; j public.print_jobs; c public.print_connections; v public.vehicles; d public.vehicle_destinations; items jsonb='[]'; snap jsonb; result uuid; count_ids int; BEGIN IF auth.uid() IS NULL OR NOT public.can_edit_inventory(auth.uid(),_dealership_id) THEN RAISE EXCEPTION 'Printing access required'; END IF; IF _mode NOT IN('production','test') OR _action NOT IN('pdf','print','qr-png','qr-svg') THEN RAISE EXCEPTION 'Invalid print action'; END IF; SELECT * INTO t FROM public.print_template_versions WHERE id=_template_id AND dealership_id=_dealership_id; IF t.id IS NULL THEN RAISE EXCEPTION 'Template unavailable'; END IF; IF _mode='production' AND t.state<>'published' THEN RAISE EXCEPTION 'Publish a template version first'; END IF; IF _reprint IS NOT NULL THEN SELECT * INTO j FROM public.print_jobs WHERE id=_reprint AND dealership_id=_dealership_id; IF j.id IS NULL THEN RAISE EXCEPTION 'Reprint unavailable'; END IF; END IF; IF _original THEN IF j.id IS NULL OR j.mode<>_mode OR j.template_version_id<>_template_id THEN RAISE EXCEPTION 'Original snapshot mismatch'; END IF; snap=j.snapshot; FOR d IN SELECT vd.* FROM public.vehicle_destinations vd JOIN jsonb_array_elements(snap->'items') i ON vd.vehicle_id::text=i->>'id' LOOP IF _mode='production' AND (d.status<>'verified' OR NOT public.print_mapping_safe(_dealership_id,d.external_vehicle_id,d.destination_url) OR NOT EXISTS(SELECT 1 FROM jsonb_array_elements(snap->'items') i WHERE i->>'id'=d.vehicle_id::text AND i->>'destination'=d.destination_url)) THEN RAISE EXCEPTION 'Original destination no longer verified'; END IF; END LOOP; IF _mode='production' AND EXISTS(SELECT 1 FROM jsonb_array_elements(snap->'items') i WHERE i->>'id'<>'general' AND NOT EXISTS(SELECT 1 FROM public.vehicle_destinations vd WHERE vd.vehicle_id::text=i->>'id')) THEN RAISE EXCEPTION 'Original mapping missing'; END IF; ELSE IF coalesce(array_length(_vehicle_ids,1),0)>500 THEN RAISE EXCEPTION 'Maximum batch 500 vehicles'; END IF; IF t.config->>'kind'='sign' THEN SELECT * INTO c FROM public.print_connections WHERE dealership_id=_dealership_id; IF _mode='production' AND (c.general_url IS NULL OR c.general_verified_at IS NULL OR NOT public.print_url_safe(c.general_url,c.allowed_origin)) THEN RAISE EXCEPTION 'General Dave link needs configuration'; END IF; items=jsonb_build_array(jsonb_build_object('id','general','title',(SELECT name FROM public.dealerships WHERE id=_dealership_id),'destination',CASE WHEN _mode='test' THEN 'https://synthetic.invalid/TEST/general' ELSE c.general_url END)); ELSE count_ids=coalesce(array_length(_vehicle_ids,1),0); IF count_ids=0 OR count_ids<>(SELECT count(DISTINCT x) FROM unnest(_vehicle_ids) x) THEN RAISE EXCEPTION 'Select unique vehicles'; END IF; FOREACH result IN ARRAY _vehicle_ids LOOP SELECT * INTO v FROM public.vehicles WHERE id=result AND dealership_id=_dealership_id; IF v.id IS NULL THEN RAISE EXCEPTION 'Wrong dealership vehicle'; END IF; SELECT * INTO d FROM public.vehicle_destinations WHERE vehicle_id=v.id AND dealership_id=_dealership_id; IF _mode='production' AND (d.vehicle_id IS NULL OR d.status<>'verified' OR d.verified_at IS NULL OR NOT public.print_mapping_safe(_dealership_id,d.external_vehicle_id,d.destination_url)) THEN RAISE EXCEPTION 'Vehicle destination needs configuration'; END IF; items=items || jsonb_build_array(to_jsonb(v) || jsonb_build_object('title',concat_ws(' ',v.year,v.make,v.model,v.trim_level),'destination',CASE WHEN _mode='test' THEN 'https://synthetic.invalid/TEST/' || v.id ELSE d.destination_url END,'external_vehicle_id',d.external_vehicle_id,'mapping_provenance',d.provenance,'dealer_name',(SELECT name FROM public.dealerships WHERE id=_dealership_id),'photo_path',(SELECT p.storage_path FROM public.vehicle_photos p WHERE p.vehicle_id=v.id AND p.dealership_id=_dealership_id AND p.approved ORDER BY p.position, p.created_at LIMIT 1),'addendum',coalesce((SELECT jsonb_agg(jsonb_build_object('category',a.category,'description',a.description,'price',a.price) ORDER BY a.category,a.position,a.created_at) FROM public.vehicle_addendum_items a WHERE a.vehicle_id=v.id AND a.dealership_id=_dealership_id),'[]'::jsonb))); END LOOP; END IF; snap=jsonb_build_object('template',t.config,'template_name',t.name,'template_version',t.version,'items',items,'layout',_layout); END IF; INSERT INTO public.print_jobs(dealership_id,template_version_id,snapshot,mode,action,reprint_of,content_mode) VALUES(_dealership_id,_template_id,snap,_mode,_action,_reprint,CASE WHEN _original THEN 'original' WHEN _reprint IS NOT NULL THEN 'refreshed' ELSE 'current' END) RETURNING id INTO result; RETURN result; END $$;
