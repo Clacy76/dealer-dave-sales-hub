@@ -13,6 +13,6 @@ export function stickerPreset(style: StickerStyle): Template {
  if(style==='price-details')elements.push(e('price','field',5,113,91.6,5,{field:'price',fontSize:10,bold:true,align:'center',ink:'accent'}));
  const ctaY=style==='price-details'?119:style==='photo-background'?91:114;
  elements.push(e('cta-band','bar',5,ctaY,91.6,style==='price-details'?4:6),e('cta','text',6,ctaY+0.5,89.6,style==='price-details'?3:5,{text:'Scan Here to Speak to Dave',fontSize:style==='price-details'?6:9,bold:true,align:'center',ink:'paper'}));
- elements.push(e('footer','text',5,124,91.6,2.5,{text:'Powered by DealerIQ',fontSize:5,align:'center'}));
+ elements.push(e('footer','text',5,123,91.6,2,{text:'Powered by DealerIQ',fontSize:5,align:'center'}));
  return syncQr({kind:'sticker',width:101.6,height:127,qrSize:36,qrX:32.8,qrY:33,textX:5,textY:76,textWidth:20,font:'Barlow',fontSize:10,accent:'blue',cta:'Scan Here to Speak to Dave',fields:[],elements,safeInset:2,bleed:0,backgroundPhoto:style==='photo-background'});
 }
