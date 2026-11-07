@@ -54,7 +54,7 @@ let seq=0;const el=(type:ElementType,x:number,y:number,w:number,h:number,extra:P
 
 /** Starting designs sized to the chosen sheet/label. All values in mm. */
 export function designPreset(use:'qr-label'|'sticker'|'addendum',width:number,height:number):Template{
- const W=r1(width),H=r1(height);
+ const W=width,H=height;
  if(use==='addendum'){
   const m=8,q=38;const elements=[el('bar',0,0,W,4),el('logo',m,8,50,16),el('dealer',m+54,9,W-2*m-54,8,{fontSize:14,bold:true,align:'right'}),el('title',m,28,W-2*m,12,{fontSize:20,bold:true}),el('field',m,41,(W-2*m)/2,6,{field:'vin',fontSize:9}),el('field',m+(W-2*m)/2,41,(W-2*m)/2,6,{field:'stock_number',fontSize:9,align:'right'}),el('photo',m,49,W-2*m-q-6,55),el('qr',W-m-q,49,q,q),el('text',W-m-q,49+q+1,q,14,{text:'Scan · Talk with Dave',fontSize:8,bold:true,align:'center'}),el('lineItems',m,110,W-2*m,56,{field:'manufacturer',fontSize:9}),el('lineItems',m,170,W-2*m,46,{field:'dealer',fontSize:9}),el('totals',m+(W-2*m)/2,220,(W-2*m)/2,28,{fontSize:10}),el('disclosure',m,H-27,W-2*m,19,{fontSize:6.5,text:DEFAULT_DISCLOSURE})];
   return {kind:'addendum',width:W,height:H,qrSize:q,qrX:W-m-q,qrY:49,textX:m,textY:28,textWidth:W-2*m-q-6,font:'Archivo',fontSize:10,accent:'orange',cta:'Scan · Talk with Dave',fields:[],elements,safeInset:6.4,bleed:0};
