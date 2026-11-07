@@ -16,10 +16,12 @@ export function TemplateEditor({value,onChange,dealer,canEdit}:{value:Template;o
  const numeric=(key:keyof Template,label:string,min:number,max:number)=> <label className="text-xs" key={key}>{label}<Input aria-label={label} type="number" min={min} max={max} step="0.5" value={Number(value[key])} disabled={!canEdit} onChange={e=>update(key,Number(e.target.value))}/></label>;
  if(value.elements?.length)return <div className="space-y-5">
  <fieldset disabled={!canEdit} className="flex flex-wrap items-end gap-4 rounded-lg border p-3">
+  {numeric('width','Width (mm)',25,215.9)}{numeric('height','Height (mm)',25,279.4)}
  <label className="text-xs">Dealer logo (PNG/JPEG)<input aria-label="Approved dealership logo" className="mt-1 block" type="file" accept="image/png,image/jpeg" onChange={e=>logo(e.target.files?.[0])}/></label>
  {value.logo&&<Button variant="ghost" size="sm" onClick={()=>update('logo',undefined)}>Remove logo</Button>}
  <label className="text-xs">Font<select aria-label="Font" className="mt-1 block h-9 border rounded-md bg-background px-2" value={value.font} onChange={e=>update('font',e.target.value)}>{['Barlow','Archivo','Arial'].map(f=><option key={f}>{f}</option>)}</select></label>
- <div className="flex gap-2 items-center text-xs">Brand color{['orange','graphite','green'].map(color=><Button aria-label={`${color} accent`} title={`${color} accent`} size="icon" variant={value.accent===color?'default':'outline'} key={color} onClick={()=>update('accent',color)}><span className={`size-4 rounded-full print-swatch-${color}`}/></Button>)}</div>
+  <div className="flex gap-2 items-center text-xs">Brand color{['orange','graphite','green','blue','red'].map(color=><Button aria-label={`${color} accent`} title={`${color} accent`} size="icon" variant={value.accent===color?'default':'outline'} key={color} onClick={()=>update('accent',color)}><span className={`size-4 rounded-full print-swatch-${color}`}/></Button>)}</div>
+  <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={!!value.backgroundPhoto} onChange={e=>update('backgroundPhoto',e.target.checked)}/>Vehicle photo background</label>
  <p className="text-xs text-muted-foreground max-w-56">Photo boxes print each vehicle&apos;s own first approved photo; left blank if none.</p>
  </fieldset>
  <DesignStudio value={value} onChange={onChange} canEdit={canEdit}/>

@@ -4,7 +4,7 @@ import { fieldText,paginate,validateTemplate,validateDesign,effectiveBleed,DESIG
 import { addendumTotals,CATEGORY_LABELS,type LineItem } from './addendum';
 const mm=72/25.4;
 const ink='#000000',paper='#ffffff'; // Fixed QR ink/paper contract: high contrast, no theming.
-const accents:Record<string,string>={orange:'#E8772E',graphite:'#25282B',green:'#17744A'};
+function printAccent(name:string){const key=['orange','graphite','green','blue','red'].includes(name)?name:'graphite';return getComputedStyle(document.documentElement).getPropertyValue(`--print-${key}`).trim()||ink;}
 export async function qrSvg(target:string,test=false):Promise<string> {
  const raw=await QRCode.toString(target,{type:'svg',errorCorrectionLevel:'M',margin:4,color:{dark:ink,light:paper}});
  if(!test)return raw;
@@ -21,7 +21,7 @@ export async function renderLabel(t:Template,item:PrintItem,test=false):Promise<
  const errs=validateTemplate(t);if(test&&t.qrY+t.qrSize>t.height-8)errs.push('TEST footer requires 8 mm clear below QR.');if(errs.length)throw Error(errs.join(' '));
  await document.fonts.ready;
  const scale=300/25.4;const canvas=document.createElement('canvas');canvas.width=Math.round(t.width*scale);canvas.height=Math.round(t.height*scale);const ctx=canvas.getContext('2d');if(!ctx)throw Error('Canvas unavailable');
- ctx.scale(scale,scale);ctx.fillStyle=paper;ctx.fillRect(0,0,t.width,t.height);ctx.fillStyle=accents[t.accent]??accents['graphite']??ink;ctx.fillRect(0,0,t.width,1.5);
+ ctx.scale(scale,scale);ctx.fillStyle=paper;ctx.fillRect(0,0,t.width,t.height);ctx.fillStyle=printAccent(t.accent);ctx.fillRect(0,0,t.width,1.5);
  const qr=await loadImage(await QRCode.toDataURL(item.destination,{width:1500,margin:4,errorCorrectionLevel:'M',color:{dark:ink,light:paper}}));
  ctx.imageSmoothingEnabled=false;ctx.drawImage(qr,t.qrX,t.qrY,t.qrSize,t.qrSize);ctx.imageSmoothingEnabled=true;
  let y=t.textY;const maxY=t.height-(test?9:3);const x=t.textX;const width=t.textWidth;
@@ -48,10 +48,11 @@ export async function renderDesign(t:Template,item:PrintItem,test=false,bleed=0)
  const errs=validateDesign(t);if(errs.length)throw Error(errs.join(' '));await document.fonts.ready;
  const scale=300/25.4,b=bleed;const canvas=document.createElement('canvas');canvas.width=Math.round((t.width+2*b)*scale);canvas.height=Math.round((t.height+2*b)*scale);const ctx=canvas.getContext('2d');if(!ctx)throw Error('Canvas unavailable');
  ctx.scale(scale,scale);ctx.translate(b,b);ctx.fillStyle=paper;ctx.fillRect(-b,-b,t.width+2*b,t.height+2*b);ctx.textBaseline='top';
- const accent=accents[t.accent]??accents['graphite']??ink;const els=t.elements??[];let qrEl:DesignElement|undefined;
+ const accent=printAccent(t.accent);const els=t.elements??[];let qrEl:DesignElement|undefined;
+ if(t.backgroundPhoto&&typeof item.photo_data==='string'){await drawContain(ctx,item.photo_data,{id:'background',type:'photo',x:2,y:27,w:t.width-4,h:t.height-54});ctx.fillStyle=paper;ctx.globalAlpha=0.75;for(const e of els)if(['title','dealer','text','field'].includes(e.type))ctx.fillRect(e.x-0.5,e.y-0.5,e.w+1,e.h+1);ctx.globalAlpha=1;}
  const lines=(item.addendum as LineItem[]|undefined)??[];const totals=addendumTotals(lines,item.msrp,item.price);
  for(const e of els){
-  const pt=(e.fontSize??t.fontSize)*25.4/72;const lh=pt*1.2;ctx.font=`${e.bold?700:400} ${pt}px "${t.font}", Arial`;ctx.fillStyle=ink;const align=e.align??'left';
+  const pt=(e.fontSize??t.fontSize)*25.4/72;const lh=pt*1.2;ctx.font=`${e.bold?700:400} ${pt}px "${t.font}", Arial`;ctx.fillStyle=e.ink==='accent'?accent:e.ink==='paper'?paper:ink;const align=e.align??'left';
   switch(e.type){
    case 'bar':{ctx.fillStyle=accent;const ex=(v:number,edge:number)=>Math.abs(v-edge)<0.01;const x0=ex(e.x,0)?-b:e.x,y0=ex(e.y,0)?-b:e.y,x1=ex(e.x+e.w,t.width)?t.width+b:e.x+e.w,y1=ex(e.y+e.h,t.height)?t.height+b:e.y+e.h;ctx.fillRect(x0,y0,x1-x0,y1-y0);break;}
    case 'qr':qrEl=e;break;

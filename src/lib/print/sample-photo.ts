@@ -1,0 +1,2 @@
+import sampleVehicle from '@/assets/studio-sample-vehicle.jpg';
+export async function samplePhoto():Promise<string>{const blob=await (await fetch(sampleVehicle)).blob();return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result));r.onerror=reject;r.readAsDataURL(blob);});}

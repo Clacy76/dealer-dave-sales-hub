@@ -1,0 +1,18 @@
+import { syncQr, type Template, type DesignElement, type Layout } from './model';
+export const STICKER_STYLES = ['photo-background', 'photo-showcase', 'price-details'] as const;
+export type StickerStyle = typeof STICKER_STYLES[number];
+export const STYLE_NAMES: Record<StickerStyle, string> = { 'photo-background': 'Photo background', 'photo-showcase': 'Vehicle showcase', 'price-details': 'Photo + price details' };
+export const stickerSheet: Layout = { rows: 2, columns: 2, marginX: 3, marginY: 10, gapX: 6.7, gapY: 5, start: 1 };
+export function stickerPreset(style: StickerStyle): Template {
+ const e=(id:string,type:DesignElement['type'],x:number,y:number,w:number,h:number,extra:Partial<DesignElement>={}):DesignElement=>({id,type,x,y,w,h,...extra});
+ const elements:DesignElement[]=[e('top','bar',0,0,101.6,2),e('logo','logo',8,5,85.6,12),e('dealer','dealer',5,19,91.6,7,{fontSize:12,bold:true,align:'center'})];
+ if(style!=='photo-background')elements.push(e('photo','photo',5,28,91.6,35));
+ elements.push(e('qr','qr',32.8,style==='photo-background'?33:65,36,36));
+ const y=style==='photo-background'?76:103;
+ elements.push(e('title','title',5,y,91.6,10,{fontSize:10,bold:true,align:'center'}));
+ if(style==='price-details')elements.push(e('price','field',5,113,91.6,5,{field:'price',fontSize:10,bold:true,align:'center',ink:'accent'}));
+ const ctaY=style==='price-details'?119:style==='photo-background'?91:114;
+ elements.push(e('cta-band','bar',5,ctaY,91.6,style==='price-details'?4:6),e('cta','text',6,ctaY+0.5,89.6,style==='price-details'?3:5,{text:'Scan Here to Speak to Dave',fontSize:style==='price-details'?6:9,bold:true,align:'center',ink:'paper'}));
+ elements.push(e('footer','text',5,122.5,91.6,2.5,{text:'Powered by DealerIQ',fontSize:5,align:'center'}));
+ return syncQr({kind:'sticker',width:101.6,height:127,qrSize:36,qrX:32.8,qrY:33,textX:5,textY:76,textWidth:20,font:'Barlow',fontSize:10,accent:'blue',cta:'Scan Here to Speak to Dave',fields:[],elements,safeInset:2,bleed:0,backgroundPhoto:style==='photo-background'});
+}
