@@ -45,7 +45,7 @@ export const fieldText=(item:PrintItem,field:string)=>{const value=item[field]; 
 
 // ---------- Drag-and-drop design model (sticker + window addendum studio) ----------
 export type ElementType='bar'|'title'|'field'|'text'|'dealer'|'qr'|'logo'|'photo'|'lineItems'|'totals'|'disclosure';
-export type DesignElement={id:string;type:ElementType;x:number;y:number;w:number;h:number;fontSize?:number;bold?:boolean;align?:'left'|'center'|'right';field?:string;text?:string};
+export type DesignElement={id:string;type:ElementType;x:number;y:number;w:number;h:number;fontSize?:number;bold?:boolean;align?:'left'|'center'|'right';field?:string;text?:string;ink?:'accent'|'paper'};
 export const DESIGN_FIELDS:Record<string,string>={price:'Selling price',msrp:'MSRP',stock_number:'Stock #',vin:'VIN',mileage:'Mileage',exterior_color:'Exterior',interior_color:'Interior',engine:'Engine',transmission:'Transmission',drivetrain:'Drivetrain',fuel_type:'Fuel'};
 export const ELEMENT_LABELS:Record<ElementType,string>={bar:'Color bar',title:'Vehicle title',field:'Vehicle field',text:'Custom text',dealer:'Dealer name',qr:'QR code',logo:'Dealer logo',photo:'Vehicle photo',lineItems:'Line items',totals:'Price totals',disclosure:'Disclosure'};
 export const DEFAULT_DISCLOSURE='Dealer-installed accessories and fees are not manufacturer equipment and are listed separately. Manufacturer equipment is shown for information and is not added to the totals. Prices are as supplied by the dealership at print time and exclude tax, title, license and registration unless stated. See dealer for details.';

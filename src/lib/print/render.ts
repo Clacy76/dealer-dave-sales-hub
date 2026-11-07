@@ -52,7 +52,7 @@ export async function renderDesign(t:Template,item:PrintItem,test=false,bleed=0)
  if(t.backgroundPhoto&&typeof item.photo_data==='string'){await drawContain(ctx,item.photo_data,{id:'background',type:'photo',x:2,y:27,w:t.width-4,h:t.height-54});ctx.fillStyle=paper;ctx.globalAlpha=0.75;for(const e of els)if(['title','dealer','text','field'].includes(e.type))ctx.fillRect(e.x-0.5,e.y-0.5,e.w+1,e.h+1);ctx.globalAlpha=1;}
  const lines=(item.addendum as LineItem[]|undefined)??[];const totals=addendumTotals(lines,item.msrp,item.price);
  for(const e of els){
-  const pt=(e.fontSize??t.fontSize)*25.4/72;const lh=pt*1.2;ctx.font=`${e.bold?700:400} ${pt}px "${t.font}", Arial`;ctx.fillStyle=ink;const align=e.align??'left';
+  const pt=(e.fontSize??t.fontSize)*25.4/72;const lh=pt*1.2;ctx.font=`${e.bold?700:400} ${pt}px "${t.font}", Arial`;ctx.fillStyle=e.ink==='accent'?accent:e.ink==='paper'?paper:ink;const align=e.align??'left';
   switch(e.type){
    case 'bar':{ctx.fillStyle=accent;const ex=(v:number,edge:number)=>Math.abs(v-edge)<0.01;const x0=ex(e.x,0)?-b:e.x,y0=ex(e.y,0)?-b:e.y,x1=ex(e.x+e.w,t.width)?t.width+b:e.x+e.w,y1=ex(e.y+e.h,t.height)?t.height+b:e.y+e.h;ctx.fillRect(x0,y0,x1-x0,y1-y0);break;}
    case 'qr':qrEl=e;break;
