@@ -47,7 +47,7 @@ export function DesignStudio({ value, onChange, canEdit }: { value: Template; on
   function move(e: React.PointerEvent) {
     const d = drag.current; if (!d) return;
     const dx = (e.clientX - d.sx) / scale, dy = (e.clientY - d.sy) / scale; const o = d.orig;
-    if (d.mode === 'move') patch(d.id, { x: snap(Math.min(Math.max(0, o.x + dx), value.width - o.w)), y: snap(Math.min(Math.max(0, o.y + dy), value.height - o.h)) });
+    if (d.mode === 'move') patch(d.id, { x: Math.min(Math.max(0, o.x + snap(dx)), value.width - o.w), y: Math.min(Math.max(0, o.y + snap(dy)), value.height - o.h) });
     else {
       let w = snap(Math.min(Math.max(2, o.w + dx), value.width - o.x)), h = snap(Math.min(Math.max(2, o.h + dy), value.height - o.y));
       if (o.type === 'qr') { const s = Math.min(Math.max(w, h), value.width - o.x, value.height - o.y); w = h = s; }
