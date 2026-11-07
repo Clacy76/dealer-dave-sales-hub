@@ -4,8 +4,9 @@ Statuses: Working / Needs Configuration / Blocked / Planned
 Acceptance list for each phase: docs/original-crm-gap-checklist.md (original CRM screens mapped to phases).
 
 ## Owner handover — screenshots, manual and super-admin
-- [ ] Assign the existing platform-admin role to the verified owner account and verify signed-in administration access.
-- [ ] Capture current working screens and prepare a downloadable illustrated manual plus screenshot archive.
+- [x] Assigned the existing platform-admin role to the confirmed owner account; role/helper checks passed and signed-in /admin lists both dealerships.
+- [x] Captured 20 current app screens and prepared a 17-page illustrated manual, standalone screenshot archive and complete guide download; every manual page visually reviewed.
+- [x] Handover check: four-vehicle synthetic TEST PDF downloaded, recorded in history; unconfigured production PDF remains disabled. No runtime errors observed.
 
 ## Current priority — Inventory & Print Portal
 - [x] Editable photo-background, photo-showcase and price-detail sticker templates based on supplied examples; five accent colors, approved vehicle photos, real QR, editable dimensions and Dave call-to-action.
@@ -17,7 +18,7 @@ Acceptance list for each phase: docs/original-crm-gap-checklist.md (original CRM
 - [x] 17 tests passed; signed-in save/publish/revert/export/reprint; server-side rejection checks; four PDF QR codes decoded; two Letter pages with start label 5
 - [ ] Needs Configuration: real existing vehicle URL/export and authorized source interface; no automatic sync adapter yet
 - [ ] Needs Configuration: physical phone-scan/printer calibration and exact Avery dimensions
-- Remaining limitations: no drag/resize handles; numeric positioning works. Connection test checks mapping only, not reachability/ownership. Production destination export and lower-role account flows need real configuration and dedicated synthetic-role fixtures before being called verified.
+- Remaining limitations: legacy templates use numeric positioning; element designs support drag/resize. Connection test checks mapping only, not reachability/ownership. Production destination export and lower-role account flows need real configuration and dedicated synthetic-role fixtures before being called verified.
 
 ## Avery sticker + window addendum studio (extends print portal)
 - [x] Avery picker (5160, 5163, 5164, 5126, 5165) based on Avery's published specs, plus custom measurements the dealer enters; the sheet is saved with each template
