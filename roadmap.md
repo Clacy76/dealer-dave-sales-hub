@@ -3,6 +3,10 @@
 Statuses: Working / Needs Configuration / Blocked / Planned
 Acceptance list for each phase: docs/original-crm-gap-checklist.md (original CRM screens mapped to phases).
 
+## Owner handover — screenshots, manual and super-admin
+- [ ] Assign the existing platform-admin role to the verified owner account and verify signed-in administration access.
+- [ ] Capture current working screens and prepare a downloadable illustrated manual plus screenshot archive.
+
 ## Current priority — Inventory & Print Portal
 - [x] Editable photo-background, photo-showcase and price-detail sticker templates based on supplied examples; five accent colors, approved vehicle photos, real QR, editable dimensions and Dave call-to-action.
 - [x] HP/Epson Letter output and individual-label PDF output selector; per-label pages preserve exact template size and existing authorized snapshot flow.
@@ -23,7 +27,7 @@ Acceptance list for each phase: docs/original-crm-gap-checklist.md (original CRM
 - [x] Print snapshots include the line items, photo and dealer name; production exports still blocked until a verified DealerIQ URL exists
 - [ ] Needs Configuration: confirm Avery dimensions against a real package plus a physical printer calibration test; real verified DealerIQ vehicle URLs
 - [ ] Planned: vehicle photo URL column in the vehicle CSV (photos are uploads only today)
-- [ ] Audit follow-up (awaiting owner approval): assign platform_admin to owner account; add self-service password reset
+- [ ] Planned: self-service password reset (not included in owner handover)
 
 CRM/Dave rebuild phases below are deferred, not deleted. Existing DealerIQ remains the customer sales experience. No publish, production domain changes, or live migration.
 
