@@ -4,6 +4,7 @@ Statuses: Working / Needs Configuration / Blocked / Planned
 Acceptance list for each phase: docs/original-crm-gap-checklist.md (original CRM screens mapped to phases).
 
 ## Current priority — Inventory & Print Portal
+- [ ] Add editable photo-background, photo-showcase and price-detail sticker templates based on supplied examples, with color choices and safe generated QR codes.
 - [x] HP/Epson Letter output and individual-label PDF output selector; per-label pages preserve exact template size and existing authorized snapshot flow.
 - [ ] Needs Configuration: Phomemo M220 loaded label dimensions and physical/app-driver print verification; direct Bluetooth printing is not implemented.
 - [x] Dealer-scoped configuration, pending CSV URL/ID intake, manager confirmation, server-side unmapped/cross-dealer production blocking
