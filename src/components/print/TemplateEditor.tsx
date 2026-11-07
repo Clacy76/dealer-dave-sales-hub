@@ -3,6 +3,7 @@ import {Button} from '@/components/ui/button';import {Input} from '@/components/
 import {supabase} from '@/integrations/supabase/client';
 import {preset,validateTemplate,type Template} from '@/lib/print/model';
 import {renderLabel} from '@/lib/print/render';
+import {DesignStudio} from './DesignStudio';
 import {toast} from 'sonner';
 import {useQuery} from '@tanstack/react-query';
 export function TemplateEditor({value,onChange,dealer,canEdit}:{value:Template;onChange:(t:Template)=>void;dealer:string;canEdit:boolean}){
@@ -13,6 +14,16 @@ export function TemplateEditor({value,onChange,dealer,canEdit}:{value:Template;o
  const update=(key:keyof Template,v:unknown)=>onChange({...value,[key]:v});
  async function logo(file:File|undefined){if(!file)return;if(!['image/png','image/jpeg'].includes(file.type)||file.size>2*1024*1024){toast.error('Use a PNG or JPEG under 2 MB');return;}const path=`${dealer}/${crypto.randomUUID()}.${file.type==='image/png'?'png':'jpg'}`;const {error}=await supabase.storage.from('print-assets').upload(path,file);if(error){toast.error(error.message);return;}const reader=new FileReader();reader.onload=()=>{if(typeof reader.result==='string')update('logo',reader.result);};reader.readAsDataURL(file);}
  const numeric=(key:keyof Template,label:string,min:number,max:number)=> <label className="text-xs" key={key}>{label}<Input aria-label={label} type="number" min={min} max={max} step="0.5" value={Number(value[key])} disabled={!canEdit} onChange={e=>update(key,Number(e.target.value))}/></label>;
+ if(value.elements?.length)return <div className="space-y-5">
+ <fieldset disabled={!canEdit} className="flex flex-wrap items-end gap-4 rounded-lg border p-3">
+ <label className="text-xs">Dealer logo (PNG/JPEG)<input aria-label="Approved dealership logo" className="mt-1 block" type="file" accept="image/png,image/jpeg" onChange={e=>logo(e.target.files?.[0])}/></label>
+ {value.logo&&<Button variant="ghost" size="sm" onClick={()=>update('logo',undefined)}>Remove logo</Button>}
+ <label className="text-xs">Font<select aria-label="Font" className="mt-1 block h-9 border rounded-md bg-background px-2" value={value.font} onChange={e=>update('font',e.target.value)}>{['Barlow','Archivo','Arial'].map(f=><option key={f}>{f}</option>)}</select></label>
+ <div className="flex gap-2 items-center text-xs">Brand color{['orange','graphite','green'].map(color=><Button aria-label={`${color} accent`} title={`${color} accent`} size="icon" variant={value.accent===color?'default':'outline'} key={color} onClick={()=>update('accent',color)}><span className={`size-4 rounded-full print-swatch-${color}`}/></Button>)}</div>
+ <p className="text-xs text-muted-foreground max-w-56">Photo boxes print each vehicle&apos;s own first approved photo; left blank if none.</p>
+ </fieldset>
+ <DesignStudio value={value} onChange={onChange} canEdit={canEdit}/>
+ </div>;
  return <div className="grid gap-6 xl:grid-cols-[300px_1fr]">
  <fieldset disabled={!canEdit} className="space-y-4 min-w-0">
  <div className="flex gap-1 flex-wrap">{(['label','sticker','sheet','sign'] as const).map(k=><Button key={k} size="sm" variant={value.kind===k?'default':'outline'} onClick={()=>onChange(preset(k))}>{({label:'Small QR',sticker:'Sticker',sheet:'Info sheet',sign:'Dealer sign'})[k]}</Button>)}</div>

@@ -12,6 +12,16 @@ Acceptance list for each phase: docs/original-crm-gap-checklist.md (original CRM
 - [ ] Needs Configuration: physical phone-scan/printer calibration and exact Avery dimensions
 - Remaining limitations: no drag/resize handles; numeric positioning works. Connection test checks mapping only, not reachability/ownership. Production destination export and lower-role account flows need real configuration and dedicated synthetic-role fixtures before being called verified.
 
+## Avery sticker + window addendum studio (extends print portal)
+- [x] Avery picker (5160, 5163, 5164, 5126, 5165) based on Avery's published specs, plus custom measurements the dealer enters; the sheet is saved with each template
+- [x] Drag-and-drop designer: logo, color, font, title/fields, QR, vehicle photo, line items, totals, disclosure, safe area, bleed; save/publish/version
+- [x] Addendum line items (manufacturer / dealer accessory / dealer fee), manual entry + CSV with VIN-then-stock matching; totals never estimated
+- [x] Actual-size Letter PDFs, page PNG preview (TEST), vector calibration sheet, X/Y offset + scale correction, bulk pagination with start label
+- [x] Print snapshots include the line items, photo and dealer name; production exports still blocked until a verified DealerIQ URL exists
+- [ ] Needs Configuration: confirm Avery dimensions against a real package plus a physical printer calibration test; real verified DealerIQ vehicle URLs
+- [ ] Planned: vehicle photo URL column in the vehicle CSV (photos are uploads only today)
+- [ ] Audit follow-up (awaiting owner approval): assign platform_admin to owner account; add self-service password reset
+
 CRM/Dave rebuild phases below are deferred, not deleted. Existing DealerIQ remains the customer sales experience. No publish, production domain changes, or live migration.
 
 - [x] Phase 1 — Accounts, roles, dealerships, locations, invitations, workspaces, isolation

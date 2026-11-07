@@ -20,4 +20,5 @@
 - Vehicle `id` and `public_token` remain permanent; portal QR exports use validated existing external destinations, never the reserved portal token, to avoid creating a competing sales experience.
 - Vehicle photos live in the private `vehicle-photos` bucket at `<dealership_id>/<vehicle_id>/<file>`; public display only for `approved` photos via a server-side path.
 - Print mappings, immutable template versions and exact print snapshots live in dealer-scoped tables; production print jobs are authorized and validated by an RPC so UI bypass cannot authorize an unmapped target.
+- Addendum line items live in dealer-scoped `vehicle_addendum_items` and are copied into print snapshots by `create_print_job`; totals are pure functions in `src/lib/print/addendum.ts` that never estimate missing prices. Designed templates use an `elements` array mirrored to legacy QR fields so existing server guards still apply.
 - Print layout geometry and safety checks are pure modules; client canvas rasterization preserves Unicode/fonts in physical-size PDFs and square high-contrast QR with four-module margins.

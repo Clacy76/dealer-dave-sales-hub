@@ -628,6 +628,60 @@ export type Database = {
         }
         Relationships: []
       }
+      vehicle_addendum_items: {
+        Row: {
+          category: string
+          created_at: string
+          created_by: string | null
+          dealership_id: string
+          description: string
+          id: string
+          position: number
+          price: number | null
+          source: string
+          vehicle_id: string
+        }
+        Insert: {
+          category: string
+          created_at?: string
+          created_by?: string | null
+          dealership_id: string
+          description: string
+          id?: string
+          position?: number
+          price?: number | null
+          source?: string
+          vehicle_id: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          created_by?: string | null
+          dealership_id?: string
+          description?: string
+          id?: string
+          position?: number
+          price?: number | null
+          source?: string
+          vehicle_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vehicle_addendum_items_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vehicle_addendum_items_vehicle_id_fkey"
+            columns: ["vehicle_id"]
+            isOneToOne: false
+            referencedRelation: "vehicles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       vehicle_destinations: {
         Row: {
           created_at: string
@@ -954,6 +1008,10 @@ export type Database = {
       print_url_safe: {
         Args: { _origin: string; _url: string }
         Returns: boolean
+      }
+      replace_addendum_items: {
+        Args: { _dealership_id: string; _rows: Json }
+        Returns: number
       }
       set_vehicle_destination: {
         Args: {
