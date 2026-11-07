@@ -15,7 +15,7 @@ export type AveryPreset = {
   use: 'qr-label' | 'sticker' | 'addendum';
 };
 
-const inch = (n: number) => Math.round(n * 25.4 * 1000) / 1000;
+const inch = (n: number) => Math.floor(n * 25.4 * 1000 + 1e-6) / 1000; // floor: never exceed the sheet
 const p = (id: string, product: string, name: string, w: number, h: number, rows: number, columns: number, mx: number, my: number, px: number, py: number, use: AveryPreset['use']): AveryPreset => ({
   id, product, name, orientation: 'portrait', labelW: inch(w), labelH: inch(h), rows, columns, marginX: inch(mx), marginY: inch(my), pitchX: inch(px), pitchY: inch(py), use,
 });

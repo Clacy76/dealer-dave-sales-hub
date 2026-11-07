@@ -50,7 +50,7 @@ export const DESIGN_FIELDS:Record<string,string>={price:'Selling price',msrp:'MS
 export const ELEMENT_LABELS:Record<ElementType,string>={bar:'Color bar',title:'Vehicle title',field:'Vehicle field',text:'Custom text',dealer:'Dealer name',qr:'QR code',logo:'Dealer logo',photo:'Vehicle photo',lineItems:'Line items',totals:'Price totals',disclosure:'Disclosure'};
 export const DEFAULT_DISCLOSURE='Dealer-installed accessories and fees are not manufacturer equipment and are listed separately. Manufacturer equipment is shown for information and is not added to the totals. Prices are as supplied by the dealership at print time and exclude tax, title, license and registration unless stated. See dealer for details.';
 const r1=(n:number)=>Math.round(n*10)/10;
-let seq=0;const el=(type:ElementType,x:number,y:number,w:number,h:number,extra:Partial<DesignElement>={}):DesignElement=>({id:`${type}-${++seq}`,type,x:r1(x),y:r1(y),w:r1(w),h:r1(h),...extra});
+let seq=0;const el=(type:ElementType,x:number,y:number,w:number,h:number,extra:Partial<DesignElement>={}):DesignElement=>({id:`${type}-${++seq}`,type,x:r1(x),y:r1(y),w:Math.floor(w*10)/10,h:Math.floor(h*10)/10,...extra});
 
 /** Starting designs sized to the chosen sheet/label. All values in mm. */
 export function designPreset(use:'qr-label'|'sticker'|'addendum',width:number,height:number):Template{
