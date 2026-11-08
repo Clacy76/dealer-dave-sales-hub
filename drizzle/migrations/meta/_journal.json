@@ -64,6 +64,20 @@
       "when": 1794178267782,
       "tag": "0008_feed_ingestion_foundation",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1794179028092,
+      "tag": "0009_crm_deals_lenders",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1794179051293,
+      "tag": "0010_conversation_touch_fix",
+      "breakpoints": true
     }
   ]
 }

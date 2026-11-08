@@ -65,3 +65,11 @@ CRM/Dave rebuild phases below are deferred, not deleted. Existing DealerIQ remai
 - [ ] Migration plan for app.dealeriq.co (no domain change until reviewed)
 - Canonical checklist: docs/original-crm-gap-checklist.md
 - Open (non-blocking): scheduled feed type + sample/credentials; SMS/email providers (Phase 7)
+
+## DealerIQ 2.0 — Conversations, Deal Desk, Lenders
+- [x] Customers/leads + conversation inbox (history, assignment, takeover, internal notes, status audit); no external SMS/email
+- [ ] Needs Configuration: SMS/email provider + consent/opt-out; Dave auto-replies
+- [x] Deal desk: multi-pencil, configurable fees/tax + disclaimer, payment math tests, trade allowance/payoff/equity, manager approval, deal status
+- [x] Lender partner profiles with integration status; credit submission disabled, no SSN collection
+- [ ] Planned: lease worksheet, F&I menu, printable proposal, appointments
+- [ ] Blocked: credit applications/lender submission (compliant provider, consent, security review)
