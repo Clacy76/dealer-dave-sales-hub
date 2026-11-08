@@ -20,6 +20,7 @@ import { customerName, label } from "@/lib/crm/queries";
 import { useAssistantFocus, AskAssistantButton } from "@/components/assistant/AssistantDock";
 import { MyBadge } from "@/components/crm/MyBadge";
 import { copilot } from "@/lib/agents/copilot.functions";
+import { Spotlight } from "@/components/crm/Spotlight";
 
 export const Route = createFileRoute("/_authenticated/c/$dealershipId/")({
   head: () => pageMeta("My Day — DealerIQ Salesperson", "Your leads, handoffs, follow-ups, appointments, deals and AI copilot."),
@@ -42,6 +43,7 @@ function MyDay() {
   const people = (team.data ?? []).filter((m) => m.active);
   const nameOf = (id: string | null) => { const p = people.find((m) => m.user_id === id)?.profile; return id === me ? "You" : id ? (p?.full_name || p?.email || "Teammate") : "Unassigned"; };
   const mine = scope === "mine";
+  const [picked, setPicked] = useState<string | null>(null);
 
   const data = useQuery({
     queryKey: ["myday", dealershipId, scope],
@@ -74,6 +76,11 @@ function MyDay() {
   const overdue = waiting.filter((h) => h.sla_due_at && new Date(h.sla_due_at).getTime() < now);
   const toAck = (d?.queue ?? []).filter((h) => h.status === "claimed" && h.claimed_by === me);
 
+  const openLeads = (d?.customers ?? []).filter((c) => !["sold", "lost"].includes(c.status));
+  const waitingIds = new Set(waiting.map((h) => (d?.convs ?? []).find((c) => c.id === h.conversation_id)?.customer_id).filter(Boolean));
+  const queueLeads = [...openLeads].sort((a, b) => Number(waitingIds.has(b.id)) - Number(waitingIds.has(a.id)));
+  const spotId = picked && queueLeads.some((c) => c.id === picked) ? picked : queueLeads[0]?.id ?? null;
+
   if (data.isLoading) return <p role="status" className="text-muted-foreground">Loading your day…</p>;
   if (data.error) return <p className="text-destructive">Couldn't load your day: {(data.error as Error).message}</p>;
 
@@ -88,25 +95,28 @@ function MyDay() {
       )}
 
       <div className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-5">
-        <Tile icon={<Bell className="h-4 w-4" />} label="Handoffs waiting" value={waiting.length} alert={overdue.length > 0} sub={overdue.length ? `${overdue.length} past 15-min target` : "Reply target 15 min"} />
-        <Tile icon={<MessageSquare className="h-4 w-4" />} label="Unread conversations" value={unread.length} />
-        <Tile icon={<Clock className="h-4 w-4" />} label="Follow-ups due" value={dueTasks.length} alert={dueTasks.some((t) => new Date(t.due_at).getTime() < now)} sub="Today or overdue" />
-        <Tile icon={<CalendarDays className="h-4 w-4" />} label="Appointments today" value={todayAppts.length} />
-        <Tile icon={<CheckCircle2 className="h-4 w-4" />} label="Active deals" value={activeDeals.length} />
+        <Tile tone="orange" icon={<Bell className="h-4 w-4" />} label="Handoffs waiting" value={waiting.length} alert={overdue.length > 0} sub={overdue.length ? `${overdue.length} past 15-min target` : "Reply target 15 min"} />
+        <Tile tone="blue" icon={<MessageSquare className="h-4 w-4" />} label="Unread conversations" value={unread.length} />
+        <Tile tone="purple" icon={<Clock className="h-4 w-4" />} label="Follow-ups due" value={dueTasks.length} alert={dueTasks.some((t) => new Date(t.due_at).getTime() < now)} sub="Today or overdue" />
+        <Tile tone="green" icon={<CalendarDays className="h-4 w-4" />} label="Appointments today" value={todayAppts.length} />
+        <Tile tone="orange" icon={<CheckCircle2 className="h-4 w-4" />} label="Active deals" value={activeDeals.length} />
       </div>
 
       <div className="grid gap-6 xl:grid-cols-[1fr_400px]">
         <div className="space-y-6">
           <HandoffQueue dealershipId={dealershipId} queue={d!.queue} now={now} me={me} manager={manager} people={people} nameOf={nameOf} onChange={refresh} toAck={toAck} />
-          <Panel title="My leads" action={<Link to="/d/$dealershipId/leads" params={{ dealershipId }} className="text-sm underline">All leads</Link>}>
-            <ul className="divide-y text-sm">
-              {d!.customers.filter((c) => !["sold", "lost"].includes(c.status)).slice(0, 10).map((c) => (
-                <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
-                  <span className="font-medium">{customerName(c)} <Badge variant="secondary" className="ml-1">{label(c.status)}</Badge></span>
-                  <span className="text-xs text-muted-foreground">{mine ? `Added ${new Date(c.created_at).toLocaleDateString()}` : nameOf(c.assigned_to)}</span>
+          <Panel title="My lead queue" action={<Link to="/d/$dealershipId/leads" params={{ dealershipId }} className="text-sm underline">All leads</Link>}>
+            <p className="mb-2 text-xs text-muted-foreground">Pick a customer to load them in the spotlight below. Waiting handoffs are listed first.</p>
+            <ul className="space-y-1.5 text-sm" role="listbox" aria-label="Lead queue">
+              {queueLeads.slice(0, 12).map((c) => (
+                <li key={c.id}>
+                  <button type="button" role="option" aria-selected={spotId === c.id} onClick={() => setPicked(c.id)} className={`flex w-full flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left transition hover:border-primary/50 hover:bg-card ${spotId === c.id ? "border-primary bg-primary/5" : "border-border/60 bg-muted/30"}`}>
+                    <span className="flex items-center gap-2 font-medium"><span className="grid size-7 place-items-center rounded-full bg-kpi-blue/15 text-[10px] font-bold text-kpi-blue">{customerName(c).split(" ").map((w) => w[0]).slice(0, 2).join("")}</span>{customerName(c)} <Badge variant="secondary">{label(c.status)}</Badge>{waitingIds.has(c.id) && <Badge variant="destructive">Handoff waiting</Badge>}</span>
+                    <span className="text-xs text-muted-foreground">{mine ? `Added ${new Date(c.created_at).toLocaleDateString()}` : nameOf(c.assigned_to)}</span>
+                  </button>
                 </li>
               ))}
-              {!d!.customers.length && <li className="py-3 text-muted-foreground">No assigned leads yet. Claim a handoff or add a lead.</li>}
+              {!queueLeads.length && <li className="py-3 text-muted-foreground">No assigned leads yet. Claim a handoff or add a lead.</li>}
             </ul>
           </Panel>
           <Panel title={`Unread conversations (${unread.length})`} action={<Link to="/d/$dealershipId/conversations" params={{ dealershipId }} className="text-sm underline">Inbox</Link>}>
@@ -137,18 +147,22 @@ function MyDay() {
         <div className="space-y-6">
           <Copilot dealershipId={dealershipId} me={me} customers={d!.customers} timezone={dealership?.timezone ?? "America/Chicago"} onChange={refresh} />
           <Performance me={me} deals={d!.deals} customers={d!.customers} queueClaimed={d!.convs} mine={mine} />
-          <Panel title="My digital card & QR"><p className="flex gap-2 text-sm text-muted-foreground"><QrCode className="h-5 w-5 shrink-0" />Planned. Your personal card, QR and referral tracking are not built yet.</p></Panel>
+          <Panel title="My digital card & QR"><p className="flex gap-2 text-sm text-muted-foreground"><QrCode className="h-5 w-5 shrink-0" />Your card, QR, views and contact requests live on My Card & Profile.</p></Panel>
           <Panel title="Academy training"><p className="flex gap-2 text-sm text-muted-foreground"><GraduationCap className="h-5 w-5 shrink-0" />Needs configuration. DealerIQ Academy isn't connected, so courses and progress can't show here yet.</p></Panel>
         </div>
       </div>
+      <div className="mt-6">{spotId ? <Spotlight key={spotId} dealershipId={dealershipId} customerId={spotId} me={me} /> : <Panel title="Customer & Vehicle Spotlight"><p className="text-sm text-muted-foreground">No leads to spotlight yet.</p></Panel>}</div>
     </>
   );
 }
 
-function Tile({ icon, label: l, value, sub, alert }: { icon: React.ReactNode; label: string; value: number; sub?: string; alert?: boolean }) {
+const TONES = { blue: "bg-kpi-blue/15 text-kpi-blue", orange: "bg-kpi-orange/15 text-kpi-orange", green: "bg-kpi-green/15 text-kpi-green", purple: "bg-kpi-purple/15 text-kpi-purple" } as const;
+const BARS = { blue: "bg-kpi-blue", orange: "bg-kpi-orange", green: "bg-kpi-green", purple: "bg-kpi-purple" } as const;
+function Tile({ icon, label: l, value, sub, alert, tone = "blue" }: { icon: React.ReactNode; label: string; value: number; sub?: string; alert?: boolean; tone?: keyof typeof TONES }) {
   return (
-    <div className={`rounded-lg border bg-card p-4 shadow-card ${alert ? "border-destructive" : ""}`}>
-      <p className="flex items-center gap-1.5 text-xs text-muted-foreground">{icon}{l}</p>
+    <div className={`relative overflow-hidden rounded-xl border bg-card p-4 shadow-card ${alert ? "border-destructive" : ""}`}>
+      <span className={`absolute inset-x-0 top-0 h-1 ${BARS[tone]}`} />
+      <div className="flex items-center justify-between"><p className="text-xs font-medium text-muted-foreground">{l}</p><span className={`grid size-8 place-items-center rounded-lg ${TONES[tone]}`}>{icon}</span></div>
       <p className="mt-1 font-display text-3xl font-bold">{value}</p>
       {sub && <p className={`text-xs ${alert ? "text-destructive" : "text-muted-foreground"}`}>{sub}</p>}
     </div>

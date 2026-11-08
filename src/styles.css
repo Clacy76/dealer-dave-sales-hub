@@ -33,6 +33,10 @@
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
+  --color-kpi-blue: var(--kpi-blue);
+  --color-kpi-orange: var(--kpi-orange);
+  --color-kpi-green: var(--kpi-green);
+  --color-kpi-purple: var(--kpi-purple);
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
@@ -69,6 +73,10 @@
 
 :root {
   --radius: 0.5rem;
+  --kpi-blue: oklch(0.55 0.17 255);
+  --kpi-orange: oklch(0.66 0.17 48);
+  --kpi-green: oklch(0.58 0.15 152);
+  --kpi-purple: oklch(0.52 0.19 295);
   --font-display: "Archivo", ui-sans-serif, system-ui, sans-serif;
   --font-sans: "Barlow", ui-sans-serif, system-ui, sans-serif;
   --background: oklch(0.975 0.004 80);
