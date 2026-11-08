@@ -16,7 +16,7 @@ export const assistantChat = createServerFn({ method: "POST" })
     const { data: member } = await sb.rpc("is_member", { _user_id: uid, _dealership_id: data.dealershipId });
     if (!member) return { error: "Not allowed." as string };
     if (data.agent === "desk") {
-      const { data: staff } = await sb.rpc("is_dealer_staff", { _user_id: uid, _dealership_id: data.dealershipId });
+      const { data: staff } = await sb.rpc("is_dealer_staff", { _u: uid, _d: data.dealershipId });
       if (!staff) return { error: "Desk Manager is for managers and owners." };
     }
     // Thread: reuse (continuity) or create. RLS limits to the caller's own threads.
