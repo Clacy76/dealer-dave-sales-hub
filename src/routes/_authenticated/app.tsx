@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Building2, LogOut, Plus, Shield, UserRound } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -42,6 +42,15 @@ function WorkspacePicker() {
     g.roles.push(m.role);
     grouped.set(m.dealership_id, g);
   }
+
+  // Salespeople land straight on their own My Day when they belong to one dealership as consultant only.
+  useEffect(() => {
+    if (!memberships.data || admin.data) return;
+    const only = [...grouped.entries()];
+    if (only.length === 1 && only[0]![1].roles.every((r) => r === "consultant")) {
+      navigate({ to: "/c/$dealershipId", params: { dealershipId: only[0]![0] }, replace: true });
+    }
+  }, [memberships.data, admin.data]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function create(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
