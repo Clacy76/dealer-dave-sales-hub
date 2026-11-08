@@ -29,18 +29,19 @@ export function Spotlight({ dealershipId, customerId, me }: { dealershipId: stri
       const { data: c, error } = await supabase.from("customers").select("id, first_name, last_name, email, phone, status, source, assigned_to, vehicle_id, created_at").eq("id", customerId).maybeSingle();
       if (error) throw error;
       if (!c) return null;
-      const [veh, conv, tasks, appts, deals] = await Promise.all([
-        c.vehicle_id ? supabase.from("vehicles").select("id, year, make, model, trim_level, vin, stock_number, price, mileage, status, vehicle_photos(storage_path, position, caption)").eq("id", c.vehicle_id).maybeSingle() : Promise.resolve({ data: null }),
+      const dealRes = await supabase.from("deals").select("id, status, vehicle_id, deal_trades(description, allowance, payoff, acv)").eq("customer_id", c.id).order("updated_at", { ascending: false }).limit(1);
+      const vehicleId = c.vehicle_id ?? dealRes.data?.[0]?.vehicle_id ?? null;
+      const [veh, conv, tasks, appts] = await Promise.all([
+        vehicleId ? supabase.from("vehicles").select("id, year, make, model, trim_level, vin, stock_number, price, mileage, status, vehicle_photos(storage_path, position, caption)").eq("id", vehicleId).maybeSingle() : Promise.resolve({ data: null }),
         supabase.from("conversations").select("id, handler, handoff_status, handoff_claimed_by, channel").eq("customer_id", c.id).order("last_message_at", { ascending: false }).limit(1).maybeSingle(),
         supabase.from("sales_tasks").select("title, due_at").eq("customer_id", c.id).eq("status", "open").order("due_at").limit(5),
         supabase.from("appointments").select("kind, starts_at, status").eq("customer_id", c.id).eq("status", "scheduled").gte("starts_at", new Date().toISOString()).order("starts_at").limit(3),
-        supabase.from("deals").select("id, status, vehicle_id, deal_trades(description, allowance, payoff, acv)").eq("customer_id", c.id).order("updated_at", { ascending: false }).limit(1),
       ]);
       const msgs = conv.data ? (await supabase.from("conversation_messages").select("id, kind, body, created_at").eq("conversation_id", conv.data.id).order("created_at", { ascending: false }).limit(12)).data ?? [] : [];
       const v = veh.data;
       const cover = v ? [...(v.vehicle_photos ?? [])].sort((a, b) => a.position - b.position)[0] : undefined;
       const urls = cover ? await signedPhotoUrls([cover.storage_path]) : {};
-      return { c, v, cover, photo: cover ? urls[cover.storage_path] ?? null : null, conv: conv.data, msgs: msgs.reverse(), tasks: tasks.data ?? [], appts: appts.data ?? [], deal: deals.data?.[0] ?? null };
+      return { c, v, cover, photo: cover ? urls[cover.storage_path] ?? null : null, conv: conv.data, msgs: msgs.reverse(), tasks: tasks.data ?? [], appts: appts.data ?? [], deal: dealRes.data?.[0] ?? null };
     },
   });
   if (q.isLoading) return <section className="rounded-xl border bg-card p-6 shadow-card" role="status">Loading spotlight…</section>;
