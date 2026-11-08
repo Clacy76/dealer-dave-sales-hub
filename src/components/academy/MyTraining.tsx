@@ -29,7 +29,7 @@ export function MyTraining({ limit = 5 }: { limit?: number }) {
         </ul>
         <div className="rounded-lg border border-dashed p-3 text-xs text-muted-foreground">
           <p className="flex items-center gap-1 font-semibold text-foreground"><Lock className="size-3" />Progress, certificates & assignments</p>
-          <p className="mt-1">Not connected yet. Academy keeps these behind its own sign-in and has no secure connection for DealerIQ 2.0 to read them, so nothing is shown rather than guessed. <Badge variant="outline" className="ml-1">Needs configuration</Badge></p>
+          <div className="mt-1">Not connected yet. Academy keeps these behind its own sign-in and has no secure connection for DealerIQ 2.0 to read them, so nothing is shown rather than guessed. <Badge variant="outline" className="ml-1">Needs configuration</Badge></div>
         </div>
       </div>
     </section>
