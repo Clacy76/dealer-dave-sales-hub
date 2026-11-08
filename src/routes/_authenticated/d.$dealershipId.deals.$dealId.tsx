@@ -121,7 +121,7 @@ function Desk() {
   );
 }
 
-function ApprovalPanel({ manager, pencil, onDecide }: { manager: boolean; pencil?: { label: string; results: unknown }; onDecide: (s: string, note: string | null) => void }) {
+function ApprovalPanel({ manager, pencil, onDecide }: { manager: boolean; pencil: { label: string; results: unknown } | undefined; onDecide: (s: string, note: string | null) => void }) {
   const [note, setNote] = useState("");
   const r = pencil?.results as PencilResults | undefined;
   return (
@@ -142,7 +142,7 @@ function ApprovalPanel({ manager, pencil, onDecide }: { manager: boolean; pencil
 type Defaults = Pick<PencilInputs, "sellingPrice" | "taxRatePct" | "docFee" | "titleRegFee" | "tradeReducesTax">;
 
 function PencilEditor({ editable, defaults, trades, last, onSave }: {
-  editable: boolean; defaults: Defaults; trades: PencilInputs["trades"]; last?: PencilInputs;
+  editable: boolean; defaults: Defaults; trades: PencilInputs["trades"]; last: PencilInputs | undefined;
   onSave: (label: string, i: PencilInputs, r: PencilResults) => Promise<void>;
 }) {
   const [i, setI] = useState<PencilInputs>(() => ({
