@@ -1,0 +1,267 @@
+{
+ "source": "DealerIQ Academy project dd897f60 \u00b7 src/lib/academy.ts \u00b7 snapshot a0fc8f54",
+ "base": "https://dealeriqacademy.co",
+ "modules": [
+  {
+   "id": "career-kickoff",
+   "title": "Career kickoff: are you ready?",
+   "blurb": "A quick, honest self-check to get you pumped about the car business \u2014 then the lessons that turn that energy into skill.",
+   "lessons": [
+    "Why the car business?",
+    "What top performers have in common",
+    "Your first 90 days"
+   ]
+  },
+  {
+   "id": "dave",
+   "title": "Selling with DealerIQ & D.A.I.V.E.",
+   "blurb": "Meet customers, share your digital card, handle handoffs and desk deals with D.A.I.V.E. while keeping people in control.",
+   "lessons": [
+    "1. Who D.A.I.V.E. is",
+    "2. Your lanyard and digital business card",
+    "3. The meet and greet: introducing D.A.I.V.E.",
+    "4. What to say\u2014and not say\u2014about D.A.I.V.E.",
+    "5. Receiving a handoff from D.A.I.V.E.",
+    "6. Accepting the handoff and following up",
+    "7. Keeping D.A.I.V.E. in the loop through the sale",
+    "8. Your team, digital cards and handoff ownership",
+    "9. Desking with D.A.I.V.E.: faster deals, dealership control"
+   ]
+  },
+  {
+   "id": "dealeriq-best-practices",
+   "title": "DealerIQ best practices",
+   "blurb": "Implement DealerIQ in your dealership: independent and buy-here-pay-here stores, new-car and overflow lots, digital cards in the field and your daily AI team.",
+   "lessons": [
+    "1. DealerIQ best practices: prepare your dealership",
+    "2. Independent and buy-here-pay-here stores",
+    "3. New-car stores: every vehicle, including overflow",
+    "4. Digital business cards in the field",
+    "5. Your daily DealerIQ AI team"
+   ]
+  },
+  {
+   "id": "car-basics",
+   "title": "Car basics",
+   "blurb": "Engines, power, drivetrains and EVs\u2014plus a visual guide to body styles, trims and customer fit.",
+   "lessons": [
+    "Horsepower vs. torque",
+    "Engines and fuel",
+    "Drivetrains and transmissions",
+    "Body styles and trims"
+   ]
+  },
+  {
+   "id": "sales-process",
+   "title": "The sales process",
+   "blurb": "Build trust, discover real needs, demonstrate value, and handle objections\u2014with customer role play.",
+   "lessons": [
+    "1. Earn trust before talking inventory",
+    "2. Discover the need behind the request",
+    "3. Turn verified features into customer value",
+    "4. Lead a purposeful, safe test drive",
+    "5. Diagnose objections instead of arguing",
+    "6. Agree on the next step\u2014without pressure",
+    "7. Deliver confidence and earn repeat business"
+   ]
+  },
+  {
+   "id": "industry-basics",
+   "title": "How dealerships work",
+   "blurb": "Financing, trade-ins, F&I, and the people in the building.",
+   "lessons": [
+    "Who's who at a dealership",
+    "Pricing basics",
+    "Trade-ins",
+    "Financing and leasing"
+   ]
+  },
+  {
+   "id": "finance",
+   "title": "Finance and insurance",
+   "blurb": "Explain leases, contracts, CARFAX reports and payments with confidence\u2014plus deal structure, lenders, customer psychology and role play.",
+   "lessons": [
+    "1. The psychology of money at the dealership",
+    "2. Reading the customer: buyer types and signals",
+    "3. Who does what: the roles in F&I",
+    "4. The T.O. and the handoff",
+    "5. Deal structure: the numbers behind the payment",
+    "5b. Lender advances: how much the bank will fund",
+    "6. Credit tiers and lender strategy",
+    "7. Protection products and the menu presentation",
+    "8. Handling finance objections with empathy",
+    "9. Compliance, ethics and red lines",
+    "10. Explaining a lease in plain language",
+    "11. Lease mileage, upfront money and end-of-lease choices",
+    "12. Walking through the purchase and finance contracts",
+    "13. Warranties, optional products and financing conditions",
+    "14. Reading a CARFAX report with the customer",
+    "15. From vehicle history to an informed purchase",
+    "16. Helping customers understand their payment",
+    "17. Payment objections, first payment and after-sale help"
+   ]
+  },
+  {
+   "id": "service-advisor",
+   "title": "Service Advisor",
+   "blurb": "Write-ups, walkarounds, multi-point inspections, selling needed work honestly, warranty vs. customer pay, and keeping customers informed.",
+   "lessons": [
+    "1. What a service advisor does",
+    "2. The write-up: greeting and the 3 Cs",
+    "3. The vehicle walkaround",
+    "4. Multi-point inspection and the red/yellow/green system",
+    "5. Selling needed work honestly",
+    "6. Labor, parts and pay types",
+    "7. Communication during the repair",
+    "8. Handling upset customers",
+    "9. Service and sales working together",
+    "10. The three phases: intake, throughput, release",
+    "11. Intake: the appointment and the greeting",
+    "12. Throughput: dispatch, diagnosis and the estimate",
+    "13. When parts are delayed or work is declined",
+    "14. Release: the call, the review and the follow-up"
+   ]
+  },
+  {
+   "id": "dealer-systems",
+   "title": "Dealership systems: CDK, Reynolds & Tekion",
+   "blurb": "What the dealership software (DMS) does, how each system fits into a sale or service visit, and the habits that keep data clean.",
+   "lessons": [
+    "1. What a DMS is",
+    "2. The parts of the system you'll touch",
+    "3. CDK Global",
+    "4. Reynolds and Reynolds",
+    "5. Tekion",
+    "6. Systems that connect to the DMS",
+    "7. Daily habits that keep data clean",
+    "8. Learning your store's exact screens"
+   ]
+  },
+  {
+   "id": "sales-manager",
+   "title": "Sales manager training",
+   "blurb": "Work deals with confidence and respect, run sales meetings, set goals, coach prospecting and follow-up, and lead your team with DealerIQ's AI agents Will and Jackie.",
+   "lessons": [
+    "1. Your job as the desk",
+    "2. Working deals without upsetting the customer",
+    "3. Handling the gap with confidence",
+    "4. Structuring a sales meeting",
+    "5. Conducting the sales meeting, minute by minute",
+    "6. Engaging your team",
+    "7. Planning your day as a manager",
+    "8. Teaching salespeople to plan their day",
+    "9. Goal setting that people believe in",
+    "10. Getting your team ready for the goal",
+    "11. Building your own training modules",
+    "12. Using the Academy to track your team",
+    "13. Follow-up discipline",
+    "14. Deeper sales coaching: the road to the sale",
+    "15. Teaching your team to prospect",
+    "16. Prospecting with Will, DealerIQ's AI agent",
+    "17. Building a fleet department",
+    "18. Social media and SEO posting",
+    "19. Jackie, the digital receptionist",
+    "20. Putting it together"
+   ]
+  },
+  {
+   "id": "bdc",
+   "title": "BDC \u2014 Business Development Center",
+   "blurb": "Run a customer-first dealership BDC: daily operations, DealerIQ conversations, director-led handoffs, appointments, follow-up and team coaching.",
+   "lessons": [
+    "1. What a dealership BDC does",
+    "2. The BDC director: ownership and coverage",
+    "3. Where DealerIQ fits in the BDC",
+    "4. Receiving and accepting a D.A.I.V.E. handoff",
+    "5. Handling internet inquiries and incoming calls",
+    "6. Setting appointments that customers want to keep",
+    "7. The showroom handoff and missed appointments",
+    "8. Follow-up, consent and customer privacy",
+    "9. Plan the BDC day and manage exceptions",
+    "10. Measure results without gaming the numbers",
+    "11. Coach the team with DealerIQ and the Academy",
+    "12. BDC launch rehearsal: from scan to visit"
+   ]
+  },
+  {
+   "id": "boat-dealers",
+   "title": "Boat & Marine Sales",
+   "blurb": "Recognize boat types, explain engines and hulls, and match the right boat to the customer's water, activities and ownership plan.",
+   "lessons": [
+    "1. Start with the customer's boating life",
+    "2. Pontoons, tritoons, bowriders and deck boats",
+    "3. Fishing boats: bass, center console and dual console",
+    "4. Wake boats versus speedboats",
+    "5. Cruisers, sailboats and overnight ownership",
+    "6. Outboard, sterndrive, inboard and jet propulsion",
+    "7. Horsepower, engine hours and hull behavior",
+    "8. Capacity, trailering and a safe demonstration",
+    "9. Marine inventory, D.A.I.V.E. and handoffs",
+    "10. Finance, trade-ins and confident delivery"
+   ]
+  },
+  {
+   "id": "rv-dealers",
+   "title": "RV Sales & Ownership",
+   "blurb": "Motorhome and towable types, floorplans, power systems, towing and a confident RV delivery.",
+   "lessons": [
+    "RVs: types, floorplans and the lifestyle sale",
+    "Motorhomes: Class A, B and C",
+    "Towables: travel trailers, fifth wheels and toy haulers",
+    "Towing safety: the conversation you must get right",
+    "House systems, hookups and off-grid expectations",
+    "RV inventory and D.A.I.V.E. handoffs"
+   ]
+  },
+  {
+   "id": "motorcycle-dealers",
+   "title": "Motorcycle Sales",
+   "blurb": "Rider experience, bike styles, engine size, fit, gear and responsible demonstrations.",
+   "lessons": [
+    "Motorcycles: riders, fit and gear",
+    "Engines, styles and the ownership conversation"
+   ]
+  },
+  {
+   "id": "offroad-dealers",
+   "title": "ATV, UTV & Dirt Bike Sales",
+   "blurb": "Tell quads, side-by-sides and dirt bikes apart; match terrain, work, passengers and safety needs.",
+   "lessons": [
+    "ATVs, side-by-sides and dirt bikes",
+    "Power, capability and verified equipment"
+   ]
+  },
+  {
+   "id": "aftermarket-dealers",
+   "title": "Aftermarket & Lifted Truck Sales",
+   "blurb": "Leveling, body and suspension lifts, four-inch builds, tires, wheel fitment and honest ownership trade-offs.",
+   "lessons": [
+    "1. Sell the customer's use, not just the stance",
+    "2. Leveling versus a full lift",
+    "3. Body lifts, suspension lifts and component types",
+    "4. What a four-inch build actually includes",
+    "5. Highway, all-terrain, rugged-terrain and mud-terrain tires",
+    "6. Tire sizes, load ratings and wheel fitment",
+    "7. Ride, gearing, towing and ownership costs",
+    "8. Present the build, handle objections and deliver"
+   ]
+  },
+  {
+   "id": "accounting",
+   "title": "Dealership accounting",
+   "blurb": "How the accounting office tracks inventory, money owed in and out, and cash \u2014 and the controls that protect the store.",
+   "lessons": [
+    "1. The accounting office: heartbeat of the store",
+    "2. Stocking a new vehicle",
+    "3. Stocking used vehicles: auction and trade-ins",
+    "4. Parts, fluids, sublet and other inventory",
+    "5. Contracts in transit and receivables",
+    "6. Finance reserve, work in process and prepaids",
+    "7. Payables: what the store owes",
+    "8. Taxes, fees, floor plan and accruals",
+    "9. Cash and banking controls",
+    "10. Why it matters on the sales floor"
+   ]
+  }
+ ]
+}

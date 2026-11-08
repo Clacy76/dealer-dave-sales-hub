@@ -8,6 +8,7 @@ const Input = z.discriminatedUnion("action", [
   z.object({ action: z.literal("summarize"), dealershipId: z.string().uuid(), customerId: z.string().uuid() }),
   z.object({ action: z.literal("draft"), dealershipId: z.string().uuid(), customerId: z.string().uuid(), intent: z.string().min(1).max(300), channel: z.enum(["text", "email"]) }),
   z.object({ action: z.literal("prioritize"), dealershipId: z.string().uuid() }),
+  z.object({ action: z.literal("suggest_training"), dealershipId: z.string().uuid(), customerId: z.string().uuid().optional(), need: z.string().min(1).max(300) }),
   z.object({ action: z.literal("coach"), dealershipId: z.string().uuid(), customerId: z.string().uuid().optional(), question: z.string().min(1).max(600) }),
   z.object({ action: z.literal("suggest_vehicles"), dealershipId: z.string().uuid(), customerId: z.string().uuid().optional(), wants: z.string().min(1).max(300) }),
   z.object({ action: z.literal("schedule"), dealershipId: z.string().uuid(), customerId: z.string().uuid(), request: z.string().min(1).max(300), timezone: z.string().max(60), now: z.string().max(80) }),
@@ -19,6 +20,7 @@ type Out =
   | { kind: "priorities"; items: { ref: string; reason: string }[]; text: string }
   | { kind: "vehicles"; items: { id: string; reason: string }[]; text: string }
   | { kind: "appointment"; proposal: { starts_at: string; minutes: number; kind: "test_drive" | "visit" | "delivery" | "phone"; notes: string } | null; text: string }
+  | { kind: "training"; items: { id: string; title: string; url: string; reason: string }[]; text: string }
   | { kind: "error"; text: string };
 
 const BANNED = [/\bapproved\b/i, /guarantee/i, /\bssn\b|social security/i, /no credit check/i, /\b\d{1,2}(\.\d+)?\s?% apr\b/i];
@@ -68,6 +70,17 @@ export const copilot = createServerFn({ method: "POST" })
           const warnings = BANNED.filter((r) => r.test(text)).map((r) => `Review wording: matches "${r.source}". Avoid financing promises or sensitive data.`);
           await audit({ customer_id: data.customerId, warnings: warnings.length });
           return { kind: "draft", text, warnings };
+        }
+        if (data.action === "suggest_training") {
+          const { academyModules, keepRealLessons, academyUrl } = await import("@/lib/academy/catalog");
+          const ctx = data.customerId ? await customerContext(data.customerId) : null;
+          if (data.customerId && !ctx) return { kind: "error", text: "Customer not found for your account." };
+          const catalog = academyModules.map((m) => ({ id: m.id, title: m.title, lessons: m.lessons }));
+          const raw = JSON.parse(await provider.complete({ task: "summarize", system: RULES, input: `Recommend up to 3 DealerIQ Academy courses for this salesperson need. Use ONLY ids from the catalog; if nothing fits return an empty list. Name the specific lesson title from the catalog in the reason. JSON {"items":[{"id":string,"reason":string}],"note":string}.\nNeed: ${data.need}${ctx ? `\nCustomer context: ${JSON.stringify(ctx)}` : ""}\nCatalog: ${JSON.stringify(catalog)}` }));
+          const items = keepRealLessons<{ id: string; reason: string }>(Array.isArray(raw.items) ? raw.items.map((i: { id?: unknown; reason?: unknown }) => ({ id: String(i.id ?? ""), reason: String(i.reason ?? "").slice(0, 300) })) : []).slice(0, 3)
+            .map((i) => ({ ...i, title: academyModules.find((m) => m.id === i.id)!.title, url: academyUrl(i.id) }));
+          await audit({ customer_id: data.customerId ?? null, suggested: items.map((i) => i.id) });
+          return { kind: "training", items, text: String(raw.note ?? "").slice(0, 400) };
         }
         if (data.action === "coach") {
           const ctx = data.customerId ? await customerContext(data.customerId) : null;
