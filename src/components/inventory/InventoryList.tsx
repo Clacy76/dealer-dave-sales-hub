@@ -137,7 +137,7 @@ export function InventoryList({ dealershipId, linkBase }: { dealershipId: string
 const isSample = (caption: string | null | undefined) => !!caption && /^SYNTHETIC SAMPLE/i.test(caption);
 
 /** Signed private photo with a reliable fallback when missing, expired or broken. */
-function VehicleThumb({ url, alt, small }: { url?: string; alt: string; small?: boolean }) {
+function VehicleThumb({ url, alt, small }: { url?: string | undefined; alt: string; small?: boolean }) {
   const [broken, setBroken] = useState(false);
   if (!url || broken) return <div className="flex size-full flex-col items-center justify-center gap-1 text-muted-foreground"><Car className={small ? "size-5" : "size-10"} />{!small && <span className="text-xs">No photo yet</span>}</div>;
   return <img src={url} alt={alt} loading="lazy" onError={() => setBroken(true)} className="size-full object-cover" />;

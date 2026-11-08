@@ -91,7 +91,7 @@ export function HandoffBody({ dealershipId, customerId }: { dealershipId: string
       )}
       {st === "requested" && <Button disabled={busy} onClick={accept}><CheckCircle2 className="mr-1 size-4" />Accept handoff</Button>}
       {st === "claimed" && conv?.handoff_claimed_by === user?.id && (
-        <Button disabled={busy} onClick={() => run(async () => await supabase.from("conversations").update({ handoff_status: "acknowledged" }).eq("id", conv.id), "Acknowledged.")}><CheckCircle2 className="mr-1 size-4" />Acknowledge</Button>
+        <Button disabled={busy} onClick={() => run(async () => await supabase.from("conversations").update({ handoff_status: "acknowledged" }).eq("id", conv!.id), "Acknowledged.")}><CheckCircle2 className="mr-1 size-4" />Acknowledge</Button>
       )}
     </div>
   );
