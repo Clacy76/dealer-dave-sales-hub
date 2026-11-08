@@ -16,6 +16,6 @@ describe("assistant agents & proposals", () => {
     expect(sanitizeProposals([{ type: "note", body: "x" }, t, t, t, t], { hasCustomer: true, hasConversation: false })).toHaveLength(2);
   });
   it("new proposals start pending", () => {
-    expect(sanitizeProposals([{ type: "task", title: "Call", due_at: "2026-11-10T15:00:00Z" }], { hasCustomer: false, hasConversation: false })[0].status).toBe("pending");
+    expect(sanitizeProposals([{ type: "task", title: "Call", due_at: "2026-11-10T15:00:00Z" }], { hasCustomer: false, hasConversation: false })[0]?.status).toBe("pending");
   });
 });

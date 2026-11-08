@@ -21,7 +21,7 @@ export function sanitizeProposals(raw: unknown, focus: { hasCustomer: boolean; h
   const out: Proposal[] = [];
   for (const p of raw.slice(0, 3)) {
     if (!p || typeof p !== "object") continue;
-    const o = p as Record<string, unknown>;
+    const o = p as { type?: unknown; title?: unknown; due_at?: unknown; starts_at?: unknown; kind?: unknown; minutes?: unknown; notes?: unknown; body?: unknown };
     if (o.type === "task" && typeof o.title === "string" && !isNaN(Date.parse(String(o.due_at))))
       out.push({ type: "task", title: o.title.slice(0, 200), due_at: new Date(String(o.due_at)).toISOString(), status: "pending" });
     else if (o.type === "appointment" && focus.hasCustomer && !isNaN(Date.parse(String(o.starts_at))) && ["test_drive", "visit", "delivery", "phone"].includes(String(o.kind)))
