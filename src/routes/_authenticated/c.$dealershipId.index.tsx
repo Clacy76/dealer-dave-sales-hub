@@ -21,6 +21,7 @@ import { useAssistantFocus, AskAssistantButton } from "@/components/assistant/As
 import { MyBadge } from "@/components/crm/MyBadge";
 import { copilot } from "@/lib/agents/copilot.functions";
 import { Spotlight } from "@/components/crm/Spotlight";
+import { MyTraining } from "@/components/academy/MyTraining";
 
 export const Route = createFileRoute("/_authenticated/c/$dealershipId/")({
   head: () => pageMeta("My Day — DealerIQ Salesperson", "Your leads, handoffs, follow-ups, appointments, deals and AI copilot."),
@@ -148,7 +149,7 @@ function MyDay() {
           <Copilot dealershipId={dealershipId} me={me} customers={d!.customers} timezone={dealership?.timezone ?? "America/Chicago"} onChange={refresh} />
           <Performance me={me} deals={d!.deals} customers={d!.customers} queueClaimed={d!.convs} mine={mine} />
           <Panel title="My digital card & QR"><p className="flex gap-2 text-sm text-muted-foreground"><QrCode className="h-5 w-5 shrink-0" />Your card, QR, views and contact requests live on My Card & Profile.</p></Panel>
-          <Panel title="Academy training"><p className="flex gap-2 text-sm text-muted-foreground"><GraduationCap className="h-5 w-5 shrink-0" />Needs configuration. DealerIQ Academy isn't connected, so courses and progress can't show here yet.</p></Panel>
+          <MyTraining />
         </div>
       </div>
       <div className="mt-6">{spotId ? <Spotlight key={spotId} dealershipId={dealershipId} customerId={spotId} me={me} /> : <Panel title="Customer & Vehicle Spotlight"><p className="text-sm text-muted-foreground">No leads to spotlight yet.</p></Panel>}</div>
@@ -358,9 +359,9 @@ function Copilot({ dealershipId, me, customers, timezone, onChange }: { dealersh
     const { data } = await supabase.from("vehicles").select("id, year, make, model, trim_level, price, stock_number").eq("dealership_id", dealershipId); return data ?? []; } });
   const vName = useMemo(() => new Map((vehicles.data ?? []).map((v) => [v.id, `${vehicleTitle(v)} · ${v.stock_number ?? ""} · ${money(v.price)}`])), [vehicles.data]);
 
-  async function go(action: "coach" | "summarize" | "draft" | "prioritize" | "suggest_vehicles" | "schedule") {
+  async function go(action: "coach" | "summarize" | "draft" | "prioritize" | "suggest_vehicles" | "schedule" | "suggest_training") {
     if (["summarize", "draft", "schedule"].includes(action) && !cust) { toast.error("Pick a customer first."); return; }
-    if (["coach", "draft", "suggest_vehicles", "schedule"].includes(action) && !text.trim()) { toast.error("Type what you need in the box."); return; }
+    if (["coach", "draft", "suggest_vehicles", "schedule", "suggest_training"].includes(action) && !text.trim()) { toast.error("Type what you need in the box."); return; }
     setBusy(action); setOut(null);
     try {
       const payload =
@@ -368,6 +369,7 @@ function Copilot({ dealershipId, me, customers, timezone, onChange }: { dealersh
         action === "draft" ? { action, dealershipId, customerId: cust, intent: text.trim(), channel: "text" as const } :
         action === "prioritize" ? { action, dealershipId } :
         action === "coach" ? { action, dealershipId, question: text.trim(), ...(cust ? { customerId: cust } : {}) } :
+        action === "suggest_training" ? { action, dealershipId, need: text.trim(), ...(cust ? { customerId: cust } : {}) } :
         action === "suggest_vehicles" ? { action, dealershipId, wants: text.trim(), ...(cust ? { customerId: cust } : {}) } :
         { action, dealershipId, customerId: cust, request: text.trim(), timezone, now: new Date().toISOString() };
       const res = await run({ data: payload });
@@ -410,8 +412,9 @@ function Copilot({ dealershipId, me, customers, timezone, onChange }: { dealersh
           <Button size="sm" variant="outline" disabled={!!busy} onClick={() => go("prioritize")}>Prioritize my day</Button>
           <Button size="sm" variant="outline" disabled={!!busy} onClick={() => go("suggest_vehicles")}>Match in-stock cars</Button>
           <Button size="sm" variant="outline" disabled={!!busy} onClick={() => go("schedule")}>Propose appointment</Button>
+          <Button size="sm" variant="outline" disabled={!!busy} onClick={() => go("suggest_training")}>Suggest training</Button>
         </div>
-        <p className="text-[11px] text-muted-foreground">Payment scenarios: ask Dave inside any deal. Training: needs Academy connection.</p>
+        <p className="text-[11px] text-muted-foreground">Payment scenarios: ask Dave inside any deal. Training suggestions come only from real Academy courses.</p>
       </div>
       {busy && <p role="status" className="mt-3 text-sm text-muted-foreground">Working…</p>}
       {out && (
@@ -425,6 +428,11 @@ function Copilot({ dealershipId, me, customers, timezone, onChange }: { dealersh
           </>)}
           {out.kind === "priorities" && (<><ol className="list-decimal space-y-1 pl-5">{out.items.map((p) => <li key={p.ref}><span className="text-xs text-muted-foreground">{label(p.ref.split(":")[0]!)}</span> {p.reason}</li>)}</ol>{out.text && <p className="mt-2 text-xs">{out.text}</p>}</>)}
           {out.kind === "vehicles" && (<><ul className="space-y-1">{out.items.map((p) => <li key={p.id}><b>{vName.get(p.id) ?? "Vehicle"}</b>: {p.reason}</li>)}</ul>{!out.items.length && <p>{out.text || "No good matches in stock."}</p>}</>)}
+          {out.kind === "training" && (<>
+            <ul className="space-y-2">{out.items.map((t) => <li key={t.id}><a href={t.url} target="_blank" rel="noopener noreferrer" className="font-semibold text-primary underline-offset-2 hover:underline">{t.title} ↗</a><p className="text-xs">{t.reason}</p></li>)}</ul>
+            {!out.items.length && <p>{out.text || "No Academy course fits this yet."}</p>}
+            <p className="mt-1 text-[11px] text-muted-foreground">Opens DealerIQ Academy; sign in there to track progress.</p>
+          </>)}
           {out.kind === "appointment" && (out.proposal ? (<>
             <p><b>{label(out.proposal.kind)}</b> on <b>{fmt(out.proposal.starts_at)}</b> for {out.proposal.minutes} min{out.proposal.notes ? `: ${out.proposal.notes}` : ""}.</p>
             <div className="mt-2 flex gap-2"><Button size="sm" onClick={() => out.kind === "appointment" && out.proposal && confirmAppt(out.proposal)}>Confirm & save</Button><Button size="sm" variant="ghost" onClick={() => setOut(null)}>Cancel</Button></div>
