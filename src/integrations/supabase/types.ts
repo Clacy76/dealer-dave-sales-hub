@@ -610,6 +610,51 @@ export type Database = {
         }
         Relationships: []
       }
+      qr_scans: {
+        Row: {
+          consultant_ref: string | null
+          dealership_id: string
+          id: string
+          outcome: string
+          scanned_at: string
+          source: string | null
+          vehicle_id: string
+        }
+        Insert: {
+          consultant_ref?: string | null
+          dealership_id: string
+          id?: string
+          outcome: string
+          scanned_at?: string
+          source?: string | null
+          vehicle_id: string
+        }
+        Update: {
+          consultant_ref?: string | null
+          dealership_id?: string
+          id?: string
+          outcome?: string
+          scanned_at?: string
+          source?: string | null
+          vehicle_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "qr_scans_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "qr_scans_vehicle_id_fkey"
+            columns: ["vehicle_id"]
+            isOneToOne: false
+            referencedRelation: "vehicles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_roles: {
         Row: {
           id: string
@@ -1012,6 +1057,15 @@ export type Database = {
       replace_addendum_items: {
         Args: { _dealership_id: string; _rows: Json }
         Returns: number
+      }
+      resolve_vehicle_qr: {
+        Args: { _ref?: string; _source?: string; _token: string }
+        Returns: {
+          available: boolean
+          dealership_name: string
+          target_url: string
+          vehicle_title: string
+        }[]
       }
       set_vehicle_destination: {
         Args: {
