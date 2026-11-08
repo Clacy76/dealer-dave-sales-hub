@@ -121,6 +121,239 @@ export type Database = {
         }
         Relationships: []
       }
+      feed_runs: {
+        Row: {
+          content_sha256: string | null
+          dealership_id: string
+          detected_format: string | null
+          diagnosis: string | null
+          error: string | null
+          error_rows: number | null
+          finished_at: string | null
+          id: string
+          import_id: string | null
+          source_id: string
+          started_at: string
+          status: string
+          total_rows: number | null
+          trigger: string
+          valid_rows: number | null
+        }
+        Insert: {
+          content_sha256?: string | null
+          dealership_id: string
+          detected_format?: string | null
+          diagnosis?: string | null
+          error?: string | null
+          error_rows?: number | null
+          finished_at?: string | null
+          id?: string
+          import_id?: string | null
+          source_id: string
+          started_at?: string
+          status?: string
+          total_rows?: number | null
+          trigger: string
+          valid_rows?: number | null
+        }
+        Update: {
+          content_sha256?: string | null
+          dealership_id?: string
+          detected_format?: string | null
+          diagnosis?: string | null
+          error?: string | null
+          error_rows?: number | null
+          finished_at?: string | null
+          id?: string
+          import_id?: string | null
+          source_id?: string
+          started_at?: string
+          status?: string
+          total_rows?: number | null
+          trigger?: string
+          valid_rows?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "feed_runs_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "feed_runs_import_id_fkey"
+            columns: ["import_id"]
+            isOneToOne: false
+            referencedRelation: "inventory_imports"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "feed_runs_source_id_fkey"
+            columns: ["source_id"]
+            isOneToOne: false
+            referencedRelation: "feed_sources"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      feed_source_secrets: {
+        Row: {
+          credential: string | null
+          source_id: string
+          updated_at: string
+          webhook_secret: string | null
+        }
+        Insert: {
+          credential?: string | null
+          source_id: string
+          updated_at?: string
+          webhook_secret?: string | null
+        }
+        Update: {
+          credential?: string | null
+          source_id?: string
+          updated_at?: string
+          webhook_secret?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "feed_source_secrets_source_id_fkey"
+            columns: ["source_id"]
+            isOneToOne: true
+            referencedRelation: "feed_sources"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      feed_sources: {
+        Row: {
+          approved_at: string | null
+          approved_by: string | null
+          auth_header_name: string | null
+          auth_type: string
+          consecutive_failures: number
+          created_at: string
+          created_by: string
+          dealership_id: string
+          format: string
+          has_credential: boolean
+          has_webhook_secret: boolean
+          id: string
+          import_mode: string
+          last_error: string | null
+          last_run_at: string | null
+          last_success_at: string | null
+          location_id: string | null
+          mapping: Json
+          name: string
+          next_run_at: string | null
+          provider: string
+          schedule_minutes: number
+          status: string
+          transport: string
+          updated_at: string
+          url: string | null
+        }
+        Insert: {
+          approved_at?: string | null
+          approved_by?: string | null
+          auth_header_name?: string | null
+          auth_type?: string
+          consecutive_failures?: number
+          created_at?: string
+          created_by?: string
+          dealership_id: string
+          format?: string
+          has_credential?: boolean
+          has_webhook_secret?: boolean
+          id?: string
+          import_mode?: string
+          last_error?: string | null
+          last_run_at?: string | null
+          last_success_at?: string | null
+          location_id?: string | null
+          mapping?: Json
+          name: string
+          next_run_at?: string | null
+          provider: string
+          schedule_minutes?: number
+          status?: string
+          transport: string
+          updated_at?: string
+          url?: string | null
+        }
+        Update: {
+          approved_at?: string | null
+          approved_by?: string | null
+          auth_header_name?: string | null
+          auth_type?: string
+          consecutive_failures?: number
+          created_at?: string
+          created_by?: string
+          dealership_id?: string
+          format?: string
+          has_credential?: boolean
+          has_webhook_secret?: boolean
+          id?: string
+          import_mode?: string
+          last_error?: string | null
+          last_run_at?: string | null
+          last_success_at?: string | null
+          location_id?: string | null
+          mapping?: Json
+          name?: string
+          next_run_at?: string | null
+          provider?: string
+          schedule_minutes?: number
+          status?: string
+          transport?: string
+          updated_at?: string
+          url?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "feed_sources_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "feed_sources_location_id_fkey"
+            columns: ["location_id"]
+            isOneToOne: false
+            referencedRelation: "locations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      feed_webhook_deliveries: {
+        Row: {
+          delivery_id: string
+          received_at: string
+          source_id: string
+        }
+        Insert: {
+          delivery_id: string
+          received_at?: string
+          source_id: string
+        }
+        Update: {
+          delivery_id?: string
+          received_at?: string
+          source_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "feed_webhook_deliveries_source_id_fkey"
+            columns: ["source_id"]
+            isOneToOne: false
+            referencedRelation: "feed_sources"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       inventory_conflicts: {
         Row: {
           created_at: string
@@ -970,9 +1203,21 @@ export type Database = {
     }
     Functions: {
       accept_invitation: { Args: { _token: string }; Returns: string }
+      approve_feed_source: { Args: { _source_id: string }; Returns: undefined }
       can_edit_inventory: {
         Args: { _dealership_id: string; _user_id: string }
         Returns: boolean
+      }
+      commit_feed_import: {
+        Args: {
+          _errors: Json
+          _file_name: string
+          _file_sha256: string
+          _rows: Json
+          _source_id: string
+          _total_rows: number
+        }
+        Returns: string
       }
       commit_inventory_import: {
         Args: {
