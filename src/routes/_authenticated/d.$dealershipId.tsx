@@ -1,4 +1,5 @@
 import { createFileRoute, Outlet, useLocation } from "@tanstack/react-router";
+import { AssistantDock } from "@/components/assistant/AssistantDock";
 import { WorkspaceShell, Denied } from "@/components/WorkspaceShell";
 import { useWorkspace } from "@/lib/use-workspace";
 import { DEALERSHIP_MODULES } from "@/lib/modules";
@@ -29,7 +30,7 @@ function DealershipLayout() {
     const c = `/c/${dealershipId}`;
     return (
       <WorkspaceShell title={dealership.name} subtitle="Salesperson workspace" nav={[{ to: c, label: "My Day" }, { to: `/d/${dealershipId}/leads`, label: "Leads" }, { to: `/d/${dealershipId}/conversations`, label: "Conversations" }, { to: `/d/${dealershipId}/deals`, label: "Deal Desk" }, { to: `${c}/inventory`, label: "Inventory" }]}>
-        <Outlet />
+        <AssistantDock dealershipId={dealershipId} roles={roles}><Outlet /></AssistantDock>
       </WorkspaceShell>
     );
   }
@@ -53,7 +54,7 @@ function DealershipLayout() {
   ];
   return (
     <WorkspaceShell title={dealership.name} subtitle="Dealership workspace" nav={nav}>
-      <Outlet />
+      <AssistantDock dealershipId={dealershipId} roles={roles}><Outlet /></AssistantDock>
     </WorkspaceShell>
   );
 }

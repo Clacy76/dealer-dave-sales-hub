@@ -2,6 +2,7 @@ import { createFileRoute, Outlet } from "@tanstack/react-router";
 import { WorkspaceShell, Denied } from "@/components/WorkspaceShell";
 import { useWorkspace } from "@/lib/use-workspace";
 import { CONSULTANT_MODULES } from "@/lib/modules";
+import { AssistantDock } from "@/components/assistant/AssistantDock";
 
 export const Route = createFileRoute("/_authenticated/c/$dealershipId")({
   head: () => ({
@@ -31,7 +32,7 @@ function ConsultantLayout() {
   ];
   return (
     <WorkspaceShell title={dealership.name} subtitle="Salesperson workspace" nav={nav}>
-      <Outlet />
+      <AssistantDock dealershipId={dealershipId} roles={roles}><Outlet /></AssistantDock>
     </WorkspaceShell>
   );
 }

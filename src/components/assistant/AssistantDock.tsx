@@ -1,0 +1,141 @@
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { Bot, Check, X, Plus } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Textarea } from "@/components/ui/textarea";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
+import { agentsForRoles, type AgentId, type FocusType, type Proposal } from "@/lib/agents/catalog";
+import { assistantChat, assistantAct } from "@/lib/agents/assistant.functions";
+
+type Focus = { type: FocusType; id?: string; label?: string };
+const FocusCtx = createContext<{ focus: Focus; setFocus: (f: Focus) => void; open: (f?: Focus) => void } | null>(null);
+
+/** Pages call this to tell the assistant what the user is looking at. Only ids are passed; the server re-reads under RLS. */
+export function useAssistantFocus(f: Focus | null) {
+  const c = useContext(FocusCtx);
+  const key = f ? `${f.type}:${f.id}:${f.label}` : "";
+  useEffect(() => {
+    if (!c || !f) return;
+    c.setFocus(f);
+    return () => c.setFocus({ type: "general" });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+}
+export function AskAssistantButton({ focus }: { focus: Focus }) {
+  const c = useContext(FocusCtx);
+  if (!c) return null;
+  return <Button size="sm" variant="outline" onClick={() => c.open(focus)}><Bot className="mr-1 h-4 w-4" />Ask AI</Button>;
+}
+
+const LABEL: Record<FocusType, string> = { general: "General", lead: "Lead", conversation: "Conversation", vehicle: "Vehicle", appointment: "Appointment", deal: "Deal" };
+
+export function AssistantDock({ dealershipId, roles, children }: { dealershipId: string; roles: string[]; children: ReactNode }) {
+  const [focus, setFocus] = useState<Focus>({ type: "general" });
+  const [isOpen, setOpen] = useState(false);
+  const ctx = useMemo(() => ({ focus, setFocus, open: (f?: Focus) => { if (f) setFocus(f); setOpen(true); } }), [focus]);
+  return (
+    <FocusCtx.Provider value={ctx}>
+      {children}
+      <Button onClick={() => setOpen(true)} className="fixed bottom-5 right-5 z-40 shadow-lg" aria-label="My AI Assistant"><Bot className="mr-2 h-4 w-4" />My AI Assistant</Button>
+      <Sheet open={isOpen} onOpenChange={setOpen}>
+        <SheetContent className="flex w-full flex-col gap-3 sm:max-w-lg">
+          <AssistantPanel dealershipId={dealershipId} roles={roles} focus={focus} />
+        </SheetContent>
+      </Sheet>
+    </FocusCtx.Provider>
+  );
+}
+
+type Msg = { id: string; role: string; body: string; proposals: (Proposal & { status?: string; result?: string })[] };
+
+function AssistantPanel({ dealershipId, roles, focus }: { dealershipId: string; roles: string[]; focus: Focus }) {
+  const agents = agentsForRoles(roles);
+  const [agent, setAgent] = useState<AgentId>(agents[0].id);
+  const [threadId, setThreadId] = useState<string | undefined>();
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const chat = useServerFn(assistantChat); const act = useServerFn(assistantAct);
+  const qc = useQueryClient();
+
+  // Continuity: resume the latest chat for this agent + screen.
+  const threads = useQuery({
+    queryKey: ["assistant-threads", dealershipId, agent, focus.type, focus.id ?? null],
+    queryFn: async () => {
+      let q = supabase.from("assistant_threads").select("id, title, updated_at").eq("dealership_id", dealershipId).eq("agent", agent).eq("context_type", focus.type).order("updated_at", { ascending: false }).limit(5);
+      q = focus.id ? q.eq("context_id", focus.id) : q.is("context_id", null);
+      return (await q).data ?? [];
+    },
+  });
+  useEffect(() => { setThreadId(threads.data?.[0]?.id); }, [threads.data]);
+  const msgs = useQuery({
+    queryKey: ["assistant-msgs", threadId], enabled: !!threadId,
+    queryFn: async () => ((await supabase.from("assistant_messages").select("id, role, body, proposals").eq("thread_id", threadId!).order("created_at")).data ?? []) as unknown as Msg[],
+  });
+
+  async function send() {
+    if (!text.trim()) return;
+    setBusy(true); setErr(null);
+    try {
+      const r = await chat({ data: { dealershipId, agent, threadId, focus: { type: focus.type, ...(focus.id ? { id: focus.id } : {}) }, message: text.trim(), timezone: Intl.DateTimeFormat().resolvedOptions().timeZone, now: new Date().toString() } });
+      if ("error" in r && r.error) setErr(r.error);
+      else if ("threadId" in r) { setText(""); setThreadId(r.threadId); await qc.invalidateQueries({ queryKey: ["assistant-msgs", r.threadId] }); qc.invalidateQueries({ queryKey: ["assistant-threads"] }); }
+    } catch { setErr("The assistant couldn't respond. Try again."); }
+    setBusy(false);
+  }
+  async function decide(messageId: string, index: number, decision: "confirm" | "dismiss") {
+    const r = await act({ data: { messageId, index, decision } });
+    if ("error" in r && r.error) setErr(r.error);
+    await qc.invalidateQueries({ queryKey: ["assistant-msgs", threadId] });
+    qc.invalidateQueries();
+  }
+  const current = agents.find((a) => a.id === agent)!;
+  return (
+    <>
+      <SheetHeader>
+        <SheetTitle className="flex items-center gap-2"><Bot className="h-5 w-5" />My AI Assistant</SheetTitle>
+        <SheetDescription>Suggestions only. Nothing is sent to customers; actions run only after you confirm, and every step is logged.</SheetDescription>
+      </SheetHeader>
+      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Choose agent">
+        {agents.map((a) => (
+          <Button key={a.id} role="tab" aria-selected={a.id === agent} size="sm" variant={a.id === agent ? "default" : "outline"} onClick={() => { setAgent(a.id); setThreadId(undefined); }}>{a.title}</Button>
+        ))}
+      </div>
+      <div className="flex items-center justify-between text-xs text-muted-foreground">
+        <span>{current.name}: {current.blurb}</span>
+        <Button size="sm" variant="ghost" onClick={() => setThreadId(undefined)} aria-label="New chat"><Plus className="h-3 w-3" />New</Button>
+      </div>
+      <Badge variant="secondary" className="w-fit">Context: {LABEL[focus.type]}{focus.label ? ` · ${focus.label}` : ""}</Badge>
+      <div className="flex-1 space-y-3 overflow-y-auto rounded-md border p-3" aria-live="polite">
+        {!threadId && <p className="text-sm text-muted-foreground">Ask {current.name} anything about this {LABEL[focus.type].toLowerCase()}.</p>}
+        {(threadId ? msgs.data ?? [] : []).map((m) => (
+          <div key={m.id} className={m.role === "user" ? "ml-8 rounded-md bg-muted p-2 text-sm" : "mr-4 text-sm"}>
+            <p className="whitespace-pre-wrap">{m.body}</p>
+            {m.proposals?.map((p, i) => (
+              <div key={i} className="mt-2 rounded-md border p-2">
+                <p className="text-xs font-semibold uppercase text-muted-foreground">Proposed {p.type}</p>
+                <p className="text-sm">{p.type === "task" ? `${p.title} — due ${new Date(p.due_at).toLocaleString()}` : p.type === "appointment" ? `${p.kind.replace("_", " ")} ${new Date(p.starts_at).toLocaleString()} (${p.minutes} min) ${p.notes}` : `Internal note: ${p.body}`}</p>
+                {p.status === "pending" ? (
+                  <div className="mt-2 flex gap-2">
+                    <Button size="sm" onClick={() => decide(m.id, i, "confirm")}><Check className="mr-1 h-3 w-3" />Confirm</Button>
+                    <Button size="sm" variant="outline" onClick={() => decide(m.id, i, "dismiss")}><X className="mr-1 h-3 w-3" />Dismiss</Button>
+                  </div>
+                ) : <Badge variant={p.status === "done" ? "default" : "secondary"} className="mt-2">{p.result ?? p.status}</Badge>}
+              </div>
+            ))}
+          </div>
+        ))}
+        {busy && <p className="text-sm text-muted-foreground" role="status">{current.name} is thinking…</p>}
+      </div>
+      {err && <p className="text-sm text-destructive">{err}</p>}
+      <div className="flex gap-2">
+        <Textarea aria-label="Message the assistant" value={text} onChange={(e) => setText(e.target.value)} rows={2} maxLength={2000}
+          onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }} placeholder={`Message ${current.name}…`} />
+        <Button onClick={send} disabled={busy || !text.trim()}>Send</Button>
+      </div>
+    </>
+  );
+}
