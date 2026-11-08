@@ -10,6 +10,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import { useWorkspace } from "@/lib/use-workspace";
 import { locationsQuery } from "@/lib/queries";
+import { permanentQrPath } from "@/lib/qr/safe-target";
 import { STATUS_LABELS, canEditInventory, vehicleQuery, vehicleTitle } from "@/lib/inventory/queries";
 
 export const Route = createFileRoute("/_authenticated/d/$dealershipId/inventory/$vehicleId")({
@@ -33,6 +34,7 @@ function VehicleDetail() {
   const qc = useQueryClient();
   const { data: v, isLoading } = useQuery(vehicleQuery(vehicleId));
   const { data: locations = [] } = useQuery(locationsQuery(dealershipId));
+  const { data: scans } = useQuery({ queryKey: ["qr-scans", vehicleId], queryFn: async () => { const { count } = await supabase.from("qr_scans").select("id", { count: "exact", head: true }).eq("vehicle_id", vehicleId); return count ?? 0; } });
   if (isLoading) return <p role="status">Loading…</p>;
   if (!v || v.dealership_id !== dealershipId) return <p>Vehicle not found.</p>;
 
@@ -54,7 +56,7 @@ function VehicleDetail() {
       <div className="mb-6 grid gap-3 rounded-lg border bg-card p-4 text-sm sm:grid-cols-3">
         <div><span className="text-muted-foreground">Status</span><div><Badge>{STATUS_LABELS[v.status]}</Badge></div></div>
         <div><span className="text-muted-foreground">Permanent ID</span><div className="font-mono text-xs">{v.id}</div></div>
-        <div><span className="text-muted-foreground">Reserved public link token</span><div className="font-mono text-xs">{v.public_token}</div><div className="text-xs text-muted-foreground">Public page and QR arrive in Phase 3</div></div>
+        <div><span className="text-muted-foreground">Permanent QR link</span><div className="font-mono text-xs break-all">{permanentQrPath(v.public_token)}</div><div className="text-xs text-muted-foreground">{scans ?? 0} scans recorded · opens the verified DealerIQ page, otherwise a safe fallback</div></div>
         <div><span className="text-muted-foreground">Source</span><div>{v.source === "csv" ? "CSV import" : "Manual entry"}</div></div>
         <div><span className="text-muted-foreground">Feed last updated</span><div>{fmt(v.source_updated_at)}</div></div>
         <div><span className="text-muted-foreground">Last seen in an import</span><div>{fmt(v.last_seen_at)}</div></div>
