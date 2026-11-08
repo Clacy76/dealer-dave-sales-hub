@@ -40,7 +40,7 @@ export const CONSULTANT_MODULES: ModuleInfo[] = [
   { slug: "deals", label: "Deals", phase: 10, status: "Planned", summary: "Your deals moving through the road to a sale." },
   { slug: "inventory", label: "Inventory", phase: 2, status: "Working", summary: "Browse and share vehicles with your attribution." },
   { slug: "card", label: "My Digital Card", phase: 5, status: "Working", summary: "Your public card, personal QR, vCard, and lanyard badge." },
-  { slug: "academy", label: "Academy", phase: 8, status: "Needs Configuration", summary: "Training, quizzes, and certifications from DealerIQ Academy via an authorized integration." },
+  { slug: "academy", label: "Academy", phase: 8, status: "Needs Configuration", summary: "Course browsing and deep links work; progress, certificates and assignments need an authorized Academy connection." },
 ];
 
 export const isManager = (roles: DealershipRole[]) => roles.some((r) => r === "owner" || r === "sales_manager");
