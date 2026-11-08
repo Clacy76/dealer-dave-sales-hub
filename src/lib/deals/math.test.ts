@@ -43,6 +43,6 @@ describe("deal math", () => {
   });
   it("longer terms lower the payment", () => {
     const t = termComparison({ ...base, aprPct: 7 });
-    expect(t[0].monthlyPayment).toBeGreaterThan(t[4].monthlyPayment);
+    expect(t[0]!.monthlyPayment).toBeGreaterThan(t[4]!.monthlyPayment);
   });
 });

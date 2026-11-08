@@ -82,7 +82,7 @@ type Conv = Awaited<ReturnType<NonNullable<ReturnType<typeof conversationsQuery>
 
 function Thread({ conv, userId, dealershipId, people, onPatch }: {
   conv: Conv; userId: string; dealershipId: string;
-  people: { id: string; user_id: string; profile?: { full_name: string | null; email: string | null } }[];
+  people: { id: string; user_id: string; profile: { full_name: string | null; email: string | null } | undefined }[];
   onPatch: (p: { status?: string; assigned_to?: string | null; handler?: string }) => Promise<void>;
 }) {
   const qc = useQueryClient();
