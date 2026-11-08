@@ -120,6 +120,13 @@
       "when": 1794180534833,
       "tag": "0016_fix_status_audit",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1794180957965,
+      "tag": "0017_ai_assistant",
+      "breakpoints": true
     }
   ]
 }
