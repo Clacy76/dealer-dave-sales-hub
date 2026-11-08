@@ -77,7 +77,7 @@ export const copilot = createServerFn({ method: "POST" })
           if (data.customerId && !ctx) return { kind: "error", text: "Customer not found for your account." };
           const catalog = academyModules.map((m) => ({ id: m.id, title: m.title, lessons: m.lessons }));
           const raw = JSON.parse(await provider.complete({ task: "summarize", system: RULES, input: `Recommend up to 3 DealerIQ Academy courses for this salesperson need. Use ONLY ids from the catalog; if nothing fits return an empty list. Name the specific lesson title from the catalog in the reason. JSON {"items":[{"id":string,"reason":string}],"note":string}.\nNeed: ${data.need}${ctx ? `\nCustomer context: ${JSON.stringify(ctx)}` : ""}\nCatalog: ${JSON.stringify(catalog)}` }));
-          const items = keepRealLessons(Array.isArray(raw.items) ? raw.items.map((i: { id?: unknown; reason?: unknown }) => ({ id: String(i.id ?? ""), reason: String(i.reason ?? "").slice(0, 300) })) : []).slice(0, 3)
+          const items = keepRealLessons<{ id: string; reason: string }>(Array.isArray(raw.items) ? raw.items.map((i: { id?: unknown; reason?: unknown }) => ({ id: String(i.id ?? ""), reason: String(i.reason ?? "").slice(0, 300) })) : []).slice(0, 3)
             .map((i) => ({ ...i, title: academyModules.find((m) => m.id === i.id)!.title, url: academyUrl(i.id) }));
           await audit({ customer_id: data.customerId ?? null, suggested: items.map((i) => i.id) });
           return { kind: "training", items, text: String(raw.note ?? "").slice(0, 400) };
