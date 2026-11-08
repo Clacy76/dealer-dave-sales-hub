@@ -337,7 +337,9 @@ export type Database = {
       dealer_deal_settings: {
         Row: {
           dealership_id: string
+          disclosure: string | null
           doc_fee: number
+          fee_rules: Json
           jurisdiction_label: string | null
           tax_rate_pct: number
           title_reg_fee: number
@@ -347,7 +349,9 @@ export type Database = {
         }
         Insert: {
           dealership_id: string
+          disclosure?: string | null
           doc_fee?: number
+          fee_rules?: Json
           jurisdiction_label?: string | null
           tax_rate_pct?: number
           title_reg_fee?: number
@@ -357,7 +361,9 @@ export type Database = {
         }
         Update: {
           dealership_id?: string
+          disclosure?: string | null
           doc_fee?: number
+          fee_rules?: Json
           jurisdiction_label?: string | null
           tax_rate_pct?: number
           title_reg_fee?: number
