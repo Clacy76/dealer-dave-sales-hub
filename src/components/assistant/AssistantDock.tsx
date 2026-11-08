@@ -53,7 +53,7 @@ type Msg = { id: string; role: string; body: string; proposals: (Proposal & { st
 
 function AssistantPanel({ dealershipId, roles, focus }: { dealershipId: string; roles: string[]; focus: Focus }) {
   const agents = agentsForRoles(roles);
-  const [agent, setAgent] = useState<AgentId>(agents[0].id);
+  const [agent, setAgent] = useState<AgentId>(agents[0]?.id ?? "sales");
   const [threadId, setThreadId] = useState<string | undefined>();
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);

@@ -34,26 +34,26 @@ export const assistantChat = createServerFn({ method: "POST" })
     const ctx: Record<string, unknown> = {}; let customerId: string | null = null; let conversationId: string | null = null; let vehicleId: string | null = null;
     const f = data.focus;
     if (f.id) {
-      if (f.type === "conversation") { const { data: c } = await sb.from("conversations").select("id, customer_id, channel, status, handoff_status, handoff_reason, dealership_id").eq("id", f.id).maybeSingle(); if (c?.dealership_id === data.dealershipId) { conversationId = c.id; customerId = c.customer_id; ctx.conversation = { channel: c.channel, status: c.status, handoff: c.handoff_status, reason: c.handoff_reason }; } }
+      if (f.type === "conversation") { const { data: c } = await sb.from("conversations").select("id, customer_id, channel, status, handoff_status, handoff_reason, dealership_id").eq("id", f.id).maybeSingle(); if (c?.dealership_id === data.dealershipId) { conversationId = c.id; customerId = c.customer_id; ctx["conversation"] = { channel: c.channel, status: c.status, handoff: c.handoff_status, reason: c.handoff_reason }; } }
       if (f.type === "lead") customerId = f.id;
-      if (f.type === "appointment") { const { data: a } = await sb.from("appointments").select("customer_id, kind, starts_at, status, notes, dealership_id").eq("id", f.id).maybeSingle(); if (a?.dealership_id === data.dealershipId) { customerId = a.customer_id; ctx.appointment = { kind: a.kind, starts_at: a.starts_at, status: a.status, notes: a.notes }; } }
-      if (f.type === "deal") { const { data: d } = await sb.from("deals").select("id, customer_id, vehicle_id, status, dealership_id, approved_pencil_id").eq("id", f.id).maybeSingle(); if (d?.dealership_id === data.dealershipId) { customerId = d.customer_id; vehicleId = d.vehicle_id; const { data: p } = await sb.from("deal_pencils").select("label, inputs, results, created_at, id").eq("deal_id", d.id).order("created_at", { ascending: false }).limit(3); ctx.deal = { status: d.status, approved: !!d.approved_pencil_id, recent_pencils: p?.map((x) => ({ label: x.label, inputs: x.inputs, results: x.results, approved: x.id === d.approved_pencil_id })) }; } }
+      if (f.type === "appointment") { const { data: a } = await sb.from("appointments").select("customer_id, kind, starts_at, status, notes, dealership_id").eq("id", f.id).maybeSingle(); if (a?.dealership_id === data.dealershipId) { customerId = a.customer_id; ctx["appointment"] = { kind: a.kind, starts_at: a.starts_at, status: a.status, notes: a.notes }; } }
+      if (f.type === "deal") { const { data: d } = await sb.from("deals").select("id, customer_id, vehicle_id, status, dealership_id, approved_pencil_id").eq("id", f.id).maybeSingle(); if (d?.dealership_id === data.dealershipId) { customerId = d.customer_id; vehicleId = d.vehicle_id; const { data: p } = await sb.from("deal_pencils").select("label, inputs, results, created_at, id").eq("deal_id", d.id).order("created_at", { ascending: false }).limit(3); ctx["deal"] = { status: d.status, approved: !!d.approved_pencil_id, recent_pencils: p?.map((x) => ({ label: x.label, inputs: x.inputs, results: x.results, approved: x.id === d.approved_pencil_id })) }; } }
       if (f.type === "vehicle") vehicleId = f.id;
     }
     if (customerId) {
       const { data: c } = await sb.from("customers").select("first_name, status, source, created_at, dealership_id").eq("id", customerId).maybeSingle();
       if (c?.dealership_id === data.dealershipId) {
-        ctx.customer = { first_name: c.first_name, status: c.status, source: c.source, since: c.created_at };
+        ctx["customer"] = { first_name: c.first_name, status: c.status, source: c.source, since: c.created_at };
         const { data: convs } = await sb.from("conversations").select("id").eq("customer_id", customerId);
         const ids = (convs ?? []).map((v) => v.id);
-        if (!conversationId && ids.length === 1) conversationId = ids[0];
+        if (!conversationId && ids.length === 1) conversationId = ids[0] ?? null;
         const { data: msgs } = ids.length ? await sb.from("conversation_messages").select("kind, body, created_at").in("conversation_id", ids).order("created_at", { ascending: false }).limit(25) : { data: [] };
-        ctx.recent_messages = (msgs ?? []).reverse();
+        ctx["recent_messages"] = (msgs ?? []).reverse();
         const { data: tasks } = await sb.from("sales_tasks").select("title, due_at").eq("customer_id", customerId).eq("status", "open");
-        ctx.open_tasks = tasks;
+        ctx["open_tasks"] = tasks;
       } else customerId = null;
     }
-    if (vehicleId) { const { data: v } = await sb.from("vehicles").select("year, make, model, trim_level, price, mileage, status, stock_number, dealership_id").eq("id", vehicleId).maybeSingle(); if (v?.dealership_id === data.dealershipId) { const { dealership_id: _d, ...rest } = v; ctx.vehicle = rest; } }
+    if (vehicleId) { const { data: v } = await sb.from("vehicles").select("year, make, model, trim_level, price, mileage, status, stock_number, dealership_id").eq("id", vehicleId).maybeSingle(); if (v?.dealership_id === data.dealershipId) { const { dealership_id: _d, ...rest } = v; ctx["vehicle"] = rest; } }
 
     const { data: history } = await sb.from("assistant_messages").select("role, body").eq("thread_id", threadId).order("created_at", { ascending: false }).limit(16);
     await sb.from("assistant_messages").insert({ thread_id: threadId, role: "user", body: data.message });
