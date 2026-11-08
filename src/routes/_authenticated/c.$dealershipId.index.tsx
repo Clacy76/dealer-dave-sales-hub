@@ -341,15 +341,16 @@ function Copilot({ dealershipId, me, customers, timezone, onChange }: { dealersh
     const { data } = await supabase.from("vehicles").select("id, year, make, model, trim_level, price, stock_number").eq("dealership_id", dealershipId); return data ?? []; } });
   const vName = useMemo(() => new Map((vehicles.data ?? []).map((v) => [v.id, `${vehicleTitle(v)} · ${v.stock_number ?? ""} · ${money(v.price)}`])), [vehicles.data]);
 
-  async function go(action: "summarize" | "draft" | "prioritize" | "suggest_vehicles" | "schedule") {
+  async function go(action: "coach" | "summarize" | "draft" | "prioritize" | "suggest_vehicles" | "schedule") {
     if (["summarize", "draft", "schedule"].includes(action) && !cust) { toast.error("Pick a customer first."); return; }
-    if (["draft", "suggest_vehicles", "schedule"].includes(action) && !text.trim()) { toast.error("Type what you need in the box."); return; }
+    if (["coach", "draft", "suggest_vehicles", "schedule"].includes(action) && !text.trim()) { toast.error("Type what you need in the box."); return; }
     setBusy(action); setOut(null);
     try {
       const payload =
         action === "summarize" ? { action, dealershipId, customerId: cust } :
         action === "draft" ? { action, dealershipId, customerId: cust, intent: text.trim(), channel: "text" as const } :
         action === "prioritize" ? { action, dealershipId } :
+        action === "coach" ? { action, dealershipId, question: text.trim(), ...(cust ? { customerId: cust } : {}) } :
         action === "suggest_vehicles" ? { action, dealershipId, wants: text.trim(), ...(cust ? { customerId: cust } : {}) } :
         { action, dealershipId, customerId: cust, request: text.trim(), timezone, now: new Date().toISOString() };
       const res = await run({ data: payload });
@@ -377,15 +378,16 @@ function Copilot({ dealershipId, me, customers, timezone, onChange }: { dealersh
 
   return (
     <section className="rounded-lg border-2 border-primary/40 bg-card p-4 shadow-card">
-      <h2 className="mb-1 flex items-center gap-2 font-semibold"><Sparkles className="h-4 w-4" />Sales copilot</h2>
+      <h2 className="mb-1 flex items-center gap-2 font-semibold"><Sparkles className="h-4 w-4" />Sales copilot <Badge variant="secondary">Closer</Badge></h2>
       <p className="mb-3 text-xs text-muted-foreground">Suggestions only. Nothing is sent to customers, and every action asks you first and is logged. Never promises financing.</p>
       <div className="space-y-2">
         <Label htmlFor="cp-cust" className="text-xs">Customer</Label>
         <select id="cp-cust" value={cust} onChange={(e) => setCust(e.target.value)} className={`${sel} w-full`}>
           <option value="">Choose a customer…</option>{customers.map((c) => <option key={c.id} value={c.id}>{customerName(c)}</option>)}
         </select>
-        <Textarea aria-label="Copilot request" rows={2} maxLength={300} value={text} onChange={(e) => setText(e.target.value)} placeholder='e.g. "check in about Saturday", "AWD SUV under $35k", "test drive Saturday 10am"' />
+        <Textarea aria-label="Copilot request" rows={2} maxLength={300} value={text} onChange={(e) => setText(e.target.value)} placeholder='e.g. "how do I handle \"payment too high\"?", "AWD SUV under $35k", "test drive Saturday 10am"' />
         <div className="flex flex-wrap gap-1">
+          <Button size="sm" disabled={!!busy} onClick={() => go("coach")}>Ask Closer</Button>
           <Button size="sm" variant="outline" disabled={!!busy} onClick={() => go("summarize")}>Summarize lead</Button>
           <Button size="sm" variant="outline" disabled={!!busy} onClick={() => go("draft")}>Draft text</Button>
           <Button size="sm" variant="outline" disabled={!!busy} onClick={() => go("prioritize")}>Prioritize my day</Button>

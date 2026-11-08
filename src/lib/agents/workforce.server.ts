@@ -1,7 +1,7 @@
 // AI Workforce adapter. The copilot talks to an AgentProvider, never to a model directly,
 // so an external AI Workforce service can replace the built-in provider without UI changes.
 // No external AI Workforce service is configured: the only provider in use is the built-in one.
-export type AgentTask = "summarize" | "draft" | "prioritize" | "suggest_vehicles" | "schedule";
+export type AgentTask = "coach" | "summarize" | "draft" | "prioritize" | "suggest_vehicles" | "schedule";
 export type AgentRequest = { task: AgentTask; system: string; input: string };
 export interface AgentProvider { readonly id: string; complete(req: AgentRequest): Promise<string> }
 

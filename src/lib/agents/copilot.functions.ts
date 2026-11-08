@@ -2,17 +2,13 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
-const RULES = `You are the DealerIQ salesperson copilot for a car dealership. Rules you must always follow:
-- You never send messages. Drafts are for the salesperson to review and send themselves.
-- Never promise financing, approval, a rate, a payment, or a trade value. Never mention credit scores or ask for SSN.
-- Never invent vehicle facts, prices or availability; use only the data given.
-- Be honest, friendly, short. Respect opt-outs. Texts under 300 characters.
-Reply ONLY with JSON as instructed.`;
+const JSON_ONLY = "Texts under 300 characters. Reply ONLY with JSON as instructed.";
 
 const Input = z.discriminatedUnion("action", [
   z.object({ action: z.literal("summarize"), dealershipId: z.string().uuid(), customerId: z.string().uuid() }),
   z.object({ action: z.literal("draft"), dealershipId: z.string().uuid(), customerId: z.string().uuid(), intent: z.string().min(1).max(300), channel: z.enum(["text", "email"]) }),
   z.object({ action: z.literal("prioritize"), dealershipId: z.string().uuid() }),
+  z.object({ action: z.literal("coach"), dealershipId: z.string().uuid(), customerId: z.string().uuid().optional(), question: z.string().min(1).max(600) }),
   z.object({ action: z.literal("suggest_vehicles"), dealershipId: z.string().uuid(), customerId: z.string().uuid().optional(), wants: z.string().min(1).max(300) }),
   z.object({ action: z.literal("schedule"), dealershipId: z.string().uuid(), customerId: z.string().uuid(), request: z.string().min(1).max(300), timezone: z.string().max(60), now: z.string().max(80) }),
 ]);
@@ -35,7 +31,10 @@ export const copilot = createServerFn({ method: "POST" })
     const { data: member } = await sb.rpc("is_member", { _user_id: context.userId, _dealership_id: data.dealershipId });
     if (!member) return { kind: "error", text: "Not allowed." };
     const { getAgentProvider } = await import("./workforce.server");
+    const { buildInstructions, CLOSER, friendlyAiError } = await import("./personas.server");
     const provider = getAgentProvider();
+    const { data: dealer } = await sb.from("dealerships").select("name, dealer_type, website, default_language, timezone").eq("id", data.dealershipId).maybeSingle();
+    const RULES = `${buildInstructions(CLOSER, dealer ?? null)}\n\n${JSON_ONLY}`;
     const audit = (details: Record<string, unknown>) =>
       sb.from("audit_events").insert({ dealership_id: data.dealershipId, actor_id: context.userId, action: `copilot.${data.action}`, entity: "copilot", details: { provider: provider.id, ...details } as never });
 
@@ -69,6 +68,13 @@ export const copilot = createServerFn({ method: "POST" })
           const warnings = BANNED.filter((r) => r.test(text)).map((r) => `Review wording: matches "${r.source}". Avoid financing promises or sensitive data.`);
           await audit({ customer_id: data.customerId, warnings: warnings.length });
           return { kind: "draft", text, warnings };
+        }
+        if (data.action === "coach") {
+          const ctx = data.customerId ? await customerContext(data.customerId) : null;
+          if (data.customerId && !ctx) return { kind: "error", text: "Customer not found for your account." };
+          const raw = JSON.parse(await provider.complete({ task: "summarize", system: RULES, input: `Salesperson asks: ${data.question}\nAnswer as Closer with practical, word-for-word help. JSON {"answer": string}.${ctx ? `\nCustomer context: ${JSON.stringify(ctx)}` : ""}` }));
+          await audit({ customer_id: data.customerId ?? null });
+          return { kind: "text", text: String(raw.answer ?? "").slice(0, 3000) || "No answer." };
         }
         if (data.action === "prioritize") {
           const now = new Date().toISOString();
@@ -113,7 +119,7 @@ export const copilot = createServerFn({ method: "POST" })
         if (!Number.isFinite(start.getTime()) || start.getTime() < Date.now()) return { kind: "appointment", proposal: null, text: "I couldn't find a clear future date and time. Try: \"test drive Saturday 10am\"." };
         return { kind: "appointment", proposal: { starts_at: start.toISOString(), minutes, kind, notes: String(raw.notes ?? "").slice(0, 300) }, text: String(raw.note ?? "Please confirm this appointment.").slice(0, 300) };
       } catch (e) {
-        if (e instanceof GatewayError) return { kind: "error", text: e.code === "payment_required" ? "AI credits are used up for this workspace." : "The copilot is unavailable right now. Try again shortly." };
+        if (e instanceof GatewayError) return { kind: "error", text: friendlyAiError(`${e.code} ${e.httpStatus ?? ""}`) };
         throw e;
       }
     } catch {
