@@ -1,5 +1,4 @@
 -- Rollback-only rule checks for leads, conversations, deals and lenders (synthetic data).
-begin;
 create temp table r(t text, ok boolean);
 grant all on r to authenticated;
 -- a synthetic consultant in the QA dealership (rolled back)
@@ -35,5 +34,6 @@ do $$ begin insert into lenders(dealership_id,name,created_by,integration_status
 exception when others then insert into r values ('lender cannot be marked live', true); end $$;
 do $$ begin insert into customers(dealership_id,first_name,created_by) values ('579152dc-8686-460f-be85-16e9c61a6128','X','00000000-0000-4000-8000-0000000000c1'); insert into r values ('cannot write into another dealership', false);
 exception when others then insert into r values ('cannot write into another dealership', true); end $$;
-select * from r;
-rollback;
+reset role;
+-- Raising rolls back everything and prints the results.
+do $$ begin raise exception 'RESULTS: %', (select string_agg(t||'='||ok, '; ') from r); end $$;
