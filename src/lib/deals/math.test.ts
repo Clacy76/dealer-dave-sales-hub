@@ -49,11 +49,11 @@ describe("deal math", () => {
 
 import { applyScenario, leaseReady, paymentMatrix } from "./math";
 describe("deal desk refinements", () => {
-  it("precise amortization: $35,000 at 7.49% for 72 months is $606.08", () => {
-    expect(monthlyPayment(35000, 7.49, 72)).toBe(606.08);
+  it("precise amortization: $35,000 at 7.49% for 72 months is $604.98", () => {
+    expect(monthlyPayment(35000, 7.49, 72)).toBe(604.98);
   });
-  it("precise amortization: $18,500 at 3.9% for 36 months is $545.39", () => {
-    expect(monthlyPayment(18500, 3.9, 36)).toBe(545.39);
+  it("precise amortization: $18,500 at 3.9% for 36 months is $545.37", () => {
+    expect(monthlyPayment(18500, 3.9, 36)).toBe(545.37);
   });
   it("warranty and GAP add to the balance financed but are untaxed by default", () => {
     const r = calculatePencil({ ...base, taxRatePct: 8, warranty: 2000, gap: 800 });
