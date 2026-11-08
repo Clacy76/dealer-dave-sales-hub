@@ -14,7 +14,7 @@ const Input = z.discriminatedUnion("action", [
   z.object({ action: z.literal("draft"), dealershipId: z.string().uuid(), customerId: z.string().uuid(), intent: z.string().min(1).max(300), channel: z.enum(["text", "email"]) }),
   z.object({ action: z.literal("prioritize"), dealershipId: z.string().uuid() }),
   z.object({ action: z.literal("suggest_vehicles"), dealershipId: z.string().uuid(), customerId: z.string().uuid().optional(), wants: z.string().min(1).max(300) }),
-  z.object({ action: z.literal("schedule"), dealershipId: z.string().uuid(), customerId: z.string().uuid(), request: z.string().min(1).max(300), timezone: z.string().max(60), now: z.string().max(40) }),
+  z.object({ action: z.literal("schedule"), dealershipId: z.string().uuid(), customerId: z.string().uuid(), request: z.string().min(1).max(300), timezone: z.string().max(60), now: z.string().max(80) }),
 ]);
 
 type Out =

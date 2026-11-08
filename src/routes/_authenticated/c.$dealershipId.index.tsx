@@ -351,7 +351,7 @@ function Copilot({ dealershipId, me, customers, timezone, onChange }: { dealersh
         action === "draft" ? { action, dealershipId, customerId: cust, intent: text.trim(), channel: "text" as const } :
         action === "prioritize" ? { action, dealershipId } :
         action === "suggest_vehicles" ? { action, dealershipId, wants: text.trim(), ...(cust ? { customerId: cust } : {}) } :
-        { action, dealershipId, customerId: cust, request: text.trim(), timezone, now: new Date().toString() };
+        { action, dealershipId, customerId: cust, request: text.trim(), timezone, now: new Date().toISOString() };
       const res = await run({ data: payload });
       setOut(res); if (res.kind === "draft") setDraft(res.text);
     } catch { setOut({ kind: "error", text: "Something went wrong." }); }
