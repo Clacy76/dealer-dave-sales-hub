@@ -17,6 +17,7 @@ import { vehicleTitle, money } from "@/lib/inventory/queries";
 import { customerName, dealSettingsQuery } from "@/lib/crm/queries";
 import { daveCreateScenarios } from "@/lib/deals/dave.functions";
 import { useAssistantFocus, AskAssistantButton } from "@/components/assistant/AssistantDock";
+import { HandoffControls } from "@/components/crm/HandoffControls";
 import {
   calculatePencil, leaseReady, paymentMatrix, validatePencil, DEAL_DISCLAIMER,
   type DealType, type FeeItem, type PencilInputs, type PencilResults,
@@ -80,6 +81,7 @@ function Desk() {
       <p className="mb-2 text-sm"><Link to="/d/$dealershipId/deals" params={{ dealershipId }} className="text-muted-foreground underline">← All deals</Link></p>
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
         <h1 className="font-display text-2xl font-bold">{customerName(d.customer)}</h1>
+        <HandoffControls dealershipId={dealershipId} customerId={d.customer_id} label="Handoff / takeover" />
         {d.decision_note && <span className="text-sm text-muted-foreground">Manager note: {d.decision_note}</span>}
       </div>
       <StatusTracker status={d.status} />

@@ -22,7 +22,7 @@ export const vehiclesQuery = (dealershipId: string) =>
     queryFn: async () => {
       const { data, error } = await supabase
         .from("vehicles")
-        .select("*, vehicle_photos(id, storage_path, position, approved)")
+        .select("*, vehicle_photos(id, storage_path, position, approved, caption)")
         .eq("dealership_id", dealershipId)
         .order("created_at", { ascending: false });
       if (error) throw error;

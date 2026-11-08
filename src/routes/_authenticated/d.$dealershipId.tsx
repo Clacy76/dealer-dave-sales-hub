@@ -48,6 +48,7 @@ function DealershipLayout() {
     { to: `${base}/lenders`, label: "Lenders" },
     ...["appointments", "follow-up"].map((s) => ({ to: `${base}/m/${s}`, label: mod(s)?.label ?? s, badge: "Deferred" })),
     { to: `${base}/team`, label: "Sales Team" },
+    { to: `/c/${dealershipId}/profile`, label: "My Card & Profile" },
     { to: `${base}/m/reports`, label: "Reports", badge: "P12" },
     { to: `${base}/integrations`, label: "Integrations" },
     { to: `${base}/settings`, label: "Settings" },

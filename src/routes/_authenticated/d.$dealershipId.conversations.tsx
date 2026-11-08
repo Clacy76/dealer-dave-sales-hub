@@ -12,6 +12,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { teamQuery } from "@/lib/queries";
 import { useWorkspace } from "@/lib/use-workspace";
 import { useAssistantFocus, AskAssistantButton } from "@/components/assistant/AssistantDock";
+import { HandoffControls } from "@/components/crm/HandoffControls";
 import { CHANNELS, conversationsQuery, customerName, label, messagesQuery } from "@/lib/crm/queries";
 
 export const Route = createFileRoute("/_authenticated/d/$dealershipId/conversations")({
@@ -130,6 +131,7 @@ function Thread({ conv, userId, dealershipId, people, onPatch }: {
         </select>
         {(conv.handoff_status === "none" || conv.handoff_status === "acknowledged") && <Button size="sm" variant="outline" onClick={requestHandoff}>Request salesperson</Button>}
         {conv.handoff_status !== "none" && <Badge variant="secondary">Handoff: {label(conv.handoff_status)}</Badge>}
+        {conv.handoff_status === "requested" && <HandoffControls dealershipId={conv.dealership_id} customerId={conv.customer_id} label="Accept handoff" />}
         {conv.handler === "dave"
           ? <Button size="sm" onClick={() => onPatch({ handler: "staff" })}>Take over from Dave</Button>
           : <Button size="sm" variant="outline" onClick={() => onPatch({ handler: "dave" })} title="Dave replies are not switched on yet; this only records the handoff.">Hand back to Dave</Button>}
