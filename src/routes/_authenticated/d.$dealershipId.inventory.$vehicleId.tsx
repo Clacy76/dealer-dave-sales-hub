@@ -11,6 +11,7 @@ import type { Database } from "@/integrations/supabase/types";
 import { useWorkspace } from "@/lib/use-workspace";
 import { locationsQuery } from "@/lib/queries";
 import { permanentQrPath } from "@/lib/qr/safe-target";
+import { useAssistantFocus, AskAssistantButton } from "@/components/assistant/AssistantDock";
 import { STATUS_LABELS, canEditInventory, vehicleQuery, vehicleTitle } from "@/lib/inventory/queries";
 
 export const Route = createFileRoute("/_authenticated/d/$dealershipId/inventory/$vehicleId")({
@@ -31,6 +32,7 @@ function VehicleDetail() {
   const { dealershipId, vehicleId } = Route.useParams();
   const { roles, user } = useWorkspace(dealershipId);
   const edit = canEditInventory(roles);
+  useAssistantFocus({ type: "vehicle", id: vehicleId, label: "This vehicle" });
   const qc = useQueryClient();
   const { data: v, isLoading } = useQuery(vehicleQuery(vehicleId));
   const { data: locations = [] } = useQuery(locationsQuery(dealershipId));

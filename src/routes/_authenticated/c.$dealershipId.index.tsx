@@ -17,6 +17,7 @@ import { isManager } from "@/lib/modules";
 import { teamQuery } from "@/lib/queries";
 import { vehicleTitle, money } from "@/lib/inventory/queries";
 import { customerName, label } from "@/lib/crm/queries";
+import { useAssistantFocus, AskAssistantButton } from "@/components/assistant/AssistantDock";
 import { copilot } from "@/lib/agents/copilot.functions";
 
 export const Route = createFileRoute("/_authenticated/c/$dealershipId/")({
@@ -295,6 +296,7 @@ function Appointments({ dealershipId, me, appts, customers, onChange }: { dealer
         {appts.slice(0, 10).map((a) => (
           <li key={a.id} className="flex flex-wrap items-center gap-2 py-2">
             <span className="mr-auto"><b>{fmt(a.starts_at)}</b> · {label(a.kind)} · {customerName(a.customer)}{a.vehicle ? ` · ${vehicleTitle(a.vehicle)}` : ""} {a.source === "copilot" && <Badge variant="secondary">Copilot</Badge>}</span>
+            <AskAssistantButton focus={{ type: "appointment", id: a.id, label: customerName(a.customer) }} />
             <Button size="sm" variant="ghost" onClick={() => setStatus(a.id, "completed")}>Showed</Button>
             <Button size="sm" variant="ghost" onClick={() => setStatus(a.id, "no_show")}>No-show</Button>
           </li>
