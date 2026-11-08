@@ -1,5 +1,17 @@
 # DealerIQ Platform Roadmap
 
+## DealerIQ 2.0 — replacing legacy at Hiline Motors and VW Richardson (approved 8 Nov 2026)
+Legacy stays live until both pass testing. Readiness gates: docs/migration-readiness.md
+- [x] Self-service password reset (/reset-password, "Forgot password?" on sign-in)
+- [x] Permanent QR resolver /v/{token}: redirects only to verified dealer-matched https destination, safe fallback otherwise, scan log per dealer
+- [x] Tests: redirect safety unit tests, SQL resolver test, signed-out scan check
+- [ ] Blocked: stable published domain before printing permanent QR on stickers (owner decision)
+- [ ] Blocked: dealer inventory exports + legacy QR URL lists for both dealerships
+- [ ] Needs Configuration: sender email domain for invitations
+- [ ] Next: switch print portal to encode permanent QR once domain is set
+- [ ] Next: scheduled feed adapters (needs each dealer's provider/format/authorization)
+- [ ] Next: consultant digital business cards; leads/appointments; agentic Dave with scoped tools; Academy/Marketplace (need endpoints)
+
 Statuses: Working / Needs Configuration / Blocked / Planned
 Acceptance list for each phase: docs/original-crm-gap-checklist.md (original CRM screens mapped to phases).
 
@@ -28,7 +40,7 @@ Acceptance list for each phase: docs/original-crm-gap-checklist.md (original CRM
 - [x] Print snapshots include the line items, photo and dealer name; production exports still blocked until a verified DealerIQ URL exists
 - [ ] Needs Configuration: confirm Avery dimensions against a real package plus a physical printer calibration test; real verified DealerIQ vehicle URLs
 - [ ] Planned: vehicle photo URL column in the vehicle CSV (photos are uploads only today)
-- [ ] Planned: self-service password reset (not included in owner handover)
+- [x] Self-service password reset
 
 CRM/Dave rebuild phases below are deferred, not deleted. Existing DealerIQ remains the customer sales experience. No publish, production domain changes, or live migration.
 

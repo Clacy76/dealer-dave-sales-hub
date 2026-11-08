@@ -61,6 +61,15 @@ function AuthPage() {
     setBusy(false);
   }
 
+  async function forgot() {
+    const input = document.getElementById("email") as HTMLInputElement | null;
+    const email = input?.value.trim() ?? "";
+    if (!email) { toast.error("Enter your email first."); return; }
+    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/reset-password` });
+    if (error) toast.error(error.message);
+    else toast.success("If that account exists, a reset link is on its way.");
+  }
+
   async function google() {
     if (next) sessionStorage.setItem("diq-next", safeNext(next));
     const r = await lovable.auth.signInWithOAuth("google", { redirect_uri: window.location.origin + "/auth" });
@@ -121,6 +130,11 @@ function AuthPage() {
                   {busy ? "Please wait…" : mode === "signin" ? "Sign in" : "Create account"}
                 </Button>
               </form>
+              {mode === "signin" && (
+                <button type="button" className="mt-4 block text-sm text-muted-foreground hover:underline" onClick={forgot}>
+                  Forgot password?
+                </button>
+              )}
               <button type="button" className="mt-4 text-sm text-primary hover:underline" onClick={() => setMode(mode === "signin" ? "signup" : "signin")}>
                 {mode === "signin" ? "New to DealerIQ? Create an account" : "Already have an account? Sign in"}
               </button>
