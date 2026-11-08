@@ -9,7 +9,10 @@ Legacy stays live until both pass testing. Readiness gates: docs/migration-readi
 - [ ] Blocked: dealer inventory exports + legacy QR URL lists for both dealerships
 - [ ] Needs Configuration: sender email domain for invitations
 - [ ] Next: switch print portal to encode permanent QR once domain is set
-- [ ] Next: scheduled feed adapters (needs each dealer's provider/format/authorization)
+- [x] PRIORITY Feed onboarding foundation: Integrations page, provider catalog (vAuto/Cox, CDK, Tekion, custom), HTTPS CSV/JSON/XML pull, signed webhook push (HMAC, 5-min window, replay block, 60/h limit), server-only credentials, owner approval before activation, preview/diff, mapping, run log, retries with backoff, auto-stop after 5 failures + staff alert, AI setup helper, 15-min schedule
+- [ ] Needs Configuration: real provider feeds/credentials for Hiline and VW Richardson (vAuto/CDK/Tekion access not verified; user said "Viator", assumed vAuto, confirm)
+- [ ] Blocked: SFTP (server runtime can't open SFTP); feed photo import; per-run inventory rollback (pause + imports never delete instead)
+- [ ] Needs publish: the 15-minute schedule calls the published app, so scheduled pulls start only after publishing
 - [ ] Next: consultant digital business cards; leads/appointments; agentic Dave with scoped tools; Academy/Marketplace (need endpoints)
 
 Statuses: Working / Needs Configuration / Blocked / Planned
