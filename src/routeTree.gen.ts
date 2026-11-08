@@ -26,6 +26,8 @@ import { Route as AuthenticatedDDealershipIdIndexRouteImport } from './routes/_a
 import { Route as AuthenticatedDDealershipIdPrintRouteImport } from './routes/_authenticated/d.$dealershipId.print'
 import { Route as AuthenticatedDDealershipIdSettingsRouteImport } from './routes/_authenticated/d.$dealershipId.settings'
 import { Route as AuthenticatedDDealershipIdTeamRouteImport } from './routes/_authenticated/d.$dealershipId.team'
+import { Route as ApiPublicFeedsSourceIdRouteImport } from './routes/api/public/feeds/$sourceId'
+import { Route as ApiPublicJobsFeedSyncRouteImport } from './routes/api/public/jobs/feed-sync'
 import { Route as AuthenticatedCDealershipIdMModuleRouteImport } from './routes/_authenticated/c.$dealershipId.m.$module'
 import { Route as AuthenticatedDDealershipIdInventoryIndexRouteImport } from './routes/_authenticated/d.$dealershipId.inventory.index'
 import { Route as AuthenticatedDDealershipIdInventoryVehicleIdRouteImport } from './routes/_authenticated/d.$dealershipId.inventory.$vehicleId'
@@ -126,6 +128,16 @@ const AuthenticatedDDealershipIdTeamRoute =
     path: '/team',
     getParentRoute: () => AuthenticatedDDealershipIdRoute,
   } as any)
+const ApiPublicFeedsSourceIdRoute = ApiPublicFeedsSourceIdRouteImport.update({
+  id: '/api/public/feeds/$sourceId',
+  path: '/api/public/feeds/$sourceId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicJobsFeedSyncRoute = ApiPublicJobsFeedSyncRouteImport.update({
+  id: '/api/public/jobs/feed-sync',
+  path: '/api/public/jobs/feed-sync',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedCDealershipIdMModuleRoute =
   AuthenticatedCDealershipIdMModuleRouteImport.update({
     id: '/m/$module',
@@ -184,6 +196,8 @@ export interface FileRoutesByFullPath {
   '/d/$dealershipId/print': typeof AuthenticatedDDealershipIdPrintRoute
   '/d/$dealershipId/settings': typeof AuthenticatedDDealershipIdSettingsRoute
   '/d/$dealershipId/team': typeof AuthenticatedDDealershipIdTeamRoute
+  '/api/public/feeds/$sourceId': typeof ApiPublicFeedsSourceIdRoute
+  '/api/public/jobs/feed-sync': typeof ApiPublicJobsFeedSyncRoute
   '/c/$dealershipId/': typeof AuthenticatedCDealershipIdIndexRoute
   '/d/$dealershipId/': typeof AuthenticatedDDealershipIdIndexRoute
   '/c/$dealershipId/m/$module': typeof AuthenticatedCDealershipIdMModuleRoute
@@ -207,6 +221,8 @@ export interface FileRoutesByTo {
   '/d/$dealershipId/print': typeof AuthenticatedDDealershipIdPrintRoute
   '/d/$dealershipId/settings': typeof AuthenticatedDDealershipIdSettingsRoute
   '/d/$dealershipId/team': typeof AuthenticatedDDealershipIdTeamRoute
+  '/api/public/feeds/$sourceId': typeof ApiPublicFeedsSourceIdRoute
+  '/api/public/jobs/feed-sync': typeof ApiPublicJobsFeedSyncRoute
   '/c/$dealershipId': typeof AuthenticatedCDealershipIdIndexRoute
   '/d/$dealershipId': typeof AuthenticatedDDealershipIdIndexRoute
   '/c/$dealershipId/m/$module': typeof AuthenticatedCDealershipIdMModuleRoute
@@ -234,6 +250,8 @@ export interface FileRoutesById {
   '/_authenticated/d/$dealershipId/print': typeof AuthenticatedDDealershipIdPrintRoute
   '/_authenticated/d/$dealershipId/settings': typeof AuthenticatedDDealershipIdSettingsRoute
   '/_authenticated/d/$dealershipId/team': typeof AuthenticatedDDealershipIdTeamRoute
+  '/api/public/feeds/$sourceId': typeof ApiPublicFeedsSourceIdRoute
+  '/api/public/jobs/feed-sync': typeof ApiPublicJobsFeedSyncRoute
   '/_authenticated/c/$dealershipId/': typeof AuthenticatedCDealershipIdIndexRoute
   '/_authenticated/d/$dealershipId/': typeof AuthenticatedDDealershipIdIndexRoute
   '/_authenticated/c/$dealershipId/m/$module': typeof AuthenticatedCDealershipIdMModuleRoute
@@ -261,6 +279,8 @@ export interface FileRouteTypes {
     | '/d/$dealershipId/print'
     | '/d/$dealershipId/settings'
     | '/d/$dealershipId/team'
+    | '/api/public/feeds/$sourceId'
+    | '/api/public/jobs/feed-sync'
     | '/c/$dealershipId/'
     | '/d/$dealershipId/'
     | '/c/$dealershipId/m/$module'
@@ -284,6 +304,8 @@ export interface FileRouteTypes {
     | '/d/$dealershipId/print'
     | '/d/$dealershipId/settings'
     | '/d/$dealershipId/team'
+    | '/api/public/feeds/$sourceId'
+    | '/api/public/jobs/feed-sync'
     | '/c/$dealershipId'
     | '/d/$dealershipId'
     | '/c/$dealershipId/m/$module'
@@ -310,6 +332,8 @@ export interface FileRouteTypes {
     | '/_authenticated/d/$dealershipId/print'
     | '/_authenticated/d/$dealershipId/settings'
     | '/_authenticated/d/$dealershipId/team'
+    | '/api/public/feeds/$sourceId'
+    | '/api/public/jobs/feed-sync'
     | '/_authenticated/c/$dealershipId/'
     | '/_authenticated/d/$dealershipId/'
     | '/_authenticated/c/$dealershipId/m/$module'
@@ -328,6 +352,8 @@ export interface RootRouteChildren {
   ResetPasswordRoute: typeof ResetPasswordRoute
   InviteTokenRoute: typeof InviteTokenRoute
   VTokenRoute: typeof VTokenRoute
+  ApiPublicFeedsSourceIdRoute: typeof ApiPublicFeedsSourceIdRoute
+  ApiPublicJobsFeedSyncRoute: typeof ApiPublicJobsFeedSyncRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -450,6 +476,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/d/$dealershipId/team'
       preLoaderRoute: typeof AuthenticatedDDealershipIdTeamRouteImport
       parentRoute: typeof AuthenticatedDDealershipIdRoute
+    }
+    '/api/public/feeds/$sourceId': {
+      id: '/api/public/feeds/$sourceId'
+      path: '/api/public/feeds/$sourceId'
+      fullPath: '/api/public/feeds/$sourceId'
+      preLoaderRoute: typeof ApiPublicFeedsSourceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/jobs/feed-sync': {
+      id: '/api/public/jobs/feed-sync'
+      path: '/api/public/jobs/feed-sync'
+      fullPath: '/api/public/jobs/feed-sync'
+      preLoaderRoute: typeof ApiPublicJobsFeedSyncRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/_authenticated/c/$dealershipId/m/$module': {
       id: '/_authenticated/c/$dealershipId/m/$module'
@@ -589,6 +629,8 @@ const rootRouteChildren: RootRouteChildren = {
   ResetPasswordRoute: ResetPasswordRoute,
   InviteTokenRoute: InviteTokenRoute,
   VTokenRoute: VTokenRoute,
+  ApiPublicFeedsSourceIdRoute: ApiPublicFeedsSourceIdRoute,
+  ApiPublicJobsFeedSyncRoute: ApiPublicJobsFeedSyncRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
