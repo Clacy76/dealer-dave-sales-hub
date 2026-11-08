@@ -14,6 +14,76 @@ export type Database = {
   }
   public: {
     Tables: {
+      appointments: {
+        Row: {
+          assigned_to: string
+          created_at: string
+          created_by: string
+          customer_id: string
+          dealership_id: string
+          ends_at: string
+          id: string
+          kind: string
+          notes: string | null
+          source: string
+          starts_at: string
+          status: string
+          vehicle_id: string | null
+        }
+        Insert: {
+          assigned_to: string
+          created_at?: string
+          created_by?: string
+          customer_id: string
+          dealership_id: string
+          ends_at: string
+          id?: string
+          kind?: string
+          notes?: string | null
+          source?: string
+          starts_at: string
+          status?: string
+          vehicle_id?: string | null
+        }
+        Update: {
+          assigned_to?: string
+          created_at?: string
+          created_by?: string
+          customer_id?: string
+          dealership_id?: string
+          ends_at?: string
+          id?: string
+          kind?: string
+          notes?: string | null
+          source?: string
+          starts_at?: string
+          status?: string
+          vehicle_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "appointments_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "appointments_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "appointments_vehicle_id_fkey"
+            columns: ["vehicle_id"]
+            isOneToOne: false
+            referencedRelation: "vehicles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       audit_events: {
         Row: {
           action: string
@@ -100,6 +170,32 @@ export type Database = {
           },
         ]
       }
+      conversation_reads: {
+        Row: {
+          conversation_id: string
+          last_read_at: string
+          user_id: string
+        }
+        Insert: {
+          conversation_id: string
+          last_read_at?: string
+          user_id: string
+        }
+        Update: {
+          conversation_id?: string
+          last_read_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "conversation_reads_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "conversations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       conversations: {
         Row: {
           assigned_to: string | null
@@ -109,6 +205,13 @@ export type Database = {
           customer_id: string
           dealership_id: string
           handler: string
+          handoff_ack_at: string | null
+          handoff_claimed_at: string | null
+          handoff_claimed_by: string | null
+          handoff_reason: string | null
+          handoff_requested_at: string | null
+          handoff_sla_due_at: string | null
+          handoff_status: string
           id: string
           last_message_at: string
           status: string
@@ -123,6 +226,13 @@ export type Database = {
           customer_id: string
           dealership_id: string
           handler?: string
+          handoff_ack_at?: string | null
+          handoff_claimed_at?: string | null
+          handoff_claimed_by?: string | null
+          handoff_reason?: string | null
+          handoff_requested_at?: string | null
+          handoff_sla_due_at?: string | null
+          handoff_status?: string
           id?: string
           last_message_at?: string
           status?: string
@@ -137,6 +247,13 @@ export type Database = {
           customer_id?: string
           dealership_id?: string
           handler?: string
+          handoff_ack_at?: string | null
+          handoff_claimed_at?: string | null
+          handoff_claimed_by?: string | null
+          handoff_reason?: string | null
+          handoff_requested_at?: string | null
+          handoff_sla_due_at?: string | null
+          handoff_status?: string
           id?: string
           last_message_at?: string
           status?: string
@@ -1343,6 +1460,76 @@ export type Database = {
           },
         ]
       }
+      sales_tasks: {
+        Row: {
+          assigned_to: string
+          completed_at: string | null
+          created_at: string
+          created_by: string
+          customer_id: string | null
+          deal_id: string | null
+          dealership_id: string
+          due_at: string
+          id: string
+          kind: string
+          source: string
+          status: string
+          title: string
+        }
+        Insert: {
+          assigned_to: string
+          completed_at?: string | null
+          created_at?: string
+          created_by?: string
+          customer_id?: string | null
+          deal_id?: string | null
+          dealership_id: string
+          due_at: string
+          id?: string
+          kind?: string
+          source?: string
+          status?: string
+          title: string
+        }
+        Update: {
+          assigned_to?: string
+          completed_at?: string | null
+          created_at?: string
+          created_by?: string
+          customer_id?: string | null
+          deal_id?: string | null
+          dealership_id?: string
+          due_at?: string
+          id?: string
+          kind?: string
+          source?: string
+          status?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sales_tasks_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sales_tasks_deal_id_fkey"
+            columns: ["deal_id"]
+            isOneToOne: false
+            referencedRelation: "deals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sales_tasks_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_roles: {
         Row: {
           id: string
@@ -1663,6 +1850,7 @@ export type Database = {
         Args: { _dealership_id: string; _user_id: string }
         Returns: boolean
       }
+      claim_handoff: { Args: { _conversation_id: string }; Returns: undefined }
       commit_feed_import: {
         Args: {
           _errors: Json
@@ -1716,6 +1904,21 @@ export type Database = {
           _vehicle_ids: string[]
         }
         Returns: string
+      }
+      handoff_queue: {
+        Args: { _dealership_id: string }
+        Returns: {
+          ack_at: string
+          channel: string
+          claimed_at: string
+          claimed_by: string
+          conversation_id: string
+          customer_first_name: string
+          reason: string
+          requested_at: string
+          sla_due_at: string
+          status: string
+        }[]
       }
       has_dealership_role: {
         Args: {
