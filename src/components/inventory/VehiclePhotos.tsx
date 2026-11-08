@@ -72,7 +72,7 @@ export function VehiclePhotos({ vehicleId, dealershipId, canEdit }: { vehicleId:
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
           {photos.map((p, i) => (
             <li key={p.id} className="overflow-hidden rounded-lg border bg-card">
-              <div className="aspect-[4/3] bg-muted">{urls[p.storage_path] && <img src={urls[p.storage_path]} alt={`Photo ${i + 1}`} className="size-full object-cover" />}</div>
+              <div className="relative aspect-[4/3] bg-muted">{urls[p.storage_path] && <img src={urls[p.storage_path]} alt={`Photo ${i + 1}`} className="size-full object-cover" />}{p.caption && /^SYNTHETIC SAMPLE/i.test(p.caption) && <span className="absolute inset-x-0 bottom-0 bg-background/90 px-2 py-1 text-[11px] font-semibold">Sample image — not a photo of this VIN</span>}</div>
               <div className="space-y-2 p-2 text-xs">
                 <div className="flex items-center justify-between"><span>#{i + 1}{i === 0 ? " · cover" : ""}</span><span className={p.approved ? "text-primary" : "text-muted-foreground"}>{p.approved ? "Approved" : "Private"}</span></div>
                 {canEdit && (

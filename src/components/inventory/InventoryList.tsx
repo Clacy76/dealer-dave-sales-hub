@@ -86,8 +86,10 @@ export function InventoryList({ dealershipId, linkBase }: { dealershipId: string
             const cover = [...v.vehicle_photos].sort((a, b) => a.position - b.position)[0];
             const body = (
               <>
-                <div className="flex aspect-[4/3] items-center justify-center overflow-hidden bg-muted">
-                  {cover && urls[cover.storage_path] ? <img src={urls[cover.storage_path]} alt={vehicleTitle(v)} className="size-full object-cover" /> : <Car className="size-10 text-muted-foreground" />}
+                <div className="relative aspect-[4/3] overflow-hidden bg-gradient-to-br from-muted to-secondary">
+                  <VehicleThumb url={cover ? urls[cover.storage_path] : undefined} alt={vehicleTitle(v)} />
+                  {cover && isSample(cover.caption) && <Badge variant="secondary" className="absolute left-2 top-2">Sample image · not this vehicle</Badge>}
+                  {v.vehicle_photos.length > 1 && <span className="absolute bottom-2 right-2 rounded bg-background/85 px-1.5 py-0.5 text-[11px] font-medium">{v.vehicle_photos.length} photos</span>}
                 </div>
                 <div className="space-y-1 p-4">
                   <div className="flex items-start justify-between gap-2">
@@ -102,7 +104,7 @@ export function InventoryList({ dealershipId, linkBase }: { dealershipId: string
               </>
             );
             return (
-              <li key={v.id} className="overflow-hidden rounded-lg border bg-card">
+              <li key={v.id} className="overflow-hidden rounded-xl border bg-card shadow-card transition hover:-translate-y-0.5 hover:shadow-md">
                 {linkBase ? <Link to="/d/$dealershipId/inventory/$vehicleId" params={{ dealershipId, vehicleId: v.id }} className="block hover:bg-accent/40">{body}</Link> : body}
               </li>
             );
@@ -111,10 +113,11 @@ export function InventoryList({ dealershipId, linkBase }: { dealershipId: string
       ) : (
         <div className="overflow-x-auto rounded-lg border bg-card">
           <table className="w-full text-sm">
-            <thead className="bg-muted text-left"><tr>{["Vehicle", "Stock", "VIN", "Mileage", "Price", "Status"].map((h) => <th key={h} className="px-3 py-2 font-semibold">{h}</th>)}</tr></thead>
+            <thead className="bg-muted text-left"><tr>{["", "Vehicle", "Stock", "VIN", "Mileage", "Price", "Status"].map((h) => <th key={h} className="px-3 py-2 font-semibold">{h}</th>)}</tr></thead>
             <tbody>
               {filtered.map((v) => (
                 <tr key={v.id} className="border-t">
+                  <td className="w-20 px-3 py-2">{(() => { const c = [...v.vehicle_photos].sort((a, b) => a.position - b.position)[0]; return <div className="relative h-12 w-16 overflow-hidden rounded bg-muted"><VehicleThumb url={c ? urls[c.storage_path] : undefined} alt={vehicleTitle(v)} small />{c && isSample(c.caption) && <span className="absolute inset-x-0 bottom-0 bg-background/85 text-center text-[9px] font-semibold">SAMPLE</span>}</div>; })()}</td>
                   <td className="px-3 py-2">{linkBase ? <Link className="font-medium text-primary hover:underline" to="/d/$dealershipId/inventory/$vehicleId" params={{ dealershipId, vehicleId: v.id }}>{vehicleTitle(v)}</Link> : vehicleTitle(v)}</td>
                   <td className="px-3 py-2">{v.stock_number ?? "—"}</td>
                   <td className="px-3 py-2 font-mono text-xs">{v.vin ?? "—"}</td>
@@ -129,4 +132,13 @@ export function InventoryList({ dealershipId, linkBase }: { dealershipId: string
       )}
     </div>
   );
+}
+
+const isSample = (caption: string | null | undefined) => !!caption && /^SYNTHETIC SAMPLE/i.test(caption);
+
+/** Signed private photo with a reliable fallback when missing, expired or broken. */
+function VehicleThumb({ url, alt, small }: { url?: string; alt: string; small?: boolean }) {
+  const [broken, setBroken] = useState(false);
+  if (!url || broken) return <div className="flex size-full flex-col items-center justify-center gap-1 text-muted-foreground"><Car className={small ? "size-5" : "size-10"} />{!small && <span className="text-xs">No photo yet</span>}</div>;
+  return <img src={url} alt={alt} loading="lazy" onError={() => setBroken(true)} className="size-full object-cover" />;
 }

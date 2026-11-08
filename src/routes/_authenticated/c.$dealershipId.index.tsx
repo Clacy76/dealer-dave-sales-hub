@@ -18,6 +18,7 @@ import { teamQuery } from "@/lib/queries";
 import { vehicleTitle, money } from "@/lib/inventory/queries";
 import { customerName, label } from "@/lib/crm/queries";
 import { useAssistantFocus, AskAssistantButton } from "@/components/assistant/AssistantDock";
+import { MyBadge } from "@/components/crm/MyBadge";
 import { copilot } from "@/lib/agents/copilot.functions";
 
 export const Route = createFileRoute("/_authenticated/c/$dealershipId/")({
@@ -78,7 +79,7 @@ function MyDay() {
 
   return (
     <>
-      <PageHeader title="My Day" description={`${dealership?.name ?? ""} · ${mine ? "Your customers" : "Whole team"}`} />
+      <PageHeader title="My Day" description={`${dealership?.name ?? ""} · ${mine ? "Your customers" : "Whole team"}`} action={<MyBadge dealershipId={dealershipId} />} />
       {manager && (
         <div className="mb-4 flex gap-1" role="radiogroup" aria-label="Scope">
           <Button size="sm" variant={mine ? "default" : "outline"} onClick={() => setScope("mine")} role="radio" aria-checked={mine}>Mine</Button>
