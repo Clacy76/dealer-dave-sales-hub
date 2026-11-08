@@ -85,6 +85,13 @@
       "when": 1794179486949,
       "tag": "0011_deal_desk_refine",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1794179736870,
+      "tag": "0012_deal_guard_lock_approved",
+      "breakpoints": true
     }
   ]
 }
