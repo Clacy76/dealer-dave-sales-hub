@@ -11,6 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { teamQuery } from "@/lib/queries";
 import { useWorkspace } from "@/lib/use-workspace";
+import { useAssistantFocus, AskAssistantButton } from "@/components/assistant/AssistantDock";
 import { CHANNELS, conversationsQuery, customerName, label, messagesQuery } from "@/lib/crm/queries";
 
 export const Route = createFileRoute("/_authenticated/d/$dealershipId/conversations")({
@@ -33,6 +34,7 @@ function Inbox() {
   const [selected, setSelected] = useState<string | null>(null);
   const list = (convs.data ?? []).filter((c) => filter === "all" || c.status === filter || (filter === "mine" && c.assigned_to === user.id));
   const current = (convs.data ?? []).find((c) => c.id === selected) ?? null;
+  useAssistantFocus(current ? { type: "conversation", id: current.id, label: "Selected conversation" } : null);
   const people = (team.data ?? []).filter((m) => m.active);
 
   async function patch(p: { status?: string; assigned_to?: string | null; handler?: string }) {

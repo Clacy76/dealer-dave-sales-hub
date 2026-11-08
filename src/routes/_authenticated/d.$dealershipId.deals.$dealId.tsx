@@ -16,6 +16,7 @@ import { isManager } from "@/lib/modules";
 import { vehicleTitle, money } from "@/lib/inventory/queries";
 import { customerName, dealSettingsQuery } from "@/lib/crm/queries";
 import { daveCreateScenarios } from "@/lib/deals/dave.functions";
+import { useAssistantFocus, AskAssistantButton } from "@/components/assistant/AssistantDock";
 import {
   calculatePencil, leaseReady, paymentMatrix, validatePencil, DEAL_DISCLAIMER,
   type DealType, type FeeItem, type PencilInputs, type PencilResults,
@@ -37,6 +38,7 @@ function Desk() {
   const { dealershipId, dealId } = Route.useParams();
   const { user, roles } = useWorkspace(dealershipId);
   const qc = useQueryClient();
+  useAssistantFocus({ type: "deal", id: dealId, label: "This deal" });
   const deal = useQuery({
     queryKey: ["deal", dealId],
     queryFn: async () => {
