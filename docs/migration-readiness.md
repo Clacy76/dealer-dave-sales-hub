@@ -11,6 +11,7 @@ Legacy DealerIQ stays live until both dealerships pass testing. No production da
 | Stable published domain for printing permanent QR codes | Blocked: needs owner decision |
 | Dealer inventory export plus old QR URL list for each dealership | Blocked: dealer must supply |
 | Verified destination mapping per vehicle | Needs Configuration |
+| Inventory feed per dealership (approved and tested) | Foundation working; real provider feed and credentials needed |
 | Phone scan and physical print test | Not done |
 | Security scan clean | Run before go-live |
 | Synthetic QA dealership removed from the dealer view | Pending |
