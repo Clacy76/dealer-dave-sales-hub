@@ -185,9 +185,9 @@ function Tile({ icon, label: l, value, sub, alert, tone = "blue" }: { icon: Reac
 }
 function Panel({ title, action, children }: { title: string; action?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <section className="rounded-lg border bg-card p-4 shadow-card">
-      <div className="mb-2 flex items-center justify-between"><h2 className="font-semibold">{title}</h2>{action}</div>
-      {children}
+    <section className="overflow-hidden rounded-xl border bg-card shadow-card">
+      <div className="flex items-center justify-between border-b bg-muted/40 px-4 py-3"><h2 className="flex items-center gap-2 font-semibold"><span className="h-4 w-1 rounded-full bg-primary" />{title}</h2>{action}</div>
+      <div className="p-4">{children}</div>
     </section>
   );
 }

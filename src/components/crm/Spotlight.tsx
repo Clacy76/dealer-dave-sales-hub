@@ -66,10 +66,10 @@ export function Spotlight({ dealershipId, customerId, me }: { dealershipId: stri
   }
 
   return (
-    <section className="overflow-hidden rounded-xl border bg-card shadow-card" aria-label="Customer and vehicle spotlight">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-kpi-orange/10 px-4 py-3">
-        <h2 className="flex items-center gap-2 font-semibold"><span className="grid size-8 place-items-center rounded-lg bg-kpi-orange/15 text-kpi-orange"><Car className="size-4" /></span>Customer & Vehicle Spotlight</h2>
-        <div className="flex flex-wrap gap-2">
+    <section className="overflow-hidden rounded-2xl border-2 border-primary/30 bg-card shadow-card" aria-label="Customer and vehicle spotlight">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-sidebar px-4 py-3 text-sidebar-accent-foreground">
+        <h2 className="flex items-center gap-2 font-semibold"><span className="grid size-8 place-items-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground"><Car className="size-4" /></span><span><span className="block text-[10px] font-bold uppercase tracking-[0.2em] text-sidebar-primary">Featured customer</span>Customer & Vehicle Spotlight</span></h2>
+        <div className="flex flex-wrap gap-2 text-foreground">
           <Button size="sm" variant="outline" asChild><Link to="/d/$dealershipId/leads" params={{ dealershipId }}><UserRound className="mr-1 size-4" />View lead</Link></Button>
           <Button size="sm" variant="outline" asChild><Link to="/d/$dealershipId/conversations" params={{ dealershipId }}><MessageSquare className="mr-1 size-4" />Open conversation</Link></Button>
           {deal && <Button size="sm" asChild><Link to="/d/$dealershipId/deals/$dealId" params={{ dealershipId, dealId: deal.id }}><FileText className="mr-1 size-4" />Open deal</Link></Button>}
@@ -78,9 +78,9 @@ export function Spotlight({ dealershipId, customerId, me }: { dealershipId: stri
       <div className="grid gap-0 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,1fr)]">
         {/* Vehicle */}
         <div className="border-b p-4 lg:border-b-0 lg:border-r">
-          <div className="relative aspect-[16/10] overflow-hidden rounded-lg bg-gradient-to-br from-muted to-secondary">
+          <div className="relative aspect-[16/10] overflow-hidden rounded-xl bg-gradient-to-br from-sidebar to-sidebar-accent text-sidebar-foreground ring-1 ring-border">
             {photo ? <img src={photo} alt={v ? vehicleTitle(v) : "Vehicle"} className="size-full object-cover" /> : (
-              <div className="flex size-full flex-col items-center justify-center gap-1 text-muted-foreground"><Car className="size-10" /><span className="text-xs">{v ? "No photo for this vehicle yet" : "No vehicle linked to this lead"}</span></div>
+              <div className="flex size-full flex-col items-center justify-center gap-1"><Car className="size-12 opacity-60" /><span className="text-xs">{v ? "No photo for this vehicle yet" : "No vehicle linked to this lead"}</span></div>
             )}
             {sample && <Badge variant="secondary" className="absolute left-2 top-2">Sample image · not this vehicle</Badge>}
             {v && <Badge className="absolute right-2 top-2">{label(v.status)}</Badge>}
