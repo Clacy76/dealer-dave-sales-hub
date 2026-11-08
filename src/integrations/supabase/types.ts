@@ -55,6 +55,326 @@ export type Database = {
           },
         ]
       }
+      conversation_messages: {
+        Row: {
+          author_id: string | null
+          body: string
+          conversation_id: string
+          created_at: string
+          dealership_id: string
+          id: string
+          kind: string
+        }
+        Insert: {
+          author_id?: string | null
+          body: string
+          conversation_id: string
+          created_at?: string
+          dealership_id: string
+          id?: string
+          kind: string
+        }
+        Update: {
+          author_id?: string | null
+          body?: string
+          conversation_id?: string
+          created_at?: string
+          dealership_id?: string
+          id?: string
+          kind?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "conversation_messages_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "conversation_messages_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      conversations: {
+        Row: {
+          assigned_to: string | null
+          channel: string
+          created_at: string
+          created_by: string
+          customer_id: string
+          dealership_id: string
+          handler: string
+          id: string
+          last_message_at: string
+          status: string
+          taken_over_at: string | null
+          taken_over_by: string | null
+        }
+        Insert: {
+          assigned_to?: string | null
+          channel?: string
+          created_at?: string
+          created_by?: string
+          customer_id: string
+          dealership_id: string
+          handler?: string
+          id?: string
+          last_message_at?: string
+          status?: string
+          taken_over_at?: string | null
+          taken_over_by?: string | null
+        }
+        Update: {
+          assigned_to?: string | null
+          channel?: string
+          created_at?: string
+          created_by?: string
+          customer_id?: string
+          dealership_id?: string
+          handler?: string
+          id?: string
+          last_message_at?: string
+          status?: string
+          taken_over_at?: string | null
+          taken_over_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "conversations_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "conversations_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      customers: {
+        Row: {
+          assigned_to: string | null
+          created_at: string
+          created_by: string
+          dealership_id: string
+          email: string | null
+          first_name: string
+          id: string
+          last_name: string | null
+          phone: string | null
+          source: string
+          status: string
+          updated_at: string
+          vehicle_id: string | null
+        }
+        Insert: {
+          assigned_to?: string | null
+          created_at?: string
+          created_by?: string
+          dealership_id: string
+          email?: string | null
+          first_name: string
+          id?: string
+          last_name?: string | null
+          phone?: string | null
+          source?: string
+          status?: string
+          updated_at?: string
+          vehicle_id?: string | null
+        }
+        Update: {
+          assigned_to?: string | null
+          created_at?: string
+          created_by?: string
+          dealership_id?: string
+          email?: string | null
+          first_name?: string
+          id?: string
+          last_name?: string | null
+          phone?: string | null
+          source?: string
+          status?: string
+          updated_at?: string
+          vehicle_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "customers_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customers_vehicle_id_fkey"
+            columns: ["vehicle_id"]
+            isOneToOne: false
+            referencedRelation: "vehicles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      deal_pencils: {
+        Row: {
+          created_at: string
+          created_by: string
+          deal_id: string
+          dealership_id: string
+          id: string
+          inputs: Json
+          label: string
+          results: Json
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string
+          deal_id: string
+          dealership_id: string
+          id?: string
+          inputs: Json
+          label: string
+          results: Json
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          deal_id?: string
+          dealership_id?: string
+          id?: string
+          inputs?: Json
+          label?: string
+          results?: Json
+        }
+        Relationships: [
+          {
+            foreignKeyName: "deal_pencils_deal_id_fkey"
+            columns: ["deal_id"]
+            isOneToOne: false
+            referencedRelation: "deals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deal_pencils_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      deal_trades: {
+        Row: {
+          acv: number | null
+          allowance: number
+          created_at: string
+          created_by: string
+          deal_id: string
+          dealership_id: string
+          description: string
+          id: string
+          mileage: number | null
+          payoff: number
+          payoff_good_through: string | null
+          payoff_lender: string | null
+          vin: string | null
+        }
+        Insert: {
+          acv?: number | null
+          allowance?: number
+          created_at?: string
+          created_by?: string
+          deal_id: string
+          dealership_id: string
+          description: string
+          id?: string
+          mileage?: number | null
+          payoff?: number
+          payoff_good_through?: string | null
+          payoff_lender?: string | null
+          vin?: string | null
+        }
+        Update: {
+          acv?: number | null
+          allowance?: number
+          created_at?: string
+          created_by?: string
+          deal_id?: string
+          dealership_id?: string
+          description?: string
+          id?: string
+          mileage?: number | null
+          payoff?: number
+          payoff_good_through?: string | null
+          payoff_lender?: string | null
+          vin?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "deal_trades_deal_id_fkey"
+            columns: ["deal_id"]
+            isOneToOne: false
+            referencedRelation: "deals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deal_trades_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      dealer_deal_settings: {
+        Row: {
+          dealership_id: string
+          doc_fee: number
+          jurisdiction_label: string | null
+          tax_rate_pct: number
+          title_reg_fee: number
+          trade_reduces_tax: boolean
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          dealership_id: string
+          doc_fee?: number
+          jurisdiction_label?: string | null
+          tax_rate_pct?: number
+          title_reg_fee?: number
+          trade_reduces_tax?: boolean
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          dealership_id?: string
+          doc_fee?: number
+          jurisdiction_label?: string | null
+          tax_rate_pct?: number
+          title_reg_fee?: number
+          trade_reduces_tax?: boolean
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dealer_deal_settings_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: true
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       dealerships: {
         Row: {
           brand_color: string | null
@@ -120,6 +440,76 @@ export type Database = {
           website?: string | null
         }
         Relationships: []
+      }
+      deals: {
+        Row: {
+          approved_pencil_id: string | null
+          created_at: string
+          created_by: string
+          customer_id: string
+          dealership_id: string
+          decided_at: string | null
+          decided_by: string | null
+          decision_note: string | null
+          id: string
+          status: string
+          submitted_pencil_id: string | null
+          updated_at: string
+          vehicle_id: string | null
+        }
+        Insert: {
+          approved_pencil_id?: string | null
+          created_at?: string
+          created_by?: string
+          customer_id: string
+          dealership_id: string
+          decided_at?: string | null
+          decided_by?: string | null
+          decision_note?: string | null
+          id?: string
+          status?: string
+          submitted_pencil_id?: string | null
+          updated_at?: string
+          vehicle_id?: string | null
+        }
+        Update: {
+          approved_pencil_id?: string | null
+          created_at?: string
+          created_by?: string
+          customer_id?: string
+          dealership_id?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          decision_note?: string | null
+          id?: string
+          status?: string
+          submitted_pencil_id?: string | null
+          updated_at?: string
+          vehicle_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "deals_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deals_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deals_vehicle_id_fkey"
+            columns: ["vehicle_id"]
+            isOneToOne: false
+            referencedRelation: "vehicles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       feed_runs: {
         Row: {
@@ -568,6 +958,65 @@ export type Database = {
             columns: ["location_id"]
             isOneToOne: false
             referencedRelation: "locations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      lenders: {
+        Row: {
+          active: boolean
+          contact_email: string | null
+          contact_name: string | null
+          contact_phone: string | null
+          created_at: string
+          created_by: string
+          dealership_id: string
+          id: string
+          integration_status: string
+          lender_type: string
+          name: string
+          program_notes: string | null
+          submission_channel: string
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          contact_email?: string | null
+          contact_name?: string | null
+          contact_phone?: string | null
+          created_at?: string
+          created_by?: string
+          dealership_id: string
+          id?: string
+          integration_status?: string
+          lender_type?: string
+          name: string
+          program_notes?: string | null
+          submission_channel?: string
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          contact_email?: string | null
+          contact_name?: string | null
+          contact_phone?: string | null
+          created_at?: string
+          created_by?: string
+          dealership_id?: string
+          id?: string
+          integration_status?: string
+          lender_type?: string
+          name?: string
+          program_notes?: string | null
+          submission_channel?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lenders_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
             referencedColumns: ["id"]
           },
         ]
@@ -1287,6 +1736,8 @@ export type Database = {
           role: Database["public"]["Enums"]["dealership_role"]
         }[]
       }
+      is_dealer_manager: { Args: { _d: string; _u: string }; Returns: boolean }
+      is_dealer_staff: { Args: { _d: string; _u: string }; Returns: boolean }
       is_member: {
         Args: { _dealership_id: string; _user_id: string }
         Returns: boolean
