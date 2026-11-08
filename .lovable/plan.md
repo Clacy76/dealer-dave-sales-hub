@@ -1,32 +1,34 @@
-# Super-admin access audit (read-only findings) and smallest fix
+# DealerIQ Platform — Capability Audit (read-only, 8 Nov 2026)
 
-## Findings
-1. **Purpose:** DealerIQ Platform: an inventory and print portal backed by a real database, sign-in system and row-level access rules. It is not a static demo. Dave and the CRM modules are still placeholders.
-2. **Global admin vs company admin:**
-   - **Global admin:** the `platform_admin` role in `user_roles`, checked on the server by `has_role()` in the access rules.
-   - **Company admin:** dealership `owner` / `sales_manager` in `memberships`, checked on the server by `has_dealership_role()` / `is_member()`.
-   - **No demo role picker:** the `/admin` page also checks the role on screen, but the data is still protected on the server.
-   - **Super-admin status:** **No super-admin is assigned.** The `user_roles` table has 0 rows, so `/admin` currently shows "Access denied" to everyone.
-3. **Pages:** sign-in is `/auth` (email/password and Google). The admin area is `/admin`. Workspaces are `/app`, `/d/$id` and `/c/$id`.
-4. **Owner email:** `mrlacystoyotas@gmail.com` is the **confirmed** `owner` of "Lacy Motors" and "QA Synthetic Motors (test data)". These are company-level roles only. **This account is not a platform admin.**
-5. **Files:**
-   - `drizzle/migrations/0000_migration.sql` (roles, `has_role`, policies)
-   - `drizzle/migrations/0002_phase2_inventory.sql`
-   - `src/lib/queries.ts` (`isPlatformAdminQuery`)
-   - `src/routes/_authenticated/admin.tsx`
-   - `src/routes/auth.tsx`
-   - `src/routes/_authenticated.tsx`
-6. **Password reset:**
-   - **In the app:** there is no "Forgot password" screen (no `resetPasswordForEmail` call).
-   - **Invites:** dealership invites create a link but send no email, because no sender email domain is set up.
-   - **Google sign-in:** this is available and needs no password.
-   - **Old passwords:** existing passwords cannot be retrieved.
+Evidence: route files in `src/routes`, migrations `drizzle/migrations/0000–0006`, `src/lib/modules.ts`, live record counts, and the automated test run (6 files, 33 tests passed). There are no server API routes (`src/routes/api` does not exist) and no scheduled jobs.
 
-## Smallest fix (needs your approval)
-- Add one database change that gives `platform_admin` only to the existing account `mrlacystoyotas@gmail.com`, looked up by email. It does nothing if that account is missing.
-- Optional: add a "Forgot password" link on `/auth` and a `/reset-password` page that use the built-in password reset email. Sending reset emails needs an email setup that works.
-- No sign-in system replacement and no shared passwords.
+## Status by area
 
-## Check after the change
-- Sign in as the owner, open `/admin`, and confirm the dealership list appears.
-- Confirm a non-admin account still sees "Access denied".
+| Area | Status | Evidence |
+|---|---|---|
+| Inventory: manual entry, CSV upload with mapping, preview, error download, import history | Working | `d.$dealershipId.inventory.*` routes, `src/lib/inventory/csv.ts`, `commit_inventory_import` database function; 3 imports and 4 vehicles stored |
+| Inventory feeds: API, scheduled CSV, XML, FTP/SFTP | Missing | No server routes, no scheduler and no XML/FTP code. "Integrations" page is a placeholder marked Needs Configuration |
+| QR stickers: designer, 3 starter designs, colors, fonts, logo, Avery/custom sheets, single-label PDFs, PNG/SVG QR, print history | Working (in software) | `print.tsx`, `DesignStudio.tsx`, `src/lib/print/*`; 6 template versions and 10 print jobs saved |
+| Production QR printing | Blocked | 0 trusted connections and 0 verified vehicle destinations. Needs real existing DealerIQ vehicle links. Physical printing (HP, Epson, M220) and phone scanning have not been tested |
+| Window addendum line items and totals | Working | `vehicle_addendum_items`, `addendum.ts`, copied into the saved print record |
+| Digital business cards | Planned (placeholder) | Only a `card` entry in `modules.ts`; no table or page |
+| Dealer isolation | Working | Row-level security on every table using `is_member` / `has_dealership_role` / `has_role` (29 references); SQL isolation tests in `tests/sql/` |
+| Roles and super-admin | Working | Dealership roles in `memberships`; 1 platform admin in `user_roles`; `/admin` page |
+| Invitations | Partial | A shareable link works; no email is sent because no sender domain is set up |
+| Dave agent: tools and actions | Missing | No AI calls, no conversation tables, no embeddable widget |
+| Leads, conversations, follow-up, appointments | Planned (placeholders) | Shown by the `m.$module` placeholder; no tables. Only a `lead_routing` setting exists on dealerships |
+| Financing, credit applications, rebates, trade-in, deal desk | Missing / Planned | No tables or calculations |
+| Academy integration | Missing | Placeholder marked Needs Configuration. Academy parser ideas were only reused as patterns; there is no live connection |
+| Marketplace integrations | Missing | No code or plan entry |
+| Password reset | Missing | No reset page found in earlier audit |
+
+## Security and migration readiness
+- Done: row-level security and grants, server-checked print authorization (`create_print_job`), private photo storage, saved records that cannot be edited afterwards, and an audit log.
+- Not ready for app.dealeriq.co: never published, no domain configured, no live data migration plan carried out, no email sender, no password reset, and no destination mapping. A security scan has not been run in this audit.
+- Test data: the 2 dealerships include one synthetic QA dealership that must be removed before go-live.
+
+## Recommended next steps (if approved)
+1. Add a password reset page and an email sender for invitations.
+2. Get a real DealerIQ vehicle link export to unblock production QR printing, then do a physical test print and a phone scan test.
+3. Run a security scan and remove the QA dealership before migration.
+4. Choose the next module: digital business cards (Phase 5) or an authorized DealerIQ/Academy inventory sync.
