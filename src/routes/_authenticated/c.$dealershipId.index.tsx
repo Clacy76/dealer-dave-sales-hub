@@ -270,7 +270,7 @@ function Tasks({ dealershipId, me, tasks, customers, now, onChange }: { dealersh
       <form onSubmit={add} className="grid gap-2 sm:grid-cols-[1fr_auto_auto_auto_auto]">
         <Input name="title" required maxLength={200} placeholder="Call back about trade value" aria-label="Task" />
         <select name="kind" className={sel} aria-label="Task type">{["follow_up", "call", "email", "task", "deal_handoff"].map((k) => <option key={k} value={k}>{label(k)}</option>)}</select>
-        <select name="cust" className={sel} aria-label="Customer"><option value="">No customer</option>{customers.map((c) => <option key={c.id} value={c.id}>{customerName(c)}</option>)}</select>
+        <select name="cust" className={sel} aria-label="Task customer"><option value="">No customer</option>{customers.map((c) => <option key={c.id} value={c.id}>{customerName(c)}</option>)}</select>
         <Input name="due" type="datetime-local" required aria-label="Due" />
         <Button type="submit">Add</Button>
       </form>
