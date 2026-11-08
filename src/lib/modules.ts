@@ -30,7 +30,7 @@ export const DEALERSHIP_MODULES: ModuleInfo[] = [
   { slug: "finance", label: "Finance", phase: 9, status: "Planned", summary: "Credit applications, lenders, and rebates with eligibility dates and audit history. Lender submission needs a provider (Phase 11)." },
   { slug: "follow-up", label: "Follow-Up", phase: 7, status: "Planned", summary: "Automated email and SMS follow-up with consent, opt-out, quiet hours, and pause during staff takeover. Email and SMS need providers." },
   { slug: "reports", label: "Reports", phase: 12, status: "Planned", summary: "Inventory health, QR activity, Dave analytics, leads, appointments, and confirmed sales from actual records." },
-  { slug: "integrations", label: "Integrations", phase: 2, status: "Needs Configuration", summary: "Scheduled inventory feeds (HTTPS/FTP/SFTP need a real dealer feed and credentials; CSV upload works today in Inventory), CRM/DMS, messaging, and transaction providers with live health checks." },
+  { slug: "integrations", label: "Integrations", phase: 2, status: "Needs Configuration", summary: "Inventory feed setup works (HTTPS CSV/JSON/XML pulls, signed webhooks, owner approval, run history). Provider-specific vAuto/CDK/Tekion access, SFTP, CRM/DMS and messaging still need configuration." },
 ];
 
 export const CONSULTANT_MODULES: ModuleInfo[] = [

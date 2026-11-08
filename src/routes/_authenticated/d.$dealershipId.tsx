@@ -33,7 +33,7 @@ function DealershipLayout() {
     ...["leads", "conversations", "appointments", "deals", "finance", "follow-up"].map((s) => ({ to: `${base}/m/${s}`, label: mod(s)?.label ?? s, badge: "Deferred" })),
     { to: `${base}/team`, label: "Sales Team" },
     { to: `${base}/m/reports`, label: "Reports", badge: "P12" },
-    { to: `${base}/m/integrations`, label: "Integrations", badge: "P2" },
+    { to: `${base}/integrations`, label: "Integrations" },
     { to: `${base}/settings`, label: "Settings" },
   ];
   return (
