@@ -28,7 +28,8 @@ function ConsultantLayout() {
     { to: `/d/${dealershipId}/conversations`, label: "Conversations" },
     { to: `/d/${dealershipId}/deals`, label: "Deal Desk" },
     { to: `${base}/inventory`, label: "Inventory" },
-    ...CONSULTANT_MODULES.filter((m) => ["card", "academy"].includes(m.slug)).map((m) => ({ to: `${base}/m/${m.slug}`, label: m.label, badge: m.status === "Planned" ? `P${m.phase}` : "Setup" })),
+    { to: `${base}/profile`, label: "My Card & Profile" },
+    ...CONSULTANT_MODULES.filter((m) => ["academy"].includes(m.slug)).map((m) => ({ to: `${base}/m/${m.slug}`, label: m.label, badge: m.status === "Planned" ? `P${m.phase}` : "Setup" })),
   ];
   return (
     <WorkspaceShell title={dealership.name} subtitle="Salesperson workspace" nav={nav}>
