@@ -14,7 +14,7 @@ import { useWorkspace } from "@/lib/use-workspace";
 import { isManager } from "@/lib/modules";
 import { vehiclesQuery, vehicleTitle, money } from "@/lib/inventory/queries";
 import { customersQuery, customerName, dealSettingsQuery, dealsQuery, label } from "@/lib/crm/queries";
-import { DEAL_DISCLAIMER } from "@/lib/deals/math";
+import { DEAL_DISCLAIMER, type FeeItem } from "@/lib/deals/math";
 
 export const Route = createFileRoute("/_authenticated/d/$dealershipId/deals/")({
   head: () => pageMeta("Deal Desk — DealerIQ Sales Hub", "Deals, pencils, trades and manager approvals."),
@@ -22,7 +22,7 @@ export const Route = createFileRoute("/_authenticated/d/$dealershipId/deals/")({
 });
 
 const sel = "h-9 rounded-md border border-input bg-background px-2 text-sm";
-export const DEAL_STATUS_LABEL: Record<string, string> = { working: "Working", pending_approval: "Waiting for manager", approved: "Approved", declined: "Declined", sold: "Sold", lost: "Lost" };
+export const DEAL_STATUS_LABEL: Record<string, string> = { working: "Working", pending_approval: "Waiting for manager", approved: "Approved", declined: "Declined", fi_handoff: "In F&I", sold: "Sold", lost: "Lost" };
 
 function Deals() {
   const { dealershipId } = Route.useParams();
@@ -84,15 +84,19 @@ function DealSettings({ dealershipId }: { dealershipId: string }) {
   const qc = useQueryClient();
   const s = useQuery(dealSettingsQuery(dealershipId));
   const [reduces, setReduces] = useState<boolean | null>(null);
+  const [rules, setRules] = useState<FeeItem[] | null>(null);
   if (s.isLoading) return null;
   const v = s.data;
+  const feeRules = rules ?? ((v?.fee_rules as FeeItem[] | undefined) ?? []);
   async function save(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     const row = {
       dealership_id: dealershipId,
       tax_rate_pct: Number(f.get("tax")), doc_fee: Number(f.get("doc")), title_reg_fee: Number(f.get("title")),
-      trade_reduces_tax: reduces ?? v?.trade_reduces_tax ?? true, jurisdiction_label: String(f.get("jur")).trim() || null, updated_at: new Date().toISOString(),
+      trade_reduces_tax: reduces ?? v?.trade_reduces_tax ?? true, jurisdiction_label: String(f.get("jur")).trim() || null,
+      fee_rules: feeRules.filter((r) => r.name.trim() && r.amount >= 0).map((r) => ({ name: r.name.trim().slice(0, 60), amount: r.amount, taxable: r.taxable })),
+      disclosure: String(f.get("disc")).trim() || null, updated_at: new Date().toISOString(),
     };
     const { error } = await supabase.from("dealer_deal_settings").upsert(row);
     if (error) { toast.error(error.message); return; }
@@ -110,6 +114,20 @@ function DealSettings({ dealershipId }: { dealershipId: string }) {
         <div className="space-y-1"><Label htmlFor="title">Title & registration $</Label><Input id="title" name="title" type="number" step="0.01" min={0} defaultValue={v?.title_reg_fee ?? 0} /></div>
       </div>
       <label className="flex items-center gap-2 text-sm"><Switch checked={reduces ?? v?.trade_reduces_tax ?? true} onCheckedChange={setReduces} /> Trade-in value reduces taxable amount</label>
+      <div className="space-y-2">
+        <div className="text-sm font-medium">Fee rules (added to every new pencil, can be switched off per deal)</div>
+        {feeRules.map((r, k) => (
+          <div key={k} className="flex flex-wrap items-center gap-2">
+            <Input aria-label="Fee name" value={r.name} maxLength={60} className="w-48" onChange={(e) => setRules(feeRules.map((x, j) => j === k ? { ...x, name: e.target.value } : x))} />
+            <Input aria-label="Fee amount" type="number" step="0.01" min={0} value={r.amount} className="w-32" onChange={(e) => setRules(feeRules.map((x, j) => j === k ? { ...x, amount: Number(e.target.value) } : x))} />
+            <label className="flex items-center gap-1 text-xs"><Switch checked={r.taxable} onCheckedChange={(t) => setRules(feeRules.map((x, j) => j === k ? { ...x, taxable: t } : x))} />Taxable</label>
+            <Button type="button" size="sm" variant="ghost" onClick={() => setRules(feeRules.filter((_, j) => j !== k))}>Remove</Button>
+          </div>
+        ))}
+        <Button type="button" size="sm" variant="outline" onClick={() => setRules([...feeRules, { name: "", amount: 0, taxable: false }])}>Add fee rule</Button>
+      </div>
+      <div className="space-y-1"><Label htmlFor="disc">Dealer disclosure (printed on pencils)</Label>
+        <textarea id="disc" name="disc" maxLength={2000} rows={2} defaultValue={v?.disclosure ?? ""} className="w-full rounded-md border border-input bg-background p-2 text-sm" /></div>
       <Button type="submit">Save defaults</Button>
       {!v && <p className="text-xs text-muted-foreground">No defaults saved yet. Pencils start at 0% tax and $0 fees until you set them.</p>}
     </form>

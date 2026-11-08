@@ -315,7 +315,7 @@ function Worksheet({ d, editable, initial, pencils, trades, disclosure, jurisdic
       </div>
 
       {/* Bottom action bar */}
-      <div className="fixed inset-x-0 bottom-0 z-20 border-t bg-card/95 backdrop-blur lg:left-60">
+      <div className="fixed inset-x-0 bottom-0 z-20 border-t bg-card/95 backdrop-blur md:left-60">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-2 p-3">
           {editable && <Input placeholder="Pencil name (optional)" value={labelText} onChange={(e) => setLabel(e.target.value)} maxLength={60} className="h-9 w-48" aria-label="Pencil name" />}
           <Button disabled={!editable || errors.length > 0} onClick={save}>Save deal</Button>
