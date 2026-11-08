@@ -17,7 +17,7 @@
 - Authenticated pages live under `src/routes/_authenticated` with `ssr: false` because the session is browser-held.
 - Dealership workspace is `/d/$dealershipId`, consultant workspace is `/c/$dealershipId`, platform admin is `/admin`.
 - Inventory imports commit only through the `commit_inventory_import` RPC (atomic, idempotent, VIN-then-stock matching, conflicts recorded not applied, `manual_overrides` respected); never delete or mark sold from a missing record — only flag `missing_since` after a clean complete snapshot.
-- Vehicle `id` and `public_token` remain permanent; portal QR exports use validated existing external destinations, never the reserved portal token, to avoid creating a competing sales experience.
+- Vehicle `id` and `public_token` are permanent; the public `/v/$token` resolver (security-definer `resolve_vehicle_qr`) redirects only to a verified dealer-matched https destination or shows a fallback, so printed QR stays valid across platform changes.
 - Vehicle photos live in the private `vehicle-photos` bucket at `<dealership_id>/<vehicle_id>/<file>`; public display only for `approved` photos via a server-side path.
 - Print mappings, immutable template versions and exact print snapshots live in dealer-scoped tables; production print jobs are authorized and validated by an RPC so UI bypass cannot authorize an unmapped target.
 - Addendum line items live in dealer-scoped `vehicle_addendum_items` and are copied into print snapshots by `create_print_job`; totals are pure functions in `src/lib/print/addendum.ts` that never estimate missing prices. Designed templates use an `elements` array mirrored to legacy QR fields so existing server guards still apply.
