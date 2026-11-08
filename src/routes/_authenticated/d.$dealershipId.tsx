@@ -1,4 +1,4 @@
-import { createFileRoute, Outlet } from "@tanstack/react-router";
+import { createFileRoute, Outlet, useLocation } from "@tanstack/react-router";
 import { WorkspaceShell, Denied } from "@/components/WorkspaceShell";
 import { useWorkspace } from "@/lib/use-workspace";
 import { DEALERSHIP_MODULES } from "@/lib/modules";
@@ -20,8 +20,19 @@ export const Route = createFileRoute("/_authenticated/d/$dealershipId")({
 function DealershipLayout() {
   const { dealershipId } = Route.useParams();
   const { roles, dealership, loading } = useWorkspace(dealershipId);
+  const { pathname } = useLocation();
   if (loading) return <div className="p-10 text-muted-foreground" role="status">Loading…</div>;
   const staff = roles.some((r) => r !== "consultant");
+  // Salespeople may use the shared customer pages; the database limits them to their own customers.
+  const consultantPage = /\/(leads|conversations|deals)(\/|$)/.test(pathname);
+  if (dealership && !staff && roles.includes("consultant") && consultantPage) {
+    const c = `/c/${dealershipId}`;
+    return (
+      <WorkspaceShell title={dealership.name} subtitle="Salesperson workspace" nav={[{ to: c, label: "My Day" }, { to: `/d/${dealershipId}/leads`, label: "Leads" }, { to: `/d/${dealershipId}/conversations`, label: "Conversations" }, { to: `/d/${dealershipId}/deals`, label: "Deal Desk" }, { to: `${c}/inventory`, label: "Inventory" }]}>
+        <Outlet />
+      </WorkspaceShell>
+    );
+  }
   if (!dealership || !staff) return <Denied message="You don't have dealership staff access to this workspace." />;
 
   const base = `/d/${dealershipId}`;
