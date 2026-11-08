@@ -20,7 +20,7 @@ export const Route = createFileRoute("/_authenticated/d/$dealershipId/conversati
 
 const sel = "h-9 rounded-md border border-input bg-background px-2 text-sm";
 const KIND_STYLE: Record<string, string> = {
-  customer: "bg-muted", staff: "bg-primary/10 ml-auto", dave: "bg-accent ml-auto", note: "bg-warning/15 border border-warning/40", system: "text-center text-xs text-muted-foreground mx-auto",
+  customer: "bg-muted", staff: "bg-primary/10 ml-auto", dave: "bg-accent ml-auto", note: "bg-secondary border border-dashed", system: "text-center text-xs text-muted-foreground mx-auto",
 };
 
 function Inbox() {
@@ -78,7 +78,7 @@ function Inbox() {
   );
 }
 
-type Conv = NonNullable<ReturnType<typeof conversationsQuery>["queryFn"]> extends (...a: never[]) => Promise<infer R> ? R extends (infer X)[] ? X : never : never;
+type Conv = Awaited<ReturnType<NonNullable<ReturnType<typeof conversationsQuery>["queryFn"]>>>[number];
 
 function Thread({ conv, userId, dealershipId, people, onPatch }: {
   conv: Conv; userId: string; dealershipId: string;
