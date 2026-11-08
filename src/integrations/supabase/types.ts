@@ -204,6 +204,101 @@ export type Database = {
           },
         ]
       }
+      business_cards: {
+        Row: {
+          active: boolean
+          bio: string | null
+          created_at: string
+          dealership_id: string
+          display_name: string
+          email: string | null
+          id: string
+          phone: string | null
+          title: string | null
+          token: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          active?: boolean
+          bio?: string | null
+          created_at?: string
+          dealership_id: string
+          display_name: string
+          email?: string | null
+          id?: string
+          phone?: string | null
+          title?: string | null
+          token?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          active?: boolean
+          bio?: string | null
+          created_at?: string
+          dealership_id?: string
+          display_name?: string
+          email?: string | null
+          id?: string
+          phone?: string | null
+          title?: string | null
+          token?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "business_cards_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      card_events: {
+        Row: {
+          card_id: string
+          created_at: string
+          customer_id: string | null
+          dealership_id: string
+          id: string
+          kind: string
+        }
+        Insert: {
+          card_id: string
+          created_at?: string
+          customer_id?: string | null
+          dealership_id: string
+          id?: string
+          kind: string
+        }
+        Update: {
+          card_id?: string
+          created_at?: string
+          customer_id?: string | null
+          dealership_id?: string
+          id?: string
+          kind?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "card_events_card_id_fkey"
+            columns: ["card_id"]
+            isOneToOne: false
+            referencedRelation: "business_cards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "card_events_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       conversation_messages: {
         Row: {
           author_id: string | null
@@ -359,6 +454,8 @@ export type Database = {
       customers: {
         Row: {
           assigned_to: string | null
+          card_id: string | null
+          contact_consent_at: string | null
           created_at: string
           created_by: string
           dealership_id: string
@@ -374,6 +471,8 @@ export type Database = {
         }
         Insert: {
           assigned_to?: string | null
+          card_id?: string | null
+          contact_consent_at?: string | null
           created_at?: string
           created_by?: string
           dealership_id: string
@@ -389,6 +488,8 @@ export type Database = {
         }
         Update: {
           assigned_to?: string | null
+          card_id?: string | null
+          contact_consent_at?: string | null
           created_at?: string
           created_by?: string
           dealership_id?: string
@@ -1469,27 +1570,36 @@ export type Database = {
       }
       profiles: {
         Row: {
+          avatar_path: string | null
           avatar_url: string | null
           created_at: string
           email: string | null
           full_name: string | null
           id: string
+          phone: string | null
+          title: string | null
           updated_at: string
         }
         Insert: {
+          avatar_path?: string | null
           avatar_url?: string | null
           created_at?: string
           email?: string | null
           full_name?: string | null
           id: string
+          phone?: string | null
+          title?: string | null
           updated_at?: string
         }
         Update: {
+          avatar_path?: string | null
           avatar_url?: string | null
           created_at?: string
           email?: string | null
           full_name?: string | null
           id?: string
+          phone?: string | null
+          title?: string | null
           updated_at?: string
         }
         Relationships: []
@@ -1984,6 +2094,14 @@ export type Database = {
         }
         Returns: string
       }
+      find_customer_duplicate: {
+        Args: { _dealership_id: string; _email: string; _phone: string }
+        Returns: {
+          customer_id: string
+          mine: boolean
+          visible: boolean
+        }[]
+      }
       handoff_queue: {
         Args: { _dealership_id: string }
         Returns: {
@@ -2038,6 +2156,20 @@ export type Database = {
         Args: { _origin: string; _url: string }
         Returns: boolean
       }
+      public_card: {
+        Args: { _token: string }
+        Returns: {
+          avatar_path: string
+          bio: string
+          dealership_name: string
+          dealership_phone: string
+          dealership_website: string
+          display_name: string
+          email: string
+          phone: string
+          title: string
+        }[]
+      }
       replace_addendum_items: {
         Args: { _dealership_id: string; _rows: Json }
         Returns: number
@@ -2064,6 +2196,18 @@ export type Database = {
         Returns: undefined
       }
       shares_dealership: { Args: { _a: string; _b: string }; Returns: boolean }
+      submit_card_lead: {
+        Args: {
+          _consent: boolean
+          _email: string
+          _first: string
+          _last: string
+          _message: string
+          _phone: string
+          _token: string
+        }
+        Returns: string
+      }
     }
     Enums: {
       app_role: "platform_admin"
