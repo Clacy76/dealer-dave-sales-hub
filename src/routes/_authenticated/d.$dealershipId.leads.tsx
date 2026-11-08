@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { teamQuery } from "@/lib/queries";
 import { useWorkspace } from "@/lib/use-workspace";
+import { AskAssistantButton } from "@/components/assistant/AssistantDock";
 import { customersQuery, LEAD_SOURCES, LEAD_STATUSES, label } from "@/lib/crm/queries";
 
 export const Route = createFileRoute("/_authenticated/d/$dealershipId/leads")({
@@ -86,7 +87,7 @@ function Leads() {
           <tbody>
             {rows.map((c) => (
               <tr key={c.id} className="border-t">
-                <td className="p-3 font-medium">{c.first_name} {c.last_name}</td>
+                <td className="p-3 font-medium"><span className="mr-2">{c.first_name} {c.last_name}</span><AskAssistantButton focus={{ type: "lead", id: c.id, label: `${c.first_name} ${c.last_name ?? ""}`.trim() }} /></td>
                 <td className="p-3 text-muted-foreground">{c.phone || c.email || "—"}</td>
                 <td className="p-3"><Badge variant="secondary">{label(c.source)}</Badge></td>
                 <td className="p-3"><select aria-label={`Status for ${c.first_name}`} value={c.status} onChange={(e) => update(c.id, { status: e.target.value })} className={sel}>{LEAD_STATUSES.map((s) => <option key={s} value={s}>{label(s)}</option>)}</select></td>
