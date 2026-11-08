@@ -74,3 +74,10 @@ CRM/Dave rebuild phases below are deferred, not deleted. Existing DealerIQ remai
 - [x] Deal desk refinement: 3-column pencil screen, status tracker, finance/cash/lease (lease only with verified residual/MF/source), warranty/GAP/accessories, fee rules + disclosure, APR×term matrix, Print pencil, F&I handoff, Dave scenario tool
 - [ ] Planned: F&I product menu/pricing presentation, e-sign/contract, appointments
 - [ ] Blocked: credit applications/lender submission (compliant provider, consent, security review)
+
+## Salesperson dashboard + AI copilot
+- [x] Consultant landing dashboard: assigned leads, handoff queue (SLA, claim/ack), unread, follow-ups, appointments, deals, inventory picks, card, performance, Academy
+- [x] DB: tasks, appointments, handoff fields, read state, manager-only reassign
+- [x] AI copilot with confirm-before-act + audit; AI Workforce reuse audit/adapter
+- [ ] Needs Configuration: external AI Workforce service (URL/API/auth) — only AI Agent Collective found (roofing chat, no API); copilot uses built-in provider via adapter
+- [ ] Planned: digital card/QR, Academy training, team calendar, SLA alerts/notifications outside the app, Dave customer chat creating handoffs automatically

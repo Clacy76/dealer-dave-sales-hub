@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { pageMeta } from "@/lib/route-meta";
@@ -87,6 +87,16 @@ function Thread({ conv, userId, dealershipId, people, onPatch }: {
 }) {
   const qc = useQueryClient();
   const msgs = useQuery(messagesQuery(conv.id));
+  useEffect(() => {
+    void supabase.from("conversation_reads").upsert({ user_id: userId, conversation_id: conv.id, last_read_at: new Date().toISOString() });
+  }, [conv.id, conv.last_message_at, userId]);
+  async function requestHandoff() {
+    const reason = window.prompt("Why does a salesperson need to take this? (optional)") ?? "";
+    const { error } = await supabase.from("conversations").update({ handoff_status: "requested", handoff_reason: reason.trim().slice(0, 500) || null }).eq("id", conv.id);
+    if (error) { toast.error(error.message); return; }
+    toast.success("Handoff requested. It's now in every salesperson's queue with a 15-minute target.");
+    qc.invalidateQueries({ queryKey: ["conversations", dealershipId] }); qc.invalidateQueries({ queryKey: ["messages", conv.id] });
+  }
   const [body, setBody] = useState("");
   const [kind, setKind] = useState<"staff" | "customer" | "note">("staff");
   const [busy, setBusy] = useState(false);
@@ -116,6 +126,8 @@ function Thread({ conv, userId, dealershipId, people, onPatch }: {
         <select aria-label="Assigned to" value={conv.assigned_to ?? ""} onChange={(e) => onPatch({ assigned_to: e.target.value || null })} className={sel}>
           <option value="">Unassigned</option>{people.map((m) => <option key={m.id} value={m.user_id}>{m.profile?.full_name || m.profile?.email || "Teammate"}</option>)}
         </select>
+        {(conv.handoff_status === "none" || conv.handoff_status === "acknowledged") && <Button size="sm" variant="outline" onClick={requestHandoff}>Request salesperson</Button>}
+        {conv.handoff_status !== "none" && <Badge variant="secondary">Handoff: {label(conv.handoff_status)}</Badge>}
         {conv.handler === "dave"
           ? <Button size="sm" onClick={() => onPatch({ handler: "staff" })}>Take over from Dave</Button>
           : <Button size="sm" variant="outline" onClick={() => onPatch({ handler: "dave" })} title="Dave replies are not switched on yet; this only records the handoff.">Hand back to Dave</Button>}

@@ -23,10 +23,14 @@ function ConsultantLayout() {
   const base = `/c/${dealershipId}`;
   const nav = [
     { to: base, label: "My Day" },
-    ...CONSULTANT_MODULES.map((m) => (m.slug === "inventory" ? { to: `${base}/inventory`, label: m.label } : { to: `${base}/m/${m.slug}`, label: m.label, badge: `P${m.phase}` })),
+    { to: `/d/${dealershipId}/leads`, label: "Leads" },
+    { to: `/d/${dealershipId}/conversations`, label: "Conversations" },
+    { to: `/d/${dealershipId}/deals`, label: "Deal Desk" },
+    { to: `${base}/inventory`, label: "Inventory" },
+    ...CONSULTANT_MODULES.filter((m) => ["card", "academy"].includes(m.slug)).map((m) => ({ to: `${base}/m/${m.slug}`, label: m.label, badge: m.status === "Planned" ? `P${m.phase}` : "Setup" })),
   ];
   return (
-    <WorkspaceShell title={dealership.name} subtitle="Consultant workspace" nav={nav}>
+    <WorkspaceShell title={dealership.name} subtitle="Salesperson workspace" nav={nav}>
       <Outlet />
     </WorkspaceShell>
   );
