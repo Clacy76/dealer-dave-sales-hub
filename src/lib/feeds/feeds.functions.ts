@@ -84,15 +84,9 @@ export const runFeedNow = createServerFn({ method: "POST" })
     if (source.transport !== "https_pull") throw new Error("Only scheduled HTTPS feeds can be run on demand");
     if (source.last_run_at && Date.now() - new Date(source.last_run_at).getTime() < 2 * 60_000) throw new Error("Please wait 2 minutes between runs");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { fetchFeed, loadCredential, ingest, diagnose } = await import("./ingest.server");
-    try {
-      const { credential } = await loadCredential(supabaseAdmin, source.id);
-      return await ingest(supabaseAdmin, source, "manual", await fetchFeed(source, credential));
-    } catch (e) {
-      const message = e instanceof Error ? e.message : String(e);
-      // fetch failures are recorded the same way as ingest failures
-      return await ingest(supabaseAdmin, { ...source }, "manual", { text: "", contentType: "" }).then(() => ({ ok: false as const, error: message, diagnosis: diagnose(message) }));
-    }
+    const { fetchFeed, loadCredential, ingest } = await import("./ingest.server");
+    const { credential } = await loadCredential(supabaseAdmin, source.id);
+    return await ingest(supabaseAdmin, source, "manual", () => fetchFeed(source, credential));
   });
 
 const SYSTEM = `You are the DealerIQ inventory setup assistant for car dealership staff (not shoppers).

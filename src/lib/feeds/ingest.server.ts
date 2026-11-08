@@ -56,10 +56,11 @@ export function prepare(source: FeedSource, text: string, contentType: string) {
   return { parsed, result };
 }
 
-export async function ingest(admin: Admin, source: FeedSource, trigger: "manual" | "schedule" | "webhook", input: { text: string; contentType: string }) {
+export async function ingest(admin: Admin, source: FeedSource, trigger: "manual" | "schedule" | "webhook", load: () => Promise<{ text: string; contentType: string }>) {
   const { data: run } = await admin.from("feed_runs").insert({ source_id: source.id, dealership_id: source.dealership_id, trigger }).select("id").single();
   const runId = run?.id;
   try {
+    const input = await load();
     const { parsed, result } = prepare(source, input.text, input.contentType);
     if (!result.valid.length) throw new Error("No valid vehicle rows; nothing was changed");
     const hash = await sha256(input.text);

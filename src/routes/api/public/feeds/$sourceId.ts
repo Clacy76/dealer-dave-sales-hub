@@ -1,0 +1,39 @@
+import { createFileRoute } from "@tanstack/react-router";
+
+const json = (body: unknown, status = 200) => Response.json(body, { status });
+
+/** Signed provider push. Headers: X-DealerIQ-Timestamp, X-DealerIQ-Signature (hex HMAC-SHA256 of "timestamp.body"), X-DealerIQ-Delivery. */
+export const Route = createFileRoute("/api/public/feeds/$sourceId")({
+  server: {
+    handlers: {
+      POST: async ({ request, params }) => {
+        if (!/^[0-9a-f-]{36}$/.test(params.sourceId)) return json({ error: "Not found" }, 404);
+        const len = Number(request.headers.get("content-length") ?? 0);
+        if (len > 15 * 1024 * 1024) return json({ error: "Payload too large" }, 413);
+        const body = await request.text();
+        if (body.length > 15 * 1024 * 1024) return json({ error: "Payload too large" }, 413);
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const { verifyWebhook } = await import("@/lib/feeds/security");
+        const { loadCredential, ingest } = await import("@/lib/feeds/ingest.server");
+        const { data: source } = await supabaseAdmin.from("feed_sources").select("*").eq("id", params.sourceId).maybeSingle();
+        // Same response for unknown and inactive sources so ids can't be probed.
+        if (!source || source.transport !== "webhook_push" || source.status !== "active") return json({ error: "Not found" }, 404);
+        const { webhookSecret } = await loadCredential(supabaseAdmin, source.id);
+        if (!webhookSecret) return json({ error: "Not found" }, 404);
+        const problem = await verifyWebhook(webhookSecret, {
+          timestamp: request.headers.get("x-dealeriq-timestamp"),
+          signature: request.headers.get("x-dealeriq-signature"),
+          delivery: request.headers.get("x-dealeriq-delivery"),
+        }, body);
+        if (problem) return json({ error: problem }, 401);
+        const since = new Date(Date.now() - 3600_000).toISOString();
+        const { count } = await supabaseAdmin.from("feed_runs").select("id", { count: "exact", head: true }).eq("source_id", source.id).gte("started_at", since);
+        if ((count ?? 0) >= 60) return json({ error: "Rate limit: 60 deliveries per hour" }, 429);
+        const { error: replay } = await supabaseAdmin.from("feed_webhook_deliveries").insert({ source_id: source.id, delivery_id: request.headers.get("x-dealeriq-delivery")! });
+        if (replay) return json({ error: "Duplicate delivery" }, 409);
+        const result = await ingest(supabaseAdmin, source, "webhook", async () => ({ text: body, contentType: request.headers.get("content-type") ?? "" }));
+        return result.ok ? json({ ok: true, rows: result.rows, errors: result.errors }) : json({ ok: false, error: result.error }, 422);
+      },
+    },
+  },
+});
