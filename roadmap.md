@@ -71,5 +71,6 @@ CRM/Dave rebuild phases below are deferred, not deleted. Existing DealerIQ remai
 - [ ] Needs Configuration: SMS/email provider + consent/opt-out; Dave auto-replies
 - [x] Deal desk: multi-pencil, configurable fees/tax + disclaimer, payment math tests, trade allowance/payoff/equity, manager approval, deal status
 - [x] Lender partner profiles with integration status; credit submission disabled, no SSN collection
-- [ ] Planned: lease worksheet, F&I menu, printable proposal, appointments
+- [x] Deal desk refinement: 3-column pencil screen, status tracker, finance/cash/lease (lease only with verified residual/MF/source), warranty/GAP/accessories, fee rules + disclosure, APR×term matrix, Print pencil, F&I handoff, Dave scenario tool
+- [ ] Planned: F&I product menu/pricing presentation, e-sign/contract, appointments
 - [ ] Blocked: credit applications/lender submission (compliant provider, consent, security review)
