@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { AlertTriangle, Bell, CalendarDays, CheckCircle2, Clock, GraduationCap, MessageSquare, QrCode, Sparkles } from "lucide-react";
+import { Users, Calculator, Car, ChevronRight, AlertTriangle, Bell, CalendarDays, CheckCircle2, Clock, GraduationCap, MessageSquare, QrCode, Sparkles } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { PageHeader } from "@/components/WorkspaceShell";
 import { Button } from "@/components/ui/button";
@@ -87,7 +87,21 @@ function MyDay() {
 
   return (
     <>
-      <PageHeader title="My Day" description={`${dealership?.name ?? ""} · ${mine ? "Your customers" : "Whole team"}`} action={<MyBadge dealershipId={dealershipId} />} />
+      <PageHeader eyebrow={`Salesperson command center · ${dealership?.name ?? ""}`} title={`${new Date(now).getHours() < 12 ? "Good morning" : new Date(now).getHours() < 17 ? "Good afternoon" : "Good evening"} — here's your day`} description={`${new Date(now).toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" })} · ${mine ? "Your customers" : "Whole team"} · ${waiting.length} handoff${waiting.length === 1 ? "" : "s"} waiting`} action={<MyBadge dealershipId={dealershipId} />} />
+      <div className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-4">
+        {([
+          { to: "/d/$dealershipId/leads", label: "Leads", hint: "Add or find a customer", icon: Users, tone: "blue" },
+          { to: "/d/$dealershipId/conversations", label: "Inbox", hint: `${unread.length} unread`, icon: MessageSquare, tone: "orange" },
+          { to: "/d/$dealershipId/deals", label: "Deal desk", hint: `${activeDeals.length} working`, icon: Calculator, tone: "green" },
+          { to: "/c/$dealershipId/inventory", label: "Inventory", hint: "Photos, prices, VINs", icon: Car, tone: "purple" },
+        ] as const).map((a) => (
+          <Link key={a.label} to={a.to} params={{ dealershipId }} className="group flex items-center gap-3 rounded-xl border bg-card p-3 shadow-card transition-all hover:-translate-y-0.5 hover:border-primary/40">
+            <span className={`grid size-10 shrink-0 place-items-center rounded-lg ${TONES[a.tone]}`}><a.icon className="size-5" /></span>
+            <span className="min-w-0"><span className="block text-sm font-bold">{a.label}</span><span className="block truncate text-[11px] text-muted-foreground">{a.hint}</span></span>
+            <ChevronRight className="ml-auto size-4 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
+          </Link>
+        ))}
+      </div>
       {manager && (
         <div className="mb-4 flex gap-1" role="radiogroup" aria-label="Scope">
           <Button size="sm" variant={mine ? "default" : "outline"} onClick={() => setScope("mine")} role="radio" aria-checked={mine}>Mine</Button>
@@ -161,10 +175,10 @@ const TONES = { blue: "bg-kpi-blue/15 text-kpi-blue", orange: "bg-kpi-orange/15 
 const BARS = { blue: "bg-kpi-blue", orange: "bg-kpi-orange", green: "bg-kpi-green", purple: "bg-kpi-purple" } as const;
 function Tile({ icon, label: l, value, sub, alert, tone = "blue" }: { icon: React.ReactNode; label: string; value: number; sub?: string; alert?: boolean; tone?: keyof typeof TONES }) {
   return (
-    <div className={`relative overflow-hidden rounded-xl border bg-card p-4 shadow-card ${alert ? "border-destructive" : ""}`}>
+    <div className={`relative overflow-hidden rounded-xl border bg-gradient-to-br from-card to-muted/60 p-4 shadow-card ${alert ? "border-destructive ring-2 ring-destructive/20" : ""}`}>
       <span className={`absolute inset-x-0 top-0 h-1 ${BARS[tone]}`} />
       <div className="flex items-center justify-between"><p className="text-xs font-medium text-muted-foreground">{l}</p><span className={`grid size-8 place-items-center rounded-lg ${TONES[tone]}`}>{icon}</span></div>
-      <p className="mt-1 font-display text-3xl font-bold">{value}</p>
+      <p className="mt-2 font-display text-4xl font-extrabold tracking-tight">{value}</p>
       {sub && <p className={`text-xs ${alert ? "text-destructive" : "text-muted-foreground"}`}>{sub}</p>}
     </div>
   );
