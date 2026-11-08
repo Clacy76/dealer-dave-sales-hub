@@ -1,6 +1,9 @@
 import { Link, useLocation } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
-import { ArrowLeftRight, LogOut, Menu, X } from "lucide-react";
+import { ArrowLeftRight, LogOut, Menu, X, Gauge, Users, MessagesSquare, Calculator, Car, IdCard, GraduationCap, Printer, Settings, Plug, Landmark, LayoutDashboard, UsersRound, CircleDot } from "lucide-react";
+import showroom from "@/assets/showroom-hero.jpg";
+
+const ICONS: Record<string, typeof Gauge> = { "My Day": Gauge, Overview: LayoutDashboard, Dashboard: LayoutDashboard, Leads: Users, Conversations: MessagesSquare, "Deal Desk": Calculator, Deals: Calculator, Inventory: Car, "Inventory & Print": Printer, Print: Printer, "My Card & Profile": IdCard, Academy: GraduationCap, Settings, Team: UsersRound, Integrations: Plug, Lenders: Landmark, Finance: Landmark };
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 
@@ -13,11 +16,14 @@ export function WorkspaceShell({ title, subtitle, nav, children }: { title: stri
   const sidebar = (
     <nav aria-label="Workspace" className="flex h-full flex-col bg-sidebar text-sidebar-foreground">
       <div className="border-b border-sidebar-border px-5 py-5">
-        <span className="font-display text-lg font-extrabold text-sidebar-accent-foreground">
-          Dealer<span className="text-sidebar-primary">IQ</span>
+        <span className="flex items-center gap-2 font-display text-lg font-extrabold text-sidebar-accent-foreground">
+          <span className="grid size-8 place-items-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground"><Car className="size-4" /></span>
+          Dealer<span className="-ml-2 text-sidebar-primary">IQ</span>
         </span>
-        <p className="mt-3 truncate text-sm font-semibold text-sidebar-accent-foreground">{title}</p>
-        <p className="text-xs">{subtitle}</p>
+        <div className="mt-4 rounded-lg bg-sidebar-accent/60 px-3 py-2">
+          <p className="truncate text-sm font-semibold text-sidebar-accent-foreground">{title}</p>
+          <p className="text-[11px] uppercase tracking-wider text-sidebar-primary">{subtitle}</p>
+        </div>
       </div>
       <ul className="flex-1 space-y-0.5 overflow-y-auto p-3">
         {nav.map((n) => {
@@ -28,11 +34,11 @@ export function WorkspaceShell({ title, subtitle, nav, children }: { title: stri
                 to={n.to}
                 onClick={() => setOpen(false)}
                 className={cn(
-                  "flex items-center justify-between rounded-md px-3 py-2 text-sm transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
-                  active && "bg-sidebar-accent font-semibold text-sidebar-accent-foreground",
+                  "relative flex items-center justify-between gap-2 rounded-lg px-3 py-2.5 text-sm transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
+                  active && "bg-sidebar-accent font-semibold text-sidebar-accent-foreground before:absolute before:inset-y-2 before:left-0 before:w-1 before:rounded-full before:bg-sidebar-primary",
                 )}
               >
-                {n.label}
+                <span className="flex items-center gap-3">{(() => { const I = ICONS[n.label] ?? CircleDot; return <I className={cn("size-4", active ? "text-sidebar-primary" : "opacity-70")} />; })()}{n.label}</span>
                 {n.badge && <span className="text-[10px] uppercase tracking-wide opacity-60">{n.badge}</span>}
               </Link>
             </li>
@@ -66,20 +72,26 @@ export function WorkspaceShell({ title, subtitle, nav, children }: { title: stri
           </button>
           <span className="truncate font-semibold">{title}</span>
         </div>
-        <main className="mx-auto max-w-6xl p-6 md:p-10">{children}</main>
+        <main className="mx-auto max-w-7xl p-4 pb-28 md:p-8 md:pb-28">{children}</main>
       </div>
     </div>
   );
 }
 
-export function PageHeader({ title, description, action }: { title: string; description?: string | undefined; action?: ReactNode }) {
+export function PageHeader({ title, description, action, eyebrow }: { title: string; description?: string | undefined; action?: ReactNode; eyebrow?: string }) {
   return (
-    <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-      <div>
-        <h1 className="text-3xl font-bold">{title}</h1>
-        {description && <p className="mt-1 text-muted-foreground">{description}</p>}
+    <div className="relative mb-6 overflow-hidden rounded-2xl bg-sidebar text-sidebar-accent-foreground shadow-card">
+      <img src={showroom} alt="" aria-hidden width={1920} height={640} className="absolute inset-0 size-full object-cover object-right opacity-70" />
+      <div className="absolute inset-0 bg-gradient-to-r from-sidebar via-sidebar/85 to-sidebar/10" />
+      <div className="absolute inset-x-0 bottom-0 h-1 bg-gradient-to-r from-sidebar-primary via-sidebar-primary/60 to-transparent" />
+      <div className="relative flex flex-wrap items-end justify-between gap-4 px-5 py-6 md:px-8 md:py-8">
+        <div className="min-w-0">
+          {eyebrow && <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-sidebar-primary">{eyebrow}</p>}
+          <h1 className="mt-1 font-display text-3xl font-extrabold md:text-4xl">{title}</h1>
+          {description && <p className="mt-1 max-w-2xl text-sm text-sidebar-foreground">{description}</p>}
+        </div>
+        {action && <div className="text-foreground">{action}</div>}
       </div>
-      {action}
     </div>
   );
 }
