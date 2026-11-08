@@ -64,7 +64,7 @@ function AuthPage() {
   async function forgot() {
     const input = document.getElementById("email") as HTMLInputElement | null;
     const email = input?.value.trim() ?? "";
-    if (!email) return toast.error("Enter your email first.");
+    if (!email) { toast.error("Enter your email first."); return; }
     const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/reset-password` });
     if (error) toast.error(error.message);
     else toast.success("If that account exists, a reset link is on its way.");
