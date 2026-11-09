@@ -18,25 +18,26 @@ export const Route = createFileRoute("/_authenticated/d/$dealershipId/activity")
 
 function ActivityHistory() {
   const { dealershipId } = Route.useParams();
-  const { roles } = useWorkspace(dealershipId);
+  const { roles, user } = useWorkspace(dealershipId);
+  const manager = isManager(roles);
   const [page, setPage] = useState(0); const [search, setSearch] = useState(""); const [since, setSince] = useState("");
   const q = useQuery({
-    queryKey: ["activity", dealershipId, page, search, since],
+    queryKey: ["activity", dealershipId, manager, page, search, since],
     placeholderData: keepPreviousData,
     queryFn: async () => {
       const [from, to] = pageRange(page);
       let r = supabase.from("audit_events").select("id, action, entity, created_at", { count: "exact" }).eq("dealership_id", dealershipId).order("created_at", { ascending: false }).range(from, to);
+      if (!manager) r = r.eq("actor_id", user.id); // salespeople see only their own actions (also enforced by RLS)
       if (search.trim()) r = r.ilike("action", `%${search.trim().replace(/[%_]/g, "")}%`);
       if (since) r = r.gte("created_at", new Date(since).toISOString());
       const { data, error, count } = await r; if (error) throw error;
       return { rows: data ?? [], total: count ?? 0 };
     },
   });
-  if (!isManager(roles)) return <p className="text-muted-foreground">Only owners and sales managers can view dealership activity.</p>;
   const total = q.data?.total ?? 0; const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   return (
     <>
-      <PageHeader eyebrow="Dealership" title="Activity history" description={`${total} event${total === 1 ? "" : "s"}`} />
+      <PageHeader eyebrow={manager ? "Dealership" : "Just you"} title={manager ? "Activity history" : "My activity history"} description={`${total} event${total === 1 ? "" : "s"}`} />
       <div className="mb-4 flex flex-wrap items-end gap-3">
         <div><Label htmlFor="act-s" className="text-xs">Search action</Label><Input id="act-s" value={search} placeholder="e.g. handoff, paperwork" onChange={(e) => { setSearch(e.target.value); setPage(0); }} /></div>
         <div><Label htmlFor="act-d" className="text-xs">Since</Label><Input id="act-d" type="date" value={since} onChange={(e) => { setSince(e.target.value); setPage(0); }} /></div>
