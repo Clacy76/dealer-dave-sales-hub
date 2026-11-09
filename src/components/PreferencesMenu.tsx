@@ -6,6 +6,24 @@ import { coverage } from "@/lib/i18n/messages";
 import { LANGS, PALETTES, type ThemeMode } from "@/lib/ui-prefs";
 import { cn } from "@/lib/utils";
 
+function CustomColorPicker() {
+  const { prefs, update } = usePrefs();
+  const cur = prefs.custom ?? { main: "#1f4fa0", second: "#f5b400" };
+  const active = prefs.palette === "custom";
+  const set = (k: "main" | "second", v: string) => update((c) => ({ ...c, palette: "custom", custom: { ...cur, ...c.custom, [k]: v } }));
+  return <div className={cn("rounded-md border p-2", active && "border-primary")}>
+    <p className="mb-2 flex items-center justify-between text-sm font-medium">Custom colors{active && <Check className="size-4" aria-hidden />}</p>
+    <div className="grid grid-cols-2 gap-2">
+      {([["main", "Main color"], ["second", "Highlight"]] as const).map(([k, l]) => (
+        <label key={k} className="flex min-h-11 items-center gap-2 text-xs">
+          <input type="color" aria-label={l} value={cur[k]} onChange={(e) => set(k, e.target.value)} className="h-9 w-10 cursor-pointer rounded border border-border bg-transparent p-0.5" />{l}
+        </label>
+      ))}
+    </div>
+    {!active && <Button variant="outline" size="sm" className="mt-2 w-full" onClick={() => update((c) => ({ ...c, palette: "custom", custom: cur }))}>Use custom colors</Button>}
+  </div>;
+}
+
 export function PreferencesMenu({ className, section }: { className?: string; section?: "language" | "colors" | "mode" }) {
   const { prefs, update, t } = usePrefs();
   const modes: { id: ThemeMode; label: string; Icon: typeof Sun }[] = [
@@ -34,12 +52,14 @@ export function PreferencesMenu({ className, section }: { className?: string; se
         </fieldset>}
         {(!section || section === "colors") && <fieldset>
           <legend className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t("prefs.colors")}</legend>
-          <div role="radiogroup" className="max-h-56 space-y-0.5 overflow-y-auto">
+          <CustomColorPicker />
+          <div role="radiogroup" aria-label="Color sets" className="mt-2 max-h-72 space-y-0.5 overflow-y-auto">
             <Button variant="ghost" role="radio" aria-checked={!prefs.palette} onClick={() => update((c) => { const { palette: _p, ...rest } = c; return rest; })}
               className="flex min-h-10 w-full items-center gap-3 rounded-md px-2 text-start text-sm hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
               <span className="h-5 w-8 rounded-md border border-dashed border-border" aria-hidden /><span className="flex-1">{t("prefs.dealerDefault")}</span>{!prefs.palette && <Check className="size-4" aria-hidden />}
             </Button>
-            {PALETTES.map((p) => (
+            {PALETTES.map((p, i) => (
+              <div key={p.id}>{"group" in p && !("group" in PALETTES[i - 1]!) && <p className="mt-2 px-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Football team colors</p>}
               <Button variant="ghost" key={p.id} role="radio" aria-checked={prefs.palette === p.id} onClick={() => update({ palette: p.id })}
                 className="flex min-h-10 w-full items-center gap-3 rounded-md px-2 text-start text-sm hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                 <span className="flex overflow-hidden rounded-md border border-border" aria-hidden>
@@ -47,7 +67,7 @@ export function PreferencesMenu({ className, section }: { className?: string; se
                   <span className="h-5 w-4" style={{ background: p.swatch[0] }} /><span className="h-5 w-4" style={{ background: p.swatch[1] }} />
                 </span>
                 <span className="flex-1">{p.label}</span>{prefs.palette === p.id && <Check className="size-4" aria-hidden />}
-              </Button>
+              </Button></div>
             ))}
           </div>
         </fieldset>}
