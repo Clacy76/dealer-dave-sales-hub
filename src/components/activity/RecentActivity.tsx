@@ -15,7 +15,7 @@ export function RecentActivity({ dealershipId, userId }: { dealershipId: string;
   const today = rows.filter((a) => new Date(a.created_at).toDateString() === new Date().toDateString()).length;
   const latest = rows[0];
   const summary = audit.isLoading ? "Loading…" : rows.length === 0 ? "No activity yet"
-    : `${today} today · latest: ${activityLabel(latest!.action)} (${ago(latest!.created_at)})`;
+    : `${today >= rows.length && rows.length >= 20 ? "20+" : today} today · latest: ${activityLabel(latest!.action)} (${ago(latest!.created_at)})`;
   return (
     <PanelPrefsProvider userId={userId}>
       <CollapsiblePanel id="recent-activity" title="Recent activity" icon={<History className="size-4" />} tone="teal" defaultOpen={false} summary={summary}
