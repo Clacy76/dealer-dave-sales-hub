@@ -1,4 +1,6 @@
 # Roadmap
+- [ ] Harden Hiline CSV review, feed readiness/configuration visibility and customizable per-vehicle QR printing; verify authorized CSV without changing legacy
+- [ ] Activate Hiline automatic refresh and photo URL ingestion — blocked by missing authorized legacy endpoint/access, secure egress and isolated concurrency validation
 - [x] Add visible Policy Review back controls and verify return to Corporate Admin
 - [ ] Complete safe corporate access setup for Arturo, Scott and Will — account creation requires Cloud Users invitations; role grants and privileged security validation require isolated backend approval
 - [x] Explain invitation options: Cloud Users sends account invitations; dealership Team creates shareable dealer-only links, neither automatically grants corporate Super Admin
