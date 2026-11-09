@@ -1,0 +1,2 @@
+# Inventory identity checks
+- VIN checksum/year-code checks are advisory pure functions, not proof of issuance or attribute decoding; CSV preview never rewrites identifiers or changes existing commit behavior.
