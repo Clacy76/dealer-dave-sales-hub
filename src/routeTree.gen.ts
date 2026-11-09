@@ -42,6 +42,8 @@ import { Route as AuthenticatedDDealershipIdSettingsRouteImport } from './routes
 import { Route as AuthenticatedDDealershipIdTeamRouteImport } from './routes/_authenticated/d.$dealershipId.team'
 import { Route as ApiPublicFeedsSourceIdRouteImport } from './routes/api/public/feeds/$sourceId'
 import { Route as ApiPublicJobsFeedSyncRouteImport } from './routes/api/public/jobs/feed-sync'
+import { Route as ApiPublicJobsStipRetentionRouteImport } from './routes/api/public/jobs/stip-retention'
+import { Route as ApiPublicStipsUploadRouteImport } from './routes/api/public/stips/upload'
 import { Route as AuthenticatedCDealershipIdMModuleRouteImport } from './routes/_authenticated/c.$dealershipId.m.$module'
 import { Route as AuthenticatedDDealershipIdDealsIndexRouteImport } from './routes/_authenticated/d.$dealershipId.deals.index'
 import { Route as AuthenticatedDDealershipIdDealsDealIdRouteImport } from './routes/_authenticated/d.$dealershipId.deals.$dealId'
@@ -236,6 +238,17 @@ const ApiPublicJobsFeedSyncRoute = ApiPublicJobsFeedSyncRouteImport.update({
   path: '/api/public/jobs/feed-sync',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicJobsStipRetentionRoute =
+  ApiPublicJobsStipRetentionRouteImport.update({
+    id: '/api/public/jobs/stip-retention',
+    path: '/api/public/jobs/stip-retention',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicStipsUploadRoute = ApiPublicStipsUploadRouteImport.update({
+  id: '/api/public/stips/upload',
+  path: '/api/public/stips/upload',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedCDealershipIdMModuleRoute =
   AuthenticatedCDealershipIdMModuleRouteImport.update({
     id: '/m/$module',
@@ -322,6 +335,8 @@ export interface FileRoutesByFullPath {
   '/d/$dealershipId/team': typeof AuthenticatedDDealershipIdTeamRoute
   '/api/public/feeds/$sourceId': typeof ApiPublicFeedsSourceIdRoute
   '/api/public/jobs/feed-sync': typeof ApiPublicJobsFeedSyncRoute
+  '/api/public/jobs/stip-retention': typeof ApiPublicJobsStipRetentionRoute
+  '/api/public/stips/upload': typeof ApiPublicStipsUploadRoute
   '/c/$dealershipId/': typeof AuthenticatedCDealershipIdIndexRoute
   '/d/$dealershipId/': typeof AuthenticatedDDealershipIdIndexRoute
   '/c/$dealershipId/m/$module': typeof AuthenticatedCDealershipIdMModuleRoute
@@ -363,6 +378,8 @@ export interface FileRoutesByTo {
   '/d/$dealershipId/team': typeof AuthenticatedDDealershipIdTeamRoute
   '/api/public/feeds/$sourceId': typeof ApiPublicFeedsSourceIdRoute
   '/api/public/jobs/feed-sync': typeof ApiPublicJobsFeedSyncRoute
+  '/api/public/jobs/stip-retention': typeof ApiPublicJobsStipRetentionRoute
+  '/api/public/stips/upload': typeof ApiPublicStipsUploadRoute
   '/c/$dealershipId': typeof AuthenticatedCDealershipIdIndexRoute
   '/d/$dealershipId': typeof AuthenticatedDDealershipIdIndexRoute
   '/c/$dealershipId/m/$module': typeof AuthenticatedCDealershipIdMModuleRoute
@@ -408,6 +425,8 @@ export interface FileRoutesById {
   '/_authenticated/d/$dealershipId/team': typeof AuthenticatedDDealershipIdTeamRoute
   '/api/public/feeds/$sourceId': typeof ApiPublicFeedsSourceIdRoute
   '/api/public/jobs/feed-sync': typeof ApiPublicJobsFeedSyncRoute
+  '/api/public/jobs/stip-retention': typeof ApiPublicJobsStipRetentionRoute
+  '/api/public/stips/upload': typeof ApiPublicStipsUploadRoute
   '/_authenticated/c/$dealershipId/': typeof AuthenticatedCDealershipIdIndexRoute
   '/_authenticated/d/$dealershipId/': typeof AuthenticatedDDealershipIdIndexRoute
   '/_authenticated/c/$dealershipId/m/$module': typeof AuthenticatedCDealershipIdMModuleRoute
@@ -453,6 +472,8 @@ export interface FileRouteTypes {
     | '/d/$dealershipId/team'
     | '/api/public/feeds/$sourceId'
     | '/api/public/jobs/feed-sync'
+    | '/api/public/jobs/stip-retention'
+    | '/api/public/stips/upload'
     | '/c/$dealershipId/'
     | '/d/$dealershipId/'
     | '/c/$dealershipId/m/$module'
@@ -494,6 +515,8 @@ export interface FileRouteTypes {
     | '/d/$dealershipId/team'
     | '/api/public/feeds/$sourceId'
     | '/api/public/jobs/feed-sync'
+    | '/api/public/jobs/stip-retention'
+    | '/api/public/stips/upload'
     | '/c/$dealershipId'
     | '/d/$dealershipId'
     | '/c/$dealershipId/m/$module'
@@ -538,6 +561,8 @@ export interface FileRouteTypes {
     | '/_authenticated/d/$dealershipId/team'
     | '/api/public/feeds/$sourceId'
     | '/api/public/jobs/feed-sync'
+    | '/api/public/jobs/stip-retention'
+    | '/api/public/stips/upload'
     | '/_authenticated/c/$dealershipId/'
     | '/_authenticated/d/$dealershipId/'
     | '/_authenticated/c/$dealershipId/m/$module'
@@ -562,6 +587,8 @@ export interface RootRouteChildren {
   VTokenRoute: typeof VTokenRoute
   ApiPublicFeedsSourceIdRoute: typeof ApiPublicFeedsSourceIdRoute
   ApiPublicJobsFeedSyncRoute: typeof ApiPublicJobsFeedSyncRoute
+  ApiPublicJobsStipRetentionRoute: typeof ApiPublicJobsStipRetentionRoute
+  ApiPublicStipsUploadRoute: typeof ApiPublicStipsUploadRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -797,6 +824,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicJobsFeedSyncRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/jobs/stip-retention': {
+      id: '/api/public/jobs/stip-retention'
+      path: '/api/public/jobs/stip-retention'
+      fullPath: '/api/public/jobs/stip-retention'
+      preLoaderRoute: typeof ApiPublicJobsStipRetentionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/stips/upload': {
+      id: '/api/public/stips/upload'
+      path: '/api/public/stips/upload'
+      fullPath: '/api/public/stips/upload'
+      preLoaderRoute: typeof ApiPublicStipsUploadRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/c/$dealershipId/m/$module': {
       id: '/_authenticated/c/$dealershipId/m/$module'
       path: '/m/$module'
@@ -993,6 +1034,8 @@ const rootRouteChildren: RootRouteChildren = {
   VTokenRoute: VTokenRoute,
   ApiPublicFeedsSourceIdRoute: ApiPublicFeedsSourceIdRoute,
   ApiPublicJobsFeedSyncRoute: ApiPublicJobsFeedSyncRoute,
+  ApiPublicJobsStipRetentionRoute: ApiPublicJobsStipRetentionRoute,
+  ApiPublicStipsUploadRoute: ApiPublicStipsUploadRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
