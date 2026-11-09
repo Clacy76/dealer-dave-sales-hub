@@ -108,7 +108,7 @@ function Leads() {
               <li key={c.id}>
                 <Link to="/d/$dealershipId/leads/$customerId" params={{ dealershipId, customerId: c.id }} className="grid min-h-16 grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 px-4 py-3 hover:bg-muted/40 md:grid-cols-[2fr_1.6fr_1fr_1fr_1fr_24px]">
                   <span className="flex min-w-0 items-center gap-3">
-                    <span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary/10 text-xs font-extrabold text-primary">{(c.first_name[0] ?? "") + (c.last_name?.[0] ?? "")}</span>
+                    <span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary/10 text-xs font-extrabold text-primary">{`${c.first_name} ${c.last_name ?? ""}`.replace(/\[[^\]]*\]/g, "").trim().split(/\s+/).map((w) => w[0] ?? "").join("").slice(0, 2).toUpperCase()}</span>
                     <span className="min-w-0"><span className="block truncate font-semibold">{c.first_name} {c.last_name}</span><span className="block truncate text-xs text-muted-foreground">{c.phone || c.email || "No contact yet"} · {new Date(c.created_at).toLocaleDateString([], { month: "short", day: "numeric" })}</span></span>
                   </span>
                   <span className={cn("justify-self-end rounded-full px-2.5 py-0.5 text-[11px] font-bold md:hidden", STATUS_TONE[c.status])}>{label(c.status)}</span>
