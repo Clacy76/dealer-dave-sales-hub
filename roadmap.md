@@ -1,5 +1,9 @@
 # DealerIQ Platform Roadmap
 
+## Named internal assistant UX
+- [ ] Inspect safe existing dealer name persistence; consistent default/name on dashboard, lead, chat and prompts; remove redundant chooser.
+- [ ] Verify actual authorized lead summary, conversation/handoff context and real chat; no invented data, shared schema mutation or publishing.
+
 ## Supplied test inventory verification
 - [x] Read-only upload/database comparison: 813-byte 10-row file not imported; QA 9 older vehicles / Lacy 0; no duplicate identities or wrong-tenant joins.
 - [x] Verified eight sample VIN checksum failures and one year-code mismatch, absent photo/condition/availability/tenant fields; added non-mutating CSV advisories + tests.
