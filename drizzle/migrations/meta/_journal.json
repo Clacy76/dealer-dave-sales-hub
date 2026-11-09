@@ -260,6 +260,13 @@
       "when": 1794195470088,
       "tag": "0036_internal_dave_signage_resolver",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1794195629557,
+      "tag": "0037_dave_qr_photo_permission",
+      "breakpoints": true
     }
   ]
 }

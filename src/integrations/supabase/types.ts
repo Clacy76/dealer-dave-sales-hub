@@ -4126,6 +4126,10 @@ export type Database = {
         Args: { _criteria?: Json; _page?: number; _secret: string }
         Returns: Json
       }
+      dave_qr_photo_path: {
+        Args: { _photo: string; _secret: string }
+        Returns: string
+      }
       dave_qr_start: { Args: { _sign_token: string }; Returns: Json }
       dave_qr_submit: { Args: { _input: Json; _secret: string }; Returns: Json }
       dave_qr_turn: {
