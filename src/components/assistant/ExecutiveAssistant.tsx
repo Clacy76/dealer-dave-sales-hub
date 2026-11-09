@@ -44,7 +44,7 @@ export function ExecutiveAssistant({ dealershipId }: { dealershipId: string; rol
   const priorities = attention.data?.items ?? [];
   const [showAttention, setShowAttention] = useState(false);
   const tier = priorities[0]?.tier;
-  const greet = () => setTurns(t => t.length ? t : [{ role: "assistant", text: priorities.length ? `Hi, I'm ${name}. You have ${priorities.length}${attention.data?.limited ? "+" : ""} unresolved item${priorities.length === 1 ? "" : "s"}. They're listed below. What can I help you with?` : `Hi, I'm ${name}. Nothing's waiting on you right now. What can I help you with?` }]);
+  const greet = () => setTurns(t => t.length ? t : [{ role: "assistant", text: priorities.length ? `Hi, I'm ${name === "Your Assistant" ? "your assistant" : name}. You have ${priorities.length}${attention.data?.limited ? "+" : ""} unresolved item${priorities.length === 1 ? "" : "s"}. They're listed below. What can I help you with?` : `Hi, I'm ${name === "Your Assistant" ? "your assistant" : name}. Nothing's waiting on you right now. What can I help you with?` }]);
   const showPriorities = () => { setShowAttention(priorities.length > 0); setExpanded(true); greet(); };
   async function send(text = message) {
     if (!text.trim() || busyRef.current) return;
