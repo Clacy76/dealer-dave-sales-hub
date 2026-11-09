@@ -163,7 +163,7 @@ export const daveSessionView = createServerFn({ method: "POST" })
     const sb = (context as Ctx).supabase;
     const [s, m] = await Promise.all([
       sb.from("dave_sessions").select("*").eq("id", data.sessionId).maybeSingle(),
-      sb.from("dave_session_messages").select("id, role, body, stage, created_at").eq("session_id", data.sessionId).order("created_at"),
+      sb.from("dave_session_messages").select("id, role, body, stage, created_at, language, ai_translated").eq("session_id", data.sessionId).order("created_at"),
     ]);
     if (!s.data) throw new Error("Session not found.");
     return { session: s.data, messages: m.data ?? [] };
