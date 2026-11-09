@@ -1,4 +1,5 @@
 # Roadmap
+- [ ] Fix dashboard arrangement and scoreboard persistence across sign-in; verify account restore and save failures
 - [x] Create salesperson, dealership and super-admin manuals with current screenshots and verified limitations
 - [x] Separate preview sales/inventory tools, add inventory-manager sticker workspace, check management in deal AI and test existing role rules
 - [ ] Independently assign GM/GSM/finance roles and enforce narrower deal/print database policies — blocked pending isolated-backend approval; see docs/remediation/role-specific-workspaces.md
