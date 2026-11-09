@@ -1,10 +1,12 @@
 # DealerIQ Platform Roadmap
 
 ## Dealership-wide Dave QR & service-to-sales extension
-- [ ] Generic Talk to Dave sign destinations and manager campaign/service scripts; no VIN or salesperson binding.
-- [ ] Token-secured public chat with dealer inventory criteria, fresh availability checks and honest feed status.
-- [ ] Optional service trade facts, affirmative contact/handoff with full transcript and service QR attribution.
-- [ ] Verify consent/no scan lead, inventory/sold exclusion, tenant scope, handoff dashboard read-back, desktop/mobile.
+- [x] Generic Talk to Dave sign destinations and manager campaign/service scripts; no VIN or salesperson binding.
+- [x] Token-secured public chat with deterministic dealer inventory criteria, fresh availability checks and honest feed status; no full conversational AI reasoning claimed.
+- [x] Optional service trade facts, affirmative contact/handoff with full transcript and service QR attribution.
+- [x] Owner and anonymous-browser checks: consent rejection, invalid secret rejection, inventory/sold exclusion, duplicate turn replay, handoff dashboard read-back, desktop/mobile. 90 targeted tests passed.
+- [ ] Needs Configuration: lower-role/cross-tenant account fixtures and real approved-photo fixtures for complete browser checks.
+- [ ] Planned: richer conversational inventory reasoning and feed import of verified options/stock arrival/photos; current search uses saved authorized inventory and does not refresh the provider feed itself.
 - [ ] Blocked: stable published domain, real synchronized feeds and verified appraisal/calendar providers before live rollout.
 
 ## Signage & General QR Codes
