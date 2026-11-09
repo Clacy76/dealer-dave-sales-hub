@@ -78,6 +78,7 @@ import { Route as AuthenticatedDDealershipIdInventoryVehicleIdRouteImport } from
 import { Route as AuthenticatedDDealershipIdInventoryImportRouteImport } from './routes/_authenticated/d.$dealershipId.inventory.import'
 import { Route as AuthenticatedDDealershipIdInventoryImportsRouteImport } from './routes/_authenticated/d.$dealershipId.inventory.imports'
 import { Route as AuthenticatedDDealershipIdInventoryNewRouteImport } from './routes/_authenticated/d.$dealershipId.inventory.new'
+import { Route as AuthenticatedDDealershipIdInventoryScrapeRouteImport } from './routes/_authenticated/d.$dealershipId.inventory.scrape'
 import { Route as AuthenticatedDDealershipIdLeadsIndexRouteImport } from './routes/_authenticated/d.$dealershipId.leads.index'
 import { Route as AuthenticatedDDealershipIdLeadsCustomerIdRouteImport } from './routes/_authenticated/d.$dealershipId.leads.$customerId'
 import { Route as AuthenticatedDDealershipIdMModuleRouteImport } from './routes/_authenticated/d.$dealershipId.m.$module'
@@ -472,6 +473,12 @@ const AuthenticatedDDealershipIdInventoryNewRoute =
     path: '/inventory/new',
     getParentRoute: () => AuthenticatedDDealershipIdRoute,
   } as any)
+const AuthenticatedDDealershipIdInventoryScrapeRoute =
+  AuthenticatedDDealershipIdInventoryScrapeRouteImport.update({
+    id: '/inventory/scrape',
+    path: '/inventory/scrape',
+    getParentRoute: () => AuthenticatedDDealershipIdRoute,
+  } as any)
 const AuthenticatedDDealershipIdLeadsIndexRoute =
   AuthenticatedDDealershipIdLeadsIndexRouteImport.update({
     id: '/leads/',
@@ -558,6 +565,7 @@ export interface FileRoutesByFullPath {
   '/d/$dealershipId/inventory/import': typeof AuthenticatedDDealershipIdInventoryImportRoute
   '/d/$dealershipId/inventory/imports': typeof AuthenticatedDDealershipIdInventoryImportsRoute
   '/d/$dealershipId/inventory/new': typeof AuthenticatedDDealershipIdInventoryNewRoute
+  '/d/$dealershipId/inventory/scrape': typeof AuthenticatedDDealershipIdInventoryScrapeRoute
   '/d/$dealershipId/leads/$customerId': typeof AuthenticatedDDealershipIdLeadsCustomerIdRoute
   '/d/$dealershipId/m/$module': typeof AuthenticatedDDealershipIdMModuleRoute
   '/d/$dealershipId/deals/': typeof AuthenticatedDDealershipIdDealsIndexRoute
@@ -629,6 +637,7 @@ export interface FileRoutesByTo {
   '/d/$dealershipId/inventory/import': typeof AuthenticatedDDealershipIdInventoryImportRoute
   '/d/$dealershipId/inventory/imports': typeof AuthenticatedDDealershipIdInventoryImportsRoute
   '/d/$dealershipId/inventory/new': typeof AuthenticatedDDealershipIdInventoryNewRoute
+  '/d/$dealershipId/inventory/scrape': typeof AuthenticatedDDealershipIdInventoryScrapeRoute
   '/d/$dealershipId/leads/$customerId': typeof AuthenticatedDDealershipIdLeadsCustomerIdRoute
   '/d/$dealershipId/m/$module': typeof AuthenticatedDDealershipIdMModuleRoute
   '/d/$dealershipId/deals': typeof AuthenticatedDDealershipIdDealsIndexRoute
@@ -704,6 +713,7 @@ export interface FileRoutesById {
   '/_authenticated/d/$dealershipId/inventory/import': typeof AuthenticatedDDealershipIdInventoryImportRoute
   '/_authenticated/d/$dealershipId/inventory/imports': typeof AuthenticatedDDealershipIdInventoryImportsRoute
   '/_authenticated/d/$dealershipId/inventory/new': typeof AuthenticatedDDealershipIdInventoryNewRoute
+  '/_authenticated/d/$dealershipId/inventory/scrape': typeof AuthenticatedDDealershipIdInventoryScrapeRoute
   '/_authenticated/d/$dealershipId/leads/$customerId': typeof AuthenticatedDDealershipIdLeadsCustomerIdRoute
   '/_authenticated/d/$dealershipId/m/$module': typeof AuthenticatedDDealershipIdMModuleRoute
   '/_authenticated/d/$dealershipId/deals/': typeof AuthenticatedDDealershipIdDealsIndexRoute
@@ -779,6 +789,7 @@ export interface FileRouteTypes {
     | '/d/$dealershipId/inventory/import'
     | '/d/$dealershipId/inventory/imports'
     | '/d/$dealershipId/inventory/new'
+    | '/d/$dealershipId/inventory/scrape'
     | '/d/$dealershipId/leads/$customerId'
     | '/d/$dealershipId/m/$module'
     | '/d/$dealershipId/deals/'
@@ -850,6 +861,7 @@ export interface FileRouteTypes {
     | '/d/$dealershipId/inventory/import'
     | '/d/$dealershipId/inventory/imports'
     | '/d/$dealershipId/inventory/new'
+    | '/d/$dealershipId/inventory/scrape'
     | '/d/$dealershipId/leads/$customerId'
     | '/d/$dealershipId/m/$module'
     | '/d/$dealershipId/deals'
@@ -924,6 +936,7 @@ export interface FileRouteTypes {
     | '/_authenticated/d/$dealershipId/inventory/import'
     | '/_authenticated/d/$dealershipId/inventory/imports'
     | '/_authenticated/d/$dealershipId/inventory/new'
+    | '/_authenticated/d/$dealershipId/inventory/scrape'
     | '/_authenticated/d/$dealershipId/leads/$customerId'
     | '/_authenticated/d/$dealershipId/m/$module'
     | '/_authenticated/d/$dealershipId/deals/'
@@ -1440,6 +1453,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDDealershipIdInventoryNewRouteImport
       parentRoute: typeof AuthenticatedDDealershipIdRoute
     }
+    '/_authenticated/d/$dealershipId/inventory/scrape': {
+      id: '/_authenticated/d/$dealershipId/inventory/scrape'
+      path: '/inventory/scrape'
+      fullPath: '/d/$dealershipId/inventory/scrape'
+      preLoaderRoute: typeof AuthenticatedDDealershipIdInventoryScrapeRouteImport
+      parentRoute: typeof AuthenticatedDDealershipIdRoute
+    }
     '/_authenticated/d/$dealershipId/leads/': {
       id: '/_authenticated/d/$dealershipId/leads/'
       path: '/leads'
@@ -1534,6 +1554,7 @@ interface AuthenticatedDDealershipIdRouteChildren {
   AuthenticatedDDealershipIdInventoryImportRoute: typeof AuthenticatedDDealershipIdInventoryImportRoute
   AuthenticatedDDealershipIdInventoryImportsRoute: typeof AuthenticatedDDealershipIdInventoryImportsRoute
   AuthenticatedDDealershipIdInventoryNewRoute: typeof AuthenticatedDDealershipIdInventoryNewRoute
+  AuthenticatedDDealershipIdInventoryScrapeRoute: typeof AuthenticatedDDealershipIdInventoryScrapeRoute
   AuthenticatedDDealershipIdLeadsCustomerIdRoute: typeof AuthenticatedDDealershipIdLeadsCustomerIdRoute
   AuthenticatedDDealershipIdMModuleRoute: typeof AuthenticatedDDealershipIdMModuleRoute
   AuthenticatedDDealershipIdDealsIndexRoute: typeof AuthenticatedDDealershipIdDealsIndexRoute
@@ -1588,6 +1609,8 @@ const AuthenticatedDDealershipIdRouteChildren: AuthenticatedDDealershipIdRouteCh
       AuthenticatedDDealershipIdInventoryImportsRoute,
     AuthenticatedDDealershipIdInventoryNewRoute:
       AuthenticatedDDealershipIdInventoryNewRoute,
+    AuthenticatedDDealershipIdInventoryScrapeRoute:
+      AuthenticatedDDealershipIdInventoryScrapeRoute,
     AuthenticatedDDealershipIdLeadsCustomerIdRoute:
       AuthenticatedDDealershipIdLeadsCustomerIdRoute,
     AuthenticatedDDealershipIdMModuleRoute:
