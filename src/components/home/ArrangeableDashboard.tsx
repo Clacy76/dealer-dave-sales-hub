@@ -10,8 +10,10 @@ const LABELS: Record<BlockId, string> = {
   next: "Next action", spotlight: "Vehicle", activity: "Customer activity", quick: "Quick actions",
 };
 
-export function ArrangeableDashboard({ userId, blocks }: { userId: string; blocks: Record<BlockId, ReactNode> }) {
-  const { layout, update, reset } = useDashLayout(userId);
+export function ArrangeableDashboard({ userId, blocks, scope = "c", labels = {} }: { userId: string; blocks: Partial<Record<BlockId, ReactNode>>; scope?: string; labels?: Partial<Record<BlockId, string>> }) {
+  const { layout: full, update, reset } = useDashLayout(userId, scope);
+  const layout = { ...full, side: full.side.filter((b) => blocks[b] != null), main: full.main.filter((b) => blocks[b] != null) };
+  const label = (id: BlockId) => labels[id] ?? LABELS[id];
   const [editing, setEditing] = useState(false);
   const [dragging, setDragging] = useState<BlockId | null>(null);
 
@@ -20,10 +22,10 @@ export function ArrangeableDashboard({ userId, blocks }: { userId: string; block
   const Controls = ({ id }: { id: BlockId }) => (
     <div className="mb-1 flex items-center gap-1 rounded-md bg-muted px-2 py-1 text-xs font-semibold">
       <GripVertical className="size-4 text-muted-foreground" aria-hidden />
-      <span className="flex-1">{LABELS[id]}</span>
-      <Button size="icon" variant="ghost" className="size-8" aria-label={`Move ${LABELS[id]} up`} onClick={() => update(nudge(layout, id, -1))}><ArrowUp className="size-4" /></Button>
-      <Button size="icon" variant="ghost" className="size-8" aria-label={`Move ${LABELS[id]} down`} onClick={() => update(nudge(layout, id, 1))}><ArrowDown className="size-4" /></Button>
-      <Button size="icon" variant="ghost" className="size-8" aria-label={`Move ${LABELS[id]} to other column`} onClick={() => update(switchColumn(layout, id))}><ArrowLeftRight className="size-4" /></Button>
+      <span className="flex-1">{label(id)}</span>
+      <Button size="icon" variant="ghost" className="size-8" aria-label={`Move ${label(id)} up`} onClick={() => update(nudge(layout, id, -1))}><ArrowUp className="size-4" /></Button>
+      <Button size="icon" variant="ghost" className="size-8" aria-label={`Move ${label(id)} down`} onClick={() => update(nudge(layout, id, 1))}><ArrowDown className="size-4" /></Button>
+      <Button size="icon" variant="ghost" className="size-8" aria-label={`Move ${label(id)} to other column`} onClick={() => update(switchColumn(layout, id))}><ArrowLeftRight className="size-4" /></Button>
     </div>
   );
 

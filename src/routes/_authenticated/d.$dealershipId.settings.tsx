@@ -94,6 +94,7 @@ function Settings() {
     <>
       <PageHeader title="Settings" description="Branding, contact details, Dave, lead routing, and print defaults." />
       <AssistantNameSetting dealershipId={dealershipId} owner={roles.includes("owner")} />
+      <Link to="/d/$dealershipId/offers" params={{ dealershipId }} className="mb-3 block rounded-xl border bg-card p-4 text-sm shadow-card hover:border-primary"><span className="font-semibold">Rates, incentives & extended warranties →</span><span className="block text-muted-foreground">Rebates, special rates, giveaways, guarantees and protection products Dave can offer.</span></Link>
       <Link to="/d/$dealershipId/follow-up" params={{ dealershipId }} className="mb-6 block rounded-xl border bg-card p-4 text-sm shadow-card hover:border-primary"><span className="font-semibold">Dave follow-up cadence & contact rules →</span><span className="block text-muted-foreground">Business hours, quiet hours, weekly limits, templates and cadences.</span></Link>
       <form onSubmit={save} className="space-y-8">
         <fieldset disabled={!canEdit} className="grid gap-4 rounded-lg border bg-card p-6 shadow-card md:grid-cols-2">

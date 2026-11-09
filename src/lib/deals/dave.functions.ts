@@ -1,16 +1,19 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { applyScenario, calculatePencil, validatePencil, type PencilInputs } from "./math";
+import { applyScenario, calculatePencil, validatePencil, type PencilInputs, type ScenarioRequest } from "./math";
+import { describeProduct, describeProgram, isProgramLive, rateProgramFor, type Program, type ProtectionProduct } from "./programs";
 
 const SYSTEM = `You are Dave, the DealerIQ deal desk assistant for dealership staff.
 You can do exactly one action: propose alternative pencil scenarios that change ONLY term (months), cash down ($) and APR (%).
 Rules:
 - Never change selling price, fees, taxes, trades, products or rebates.
 - Only set aprPct if the user states an APR; otherwise omit it (the current APR is kept). Never invent lender rates.
+- To use a dealer special rate from DEALER PROGRAMS, set rateProgramId to its id instead of aprPct; the system applies its APR only when the term qualifies.
+- You may mention dealer rebates, incentives, giveaways, guarantees and protection products ONLY from the lists provided, with their fine print; never invent one.
 - Never say a lender approved anything, and never promise a rate or payment to a customer. Payments are estimates computed by the system, not by you.
 - At most 6 scenarios. Terms 12-96 months. Down 0-200000.
-Reply ONLY with JSON: {"reply": string (one or two short sentences), "scenarios": [{"label": string (<=40 chars), "termMonths"?: number, "cashDown"?: number, "aprPct"?: number}]}.
+Reply ONLY with JSON: {"reply": string (one or two short sentences), "scenarios": [{"label": string (<=40 chars), "termMonths"?: number, "cashDown"?: number, "aprPct"?: number, "rateProgramId"?: string}]}.
 If the request is not about creating scenarios, return an empty scenarios array and explain briefly what you can do.`;
 
 const Scenario = z.object({
@@ -18,6 +21,7 @@ const Scenario = z.object({
   termMonths: z.number().int().min(12).max(96).optional(),
   cashDown: z.number().min(0).max(200000).optional(),
   aprPct: z.number().min(0).max(36).optional(),
+  rateProgramId: z.string().uuid().optional(),
 });
 
 export const daveCreateScenarios = createServerFn({ method: "POST" })
@@ -34,6 +38,14 @@ export const daveCreateScenarios = createServerFn({ method: "POST" })
     if (!last) return { reply: "Save one pencil first so I have the price, fees and trade to work from.", created: [] };
     const base = last.inputs as unknown as PencilInputs;
 
+    const [pr, pp] = await Promise.all([
+      sb.from("dealer_programs").select("*").eq("dealership_id", deal.dealership_id).eq("active", true),
+      sb.from("dealer_protection_products").select("*").eq("dealership_id", deal.dealership_id).eq("active", true),
+    ]);
+    const today = new Date();
+    const programs = ((pr.data ?? []) as unknown as Program[]).filter((p) => isProgramLive(p, today));
+    const products = (pp.data ?? []) as unknown as ProtectionProduct[];
+    const knowledge = `DEALER PROGRAMS (current):\n${programs.map((p) => `- id ${p.id} [${p.kind}] ${describeProgram(p)}${p.fine_print ? ` (fine print: ${p.fine_print})` : ""}`).join("\n") || "- none entered"}\nPROTECTION PRODUCTS:\n${products.map((p) => `- ${describeProduct(p)}`).join("\n") || "- none entered"}`;
     const { generateChatCompletion, GatewayError } = await import("@lovable.dev/ai-gateway");
     let parsed: { reply: string; scenarios: z.infer<typeof Scenario>[] };
     try {
@@ -42,6 +54,7 @@ export const daveCreateScenarios = createServerFn({ method: "POST" })
         response_format: { type: "json_object" },
         messages: [
           { role: "system", content: SYSTEM },
+          { role: "system", content: knowledge },
           { role: "user", content: `Current pencil: term ${base.termMonths} months, cash down $${base.cashDown}, APR ${base.aprPct}%, deal type ${base.dealType ?? "finance"}.\nRequest: ${data.request}` },
         ],
       });
@@ -58,7 +71,13 @@ export const daveCreateScenarios = createServerFn({ method: "POST" })
 
     const created: { label: string; monthlyPayment: number }[] = [];
     for (const s of parsed.scenarios) {
-      const inputs = applyScenario(base, s);
+      let req: ScenarioRequest = { label: s.label, termMonths: s.termMonths, cashDown: s.cashDown, aprPct: s.aprPct };
+      if (s.rateProgramId) {
+        const rp = rateProgramFor(programs, s.rateProgramId, s.termMonths ?? base.termMonths, today);
+        if (!rp) continue; // never guess: skip scenarios whose rate program doesn't qualify
+        req = { ...req, aprPct: Number(rp.apr_pct) };
+      }
+      const inputs = applyScenario(base, req);
       if (validatePencil(inputs).length) continue;
       const results = calculatePencil(inputs);
       const label = `Dave: ${s.label}`.slice(0, 60);

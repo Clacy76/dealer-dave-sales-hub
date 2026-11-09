@@ -47,3 +47,4 @@
 - Repeat QR inquiry vehicle context reads RLS-visible submitted chat facts until a nullable immutable conversation vehicle FK is deployed; explicit no-selection never inherits a prior customer vehicle.
 - Feed hostname syntax is not SSRF protection; exact allowlists remain default empty and direct network fetch is blocked until a verified DNS/connected-IP enforcing egress path exists.
 - Executive dashboard tools are read-only; unsafe shared-backend writes stay blocked.
+- Dealer programs/protection products: dealer-scoped tables; Dave applies special APR only via server-checked `rateProgramFor`. Dashboard layout: `dashboard-layout.ts`, localStorage per user/dashboard.

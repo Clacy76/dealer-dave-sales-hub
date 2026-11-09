@@ -1265,6 +1265,142 @@ export type Database = {
           },
         ]
       }
+      dealer_programs: {
+        Row: {
+          active: boolean
+          amount: number | null
+          applies_to: string | null
+          apr_pct: number | null
+          created_at: string
+          created_by: string | null
+          dealership_id: string
+          details: string | null
+          ends_on: string | null
+          fine_print: string | null
+          id: string
+          kind: string
+          starts_on: string | null
+          term_max: number | null
+          term_min: number | null
+          title: string
+          updated_at: string
+          vehicle_condition: string
+        }
+        Insert: {
+          active?: boolean
+          amount?: number | null
+          applies_to?: string | null
+          apr_pct?: number | null
+          created_at?: string
+          created_by?: string | null
+          dealership_id: string
+          details?: string | null
+          ends_on?: string | null
+          fine_print?: string | null
+          id?: string
+          kind: string
+          starts_on?: string | null
+          term_max?: number | null
+          term_min?: number | null
+          title: string
+          updated_at?: string
+          vehicle_condition?: string
+        }
+        Update: {
+          active?: boolean
+          amount?: number | null
+          applies_to?: string | null
+          apr_pct?: number | null
+          created_at?: string
+          created_by?: string | null
+          dealership_id?: string
+          details?: string | null
+          ends_on?: string | null
+          fine_print?: string | null
+          id?: string
+          kind?: string
+          starts_on?: string | null
+          term_max?: number | null
+          term_min?: number | null
+          title?: string
+          updated_at?: string
+          vehicle_condition?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dealer_programs_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      dealer_protection_products: {
+        Row: {
+          active: boolean
+          category: string
+          coverage: string | null
+          created_at: string
+          created_by: string | null
+          dealership_id: string
+          eligibility: string | null
+          id: string
+          mileage_limit: number | null
+          name: string
+          price_from: number | null
+          price_to: number | null
+          provider: string | null
+          term_months: number | null
+          updated_at: string
+          vehicle_condition: string
+        }
+        Insert: {
+          active?: boolean
+          category: string
+          coverage?: string | null
+          created_at?: string
+          created_by?: string | null
+          dealership_id: string
+          eligibility?: string | null
+          id?: string
+          mileage_limit?: number | null
+          name: string
+          price_from?: number | null
+          price_to?: number | null
+          provider?: string | null
+          term_months?: number | null
+          updated_at?: string
+          vehicle_condition?: string
+        }
+        Update: {
+          active?: boolean
+          category?: string
+          coverage?: string | null
+          created_at?: string
+          created_by?: string | null
+          dealership_id?: string
+          eligibility?: string | null
+          id?: string
+          mileage_limit?: number | null
+          name?: string
+          price_from?: number | null
+          price_to?: number | null
+          provider?: string | null
+          term_months?: number | null
+          updated_at?: string
+          vehicle_condition?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dealer_protection_products_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       dealerships: {
         Row: {
           assistant_name: string | null
