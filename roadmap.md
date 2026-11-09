@@ -1,5 +1,10 @@
 # DealerIQ Platform Roadmap
 
+## November 9 launch readiness gate — no publication
+- [ ] Audit core inventory/QR/customer workflows, auth/tenant roles, provider gates and hosting/legal/backup readiness.
+- [ ] Run complete automated suite and read-only authenticated owner smoke checks; separate lower-role checks remain blocked unless authorized accounts exist.
+- [ ] Fix only staging-safe reproducible defects, record PASS/BLOCKED/FAIL evidence and limited-pilot recommendation; do not change shared customer records, DNS or legacy/marketing projects.
+
 ## Owner-critical branded navigation correction
 - [x] Replace white Day header/sidebar with full-width rich palette header and automotive image-backed tinted navigation across shared workspace routes.
 - [x] Compact colored KPI strip, tinted actionable sections and focal vehicle imagery; retain unified activity and collapsed tools. Follow-up summary no longer nests an accordion or six boxed metrics.
