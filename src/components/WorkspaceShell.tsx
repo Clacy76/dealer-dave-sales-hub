@@ -7,6 +7,7 @@ import { dealershipQuery } from "@/lib/queries";
 import { ArrowLeftRight, LogOut, Menu, X, Gauge, Users, MessagesSquare, Calculator, Car, IdCard, GraduationCap, Printer, Settings, Plug, Landmark, LayoutDashboard, UsersRound, CircleDot, Megaphone, ShieldCheck, BellRing } from "lucide-react";
 import { AlertBell } from "@/components/alerts/AlertBell";
 import showroom from "@/assets/showroom-hero-blue.jpg";
+import canvasShowroom from "@/assets/dashboard-showroom-watermark.jpg";
 import { useAuth } from "@/lib/auth";
 import { workspaceKey } from "@/lib/dashboard-navigation";
 
@@ -30,6 +31,7 @@ export function WorkspaceShell({ title, subtitle, nav, children }: { title: stri
     if (!error) await navigate({ to: "/auth", replace: true });
   }
   const home = nav.find((n) => n.label === "Dashboard")?.to ?? nav[0]?.to ?? "/dashboard";
+  const photoCanvas = pathname.replace(/\/$/, "") === home.replace(/\/$/, "") && /^\/(?:c|d)\/[0-9a-f-]{36}\/?$/.test(pathname);
   const dealershipId = /^\/(?:c|d)\/([0-9a-f-]{36})/.exec(pathname)?.[1];
   const { t, nav: navT, setDealerPalette } = usePrefs();
   const dealer = useQuery({ ...dealershipQuery(dealershipId ?? ""), enabled: !!dealershipId });
@@ -112,7 +114,10 @@ export function WorkspaceShell({ title, subtitle, nav, children }: { title: stri
           <div className="absolute inset-y-0 start-0 w-64">{sidebar}</div>
         </div>
       )}
-      <div className="min-w-0 flex-1">
+      <div className={cn("min-w-0 flex-1", photoCanvas && "dashboard-photo-canvas")}>
+        {photoCanvas && <div className="dashboard-canvas-photo" aria-hidden="true">
+          <img src={canvasShowroom} alt="" width={1536} height={1024} decoding="async" fetchPriority="high" />
+        </div>}
         <main className="workspace-content mx-auto max-w-7xl p-4 pb-28 md:px-7 md:py-6 md:pb-28">{children}</main>
       </div>
       </div>

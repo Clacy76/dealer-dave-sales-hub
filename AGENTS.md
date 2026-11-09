@@ -40,6 +40,7 @@
 - Opportunity map: city/ZIP only; `getAreaCentroids` geocodes keys from RLS-visible rows, cached in `geo_cache`.
 - UI prefs: `src/lib/ui-prefs.ts` + `src/lib/i18n`; saved in localStorage + `profiles.ui_prefs`; user choice beats `dealerships.brand_palette`.
 - WorkspaceShell owns full-width branded navigation; dedicated shell tokens derive from palette independently of content light/dark tokens, keeping every workspace route consistent.
+- Dashboard-only stationary decorative photo is bounded to central canvas in WorkspaceShell; tokenized glass surfaces never replace customer inventory imagery or navigation branding.
 - Clear and cancel permission-scoped queries before exposing a new auth principal and before sign-out; browser caches are outside database RLS.
 - Anonymous document bodies must be capped by received bytes before multipart parsing; Content-Length alone is not an enforceable limit.
 - Follow-up task completion requires a confirmed successful insert; a rejected task write must never be marked sent.
