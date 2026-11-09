@@ -1,6 +1,7 @@
 # Roadmap
-- [ ] Create salesperson, dealership and super-admin manuals with current screenshots and verified limitations
-- [ ] Separate sales, management/finance and inventory tools; add inventory-manager sticker workspace; enforce safe authorization and test role rules
+- [x] Create salesperson, dealership and super-admin manuals with current screenshots and verified limitations
+- [x] Separate preview sales/inventory tools, add inventory-manager sticker workspace, check management in deal AI and test existing role rules
+- [ ] Independently assign GM/GSM/finance roles and enforce narrower deal/print database policies — blocked pending isolated-backend approval; see docs/remediation/role-specific-workspaces.md
 - [x] Add labeled synthetic demo pictures to all fixtures and every customer vehicle choice; verify desktop and phone
 - [x] Dealer rates/rebates/incentives/warranty programs page + feed Dave deal tool
 - [x] Add dashboard rearranger to manager dashboard (/d)
