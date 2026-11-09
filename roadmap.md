@@ -286,3 +286,5 @@ CRM/Dave rebuild phases below are deferred, not deleted. Existing DealerIQ remai
 - [ ] Needs review: native-speaker review of AI translations and custom greetings before customers use this Dave (customer QR still routes to legacy)
 
 - [ ] Custom color picker: owner chooses own palette combination beyond presets (queued after capability audit)
+
+- [x] Assistant conversational like Stormy: clicking portrait opens chat and she replies to any message (real tools, no fake data)
