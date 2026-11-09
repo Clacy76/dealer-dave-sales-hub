@@ -16,7 +16,7 @@
 
 ## Tests / reproducible steps
 
-- `bunx vitest run`: **265 tests / 41 files passed**. After final code changes: targeted **24 tests passed**. Latest available compilation signal: build OK at **2026-11-09 06:27:32 UTC**.
+- Final `bunx vitest run`: **265 tests / 41 files passed** at 06:28 UTC, plus targeted **24 tests passed**. Latest available compilation signal: build OK at **2026-11-09 06:28:25 UTC**.
 - Disposable local PostgreSQL only, explicit `/tmp/remediation-pg`, port `55439`, no use of managed PG credentials. `python3 tests/sql/remediation_local_test.py`: 5 anonymous token inputs return zero rows, 8 parallel worker claims, stale token, task/retry uniqueness, expired lease and anonymous claim denial.
 - `python3 tests/sql/remediation_inquiry_local_test.py`: A→B same contact, prior A preserved, B conversation FK + handoff, same-chat replay, no vehicle, sold rejection, cross-dealer guard. Fixtures are minimal: **not** certification of complete application triggers/RLS/provider behavior. Scripts require a fresh disposable local cluster; never run them against managed data.
 - Browser localhost: open `/stips/invalid`, `/stips/{64-character dummy}`, `/privacy`, `/terms`; inspect headings and network: **zero `stip_portal_view` calls**. Anonymous malformed multipart POST `/api/public/stips/upload` → **503**, not parsing error or customer output.

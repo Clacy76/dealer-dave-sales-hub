@@ -1,12 +1,14 @@
 # DealerIQ Platform Roadmap
 
 ## November 9 focused remediation sprint — staging only
-- [ ] P0: Disable public stip portal/upload before any body or customer read; stage default-deny RPC replacement without applying to the shared backend.
-- [ ] P0: Stage backward-compatible inquiry vehicle linkage and exclusive follow-up lease/task idempotency; block unsafe processing pending isolated migration tests.
-- [ ] P0: Pause feed ingestion in code and enforce default-empty approved hosts; no direct arbitrary-host fetch without verified network egress.
-- [ ] P1: Accessible inactive stip page and auth-cache regressions; never alter/delete shared synthetic or customer records.
-- [ ] P2: Add review-required privacy/terms drafts and owner/marketing coordination checklist.
-- [ ] Verify safe code paths and report applied fixes separately from unapplied database changes and external blockers.
+- [x] P0: Public stip portal performs zero customer reads; upload returns 503 before body parsing; default-deny SQL staged only.
+- [x] P0: Nullable inquiry FK and exclusive lease/task SQL staged; real disposable PostgreSQL A→B and 8-worker claim tests pass; unsafe app submission/dispatch blocked.
+- [x] P0: All live ingestion paused; exact default-empty host allowlist and no direct fetch without verified connected-IP egress.
+- [x] P1: Accessible inactive stip state, RLS-visible inquiry-based photo read-back and auth-cache regressions; no shared customer/document mutation.
+- [x] P2: Review-required noindex privacy/terms drafts and owner/separate-marketing checklist.
+- [x] Final 265 tests pass; owner read-back/public 503/mobile verified; build OK; report docs/remediation/sprint-results.md. No publication.
+- [ ] BLOCKED: apply/test proposals against a confirmed isolated backend; shared direct stip/Dave RPCs unchanged and not cleared.
+- [ ] BLOCKED: real manager/consultant/cross-tenant accounts, vetted DNS/connected-IP egress, provider idempotency/reconciliation, malware/pre-body auth/legal clearance, real authorized inventory and data isolation.
 
 ## November 9 launch readiness gate — no publication
 - [x] Audited core workflows, tenant policies/provider gates and read-only separate marketing snapshot; NO-GO report: docs/launch-readiness/november-9-gate.md.
