@@ -18,6 +18,7 @@ import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedAppRouteImport } from './routes/_authenticated/app'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
+import { Route as AuthenticatedSuperAdminRouteImport } from './routes/_authenticated/super-admin'
 import { Route as CardTokenRouteImport } from './routes/card.$token'
 import { Route as GTokenRouteImport } from './routes/g.$token'
 import { Route as Hs36TokenRouteImport } from './routes/hs36.$token'
@@ -109,6 +110,11 @@ const AuthenticatedAppRoute = AuthenticatedAppRouteImport.update({
 const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedSuperAdminRoute = AuthenticatedSuperAdminRouteImport.update({
+  id: '/super-admin',
+  path: '/super-admin',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
 const CardTokenRoute = CardTokenRouteImport.update({
@@ -399,6 +405,7 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AuthenticatedAdminRoute
   '/app': typeof AuthenticatedAppRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
+  '/super-admin': typeof AuthenticatedSuperAdminRoute
   '/card/$token': typeof CardTokenRoute
   '/g/$token': typeof GTokenRoute
   '/hs36/$token': typeof Hs36TokenRoute
@@ -457,6 +464,7 @@ export interface FileRoutesByTo {
   '/admin': typeof AuthenticatedAdminRoute
   '/app': typeof AuthenticatedAppRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
+  '/super-admin': typeof AuthenticatedSuperAdminRoute
   '/card/$token': typeof CardTokenRoute
   '/g/$token': typeof GTokenRoute
   '/hs36/$token': typeof Hs36TokenRoute
@@ -515,6 +523,7 @@ export interface FileRoutesById {
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/app': typeof AuthenticatedAppRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
+  '/_authenticated/super-admin': typeof AuthenticatedSuperAdminRoute
   '/card/$token': typeof CardTokenRoute
   '/g/$token': typeof GTokenRoute
   '/hs36/$token': typeof Hs36TokenRoute
@@ -575,6 +584,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/app'
     | '/dashboard'
+    | '/super-admin'
     | '/card/$token'
     | '/g/$token'
     | '/hs36/$token'
@@ -633,6 +643,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/app'
     | '/dashboard'
+    | '/super-admin'
     | '/card/$token'
     | '/g/$token'
     | '/hs36/$token'
@@ -690,6 +701,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin'
     | '/_authenticated/app'
     | '/_authenticated/dashboard'
+    | '/_authenticated/super-admin'
     | '/card/$token'
     | '/g/$token'
     | '/hs36/$token'
@@ -823,6 +835,13 @@ declare module '@tanstack/react-router' {
       path: '/dashboard'
       fullPath: '/dashboard'
       preLoaderRoute: typeof AuthenticatedDashboardRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/super-admin': {
+      id: '/_authenticated/super-admin'
+      path: '/super-admin'
+      fullPath: '/super-admin'
+      preLoaderRoute: typeof AuthenticatedSuperAdminRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/card/$token': {
@@ -1289,6 +1308,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
   AuthenticatedAppRoute: typeof AuthenticatedAppRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
+  AuthenticatedSuperAdminRoute: typeof AuthenticatedSuperAdminRoute
   AuthenticatedCDealershipIdRoute: typeof AuthenticatedCDealershipIdRouteWithChildren
   AuthenticatedDDealershipIdRoute: typeof AuthenticatedDDealershipIdRouteWithChildren
 }
@@ -1297,6 +1317,7 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedAdminRoute: AuthenticatedAdminRoute,
   AuthenticatedAppRoute: AuthenticatedAppRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
+  AuthenticatedSuperAdminRoute: AuthenticatedSuperAdminRoute,
   AuthenticatedCDealershipIdRoute: AuthenticatedCDealershipIdRouteWithChildren,
   AuthenticatedDDealershipIdRoute: AuthenticatedDDealershipIdRouteWithChildren,
 }

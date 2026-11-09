@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
 import { ROLE_LABELS } from "@/lib/modules";
+import { PolicyLinks } from "@/components/legal/PolicyLinks";
 
 export const Route = createFileRoute("/invite/$token")({
   ssr: false,
@@ -65,6 +66,7 @@ function Invite() {
           <>
             <h1 className="text-2xl font-bold">Join {inv.dealership_name}</h1>
             <p className="mt-2 text-muted-foreground">You've been invited as <strong>{ROLE_LABELS[inv.role]}</strong> ({inv.email}).</p>
+            <PolicyLinks/>
             {user ? (
               <Button className="mt-6 w-full" onClick={accept} disabled={busy}>{busy ? "Joining…" : "Accept invitation"}</Button>
             ) : (

@@ -1,0 +1,2 @@
+import {Link} from "@tanstack/react-router";
+export function PolicyLinks(){return <p className="my-4 flex flex-wrap gap-x-4 gap-y-2 text-sm text-primary"><Link to="/privacy">Privacy draft</Link><Link to="/terms">Terms draft</Link><Link to="/policies">AI, consent & dealer disclosures · legal review</Link></p>;}

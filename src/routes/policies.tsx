@@ -1,0 +1,3 @@
+import {createFileRoute} from "@tanstack/react-router";
+import {PolicyReview} from "@/components/legal/PolicyReview";
+export const Route=createFileRoute("/policies")({head:()=>({meta:[{title:"Policy & AI disclosure drafts — DealerIQ 2.0"},{name:"description",content:"CRM, AI, consent, feed, billing and processing drafts requiring legal review."},{property:"og:title",content:"DealerIQ policy review drafts"},{property:"og:description",content:"Unapproved staging disclosures; no operative terms or live consent."},{property:"og:type",content:"website"},{name:"twitter:card",content:"summary"},{name:"robots",content:"noindex,nofollow"}]}),component:PolicyReview});
