@@ -39,7 +39,7 @@ export function AssistantDock({ dealershipId, roles, children }: { dealershipId:
   return (
     <FocusCtx.Provider value={ctx}>
       {children}
-      <Button onClick={() => setOpen(true)} className="fixed bottom-4 right-4 z-40 size-12 rounded-full p-0 shadow-lg md:bottom-5 md:right-5 md:h-10 md:w-auto md:rounded-md md:px-4" aria-label="My AI Assistant"><Bot className="h-5 w-5 md:mr-2 md:h-4 md:w-4" /><span className="hidden md:inline">My AI Assistant</span></Button>
+      <Button onClick={() => setOpen(true)} className="fixed bottom-4 right-4 z-40 size-12 rounded-full p-0 shadow-lg md:bottom-5 md:right-5 md:h-10 md:w-auto md:rounded-md md:px-4" aria-label="Ask Dave"><Bot className="h-5 w-5 md:mr-2 md:h-4 md:w-4" /><span className="hidden md:inline">Ask Dave</span></Button>
       <Sheet open={isOpen} onOpenChange={setOpen}>
         <SheetContent className="flex w-full flex-col gap-3 sm:max-w-lg">
           <AssistantPanel dealershipId={dealershipId} roles={roles} focus={focus} />

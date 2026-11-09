@@ -10,7 +10,7 @@ const LATEST = 5;
 const ago = (s: string) => new Date(s).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 
 /** Compact, collapsed-by-default activity card: latest 5 only; full history lives on its own page. */
-export function RecentActivity({ dealershipId, userId, mine = false }: { dealershipId: string; userId: string; mine?: boolean }) {
+export function RecentActivity({ dealershipId, userId, mine = false, panelId = "recent-activity", limit = LATEST }: { dealershipId: string; userId: string; mine?: boolean; panelId?: string; limit?: number }) {
   const audit = useQuery(mine ? {
     queryKey: ["audit-mine", dealershipId, userId],
     queryFn: async () => {
@@ -25,11 +25,11 @@ export function RecentActivity({ dealershipId, userId, mine = false }: { dealers
     : `${today >= rows.length && rows.length >= 20 ? "20+" : today} today · latest: ${activityLabel(latest!.action)} (${ago(latest!.created_at)})`;
   return (
     <PanelPrefsProvider userId={userId}>
-      <CollapsiblePanel id="recent-activity" title={mine ? "My recent activity" : "Recent activity"} icon={<History className="size-4" />} tone="teal" defaultOpen={false} summary={summary}
+      <CollapsiblePanel id={panelId} title={mine ? "Recent Activity" : "Recent activity"} icon={<History className="size-4" />} tone="teal" defaultOpen={false} summary={summary}
         action={<Link to="/d/$dealershipId/activity" params={{ dealershipId }} className="hidden items-center gap-1 min-h-11 rounded-md px-2 text-xs font-semibold text-primary hover:bg-muted sm:inline-flex">View all <ArrowRight className="size-3" /></Link>}>
-        <ul className="max-h-72 divide-y overflow-y-auto rounded-lg border" aria-label={`Latest ${LATEST} activity events`}>
+        <ul className="max-h-72 divide-y overflow-y-auto rounded-lg border" aria-label={`Latest ${limit} activity events`}>
           {rows.length === 0 && <li className="p-3 text-sm text-muted-foreground">No activity yet.</li>}
-          {rows.slice(0, LATEST).map((a) => (
+          {rows.slice(0, limit).map((a) => (
             <li key={a.id} className="flex items-center justify-between gap-3 p-3 text-sm">
               <span className="min-w-0 truncate font-medium">{activityLabel(a.action)}</span>
               <time dateTime={a.created_at} className="shrink-0 text-xs text-muted-foreground">{ago(a.created_at)}</time>
