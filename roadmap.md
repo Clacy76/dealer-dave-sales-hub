@@ -1,9 +1,9 @@
 # DealerIQ Platform Roadmap
 
 ## Persistent assistant attention
-- [ ] Real authorized tasks/handoffs/scheduled review records, stable deduplicated priority list and compact persistent ring/count.
-- [ ] Action links/context without read-to-complete writes; test reload/open/resolution/isolation and desktop/mobile/dark.
-- [ ] Document snooze/audit/confirmation-state limitations without shared database changes.
+- [x] Real authorized tasks, handoff queue and scheduled submitted review records; stable deduplicated priorities and compact persistent static ring/count.
+- [x] Owner signed-in opening/reload preserved 10 unresolved records, actionable conversation link worked, desktop/mobile/dark inspected; pure rules cover resolution/reassignment/isolation.
+- [ ] BLOCKED per-record snooze, distinct test-drive confirmation and missing task-completion audit: no existing safe policy/schema; shared-backend changes prohibited. Real completion writes not exercised against shared records.
 
 ## Top assistant and dictation
 - [x] Compact top card beside KPIs, before vehicle on mobile; shorter spotlight, existing authorized execution and full chat without navigation.

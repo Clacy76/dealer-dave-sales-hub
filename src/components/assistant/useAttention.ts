@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
-import { buildAttention } from "@/lib/agents/attention";
+import { buildAttention, mergeAuthorizedHandoffs } from "@/lib/agents/attention";
 export function useAttention(dealershipId: string) {
   const { user } = useAuth();
   return useQuery({ queryKey: ["assistant-attention", dealershipId, user?.id], enabled: Boolean(user), refetchInterval: 5000, refetchOnWindowFocus: "always", staleTime: 0,
@@ -17,10 +17,10 @@ export function useAttention(dealershipId: string) {
       let appointments = supabase.from("appointments").select("id, dealership_id, assigned_to, status, kind, starts_at, ends_at, customer_id, customer:customers(dealership_id, first_name, last_name), vehicle:vehicles(dealership_id, year, make, model)").eq("dealership_id", dealershipId).eq("status", "scheduled").eq("kind", "test_drive").lte("starts_at", new Date(Date.now()+86400000).toISOString()).order("starts_at");
       let posts = supabase.from("marketing_posts").select("id, dealership_id, author_id, status, title, scheduled_for, channel").eq("dealership_id", dealershipId).eq("status", "submitted").not("scheduled_for", "is", null).order("scheduled_for");
       if (!manager) { tasks = tasks.eq("assigned_to", user.id); appointments = appointments.eq("assigned_to", user.id); posts = posts.eq("author_id", user.id); conversations = conversations.or(`assigned_to.eq.${user.id},assigned_to.is.null`); }
-      const [t,c,a,p] = await Promise.all([tasks.limit(501).abortSignal(signal), conversations.limit(501).abortSignal(signal), appointments.limit(501).abortSignal(signal), posts.limit(501).abortSignal(signal)]);
-      for (const r of [t,c,a,p]) if (r.error) throw r.error;
+      const [t,c,a,p,h] = await Promise.all([tasks.limit(501).abortSignal(signal), conversations.limit(501).abortSignal(signal), appointments.limit(501).abortSignal(signal), posts.limit(501).abortSignal(signal), supabase.rpc("handoff_queue", { _dealership_id: dealershipId }).abortSignal(signal)]);
+      for (const r of [t,c,a,p,h]) if (r.error) throw r.error;
       const records = { tasks: t.data ?? [], conversations: c.data ?? [], appointments: a.data ?? [], posts: p.data ?? [] };
-      return { items: buildAttention(records, { dealershipId, userId: user.id, manager }, Date.now()), manager, limited: Object.values(records).some(rows => rows.length === 501), checkedAt: Date.now() };
+      return { items: mergeAuthorizedHandoffs(buildAttention(records, { dealershipId, userId: user.id, manager }, Date.now()), h.data ?? []), manager, limited: Object.values(records).some(rows => rows.length === 501), checkedAt: Date.now() };
     }
   });
 }

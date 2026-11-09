@@ -6,6 +6,17 @@ export type AttentionAppointment = Scoped & { status: string; kind: string; star
 export type AttentionPost = { id: string; dealership_id: string; author_id: string; status: string; title: string; scheduled_for: string | null; channel: string };
 export type AttentionItem = { key: string; id: string; kind: "task" | "handoff" | "appointment" | "post"; tier: AttentionTier; title: string; reason: string; due: string; customerId: string | null; context: string; assignedTo: string | null };
 export type AttentionRecords = { tasks: AttentionTask[]; conversations: AttentionConversation[]; appointments: AttentionAppointment[]; posts: AttentionPost[] };
+export type AttentionHandoff = { conversation_id: string; customer_first_name: string; reason: string | null; status: string; requested_at: string | null; sla_due_at: string | null; claimed_by: string | null };
+export function mergeAuthorizedHandoffs(items: AttentionItem[], queue: AttentionHandoff[]): AttentionItem[] {
+  const merged = new Map(items.map(item => [item.key, item]));
+  for (const h of queue) {
+    const due = h.sla_due_at ?? h.requested_at;
+    const key = `handoff:${h.conversation_id}`;
+    if (merged.has(key) || !["requested", "claimed"].includes(h.status) || !due) continue;
+    merged.set(key, { key, id: h.conversation_id, kind: "handoff", tier: "critical", title: h.status === "claimed" ? "Handoff needs acknowledgement" : "Customer requesting a person", reason: h.reason || "Authorized handoff remains unresolved", due, customerId: null, context: h.customer_first_name || "Customer", assignedTo: h.claimed_by });
+  }
+  return [...merged.values()].sort((a,b) => rank[a.tier]-rank[b.tier] || Date.parse(a.due)-Date.parse(b.due) || a.key.localeCompare(b.key));
+}
 const rank = { critical: 0, overdue: 1, routine: 2 };
 export function buildAttention(records: AttentionRecords, scope: { dealershipId: string; userId: string; manager: boolean }, now: number): AttentionItem[] {
   const items = new Map<string, AttentionItem>();

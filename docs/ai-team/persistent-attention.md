@@ -1,0 +1,19 @@
+# Persistent assistant attention — staging
+
+## Working
+- Compact assistant has static critical (red), overdue (amber), routine (teal) ring/border, accessible unresolved count, no sounds or flashing. Portrait and concise attention button open a prioritized drawer, not a completion action.
+- Saved open tasks due within 24 hours (including overdue), unresolved requested/claimed handoffs, scheduled test drives within 24 hours or past outcomes, and actual submitted marketing posts with a stored scheduled_for timestamp produce priorities. No posting requirement is invented.
+- Detail shows reason, actual due time, customer/verified matching vehicle where available, stable record reference and Help me do it links to existing workflows. Assistant planning opens existing authorized lead/appointment context. Handoff details outside ordinary RLS visibility use the existing membership-checked handoff_queue and do not claim Dave provenance without evidence.
+- Active owner/manager/consultant access is checked by existing server role RPC before reads. Owner/manager sees dealership oversight; consultant sees assigned tasks/appointments and own review records, plus authorized queue. Reads use the signed-in client under RLS and explicit dealership filters. Joined customer/vehicle context is rejected if its dealership differs. Query keys include principal and dealership; existing principal-change cache clearing remains.
+- Permanent kind/record keys dedupe repeated polls and queue/detail overlap. No notifications are inserted or marked read. Poll every five seconds while visible, refetch on focus/reload, no optimistic completion. A failed refresh retains prior attention with an error rather than falsely clearing it. Database saved state reconstitutes attention across sessions.
+
+## Verification
+- Signed-in existing QA owner: 10 real unresolved records, critical ring; portrait opened concrete prioritized list and count stayed unchanged, reload restored it; Help me do it opened the existing conversation page. Mobile 390×844 showed entire assistant above fold without horizontal overflow; dark appearance inspected; zero runtime errors.
+- Pure tests cover reload equivalence, open/read immutability, done/cancel resolution, personal reassignment vs manager oversight, cross-tenant rows/joins, idempotent keys, claimed-to-acknowledged handoffs, submitted scheduled post approval and scheduled test drive completion. Existing dictation/identity tests remain included.
+- No shared records completed or modified to manufacture a success. Actual backend completion and different live consultant/manager principals remain unverified; test results establish the state derivation, not new backend permission enforcement. Existing RLS/helper definitions were inspected read-only.
+
+## Blocked / not claimed
+- Per-record snooze has no existing authorized storage/policy; do not repurpose due dates, notification read flags, quiet hours or local browser dismissal. It is explicitly unavailable.
+- Appointments have scheduled/completed/no_show/cancelled, no independent customer confirmation field. The list says review appointment/outcome rather than asserting missing confirmation.
+- Existing conversation audit/handoff guards and marketing history/transition guards remain. Read-only opening creates no audit write. Task/appointment completion lacks a dedicated completion audit in the inspected trigger list; a full new audited completion system is blocked pending approved isolated staging, not silently claimed as working.
+- Count means unresolved, not unread. Bounded table reads announce 501-row limits. No publish, database migration, customer mutation, outbound action or legacy change.
