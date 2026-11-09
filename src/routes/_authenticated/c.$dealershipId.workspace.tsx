@@ -55,7 +55,8 @@ function MyDay() {
   const [picked, setPicked] = useState<string | null>(null);
   const [leadView, setLeadView] = useState<"all" | "handoff" | "vehicle">("all");
   const [todayView, setTodayView] = useState<"tasks" | "appts" | "unread">("tasks");
-  const { layout, saveLayout, focus, setFocus } = useMyDayLayout(me);
+  const { layout, saveLayout } = useMyDayLayout(me);
+  const [focus, setFocus] = useState(false); // the calm home is /c/$id; this page always opens in full
 
   const data = useQuery({
     queryKey: ["myday", dealershipId, scope],
@@ -203,7 +204,7 @@ function MyDay() {
 
   return (
     <>
-      <PageHeader eyebrow={`Salesperson command center · ${dealership?.name ?? ""}`} title={`${new Date(now).getHours() < 12 ? "Good morning" : new Date(now).getHours() < 17 ? "Good afternoon" : "Good evening"} — here's your day`} description={`${new Date(now).toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" })} · ${mine ? "Your customers" : "Whole team"} · ${waiting.length} handoff${waiting.length === 1 ? "" : "s"} waiting`} action={<MyBadge dealershipId={dealershipId} />} />
+      <PageHeader eyebrow={`Salesperson command center · ${dealership?.name ?? ""}`} title="Full workspace" description={`${new Date(now).toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" })} · ${mine ? "Your customers" : "Whole team"} · ${waiting.length} handoff${waiting.length === 1 ? "" : "s"} waiting`} action={<MyBadge dealershipId={dealershipId} />} />
       <div className="mb-6 overflow-hidden rounded-2xl bg-sidebar text-sidebar-accent-foreground shadow-card">
         <div className="grid grid-cols-2 md:grid-cols-5">
           <Kpi href="#panel-handoffs" icon={<Bell className="size-4" />} tone="amber" label="Handoffs waiting" value={waiting.length} alert={overdue.length > 0} sub={overdue.length ? `${overdue.length} past 15-min target` : "Reply target 15 min"} />
