@@ -2,6 +2,7 @@ import { pageMeta } from "@/lib/route-meta";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { teamQuery } from "@/lib/queries";
+import { useSpotlightPreview } from "@/components/home/useSpotlightPreview";
 import { VehicleSpotlight } from "@/components/home/VehicleSpotlight";
 import { ExecutiveAssistant } from "@/components/assistant/ExecutiveAssistant";
 import { CustomerActivity } from "@/components/home/CustomerActivity";
@@ -19,6 +20,7 @@ export const Route = createFileRoute("/_authenticated/d/$dealershipId/")({
 });
 
 function Dashboard() {
+  const { previewConv, setPreviewConv, preview } = useSpotlightPreview();
   const { dealershipId } = Route.useParams();
   const { dealership, roles, user } = useWorkspace(dealershipId);
   const team = useQuery(teamQuery(dealershipId));

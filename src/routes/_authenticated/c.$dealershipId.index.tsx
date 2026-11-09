@@ -10,6 +10,7 @@ import { RecentActivity } from "@/components/activity/RecentActivity";
 import { CollapsiblePanel, PanelPrefsProvider } from "@/components/dashboard/CollapsiblePanel";
 import { customerName } from "@/lib/crm/queries";
 import { CustomerActivity } from "@/components/home/CustomerActivity";
+import { useSpotlightPreview } from "@/components/home/useSpotlightPreview";
 import { VehicleSpotlight } from "@/components/home/VehicleSpotlight";
 import { ExecutiveAssistant } from "@/components/assistant/ExecutiveAssistant";
 import { calmPick, type CalmItem } from "@/lib/crm/calm-home";
@@ -63,13 +64,7 @@ function Home() {
   const sold30 = (d?.deals ?? []).filter((x) => x.status === "sold" && new Date(x.updated_at).getTime() > now - 30 * 864e5).length;
   const topConv = waiting[0]?.conversation_id ?? null;
   const spotCustomer = (d?.convs ?? []).find((c) => c.id === topConv)?.customer_id ?? null;
-  const [previewConv, setPreviewConv] = useState<string | null>(null);
-  const previewQ = useQuery({ queryKey: ["spotlight-preview", previewConv], enabled: !!previewConv, queryFn: async () => {
-    const { data, error } = await supabase.from("conversations").select("customers(id, first_name, last_name, status, vehicle_id, source, created_at)").eq("id", previewConv!).maybeSingle();
-    if (error) throw error;
-    return (data?.customers as { id: string; first_name: string; last_name: string | null; status: string; vehicle_id: string | null; source: string; created_at: string } | null) ?? null;
-  } });
-  const preview = previewConv ? { lead: previewQ.data ?? null, loading: previewQ.isLoading, onClear: () => setPreviewConv(null) } : null;
+  const { previewConv, setPreviewConv, preview } = useSpotlightPreview();
   const hour = new Date(now).getHours();
   const t = useT();
   const greet = hour < 12 ? t("home.morning") : hour < 17 ? t("home.afternoon") : t("home.evening");
