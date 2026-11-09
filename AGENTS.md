@@ -35,4 +35,5 @@
 - Academy integration: `src/lib/academy/catalog.json` is a titles-and-deep-links index generated from Academy's module registry (Academy stays source of truth for content, quizzes, progress, certificates); AI training suggestions are filtered through `keepRealLessons` so only real Academy courses are shown, and no progress is displayed until Academy exposes an authorized interface.
 - Marketing, HarborShield gifts and deal paperwork (`deal_documents`, status only, no SSN/DOB) change state only via security-definer RPCs; real items never advance without a connected provider.
 - `/c/$id` is the calm home; dense tools in `/c/$id/workspace`.
+- Opportunity map: customers store only voluntary city/ZIP; `getAreaCentroids` derives area keys from RLS-visible rows and caches centroids in `geo_cache` (no open geocoding proxy).
 - UI prefs (palette, day/night/system, app language) live in `src/lib/ui-prefs.ts` + `src/lib/i18n` (English fallback); stored in localStorage and `profiles.ui_prefs`; user choice beats `dealerships.brand_palette`; not Dave's chat language.

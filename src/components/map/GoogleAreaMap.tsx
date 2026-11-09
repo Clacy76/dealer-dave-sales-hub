@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 
 export type Bubble = { key: string; lat: number; lng: number; label: string; count: number; tone: "overdue" | "appt" | "sold" | "lead"; pulse: boolean };
 
-declare global { interface Window { google?: any; __diqMapsReady?: () => void } } // eslint-disable-line @typescript-eslint/no-explicit-any
+declare global { interface Window { google?: any; __diqMapsReady?: () => void; gm_authFailure?: () => void } } // eslint-disable-line @typescript-eslint/no-explicit-any
 let loader: Promise<void> | null = null;
 function loadMaps(): Promise<void> {
   if (window.google?.maps?.Map) return Promise.resolve();
@@ -39,6 +39,8 @@ export default function GoogleAreaMap({ bubbles, onSelect, onZoom, selected, cla
 
   useEffect(() => {
     let alive = true;
+    // Google calls this when the key is not allowed on this web address (e.g. local previews).
+    window.gm_authFailure = () => { if (alive) setErr("this web address isn't authorized for the map key"); };
     loadMaps().then(() => {
       if (!alive || !el.current) return;
       const g = window.google.maps;
