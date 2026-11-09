@@ -211,6 +211,13 @@
       "when": 1794188754023,
       "tag": "0029_stip_alert_kind",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1794189252829,
+      "tag": "0030_stip_search_path",
+      "breakpoints": true
     }
   ]
 }
