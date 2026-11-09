@@ -1,5 +1,13 @@
 # DealerIQ Platform Roadmap
 
+## November 9 focused remediation sprint — staging only
+- [ ] P0: Disable public stip portal/upload before any body or customer read; stage default-deny RPC replacement without applying to the shared backend.
+- [ ] P0: Stage backward-compatible inquiry vehicle linkage and exclusive follow-up lease/task idempotency; block unsafe processing pending isolated migration tests.
+- [ ] P0: Pause feed ingestion in code and enforce default-empty approved hosts; no direct arbitrary-host fetch without verified network egress.
+- [ ] P1: Accessible inactive stip page and auth-cache regressions; never alter/delete shared synthetic or customer records.
+- [ ] P2: Add review-required privacy/terms drafts and owner/marketing coordination checklist.
+- [ ] Verify safe code paths and report applied fixes separately from unapplied database changes and external blockers.
+
 ## November 9 launch readiness gate — no publication
 - [x] Audited core workflows, tenant policies/provider gates and read-only separate marketing snapshot; NO-GO report: docs/launch-readiness/november-9-gate.md.
 - [x] 244 tests passed; authenticated owner primary routes, lead detail, direct routing, day/night/mobile/preferences/sign-out checked. No publication/DNS/legacy or shared-schema changes.
