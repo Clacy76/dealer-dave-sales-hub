@@ -40,6 +40,7 @@ import { Route as AuthenticatedDDealershipIdActivityRouteImport } from './routes
 import { Route as AuthenticatedDDealershipIdAlertsRouteImport } from './routes/_authenticated/d.$dealershipId.alerts'
 import { Route as AuthenticatedDDealershipIdConversationsRouteImport } from './routes/_authenticated/d.$dealershipId.conversations'
 import { Route as AuthenticatedDDealershipIdDaveRouteImport } from './routes/_authenticated/d.$dealershipId.dave'
+import { Route as AuthenticatedDDealershipIdDemoRouteImport } from './routes/_authenticated/d.$dealershipId.demo'
 import { Route as AuthenticatedDDealershipIdFollowUpRouteImport } from './routes/_authenticated/d.$dealershipId.follow-up'
 import { Route as AuthenticatedDDealershipIdHarborshieldRouteImport } from './routes/_authenticated/d.$dealershipId.harborshield'
 import { Route as AuthenticatedDDealershipIdIntegrationsRouteImport } from './routes/_authenticated/d.$dealershipId.integrations'
@@ -235,6 +236,12 @@ const AuthenticatedDDealershipIdDaveRoute =
     path: '/dave',
     getParentRoute: () => AuthenticatedDDealershipIdRoute,
   } as any)
+const AuthenticatedDDealershipIdDemoRoute =
+  AuthenticatedDDealershipIdDemoRouteImport.update({
+    id: '/demo',
+    path: '/demo',
+    getParentRoute: () => AuthenticatedDDealershipIdRoute,
+  } as any)
 const AuthenticatedDDealershipIdFollowUpRoute =
   AuthenticatedDDealershipIdFollowUpRouteImport.update({
     id: '/follow-up',
@@ -412,6 +419,7 @@ export interface FileRoutesByFullPath {
   '/d/$dealershipId/alerts': typeof AuthenticatedDDealershipIdAlertsRoute
   '/d/$dealershipId/conversations': typeof AuthenticatedDDealershipIdConversationsRoute
   '/d/$dealershipId/dave': typeof AuthenticatedDDealershipIdDaveRoute
+  '/d/$dealershipId/demo': typeof AuthenticatedDDealershipIdDemoRoute
   '/d/$dealershipId/follow-up': typeof AuthenticatedDDealershipIdFollowUpRoute
   '/d/$dealershipId/harborshield': typeof AuthenticatedDDealershipIdHarborshieldRoute
   '/d/$dealershipId/integrations': typeof AuthenticatedDDealershipIdIntegrationsRoute
@@ -467,6 +475,7 @@ export interface FileRoutesByTo {
   '/d/$dealershipId/alerts': typeof AuthenticatedDDealershipIdAlertsRoute
   '/d/$dealershipId/conversations': typeof AuthenticatedDDealershipIdConversationsRoute
   '/d/$dealershipId/dave': typeof AuthenticatedDDealershipIdDaveRoute
+  '/d/$dealershipId/demo': typeof AuthenticatedDDealershipIdDemoRoute
   '/d/$dealershipId/follow-up': typeof AuthenticatedDDealershipIdFollowUpRoute
   '/d/$dealershipId/harborshield': typeof AuthenticatedDDealershipIdHarborshieldRoute
   '/d/$dealershipId/integrations': typeof AuthenticatedDDealershipIdIntegrationsRoute
@@ -526,6 +535,7 @@ export interface FileRoutesById {
   '/_authenticated/d/$dealershipId/alerts': typeof AuthenticatedDDealershipIdAlertsRoute
   '/_authenticated/d/$dealershipId/conversations': typeof AuthenticatedDDealershipIdConversationsRoute
   '/_authenticated/d/$dealershipId/dave': typeof AuthenticatedDDealershipIdDaveRoute
+  '/_authenticated/d/$dealershipId/demo': typeof AuthenticatedDDealershipIdDemoRoute
   '/_authenticated/d/$dealershipId/follow-up': typeof AuthenticatedDDealershipIdFollowUpRoute
   '/_authenticated/d/$dealershipId/harborshield': typeof AuthenticatedDDealershipIdHarborshieldRoute
   '/_authenticated/d/$dealershipId/integrations': typeof AuthenticatedDDealershipIdIntegrationsRoute
@@ -585,6 +595,7 @@ export interface FileRouteTypes {
     | '/d/$dealershipId/alerts'
     | '/d/$dealershipId/conversations'
     | '/d/$dealershipId/dave'
+    | '/d/$dealershipId/demo'
     | '/d/$dealershipId/follow-up'
     | '/d/$dealershipId/harborshield'
     | '/d/$dealershipId/integrations'
@@ -640,6 +651,7 @@ export interface FileRouteTypes {
     | '/d/$dealershipId/alerts'
     | '/d/$dealershipId/conversations'
     | '/d/$dealershipId/dave'
+    | '/d/$dealershipId/demo'
     | '/d/$dealershipId/follow-up'
     | '/d/$dealershipId/harborshield'
     | '/d/$dealershipId/integrations'
@@ -698,6 +710,7 @@ export interface FileRouteTypes {
     | '/_authenticated/d/$dealershipId/alerts'
     | '/_authenticated/d/$dealershipId/conversations'
     | '/_authenticated/d/$dealershipId/dave'
+    | '/_authenticated/d/$dealershipId/demo'
     | '/_authenticated/d/$dealershipId/follow-up'
     | '/_authenticated/d/$dealershipId/harborshield'
     | '/_authenticated/d/$dealershipId/integrations'
@@ -966,6 +979,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDDealershipIdDaveRouteImport
       parentRoute: typeof AuthenticatedDDealershipIdRoute
     }
+    '/_authenticated/d/$dealershipId/demo': {
+      id: '/_authenticated/d/$dealershipId/demo'
+      path: '/demo'
+      fullPath: '/d/$dealershipId/demo'
+      preLoaderRoute: typeof AuthenticatedDDealershipIdDemoRouteImport
+      parentRoute: typeof AuthenticatedDDealershipIdRoute
+    }
     '/_authenticated/d/$dealershipId/follow-up': {
       id: '/_authenticated/d/$dealershipId/follow-up'
       path: '/follow-up'
@@ -1186,6 +1206,7 @@ interface AuthenticatedDDealershipIdRouteChildren {
   AuthenticatedDDealershipIdAlertsRoute: typeof AuthenticatedDDealershipIdAlertsRoute
   AuthenticatedDDealershipIdConversationsRoute: typeof AuthenticatedDDealershipIdConversationsRoute
   AuthenticatedDDealershipIdDaveRoute: typeof AuthenticatedDDealershipIdDaveRoute
+  AuthenticatedDDealershipIdDemoRoute: typeof AuthenticatedDDealershipIdDemoRoute
   AuthenticatedDDealershipIdFollowUpRoute: typeof AuthenticatedDDealershipIdFollowUpRoute
   AuthenticatedDDealershipIdHarborshieldRoute: typeof AuthenticatedDDealershipIdHarborshieldRoute
   AuthenticatedDDealershipIdIntegrationsRoute: typeof AuthenticatedDDealershipIdIntegrationsRoute
@@ -1218,6 +1239,7 @@ const AuthenticatedDDealershipIdRouteChildren: AuthenticatedDDealershipIdRouteCh
     AuthenticatedDDealershipIdConversationsRoute:
       AuthenticatedDDealershipIdConversationsRoute,
     AuthenticatedDDealershipIdDaveRoute: AuthenticatedDDealershipIdDaveRoute,
+    AuthenticatedDDealershipIdDemoRoute: AuthenticatedDDealershipIdDemoRoute,
     AuthenticatedDDealershipIdFollowUpRoute:
       AuthenticatedDDealershipIdFollowUpRoute,
     AuthenticatedDDealershipIdHarborshieldRoute:
