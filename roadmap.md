@@ -1,8 +1,8 @@
 # DealerIQ Platform Roadmap
 
 ## Browser-isolated Demo Inventory Manager
-- [ ] Owner-only local demo inventory, 12 clearly invalid DEMO identifiers, simulation journeys/QR and reset; no backend writes.
-- [ ] Test isolation, simulations and QR scannability; verify owner desktop/mobile screenshots and document blocked live integration.
+- [x] Owner-only browser/session demo with 12 invalid DEMO IDs, QR/Dave/consent/lead/handoff/appointment simulations and reset; no backend writes.
+- [x] Owner full flow/reload/reset and zero mutation requests verified; mobile/screenshots inspected; 282 tests pass, QR decodes to demo.invalid. Shared counts unchanged. Live activation/real model photos blocked; docs/demo-inventory-manager.md.
 
 ## Exact Honda spotlight photo diagnosis
 - [x] Verified Honda T100 is a CSV synthetic fixture; stored 400×300 JPEGs load HTTP 200 but are solid-color swatches, not real Honda photos.
