@@ -295,6 +295,13 @@
       "when": 1794213204302,
       "tag": "0041_assistant_name",
       "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1794214355724,
+      "tag": "0042_dealer_programs_and_protection",
+      "breakpoints": true
     }
   ]
 }
