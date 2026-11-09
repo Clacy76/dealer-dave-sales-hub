@@ -83,9 +83,9 @@
   --kpi-purple: oklch(0.52 0.19 295);
   --font-display: "Archivo", ui-sans-serif, system-ui, sans-serif;
   --font-sans: "Barlow", ui-sans-serif, system-ui, sans-serif;
-  --background: oklch(0.965 0.008 250);
-  --foreground: oklch(0.22 0.03 260);
-  --card: oklch(0.995 0.003 250);
+  --background: oklch(0.98 0.003 85);
+  --foreground: oklch(0.25 0.009 260);
+  --card: oklch(1 0 0);
   --card-foreground: oklch(0.21 0.012 260);
   --popover: oklch(0.995 0.003 250);
   --popover-foreground: oklch(0.21 0.012 260);
@@ -93,8 +93,8 @@
   --primary-foreground: oklch(0.99 0.005 250);
   --secondary: oklch(0.93 0.015 250);
   --secondary-foreground: oklch(0.25 0.012 260);
-  --muted: oklch(0.94 0.012 250);
-  --muted-foreground: oklch(0.5 0.025 258);
+  --muted: oklch(0.955 0.004 250);
+  --muted-foreground: oklch(0.46 0.012 258);
   --accent: oklch(0.94 0.04 195);
   --accent-foreground: oklch(0.32 0.07 200);
   --destructive: oklch(0.58 0.22 27);
@@ -103,7 +103,7 @@
   --success-foreground: oklch(0.99 0 0);
   --warning: oklch(0.78 0.15 85);
   --warning-foreground: oklch(0.25 0.04 85);
-  --border: oklch(0.89 0.014 250);
+  --border: oklch(0.9 0.006 250);
   --input: oklch(0.87 0.016 250);
   --ring: oklch(0.58 0.2 252);
   --chart-1: oklch(0.58 0.2 252);
@@ -120,7 +120,7 @@
   --sidebar-border: oklch(0.32 0.05 260);
   --sidebar-ring: oklch(0.78 0.13 200);
   --gradient-hero: linear-gradient(135deg, oklch(0.18 0.012 260) 0%, oklch(0.26 0.02 255) 60%, oklch(0.36 0.08 48) 100%);
-  --shadow-card: 0 1px 2px oklch(0.25 0.05 260 / 0.06), 0 10px 28px -14px oklch(0.25 0.08 260 / 0.25);
+  --shadow-card: 0 1px 3px oklch(0.25 0.01 260 / 0.06);
   --shadow-lift: 0 2px 4px oklch(0.25 0.05 260 / 0.08), 0 18px 40px -16px oklch(0.4 0.15 252 / 0.35);
   --workspace-boundary: color-mix(in oklch, var(--primary) 75%, var(--sidebar));
 }
@@ -136,7 +136,7 @@
 .editorial-home .group\/panel > div:first-of-type { padding-inline: 0; }
 .editorial-home .group\/panel button > span:first-child { background: transparent; color: var(--muted-foreground); width: 24px; }
 .editorial-secondary > * { border-top: 1px solid var(--border); min-width: 0; }
-.editorial-vehicle-image { aspect-ratio: 16 / 10; }
+.editorial-vehicle-image { aspect-ratio: 16 / 9; }
 .editorial-public-hero { position: relative; isolation: isolate; min-height: 600px; display: flex; align-items: center; color: var(--editorial-on-image); }
 .editorial-public-hero > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; }
 .editorial-public-hero::before { content: ''; position: absolute; inset: 0; background: var(--editorial-scrim); z-index: -1; width: 49%; }
@@ -244,6 +244,19 @@
   --sidebar-border: oklch(0.33 calc(var(--side-c) * 1.2) var(--side-h));
   --sidebar-primary: oklch(0.8 var(--acc-c) var(--acc-h));
   --sidebar-ring: var(--sidebar-primary);
+}
+
+/* Day is a separate material palette, not a dark shell over pale content. */
+:root:not([data-theme="dark"]) {
+  color-scheme: light;
+  --sidebar: oklch(1 0 0);
+  --sidebar-foreground: oklch(0.43 0.012 260);
+  --sidebar-accent: oklch(0.95 0.008 var(--brand-h));
+  --sidebar-accent-foreground: oklch(0.25 0.009 260);
+  --sidebar-border: oklch(0.91 0.005 250);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --workspace-boundary: color-mix(in oklch, var(--primary) 50%, var(--border));
 }
 
 /* ---- Night mode. Text pairs keep >= 4.5:1 contrast. ---- */

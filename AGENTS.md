@@ -35,6 +35,7 @@
 - Academy integration: `src/lib/academy/catalog.json` is a titles-and-deep-links index generated from Academy's module registry (Academy stays source of truth for content, quizzes, progress, certificates); AI training suggestions are filtered through `keepRealLessons` so only real Academy courses are shown, and no progress is displayed until Academy exposes an authorized interface.
 - Marketing, HarborShield gifts and deal paperwork (`deal_documents`, status only, no SSN/DOB) change state only via security-definer RPCs; real items never advance without a connected provider.
 - `/c/$id` is the calm home; dense tools in `/c/$id/workspace`.
+- Resolve default dashboard destinations from active memberships and the user's last authorized dealership; `/app?switch=true` alone opens the explicit picker, so login and legacy dashboard aliases never show an intermediary hub.
 - Dashboard photography is resolved from the selected customer's vehicle; illustrative showroom fallbacks are explicitly labeled and never presented as inventory, preventing mismatched-car claims.
 - Opportunity map: city/ZIP only; `getAreaCentroids` geocodes keys from RLS-visible rows, cached in `geo_cache`.
 - UI prefs: `src/lib/ui-prefs.ts` + `src/lib/i18n`; saved in localStorage + `profiles.ui_prefs`; user choice beats `dealerships.brand_palette`.

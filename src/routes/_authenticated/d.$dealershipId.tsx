@@ -29,7 +29,7 @@ function DealershipLayout() {
   if (dealership && !staff && roles.includes("consultant") && consultantPage) {
     const c = `/c/${dealershipId}`;
     return (
-      <WorkspaceShell title={dealership.name} subtitle="Salesperson workspace" nav={[{ to: c, label: "My Day" }, { to: `/d/${dealershipId}/leads`, label: "Leads" }, { to: `/d/${dealershipId}/conversations`, label: "Conversations" }, { to: `/d/${dealershipId}/deals`, label: "Deal Desk" }, { to: `${c}/inventory`, label: "Inventory" }, { to: `${c}/marketing`, label: "Marketing" }]}>
+      <WorkspaceShell title={dealership.name} subtitle="Salesperson workspace" nav={[{ to: c, label: "Dashboard" }, { to: `/d/${dealershipId}/leads`, label: "Leads" }, { to: `/d/${dealershipId}/conversations`, label: "Conversations" }, { to: `/d/${dealershipId}/deals`, label: "Deal Desk" }, { to: `${c}/inventory`, label: "Inventory" }, { to: `${c}/marketing`, label: "Marketing" }]}>
         <AssistantDock dealershipId={dealershipId} roles={roles}><Outlet /></AssistantDock>
       </WorkspaceShell>
     );
@@ -40,11 +40,11 @@ function DealershipLayout() {
   const mod = (slug: string) => DEALERSHIP_MODULES.find((m) => m.slug === slug);
   const nav = [
     { to: base, label: "Dashboard" },
-    { to: `${base}/inventory`, label: "Inventory" },
-    { to: `${base}/print`, label: "Inventory & Print" },
     { to: `${base}/leads`, label: "Leads" },
     { to: `${base}/conversations`, label: "Conversations" },
     { to: `${base}/deals`, label: "Deal Desk" },
+    { to: `${base}/inventory`, label: "Inventory" },
+    { to: `${base}/print`, label: "Inventory & Print" },
     { to: `${base}/stips`, label: "Stipulations" },
     { to: `${base}/lenders`, label: "Lenders" },
     { to: `${base}/dave`, label: "Dave Agent Studio" },
