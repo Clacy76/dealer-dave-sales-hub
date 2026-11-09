@@ -89,10 +89,11 @@ export const marketingChat = createServerFn({ method: "POST" })
     const notes = [unavailable.length ? `Heads up: ${unavailable.length} selected vehicle(s) aren't marked available — I didn't promise availability.` : "", (vehicles?.length && !facts.approved_photos.length) ? "No approved photos for these vehicles, so drafts have no images attached. Ask a manager to approve photos." : ""].filter(Boolean);
     const agentBody = [reply, ...notes].join("\n\n");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    await supabaseAdmin.from("marketing_chat_messages").insert([
+    const { error: chatErr } = await supabaseAdmin.from("marketing_chat_messages").insert([
       { dealership_id: d, user_id: c.userId, role: "user", body: data.message },
       { dealership_id: d, user_id: c.userId, role: "agent", body: agentBody, proposals: proposals as never },
     ]);
+    if (chatErr) { console.error("marketing chat save failed", chatErr); throw new Error("Couldn't save the conversation. Please try again."); }
     await sb.from("audit_events").insert({ dealership_id: d, actor_id: c.userId, action: "marketing.ai_chat", entity: "marketing_chat", details: { channels, vehicles: [...vIds], proposals: proposals.length, flagged: proposals.filter((p) => blocking(p.flags)).length } });
     return { reply: agentBody, proposals };
   });
