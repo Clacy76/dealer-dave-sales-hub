@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import showroom from "@/assets/editorial-showroom.jpg";
 import { useT } from "@/lib/i18n";
+import { latestInquiryVehicle } from "@/lib/crm/inquiry-context";
 
 type Lead = { id: string; first_name: string; last_name: string | null; status: string; vehicle_id: string | null; source: string; created_at: string };
 
@@ -20,9 +21,10 @@ export function VehicleSpotlight({ dealershipId, leads, preferredCustomerId }: {
   const ordered = [...leads].sort((a, b) => Number(!!b.vehicle_id) - Number(!!a.vehicle_id));
   const sel = leads.find((l) => l.id === picked) ?? leads.find((l) => l.id === preferredCustomerId) ?? ordered[0] ?? null;
   const v = useQuery({
-    queryKey: ["spot-vehicle", dealershipId, sel?.vehicle_id], enabled: !!sel?.vehicle_id,
+    queryKey: ["spot-vehicle", dealershipId, sel?.id, sel?.vehicle_id], enabled: !!sel,
     queryFn: async () => {
-      const vehicleId = sel?.vehicle_id;
+      if (!sel) return { veh: null, photo: null, url: null };
+      const vehicleId = await latestInquiryVehicle(dealershipId, sel.id, sel.vehicle_id);
       if (!vehicleId) return { veh: null, photo: null, url: null };
       const [veh, ph] = await Promise.all([
         supabase.from("vehicles").select("id, year, make, model, trim_level, stock_number, vin, status").eq("dealership_id", dealershipId).eq("id", vehicleId).maybeSingle(),
@@ -34,8 +36,8 @@ export function VehicleSpotlight({ dealershipId, leads, preferredCustomerId }: {
       return { veh: veh.data, photo, url: photo ? urls[photo.storage_path] ?? null : null };
     },
   });
-  const veh = sel?.vehicle_id ? v.data?.veh : null;
-  const candidateUrl = sel?.vehicle_id ? v.data?.url ?? null : null;
+  const veh = v.data?.veh;
+  const candidateUrl = v.data?.url ?? null;
   const url = candidateUrl && candidateUrl !== failedUrl ? candidateUrl : null;
   const synthetic = !!v.data?.photo?.caption?.startsWith("SYNTHETIC SAMPLE");
   const title = veh ? [veh.year, veh.make, veh.model, veh.trim_level].filter(Boolean).join(" ") : sel ? t("home.noVehicle") : t("home.noLeads");
