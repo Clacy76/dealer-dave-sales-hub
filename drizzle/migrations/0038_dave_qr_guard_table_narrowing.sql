@@ -1,0 +1,4 @@
+CREATE OR REPLACE FUNCTION public.dave_qr_internal_guard() RETURNS trigger LANGUAGE plpgsql SET search_path=public AS $$ BEGIN
+ IF TG_TABLE_NAME='signage_destinations' THEN IF NEW.internal_dave THEN IF NEW.kind<>'dave' OR NOT public.is_dealer_manager(auth.uid(),NEW.dealership_id) THEN RAISE EXCEPTION 'Only managers configure internal Dave'; END IF; NEW.url=NULL; NEW.card_id=NULL; END IF;
+ ELSIF TG_TABLE_NAME='signage_signs' THEN IF NEW.journey NOT IN('showroom','service') THEN RAISE EXCEPTION 'Invalid QR journey'; END IF; IF EXISTS(SELECT 1 FROM public.signage_destinations d WHERE d.id=NEW.destination_id AND d.internal_dave) THEN NEW.assigned_to=NULL; END IF; END IF;
+ RETURN NEW; END $$;

@@ -21,6 +21,7 @@ import { Route as GTokenRouteImport } from './routes/g.$token'
 import { Route as Hs36TokenRouteImport } from './routes/hs36.$token'
 import { Route as InviteTokenRouteImport } from './routes/invite.$token'
 import { Route as StipsTokenRouteImport } from './routes/stips.$token'
+import { Route as TalkTokenRouteImport } from './routes/talk.$token'
 import { Route as VTokenRouteImport } from './routes/v.$token'
 import { Route as AuthenticatedCDealershipIdRouteImport } from './routes/_authenticated/c.$dealershipId'
 import { Route as AuthenticatedDDealershipIdRouteImport } from './routes/_authenticated/d.$dealershipId'
@@ -120,6 +121,11 @@ const InviteTokenRoute = InviteTokenRouteImport.update({
 const StipsTokenRoute = StipsTokenRouteImport.update({
   id: '/stips/$token',
   path: '/stips/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TalkTokenRoute = TalkTokenRouteImport.update({
+  id: '/talk/$token',
+  path: '/talk/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
 const VTokenRoute = VTokenRouteImport.update({
@@ -377,6 +383,7 @@ export interface FileRoutesByFullPath {
   '/hs36/$token': typeof Hs36TokenRoute
   '/invite/$token': typeof InviteTokenRoute
   '/stips/$token': typeof StipsTokenRoute
+  '/talk/$token': typeof TalkTokenRoute
   '/v/$token': typeof VTokenRoute
   '/c/$dealershipId': typeof AuthenticatedCDealershipIdRouteWithChildren
   '/d/$dealershipId': typeof AuthenticatedDDealershipIdRouteWithChildren
@@ -431,6 +438,7 @@ export interface FileRoutesByTo {
   '/hs36/$token': typeof Hs36TokenRoute
   '/invite/$token': typeof InviteTokenRoute
   '/stips/$token': typeof StipsTokenRoute
+  '/talk/$token': typeof TalkTokenRoute
   '/v/$token': typeof VTokenRoute
   '/c/$dealershipId/handoffs': typeof AuthenticatedCDealershipIdHandoffsRoute
   '/c/$dealershipId/inventory': typeof AuthenticatedCDealershipIdInventoryRoute
@@ -485,6 +493,7 @@ export interface FileRoutesById {
   '/hs36/$token': typeof Hs36TokenRoute
   '/invite/$token': typeof InviteTokenRoute
   '/stips/$token': typeof StipsTokenRoute
+  '/talk/$token': typeof TalkTokenRoute
   '/v/$token': typeof VTokenRoute
   '/_authenticated/c/$dealershipId': typeof AuthenticatedCDealershipIdRouteWithChildren
   '/_authenticated/d/$dealershipId': typeof AuthenticatedDDealershipIdRouteWithChildren
@@ -541,6 +550,7 @@ export interface FileRouteTypes {
     | '/hs36/$token'
     | '/invite/$token'
     | '/stips/$token'
+    | '/talk/$token'
     | '/v/$token'
     | '/c/$dealershipId'
     | '/d/$dealershipId'
@@ -595,6 +605,7 @@ export interface FileRouteTypes {
     | '/hs36/$token'
     | '/invite/$token'
     | '/stips/$token'
+    | '/talk/$token'
     | '/v/$token'
     | '/c/$dealershipId/handoffs'
     | '/c/$dealershipId/inventory'
@@ -648,6 +659,7 @@ export interface FileRouteTypes {
     | '/hs36/$token'
     | '/invite/$token'
     | '/stips/$token'
+    | '/talk/$token'
     | '/v/$token'
     | '/_authenticated/c/$dealershipId'
     | '/_authenticated/d/$dealershipId'
@@ -701,6 +713,7 @@ export interface RootRouteChildren {
   Hs36TokenRoute: typeof Hs36TokenRoute
   InviteTokenRoute: typeof InviteTokenRoute
   StipsTokenRoute: typeof StipsTokenRoute
+  TalkTokenRoute: typeof TalkTokenRoute
   VTokenRoute: typeof VTokenRoute
   ApiPublicFeedsSourceIdRoute: typeof ApiPublicFeedsSourceIdRoute
   ApiPublicJobsFeedSyncRoute: typeof ApiPublicJobsFeedSyncRoute
@@ -792,6 +805,13 @@ declare module '@tanstack/react-router' {
       path: '/stips/$token'
       fullPath: '/stips/$token'
       preLoaderRoute: typeof StipsTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/talk/$token': {
+      id: '/talk/$token'
+      path: '/talk/$token'
+      fullPath: '/talk/$token'
+      preLoaderRoute: typeof TalkTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/v/$token': {
@@ -1233,6 +1253,7 @@ const rootRouteChildren: RootRouteChildren = {
   Hs36TokenRoute: Hs36TokenRoute,
   InviteTokenRoute: InviteTokenRoute,
   StipsTokenRoute: StipsTokenRoute,
+  TalkTokenRoute: TalkTokenRoute,
   VTokenRoute: VTokenRoute,
   ApiPublicFeedsSourceIdRoute: ApiPublicFeedsSourceIdRoute,
   ApiPublicJobsFeedSyncRoute: ApiPublicJobsFeedSyncRoute,

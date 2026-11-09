@@ -540,10 +540,14 @@ export type Database = {
           email: string | null
           first_name: string
           id: string
+          inquiry_source: string | null
           last_name: string | null
           phone: string | null
           postal_code: string | null
           preferred_language: string | null
+          qr_campaign: string | null
+          qr_placement: string | null
+          qr_sign_id: string | null
           region: string | null
           source: string
           status: string
@@ -562,10 +566,14 @@ export type Database = {
           email?: string | null
           first_name: string
           id?: string
+          inquiry_source?: string | null
           last_name?: string | null
           phone?: string | null
           postal_code?: string | null
           preferred_language?: string | null
+          qr_campaign?: string | null
+          qr_placement?: string | null
+          qr_sign_id?: string | null
           region?: string | null
           source?: string
           status?: string
@@ -584,10 +592,14 @@ export type Database = {
           email?: string | null
           first_name?: string
           id?: string
+          inquiry_source?: string | null
           last_name?: string | null
           phone?: string | null
           postal_code?: string | null
           preferred_language?: string | null
+          qr_campaign?: string | null
+          qr_placement?: string | null
+          qr_sign_id?: string | null
           region?: string | null
           source?: string
           status?: string
@@ -600,6 +612,13 @@ export type Database = {
             columns: ["dealership_id"]
             isOneToOne: false
             referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customers_qr_sign_id_fkey"
+            columns: ["qr_sign_id"]
+            isOneToOne: false
+            referencedRelation: "signage_signs"
             referencedColumns: ["id"]
           },
           {
@@ -653,6 +672,139 @@ export type Database = {
             foreignKeyName: "dave_agent_versions_dealership_id_fkey"
             columns: ["dealership_id"]
             isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      dave_qr_chats: {
+        Row: {
+          conversation_id: string | null
+          created_at: string
+          customer_id: string | null
+          dealership_id: string
+          expires_at: string
+          facts: Json
+          id: string
+          last_request: string | null
+          last_response: Json | null
+          last_turn_at: string | null
+          revoked_at: string | null
+          secret_hash: string
+          sign_id: string
+          test: boolean
+          transcript: Json
+          turns: number
+        }
+        Insert: {
+          conversation_id?: string | null
+          created_at?: string
+          customer_id?: string | null
+          dealership_id: string
+          expires_at?: string
+          facts?: Json
+          id?: string
+          last_request?: string | null
+          last_response?: Json | null
+          last_turn_at?: string | null
+          revoked_at?: string | null
+          secret_hash: string
+          sign_id: string
+          test?: boolean
+          transcript?: Json
+          turns?: number
+        }
+        Update: {
+          conversation_id?: string | null
+          created_at?: string
+          customer_id?: string | null
+          dealership_id?: string
+          expires_at?: string
+          facts?: Json
+          id?: string
+          last_request?: string | null
+          last_response?: Json | null
+          last_turn_at?: string | null
+          revoked_at?: string | null
+          secret_hash?: string
+          sign_id?: string
+          test?: boolean
+          transcript?: Json
+          turns?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dave_qr_chats_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dave_qr_chats_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dave_qr_chats_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dave_qr_chats_sign_id_fkey"
+            columns: ["sign_id"]
+            isOneToOne: false
+            referencedRelation: "signage_signs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      dave_qr_settings: {
+        Row: {
+          dealership_id: string
+          enabled: boolean
+          inventory_max_age_hours: number
+          service_script: string
+          service_trade_enabled: boolean
+          showroom_script: string
+          test_only: boolean
+          trade_script: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          dealership_id: string
+          enabled?: boolean
+          inventory_max_age_hours?: number
+          service_script?: string
+          service_trade_enabled?: boolean
+          showroom_script?: string
+          test_only?: boolean
+          trade_script?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          dealership_id?: string
+          enabled?: boolean
+          inventory_max_age_hours?: number
+          service_script?: string
+          service_trade_enabled?: boolean
+          showroom_script?: string
+          test_only?: boolean
+          trade_script?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dave_qr_settings_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: true
             referencedRelation: "dealerships"
             referencedColumns: ["id"]
           },
@@ -3145,6 +3297,7 @@ export type Database = {
           card_id: string | null
           dealership_id: string
           id: string
+          internal_dave: boolean
           kind: string
           name: string
           provenance: string
@@ -3157,6 +3310,7 @@ export type Database = {
           card_id?: string | null
           dealership_id: string
           id?: string
+          internal_dave?: boolean
           kind?: string
           name: string
           provenance?: string
@@ -3169,6 +3323,7 @@ export type Database = {
           card_id?: string | null
           dealership_id?: string
           id?: string
+          internal_dave?: boolean
           kind?: string
           name?: string
           provenance?: string
@@ -3328,6 +3483,7 @@ export type Database = {
           dealership_id: string
           destination_id: string | null
           id: string
+          journey: string
           name: string
           placement: string
           token: string
@@ -3344,6 +3500,7 @@ export type Database = {
           dealership_id: string
           destination_id?: string | null
           id?: string
+          journey?: string
           name: string
           placement?: string
           token?: string
@@ -3360,6 +3517,7 @@ export type Database = {
           dealership_id?: string
           destination_id?: string | null
           id?: string
+          journey?: string
           name?: string
           placement?: string
           token?: string
@@ -3751,8 +3909,10 @@ export type Database = {
           fuel_type: string | null
           id: string
           interior_color: string | null
+          inventory_received_at: string | null
           last_import_id: string | null
           last_seen_at: string | null
+          listed_options: Json
           location_id: string | null
           make: string | null
           manual_overrides: string[]
@@ -3788,8 +3948,10 @@ export type Database = {
           fuel_type?: string | null
           id?: string
           interior_color?: string | null
+          inventory_received_at?: string | null
           last_import_id?: string | null
           last_seen_at?: string | null
+          listed_options?: Json
           location_id?: string | null
           make?: string | null
           manual_overrides?: string[]
@@ -3825,8 +3987,10 @@ export type Database = {
           fuel_type?: string | null
           id?: string
           interior_color?: string | null
+          inventory_received_at?: string | null
           last_import_id?: string | null
           last_seen_at?: string | null
+          listed_options?: Json
           location_id?: string | null
           make?: string | null
           manual_overrides?: string[]
@@ -3956,6 +4120,26 @@ export type Database = {
           _vehicle_ids: string[]
         }
         Returns: string
+      }
+      dave_qr_context: { Args: { _sign_token: string }; Returns: Json }
+      dave_qr_inventory: {
+        Args: { _criteria?: Json; _page?: number; _secret: string }
+        Returns: Json
+      }
+      dave_qr_photo_path: {
+        Args: { _photo: string; _secret: string }
+        Returns: string
+      }
+      dave_qr_start: { Args: { _sign_token: string }; Returns: Json }
+      dave_qr_submit: { Args: { _input: Json; _secret: string }; Returns: Json }
+      dave_qr_turn: {
+        Args: {
+          _criteria?: Json
+          _message: string
+          _request: string
+          _secret: string
+        }
+        Returns: Json
       }
       deal_paperwork_create: {
         Args: {

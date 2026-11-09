@@ -1,0 +1,6 @@
+CREATE FUNCTION public.dave_qr_photo_path(_secret text,_photo uuid) RETURNS text LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$ DECLARE c public.dave_qr_chats; hours integer; path text; BEGIN
+ SELECT * INTO c FROM public.dave_qr_chats WHERE secret_hash=encode(sha256(convert_to(_secret,'UTF8')),'hex') AND expires_at>now() AND revoked_at IS NULL;
+ IF c.id IS NULL OR _secret !~ '^[a-f0-9]{64}$' THEN RETURN NULL; END IF;
+ SELECT inventory_max_age_hours INTO hours FROM public.dave_qr_settings WHERE dealership_id=c.dealership_id AND enabled;
+ SELECT p.storage_path INTO path FROM public.vehicle_photos p JOIN public.vehicles v ON v.id=p.vehicle_id AND v.dealership_id=p.dealership_id WHERE p.id=_photo AND p.approved AND p.dealership_id=c.dealership_id AND v.public_visible AND v.status='available' AND v.missing_since IS NULL AND (c.test OR v.last_seen_at>now()-make_interval(hours=>hours)); RETURN path; END $$;
+REVOKE ALL ON FUNCTION public.dave_qr_photo_path(text,uuid) FROM PUBLIC; GRANT EXECUTE ON FUNCTION public.dave_qr_photo_path(text,uuid) TO anon,authenticated,service_role;

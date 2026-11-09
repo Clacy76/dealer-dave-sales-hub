@@ -246,6 +246,48 @@
       "when": 1794194936703,
       "tag": "0034_signage_validation_and_reprint",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1794195429172,
+      "tag": "0035_dealer_dave_public_qr_foundation",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1794195470088,
+      "tag": "0036_internal_dave_signage_resolver",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1794195629557,
+      "tag": "0037_dave_qr_photo_permission",
+      "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1794195806150,
+      "tag": "0038_dave_qr_guard_table_narrowing",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1794195921747,
+      "tag": "0039_dave_qr_crypto_namespace",
+      "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1794196211116,
+      "tag": "0040_dave_qr_campaign_audit_and_reprint",
+      "breakpoints": true
     }
   ]
 }
