@@ -197,6 +197,13 @@
       "when": 1794188362293,
       "tag": "0027_audit_own_read",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1794188728500,
+      "tag": "0028_stipulation_manager",
+      "breakpoints": true
     }
   ]
 }
