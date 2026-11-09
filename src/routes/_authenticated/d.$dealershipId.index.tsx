@@ -6,6 +6,7 @@ import { useSpotlightPreview } from "@/components/home/useSpotlightPreview";
 import { VehicleSpotlight } from "@/components/home/VehicleSpotlight";
 import { ExecutiveAssistant } from "@/components/assistant/ExecutiveAssistant";
 import { CustomerActivity } from "@/components/home/CustomerActivity";
+import { ArrangeableDashboard } from "@/components/home/ArrangeableDashboard";
 import { useT } from "@/lib/i18n";
 import { RecentActivity } from "@/components/activity/RecentActivity";
 import { useWorkspace } from "@/lib/use-workspace";
@@ -47,36 +48,30 @@ function Dashboard() {
   ];
 
   return (
-    <div className="editorial-home mx-auto max-w-[1400px] space-y-6">
+    <div className="dashboard-home editorial-home mx-auto max-w-[1400px] space-y-6">
       <header className="pt-3">
         <p className="text-xs text-muted-foreground">DealerIQ 2.0 · {dealership?.name}</p>
         <h1 className="mt-2 text-3xl font-semibold">{t("nav.dashboard")}</h1>
         <p className="mt-2 text-sm text-muted-foreground">{t("home.welcome")}</p>
       </header>
-      <div className="grid items-start gap-4 lg:grid-cols-[360px_minmax(0,1fr)]">
-      <ExecutiveAssistant dealershipId={dealershipId} roles={roles} />
-      <div className="editorial-kpis">
-        {stats.map((s) => (
-          <div key={s.label} className="flex items-center gap-4">
-            <p className="text-sm text-muted-foreground">{s.label}</p>
-            <p className="font-display text-2xl font-semibold">{s.value ?? "—"}</p>
-
-          </div>
-        ))}
-      </div></div>
-
       {context.error && <p role="alert" className="text-destructive">Couldn't load customer activity. Refresh to try again.</p>}
-      <section className="border-s-2 border-primary px-4 py-2">
-        <p className="text-xs font-semibold text-primary">{waiting.length ? "Needs you now" : "Your next action"}</p>
-        <Link to={waiting.length ? "/c/$dealershipId/handoffs" : "/d/$dealershipId/leads"} params={{ dealershipId }} className="mt-1 flex min-h-11 items-center justify-between gap-3 font-semibold">
-          {waiting.length ? `${waiting.length} customer${waiting.length === 1 ? "" : "s"} waiting for a person` : "Review your customer journeys"}<span aria-hidden>→</span>
-        </Link>
-      </section>
       <PanelPrefsProvider userId={user.id}>
-        <section className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start">
-          <VehicleSpotlight dealershipId={dealershipId} leads={context.data?.leads ?? []} preferredCustomerId={context.data?.conversations.find((c) => c.id === waiting[0]?.conversation_id)?.customer_id ?? null} preview={preview} />
-          <div className="lg:col-start-2 lg:row-start-1"><CustomerActivity dealershipId={dealershipId} me={user.id} queue={context.data?.queue ?? []} now={Date.now()} onPreview={(id) => setPreviewConv((c) => (c === id ? null : id))} previewId={previewConv} /></div>
-        </section>
+        <ArrangeableDashboard userId={user.id} scope="d"
+          labels={{ "kpi-messages": stats[0]!.label, "kpi-followups": stats[1]!.label, "kpi-appts": stats[2]!.label }}
+          blocks={{
+            assistant: <ExecutiveAssistant dealershipId={dealershipId} roles={roles} />,
+            "kpi-messages": <Stat {...stats[0]!} />, "kpi-followups": <Stat {...stats[1]!} />, "kpi-appts": <Stat {...stats[2]!} />,
+            next: (
+              <section className="border-s-2 border-primary px-4 py-2">
+                <p className="text-xs font-semibold text-primary">{waiting.length ? "Needs you now" : "Your next action"}</p>
+                <Link to={waiting.length ? "/c/$dealershipId/handoffs" : "/d/$dealershipId/leads"} params={{ dealershipId }} className="mt-1 flex min-h-11 items-center justify-between gap-3 font-semibold">
+                  {waiting.length ? `${waiting.length} customer${waiting.length === 1 ? "" : "s"} waiting for a person` : "Review your customer journeys"}<span aria-hidden>→</span>
+                </Link>
+              </section>
+            ),
+            spotlight: <VehicleSpotlight dealershipId={dealershipId} leads={context.data?.leads ?? []} preferredCustomerId={context.data?.conversations.find((c) => c.id === waiting[0]?.conversation_id)?.customer_id ?? null} preview={preview} />,
+            activity: <CustomerActivity dealershipId={dealershipId} me={user.id} queue={context.data?.queue ?? []} now={Date.now()} onPreview={(id) => setPreviewConv((c) => (c === id ? null : id))} previewId={previewConv} />,
+          }} />
         {isManager(roles) && <div><CollapsiblePanel id="overview-followups" title="Follow-up overview" icon={null} defaultOpen={false} summary="Queue and cadence status"><FollowUpCommandCenter dealershipId={dealershipId} compact /></CollapsiblePanel></div>}
 
       <CollapsiblePanel id="dealer-home-essentials" title="Dealership essentials" icon={null} defaultOpen={false} summary="Settings, team and inventory">
@@ -104,4 +99,8 @@ function SetupStep({ n, title, done, to }: { n: number; title: string; done: boo
       </Link>
     </li>
   );
+}
+
+function Stat({ label, value }: { label: string; value: number | null | undefined }) {
+  return <div className="flex items-center gap-4"><p className="text-sm text-muted-foreground">{label}</p><p className="font-display text-2xl font-semibold">{value ?? "—"}</p></div>;
 }
