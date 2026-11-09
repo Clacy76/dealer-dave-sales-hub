@@ -26,7 +26,7 @@ export function WorkspaceShell({ title, subtitle, nav, children }: { title: stri
   const sidebar = (
     <nav aria-label="Workspace" className="flex h-full flex-col bg-sidebar text-sidebar-foreground">
       <div className="border-b border-sidebar-border px-5 py-5">
-        <span className="flex items-center gap-2 font-display text-lg font-extrabold text-sidebar-accent-foreground">
+        <span dir="ltr" translate="no" className="flex items-center gap-2 font-display text-lg font-extrabold text-sidebar-accent-foreground">
           <span className="grid size-8 place-items-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground"><Car className="size-4" /></span>
           Dealer<span className="-ml-2 text-sidebar-primary">IQ</span>
         </span>
