@@ -288,6 +288,13 @@
       "when": 1794196211116,
       "tag": "0040_dave_qr_campaign_audit_and_reprint",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1794213204302,
+      "tag": "0041_assistant_name",
+      "breakpoints": true
     }
   ]
 }
