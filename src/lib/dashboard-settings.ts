@@ -10,6 +10,8 @@ export function savedDashboard(prefs: unknown, scope: string): DashLayout | null
 }
 
 export async function loadDashboard(userId: string, scope: string) {
+  // Wait for any in-flight save (it survives page remounts) so a stale read never undoes the latest arrangement.
+  await pending.catch(() => {});
   const { data, error } = await supabase.from("profiles").select("ui_prefs").eq("id", userId).single();
   if (error) throw error;
   return savedDashboard(data.ui_prefs, scope);
