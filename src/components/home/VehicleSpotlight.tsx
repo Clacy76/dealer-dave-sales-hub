@@ -93,7 +93,7 @@ function SpotDetails({ sel, veh, dealershipId }: { sel: Lead; veh: { id: string 
         <p className="text-xs capitalize text-muted-foreground">{sel.status.replace(/_/g, " ")} · {sel.source.replace(/_/g, " ")} · since {new Date(sel.created_at).toLocaleDateString([], { month: "short", day: "numeric" })}</p>
       </div>
       <div className="flex flex-wrap gap-2">
-        <Button asChild size="sm" className="min-h-11 flex-1"><Link to="/d/$dealershipId/conversations" params={{ dealershipId }}><MessageSquare className="size-4" /> Conversation</Link></Button>
+        <Button asChild size="sm" className="min-h-11 flex-1"><Link to="/d/$dealershipId/leads/$customerId" params={{ dealershipId, customerId: sel.id }}><MessageSquare className="size-4" /> Open lead</Link></Button>
         {veh && <Button asChild size="sm" variant="outline" className="min-h-11 flex-1"><Link to="/d/$dealershipId/inventory/$vehicleId" params={{ dealershipId, vehicleId: veh.id }}><Car className="size-4" /> Vehicle</Link></Button>}
       </div>
     </div>
