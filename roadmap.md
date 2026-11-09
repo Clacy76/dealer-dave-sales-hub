@@ -1,5 +1,9 @@
 # DealerIQ Platform Roadmap
 
+## Two-tone toolbar pinstripe refinement
+- [ ] Inspect actual Storm Buddy edges; add palette-derived upper/lower lines to toolbar and sidebar brand chrome only.
+- [ ] Verify green/blue Day/Night screenshots, mobile and palette control; no publication.
+
 ## Automotive paint sheen — visual refinement only
 - [x] Added palette-token static tonal sheen to toolbar/sidebar/active nav, primary buttons, panel headers and KPI accents; preserved photo canvas and contrast.
 - [x] Visually verified signed-in green/blue Day/Night desktop and green mobile/reduced-motion; all seven palettes produce derived gradients, no mobile overflow/runtime errors, panel toggle works, ten appearance tests pass. Screenshots docs/automotive-finish/screenshots; no publication or data/legacy changes.
