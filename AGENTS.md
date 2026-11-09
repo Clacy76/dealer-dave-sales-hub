@@ -22,7 +22,7 @@
 - Print mappings, immutable template versions and exact print snapshots live in dealer-scoped tables; production print jobs are authorized and validated by an RPC so UI bypass cannot authorize an unmapped target.
 - Addendum line items live in dealer-scoped `vehicle_addendum_items` and are copied into print snapshots by `create_print_job`; totals are pure functions in `src/lib/print/addendum.ts` that never estimate missing prices. Designed templates use an `elements` array mirrored to legacy QR fields so existing server guards still apply.
 - Print layout geometry and safety checks are pure modules; client canvas rasterization preserves Unicode/fonts in physical-size PDFs and square high-contrast QR with four-module margins.
-- Individual-label output renders one snapshot item per template-size PDF page, separate from Letter pagination; printer selection and hardware connectivity remain with the device app/driver.
+- Individual-label output: one snapshot item per template-size PDF page; printer choice stays with the device driver.
 - Sticker starter designs use editable element presets; vehicle photo backgrounds resolve only the snapshot's approved photo, while generated sample imagery is limited to TEST designer proofs.
 
 - Inventory feeds: `feed_sources` (dealer-scoped, RLS) with credentials only in service-role `feed_source_secrets`; activation only via owner `approve_feed_source`; unattended imports go through service-role `commit_feed_import`, which runs `commit_inventory_import` as the approving owner, so feed imports keep the same safety rules as CSV. Ingestion: `src/lib/feeds/ingest.server.ts`.
