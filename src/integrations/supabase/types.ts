@@ -4187,6 +4187,7 @@ export type Database = {
         Returns: string
       }
       signage_origin_safe: { Args: { u: string }; Returns: boolean }
+      signage_reprint: { Args: { _job: string }; Returns: string }
       signage_target_safe: { Args: { d: string; u: string }; Returns: boolean }
       stip_add: { Args: { _deal: string; _kinds: string[] }; Returns: number }
       stip_create_link: {

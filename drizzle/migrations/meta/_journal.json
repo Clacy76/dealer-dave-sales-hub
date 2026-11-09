@@ -239,6 +239,13 @@
       "when": 1794194665631,
       "tag": "0033_general_signage_and_qr",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1794194936703,
+      "tag": "0034_signage_validation_and_reprint",
+      "breakpoints": true
     }
   ]
 }
