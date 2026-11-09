@@ -1,5 +1,11 @@
 # DealerIQ Platform Roadmap
 
+## Two-tier admin controls and legal disclosure staging
+- [ ] Inspect roles/RLS/admin/billing/AI/agreements; report shared-backend migration boundary and staged authorization design.
+- [ ] Reuse corporate admin at /super-admin with server-verified platform access; read-only directory/control readiness, owner/manager admin navigation and disabled unsafe actions.
+- [ ] Add versioned legal review drafts and affirmative unchecked staging acknowledgment previews; no false final legal policy or durable consent claim.
+- [ ] Test authorization boundaries/disclosure rules and signed-in admin/owner public draft flows; document blocked enforcement/MFA/impersonation/metering/schema integration. No shared changes or publishing.
+
 ## DealerSync recording mapping correction
 - [x] Inspected 2.0 schema/transports; New/Used→condition, explicit status normalization, unsupported/missing saved mapping rejection; 40 targeted tests and signed-in owner synthetic preview (zero writes) pass, build OK. Demo unchanged.
 - [x] Recording/settings separated from receipt; docs/onboarding/dealersync-mapping-correction.md lists exact targets, SFTP blocked, raw feed archive absent, unknown default-availability risk and required 29-column/status/receiver evidence. Mounted recording is 34.30s, not owner-described 82s.
