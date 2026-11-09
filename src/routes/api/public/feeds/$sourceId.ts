@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { LIVE_FEED_INGESTION_ENABLED } from "@/lib/release-gates";
 
 const json = (body: unknown, status = 200) => Response.json(body, { status });
 
@@ -7,6 +8,7 @@ export const Route = createFileRoute("/api/public/feeds/$sourceId")({
   server: {
     handlers: {
       POST: async ({ request, params }) => {
+        if (!LIVE_FEED_INGESTION_ENABLED) return Response.json({ error: "Live feeds are paused pending security review." }, { status: 503, headers: { "Cache-Control": "no-store" } });
         if (!/^[0-9a-f-]{36}$/.test(params.sourceId)) return json({ error: "Not found" }, 404);
         const len = Number(request.headers.get("content-length") ?? 0);
         if (len > 15 * 1024 * 1024) return json({ error: "Payload too large" }, 413);

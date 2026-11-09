@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { authenticateCronRequest } from "@/integrations/supabase/cron-auth";
+import { LIVE_FEED_INGESTION_ENABLED } from "@/lib/release-gates";
 
 /** Scheduled pull: runs due, approved HTTPS feeds (max 5 per tick) and records each run. */
 export const Route = createFileRoute("/api/public/jobs/feed-sync")({
@@ -8,6 +9,7 @@ export const Route = createFileRoute("/api/public/jobs/feed-sync")({
       POST: async ({ request }) => {
         const authFailure = await authenticateCronRequest(request);
         if (authFailure) return authFailure;
+        if (!LIVE_FEED_INGESTION_ENABLED) return Response.json({ ran: 0, paused: true }, { headers: { "Cache-Control": "no-store" } });
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const { fetchFeed, loadCredential, ingest } = await import("@/lib/feeds/ingest.server");
         const { data: due } = await supabaseAdmin.from("feed_sources").select("*")
