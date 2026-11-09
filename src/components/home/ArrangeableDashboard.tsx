@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 import { ArrowDown, ArrowUp, ArrowLeftRight, GripVertical, LayoutDashboard, Rows3, Columns3, RotateCcw, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -42,7 +42,7 @@ export function ArrangeableDashboard({ userId, blocks }: { userId: string; block
       if (!Array.isArray(g)) return wrap(g, index++, col, blocks[g]);
       const start = index; index += g.length;
       if (editing) return <div key={g.join()} className="space-y-2">{g.map((k, i) => wrap(k, start + i, col, <div className="editorial-kpis kpis-stacked">{blocks[k]}</div>))}</div>;
-      return <section key={g.join()} className={cn("editorial-kpis", (layout.stackKpis || col === "side") && "kpis-stacked")}>{g.map((k) => <div key={k} className="contents">{blocks[k]}</div>)}</section>;
+      return <section key={g.join()} className={cn("editorial-kpis", (layout.stackKpis || col === "side") && "kpis-stacked")}>{g.map((k) => <Fragment key={k}>{blocks[k]}</Fragment>)}</section>;
     });
   };
 
