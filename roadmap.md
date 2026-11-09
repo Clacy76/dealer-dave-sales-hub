@@ -1,5 +1,9 @@
 # DealerIQ Platform Roadmap
 
+## Floating car dashboard refinement
+- [x] Generated decorative concept coupe, isolated depth stage and frosted KPI surfaces; real customer vehicle spotlight untouched.
+- [ ] Verify signed-in desktop/mobile, day/night, reduced motion and dashboard links; no publishing.
+
 ## Dealership-wide Dave QR & service-to-sales extension
 - [x] Generic Talk to Dave sign destinations and manager campaign/service scripts; no VIN or salesperson binding.
 - [x] Token-secured public chat with deterministic dealer inventory criteria, fresh availability checks and honest feed status; no full conversational AI reasoning claimed.

@@ -127,6 +127,38 @@
 
 .workspace-frame { border: 3px solid var(--workspace-boundary); }
 
+/* Automotive depth stays isolated from customer imagery and interactive data. */
+:root {
+  --dashboard-glass: color-mix(in oklch, var(--card) 86%, transparent);
+  --dashboard-glass-edge: color-mix(in oklch, var(--primary) 22%, var(--border));
+  --dashboard-window: color-mix(in oklch, var(--primary) 7%, var(--card));
+  --dashboard-car-shadow: 0 22px 15px color-mix(in oklch, var(--foreground) 18%, transparent);
+  --dashboard-window-shadow: 0 16px 36px -24px color-mix(in oklch, var(--primary) 35%, transparent);
+}
+.floating-car-hero { position: relative; isolation: isolate; min-height: 214px; margin-bottom: 26px; display: flex; align-items: center; }
+.floating-car-copy { position: relative; z-index: 2; width: 46%; padding: 22px 0; }
+.floating-car-stage { position: absolute; pointer-events: none; inset: 0 0 0 47%; }
+.floating-car-window { position: absolute; inset: 8px 18px 10px 24px; background: var(--dashboard-window); border: 1px solid var(--dashboard-glass-edge); border-radius: 8px; box-shadow: var(--dashboard-window-shadow); transform: perspective(1000px) rotateY(-8deg); }
+.floating-car-window::after { content: ""; position: absolute; inset: 18px -10px -12px 18px; border: 1px solid var(--dashboard-glass-edge); border-radius: 8px; background: var(--dashboard-glass); backdrop-filter: blur(18px) saturate(115%); }
+.floating-car-image { position: absolute; z-index: 2; width: 110%; max-width: none; height: auto; left: -4%; bottom: -12px; filter: drop-shadow(var(--dashboard-car-shadow)); transition: transform 450ms ease-out; }
+.floating-car-floor { position: absolute; inset: auto 5% -8px 5%; height: 1px; background: var(--dashboard-glass-edge); transform: rotate(-2deg); }
+.dashboard-glass-metrics > a, .dashboard-glass-metrics > div > section { background: var(--dashboard-glass); backdrop-filter: blur(16px) saturate(110%); box-shadow: var(--shadow-card); }
+@media (min-width: 1536px) { .floating-car-hero { min-height: 250px; } }
+@media (max-width: 1023px) {
+  .floating-car-hero { min-height: 200px; }
+  .floating-car-copy { width: 49%; }
+  .floating-car-image { bottom: 8px; }
+}
+@media (max-width: 639px) {
+  .floating-car-hero { display: block; min-height: 0; margin-bottom: 12px; }
+  .floating-car-copy { width: 100%; padding: 8px 0 16px; }
+  .floating-car-stage { position: relative; inset: auto; height: 150px; margin-bottom: 24px; }
+  .floating-car-window { inset: 0 16px 8px; }
+  .floating-car-image { width: 100%; left: 0; bottom: -8px; }
+}
+@media (prefers-reduced-motion: reduce) { .floating-car-image { transition: none; transform: none !important; } }
+@supports not (backdrop-filter: blur(1px)) { .floating-car-window::after, .dashboard-glass-metrics > a, .dashboard-glass-metrics > div > section { background: var(--card); } }
+
 @layer base {
   * {
     border-color: var(--color-border);
