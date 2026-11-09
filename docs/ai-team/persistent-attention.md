@@ -8,7 +8,7 @@
 - Permanent kind/record keys dedupe repeated polls and queue/detail overlap. No notifications are inserted or marked read. Poll every five seconds while visible, refetch on focus/reload, no optimistic completion. A failed refresh retains prior attention with an error rather than falsely clearing it. Database saved state reconstitutes attention across sessions.
 
 ## Verification
-- Signed-in existing QA owner: 10 real unresolved records, critical ring; portrait opened concrete prioritized list and count stayed unchanged, reload restored it; Help me do it opened the existing conversation page. Mobile 390×844 showed entire assistant above fold without horizontal overflow; dark appearance inspected; zero runtime errors.
+- Signed-in existing QA owner: final merged queue showed 12 real unresolved records, critical ring; portrait opened concrete prioritized list and count stayed unchanged, reload restored it; Help me do it opened the existing conversation page. Mobile 390×844 showed entire assistant above fold without horizontal overflow; dark appearance inspected; zero runtime errors. Eighteen tests passed, preview build OK.
 - Pure tests cover reload equivalence, open/read immutability, done/cancel resolution, personal reassignment vs manager oversight, cross-tenant rows/joins, idempotent keys, claimed-to-acknowledged handoffs, submitted scheduled post approval and scheduled test drive completion. Existing dictation/identity tests remain included.
 - No shared records completed or modified to manufacture a success. Actual backend completion and different live consultant/manager principals remain unverified; test results establish the state derivation, not new backend permission enforcement. Existing RLS/helper definitions were inspected read-only.
 

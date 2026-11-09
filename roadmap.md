@@ -2,7 +2,7 @@
 
 ## Persistent assistant attention
 - [x] Real authorized tasks, handoff queue and scheduled submitted review records; stable deduplicated priorities and compact persistent static ring/count.
-- [x] Owner signed-in opening/reload preserved 10 unresolved records, actionable conversation link worked, desktop/mobile/dark inspected; pure rules cover resolution/reassignment/isolation.
+- [x] Owner signed-in opening/reload preserved final 12 unresolved records, actionable conversation link worked, desktop/mobile/dark inspected; 18 tests cover resolution/reassignment/isolation, preview build OK.
 - [ ] BLOCKED per-record snooze, distinct test-drive confirmation and missing task-completion audit: no existing safe policy/schema; shared-backend changes prohibited. Real completion writes not exercised against shared records.
 
 ## Top assistant and dictation
