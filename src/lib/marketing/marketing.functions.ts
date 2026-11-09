@@ -61,7 +61,7 @@ export const marketingChat = createServerFn({ method: "POST" })
     const facts = {
       dealership: dealer, salesperson: { name: card?.display_name ?? profile?.full_name ?? null, title: card?.title ?? profile?.title ?? null, phone: card?.phone ?? null },
       brand_guidelines: settings?.brand_guidelines || null, banned_phrases: settings?.banned_phrases ?? [],
-      vehicles: (vehicles ?? []).map((v: Record<string, unknown>) => ({ ...v, note: v.specs_verified ? "specs verified" : "specs NOT verified: mention only year/make/model/trim/color/mileage/price" })),
+      vehicles: (vehicles ?? []).map((v: { specs_verified?: boolean }) => ({ ...v, note: v.specs_verified ? "specs verified" : "specs NOT verified: mention only year/make/model/trim/color/mileage/price" })),
       approved_photos: (photos ?? []).filter((p: { caption: string | null }) => !/^SYNTHETIC SAMPLE/i.test(p.caption ?? "")).map((p: { id: string; vehicle_id: string; caption: string | null }) => ({ id: p.id, vehicle_id: p.vehicle_id, caption: p.caption })),
       promotion: promo, requested_channels: channels.map((ch) => ({ id: ch, ...CHANNELS[ch] })),
     };
@@ -78,7 +78,7 @@ export const marketingChat = createServerFn({ method: "POST" })
     const vIds = new Set((vehicles ?? []).map((v: { id: string }) => v.id));
     const pIds = new Set(facts.approved_photos.map((p: { id: string }) => p.id));
     const gf = await guardFacts(c, d, [...vIds] as string[], promo?.id ?? null);
-    const proposals: Proposal[] = (Array.isArray(raw.drafts) ? raw.drafts : []).slice(0, 6).flatMap((x: Record<string, unknown>) => {
+    const proposals: Proposal[] = (Array.isArray(raw.drafts) ? raw.drafts : []).slice(0, 6).flatMap((x: { hashtags?: unknown; vehicle_ids?: unknown; photo_ids?: unknown; promotion_id?: unknown; title?: unknown; media_concept?: unknown }) => {
       const parsed = ProposalZ.safeParse({ ...x, hashtags: Array.isArray(x.hashtags) ? x.hashtags.map((h) => String(h).replace(/^#?/, "#").replace(/\s/g, "")).slice(0, 30) : [],
         vehicle_ids: Array.isArray(x.vehicle_ids) ? x.vehicle_ids.filter((i) => vIds.has(i as string)) : [], photo_ids: Array.isArray(x.photo_ids) ? x.photo_ids.filter((i) => pIds.has(i as string)) : [],
         promotion_id: promo && x.promotion_id === promo.id ? promo.id : null, title: String(x.title ?? "").slice(0, 200), media_concept: String(x.media_concept ?? "").slice(0, 2000) });

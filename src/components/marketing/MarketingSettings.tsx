@@ -20,7 +20,7 @@ export function MarketingSettings({ dealershipId, me }: { dealershipId: string; 
   useEffect(() => { if (s.data) setF({ brand: s.data.brand_guidelines, banned: s.data.banned_phrases.join(", "), channels: s.data.allowed_channels as Channel[], repSelf: s.data.rep_self_approve_personal, start: s.data.posting_start.slice(0, 5), end: s.data.posting_end.slice(0, 5) }); }, [s.data]);
   const save = async () => {
     const { error } = await supabase.from("marketing_settings").upsert({ dealership_id: dealershipId, brand_guidelines: f.brand, banned_phrases: f.banned.split(",").map((x) => x.trim()).filter(Boolean), allowed_channels: f.channels, rep_self_approve_personal: f.repSelf, official_requires_manager: true, posting_start: f.start, posting_end: f.end, updated_by: me, updated_at: new Date().toISOString() });
-    if (error) return toast.error(error.message);
+    if (error) { toast.error(error.message); return; }
     await supabase.from("audit_events").insert({ dealership_id: dealershipId, actor_id: me, action: "marketing.settings_saved", entity: "marketing_settings", entity_id: dealershipId, details: { channels: f.channels, rep_self_approve_personal: f.repSelf } });
     toast.success("Marketing rules saved"); qc.invalidateQueries({ queryKey: ["marketing-settings", dealershipId] });
   };
@@ -29,13 +29,13 @@ export function MarketingSettings({ dealershipId, me }: { dealershipId: string; 
   const [acc, setAcc] = useState({ channel: "facebook" as Channel, scope: "official" as "official" | "personal", name: "", url: "" });
   const addAcc = async () => {
     const { error } = await supabase.from("marketing_accounts").insert({ dealership_id: dealershipId, channel: acc.channel, scope: acc.scope, display_name: acc.name, handle_or_url: acc.url || null, created_by: me });
-    if (error) return toast.error(error.message); setAcc({ ...acc, name: "", url: "" }); qc.invalidateQueries({ queryKey: ["mkt-accounts", dealershipId] });
+    if (error) { toast.error(error.message); return; } setAcc({ ...acc, name: "", url: "" }); qc.invalidateQueries({ queryKey: ["mkt-accounts", dealershipId] });
   };
   const promos = useQuery({ queryKey: ["mkt-promos-all", dealershipId], queryFn: async () => (await supabase.from("marketing_promotions").select("*").eq("dealership_id", dealershipId).order("created_at", { ascending: false })).data ?? [] });
   const [pr, setPr] = useState({ title: "", details: "", disclaimer: "", starts: "", ends: "" });
   const addPromo = async () => {
     const { error } = await supabase.from("marketing_promotions").insert({ dealership_id: dealershipId, title: pr.title, details: pr.details, disclaimer: pr.disclaimer, starts_on: pr.starts || null, ends_on: pr.ends || null, approved: true, created_by: me });
-    if (error) return toast.error(error.message); setPr({ title: "", details: "", disclaimer: "", starts: "", ends: "" }); qc.invalidateQueries({ queryKey: ["mkt-promos-all", dealershipId] }); qc.invalidateQueries({ queryKey: ["mkt-promos", dealershipId] });
+    if (error) { toast.error(error.message); return; } setPr({ title: "", details: "", disclaimer: "", starts: "", ends: "" }); qc.invalidateQueries({ queryKey: ["mkt-promos-all", dealershipId] }); qc.invalidateQueries({ queryKey: ["mkt-promos", dealershipId] });
   };
   const togglePromo = async (id: string, approved: boolean) => { await supabase.from("marketing_promotions").update({ approved }).eq("id", id); qc.invalidateQueries({ queryKey: ["mkt-promos-all", dealershipId] }); qc.invalidateQueries({ queryKey: ["mkt-promos", dealershipId] }); };
 

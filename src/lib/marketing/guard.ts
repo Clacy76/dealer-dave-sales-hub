@@ -14,7 +14,7 @@ export function checkDraft(text: string, channel: string, f: GuardFacts): GuardF
   const allowedPrices = new Set(f.prices.map((p) => Math.round(p)));
   const promoText = f.promotionTexts.join(" ");
   for (const m of text.matchAll(MONEY)) {
-    const n = Math.round(Number(m[1].replace(/,/g, "")));
+    const n = Math.round(Number((m[1] ?? "").replace(/,/g, "")));
     if (!allowedPrices.has(n) && !promoText.includes(m[0].replace(/\s/g, ""))) out.push({ code: "price", message: `${m[0]} doesn't match a listed vehicle price or approved promotion.`, block: true });
   }
   for (const b of f.bannedPhrases) if (b && lower.includes(b.toLowerCase())) out.push({ code: "banned", message: `Uses banned phrase "${b}".`, block: true });
