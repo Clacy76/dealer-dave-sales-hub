@@ -1,5 +1,9 @@
 # DealerIQ Platform Roadmap
 
+## Automotive paint sheen — visual refinement only
+- [ ] Add palette-token static tonal sheen to toolbar/sidebar/active nav, primary buttons, panel headers and KPI accents; preserve photo canvas and contrast.
+- [ ] Verify green/blue Day/Night, all palettes and mobile/reduced-motion; screenshots, no publication or data/legacy changes.
+
 ## Two-tier admin controls and legal disclosure staging
 - [x] Inspected live roles/RLS and existing admin/billing/AI/agreements; shared-backend boundary and staged migration design in docs/remediation/admin-disclosures-migration-plan.md. Strict sales assignment/manager settings gaps documented.
 - [x] Reused /admin via /super-admin alias; fresh server platform-role verified read-only directory/audit metadata, production-built handler aal2 guard, owner/manager tool navigation and denied new mutations.
