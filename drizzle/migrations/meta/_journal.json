@@ -176,6 +176,13 @@
       "when": 1794186839017,
       "tag": "0024_deal_paperwork",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1794187085611,
+      "tag": "0025_live_alerts",
+      "breakpoints": true
     }
   ]
 }
