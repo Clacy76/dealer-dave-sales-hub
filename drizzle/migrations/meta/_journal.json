@@ -302,6 +302,13 @@
       "when": 1794214355724,
       "tag": "0042_dealer_programs_and_protection",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1794239721094,
+      "tag": "0043_platform_admin_access",
+      "breakpoints": true
     }
   ]
 }

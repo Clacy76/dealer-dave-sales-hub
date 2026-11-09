@@ -3126,6 +3126,87 @@ export type Database = {
           },
         ]
       }
+      platform_admin_audit: {
+        Row: {
+          action: string
+          actor_id: string
+          created_at: string
+          detail: Json
+          id: string
+          target_email: string | null
+          target_user_id: string | null
+        }
+        Insert: {
+          action: string
+          actor_id: string
+          created_at?: string
+          detail?: Json
+          id?: string
+          target_email?: string | null
+          target_user_id?: string | null
+        }
+        Update: {
+          action?: string
+          actor_id?: string
+          created_at?: string
+          detail?: Json
+          id?: string
+          target_email?: string | null
+          target_user_id?: string | null
+        }
+        Relationships: []
+      }
+      platform_admin_invites: {
+        Row: {
+          accepted_at: string | null
+          accepted_by: string | null
+          created_at: string
+          created_by: string
+          email: string
+          expires_at: string
+          id: string
+          revoked_at: string | null
+          token_hash: string
+        }
+        Insert: {
+          accepted_at?: string | null
+          accepted_by?: string | null
+          created_at?: string
+          created_by: string
+          email: string
+          expires_at: string
+          id?: string
+          revoked_at?: string | null
+          token_hash: string
+        }
+        Update: {
+          accepted_at?: string | null
+          accepted_by?: string | null
+          created_at?: string
+          created_by?: string
+          email?: string
+          expires_at?: string
+          id?: string
+          revoked_at?: string | null
+          token_hash?: string
+        }
+        Relationships: []
+      }
+      platform_owners: {
+        Row: {
+          created_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       print_connections: {
         Row: {
           allowed_origin: string
@@ -4437,6 +4518,32 @@ export type Database = {
         }
         Returns: string
       }
+      platform_admin_claim: { Args: { _token: string }; Returns: Json }
+      platform_admin_grant: { Args: { _email: string }; Returns: Json }
+      platform_admin_invite: {
+        Args: { _email: string; _hours?: number }
+        Returns: Json
+      }
+      platform_admin_invite_revoke: { Args: { _id: string }; Returns: Json }
+      platform_admin_list: {
+        Args: never
+        Returns: {
+          email: string
+          email_verified: boolean
+          is_owner: boolean
+          last_sign_in_at: string
+          user_id: string
+        }[]
+      }
+      platform_admin_revoke: {
+        Args: { _confirm: string; _user_id: string }
+        Returns: Json
+      }
+      platform_owner_set: {
+        Args: { _confirm: string; _owner: boolean; _user_id: string }
+        Returns: Json
+      }
+      platform_require_admin: { Args: never; Returns: string }
       print_mapping_safe: {
         Args: { _dealer: string; _external_id: string; _url: string }
         Returns: boolean
