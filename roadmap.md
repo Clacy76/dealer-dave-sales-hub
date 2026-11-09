@@ -1,5 +1,15 @@
 # DealerIQ Platform Roadmap
 
+## Matching glass toolbar
+- [x] Applied palette-tinted translucent upper toolbar with restrained reflection, backdrop blur and readable white labels; curved edges preserved, opaque accessibility fallback.
+- [x] Verified signed-in green/blue Day/Night, mobile and scroll at owner viewport; Colors control works, no overflow/runtime errors, ten appearance tests pass, build OK; no publish.
+
+## Curved chrome continuity
+- [x] Lightened sidebar photo tint for a glass-like view of the car while retaining readable white labels and subtle text shadow.
+- [x] Compared uploaded Storm Buddy screenshots; adapted sweeping sidebar silhouette and seamless toolbar join, including mobile.
+- [x] Replaced stepped joins with continuous curved paired ribbon and matching 4px main band; removed duplicate sidebar logo bar.
+- [x] Verified green/blue Day/Night at 1334×855 and mobile menu/reduced-motion; no overflow/runtime errors, ten appearance tests pass, build OK. No publish.
+
 ## Two-tone toolbar pinstripe refinement
 - [x] Inspected Storm Buddy source: inset light/deep edges and continuous accent/deep/glow lower ribbon; adapted to requested 3px upper/2px lower internal pinstripes on toolbar/sidebar brand only.
 - [x] Verified green/blue Day/Night screenshots, mobile sidebar/reduced-motion, actual color-picker and all seven derived palette edges; ten appearance tests pass, build OK; docs/toolbar-pinstripes. No publication.

@@ -43,13 +43,13 @@ export function WorkspaceShell({ title, subtitle, nav, children }: { title: stri
     <nav aria-label="Workspace" className="workspace-sidebar relative isolate flex h-full flex-col border-e border-sidebar-border bg-sidebar text-sidebar-foreground">
       <img src={showroom} alt="" aria-hidden="true" width={1920} height={640} className="workspace-sidebar-image" />
       <div className="workspace-sidebar-brand border-b border-sidebar-border px-5 py-4">
-        <Link to={home} aria-label="DealerIQ dashboard" onClick={() => setOpen(false)} dir="ltr" translate="no" className="flex min-h-11 items-center gap-2 font-display text-lg font-extrabold text-sidebar-accent-foreground">
-          <span className="grid size-8 place-items-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground"><Car className="size-4" /></span>
-          Dealer<span className="-ml-2 text-sidebar-accent-foreground">IQ</span>
-        </Link>
-        <div className="relative -mx-5 mt-4 h-32 overflow-hidden border-y border-sidebar-primary/40">
+        <svg className="workspace-ribbon-curve workspace-ribbon-mobile" viewBox="0 0 240 26" preserveAspectRatio="none" aria-hidden="true">
+          <path className="workspace-ribbon-fill" d="M0 0 H240 C178 0 92 20 0 20 Z" />
+          <path className="workspace-ribbon-deep" d="M0 23 C92 23 178 3 240 3" />
+          <path className="workspace-ribbon-light" d="M0 21 C92 21 178 1 240 1" />
+        </svg>
+        <div className="relative -mx-5 h-32 overflow-hidden">
           <img src={showroom} alt="" aria-hidden="true" width={1920} height={640} className="size-full object-cover object-[80%_center]" />
-          <div className="absolute inset-x-0 bottom-0 h-1 bg-sidebar-primary" aria-hidden="true" />
         </div>
         <div className="mt-4 px-1 py-2">
           <p className="truncate text-sm font-semibold text-sidebar-accent-foreground">{title}</p>
@@ -94,6 +94,11 @@ export function WorkspaceShell({ title, subtitle, nav, children }: { title: stri
   return (
     <div className="workspace-frame min-h-screen">
       <header dir="ltr" className="workspace-toolbar sticky top-0 z-30 flex min-h-16 items-center gap-2 px-3 sm:px-5">
+        <svg className="workspace-ribbon-curve" viewBox="0 0 240 26" preserveAspectRatio="none" aria-hidden="true">
+          <path className="workspace-ribbon-fill" d="M0 0 H240 C178 0 92 20 0 20 Z" />
+          <path className="workspace-ribbon-deep" d="M0 23 C92 23 178 3 240 3" />
+          <path className="workspace-ribbon-light" d="M0 21 C92 21 178 1 240 1" />
+        </svg>
         <Button variant="ghost" size="icon" className="workspace-toolbar-control size-11 shrink-0 md:hidden" aria-label={open ? t("nav.closeMenu") : t("nav.openMenu")} onClick={() => setOpen(!open)}>
           {open ? <X /> : <Menu />}
         </Button>

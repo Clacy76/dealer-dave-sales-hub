@@ -303,6 +303,11 @@
   --shell-stripe-deep: oklch(0.48 calc(var(--acc-c) * 0.9) var(--acc-h));
   --shell-stripe-top: color-mix(in oklab, var(--shell-stripe-accent) 70%, var(--shell-stripe-glow));
   --shell-stripe-bottom: color-mix(in oklab, var(--shell-stripe-accent) 80%, var(--shell-stripe-deep));
+  --shell-photo-tint: color-mix(in oklab, var(--shell-sidebar) 68%, transparent);
+  --shell-photo-shade: oklch(0.12 0.01 250 / 0.24);
+  --shell-label-shadow: 0 1px 3px oklch(0 0 0 / 0.65);
+  --shell-toolbar-glass: color-mix(in oklab, var(--shell-header) 88%, transparent);
+  --shell-toolbar-reflection: linear-gradient(to bottom, color-mix(in oklab, var(--shell-on-color) 12%, transparent), color-mix(in oklab, var(--shell-on-color) 4%, transparent) 36%, transparent 64%);
   --section-tint: color-mix(in oklab, var(--primary) 7%, var(--card));
   --shell-shadow: 0 2px 8px oklch(0.15 0.02 250 / 0.15);
   --workspace-boundary: var(--shell-header);
@@ -347,26 +352,46 @@
 }
 .workspace-toolbar {
   --paint-surface: var(--shell-header);
-  background-image: var(--paint-specular), var(--paint-finish);
+  background-color: var(--shell-toolbar-glass);
+  background-image: var(--paint-specular), var(--shell-toolbar-reflection);
+  backdrop-filter: blur(10px) saturate(115%);
+  text-shadow: var(--shell-label-shadow);
   box-shadow: inset 0 1px var(--paint-inset), inset 0 -1px color-mix(in oklab, var(--paint-shade) 20%, transparent), var(--shell-shadow);
 }
-.workspace-toolbar::before, .workspace-toolbar::after,
-.workspace-sidebar-brand::before, .workspace-sidebar-brand::after {
+@media (prefers-reduced-transparency: reduce) {
+  .workspace-toolbar { background-color: var(--shell-header); backdrop-filter: none; }
+}
+@supports not (backdrop-filter: blur(1px)) {
+  .workspace-toolbar { background-color: var(--shell-header); }
+}
+.workspace-toolbar::before, .workspace-toolbar::after {
   content: ''; position: absolute; inset-inline: 0; pointer-events: none;
 }
-.workspace-toolbar::before, .workspace-sidebar-brand::before {
+.workspace-toolbar::before {
   inset-block-start: 0; height: 3px;
   background: var(--shell-stripe-top);
 }
-.workspace-toolbar::after, .workspace-sidebar-brand::after {
-  inset-block-end: 0; height: 2px;
-  background: linear-gradient(90deg, var(--shell-stripe-bottom), var(--shell-stripe-accent) 45%, var(--shell-stripe-top));
+.workspace-toolbar::after {
+  inset-block-start: 100%; inset-inline-start: 240px; height: 4px;
+  background: linear-gradient(to bottom, var(--shell-stripe-top) 0 2px, var(--shell-stripe-bottom) 2px 4px);
 }
-.workspace-sidebar-brand { position: relative; }
+.workspace-ribbon-curve { position: absolute; inset-block-start: 100%; inset-inline-start: 0; width: 240px; height: 26px; overflow: visible; pointer-events: none; }
+.workspace-ribbon-fill { fill: var(--shell-header); }
+.workspace-ribbon-light, .workspace-ribbon-deep { fill: none; stroke-width: 2; vector-effect: non-scaling-stroke; }
+.workspace-ribbon-light { stroke: var(--shell-stripe-top); }
+.workspace-ribbon-deep { stroke: var(--shell-stripe-bottom); }
+.workspace-sidebar-brand { position: relative; padding-top: 28px; border-bottom: 0; }
+.workspace-ribbon-mobile { display: none; }
+@media (max-width: 767px) {
+  .workspace-toolbar > .workspace-ribbon-curve { display: none; }
+  .workspace-toolbar::after { inset-inline-start: 0; }
+  .workspace-ribbon-mobile { display: block; inset-block-start: 0; width: 100%; }
+}
 .workspace-sidebar::before {
-  background: linear-gradient(to bottom, color-mix(in oklab, var(--shell-sidebar) 88%, var(--paint-light)) 0%, color-mix(in oklab, var(--shell-sidebar) 90%, transparent) 32%, color-mix(in oklab, var(--shell-sidebar) 94%, var(--paint-shade)) 100%);
+  background: linear-gradient(to bottom, color-mix(in oklab, var(--shell-sidebar) 78%, transparent), var(--shell-photo-tint) 38%, color-mix(in oklab, var(--shell-sidebar) 82%, transparent)), linear-gradient(var(--shell-photo-shade), var(--shell-photo-shade));
   box-shadow: inset 0 1px var(--paint-inset), inset -1px 0 var(--paint-inset);
 }
+.workspace-sidebar { text-shadow: var(--shell-label-shadow); }
 .workspace-sidebar > div:first-of-type {
   --paint-surface: var(--shell-sidebar);
   background-image: var(--paint-specular), linear-gradient(to bottom, color-mix(in oklab, var(--paint-light) 4%, transparent), transparent 70%);
@@ -405,7 +430,8 @@
 }
 @media (forced-colors: active) {
   .workspace-toolbar, .workspace-sidebar [aria-current="page"], .paint-primary { background-image: none; box-shadow: none; }
-  .workspace-toolbar::before, .workspace-toolbar::after, .workspace-sidebar-brand::before, .workspace-sidebar-brand::after { background: CanvasText; }
+  .workspace-toolbar::before, .workspace-toolbar::after { background: CanvasText; }
+  .workspace-ribbon-light, .workspace-ribbon-deep { stroke: CanvasText; }
 }
 
 /* Stationary decorative showroom, bounded to dashboard central canvas only.
