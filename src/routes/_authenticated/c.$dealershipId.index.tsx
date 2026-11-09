@@ -6,7 +6,6 @@ import { supabase } from "@/integrations/supabase/client";
 import { pageMeta } from "@/lib/route-meta";
 import { useWorkspace } from "@/lib/use-workspace";
 import { Button } from "@/components/ui/button";
-import { AlertBell } from "@/components/alerts/AlertBell";
 import { RecentActivity } from "@/components/activity/RecentActivity";
 import { CollapsiblePanel, PanelPrefsProvider } from "@/components/dashboard/CollapsiblePanel";
 import { customerName } from "@/lib/crm/queries";
@@ -63,7 +62,6 @@ function Home() {
           <p className="text-sm text-muted-foreground">{new Date(now).toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" })}</p>
           <h1 className="mt-1 font-display text-3xl font-bold tracking-tight">{hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening"}</h1>
         </div>
-        <div className="text-foreground"><AlertBell dealershipId={dealershipId} /></div>
       </header>
 
       {q.isLoading ? <p role="status" className="mt-10 text-muted-foreground">Loading…</p> : q.error ? <p className="mt-10 text-destructive">Couldn't load your day.</p> : (<>
