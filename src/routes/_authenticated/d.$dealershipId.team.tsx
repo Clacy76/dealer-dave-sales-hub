@@ -51,7 +51,7 @@ function Team() {
   }
 
   // Server RPC enforces owner-only, no self-change, and keeps at least one active owner; it also writes the audit row.
-  async function changeMember(m: { id: string; role: DealershipRole; active: boolean; profile?: { full_name?: string | null; email?: string | null } | null }, role: DealershipRole, active: boolean) {
+  async function changeMember(m: { id: string; role: DealershipRole; active: boolean; profile?: { full_name: string | null; email: string | null } | null | undefined }, role: DealershipRole, active: boolean) {
     const who = m.profile?.full_name || m.profile?.email || "this team member";
     const what = !active ? `Remove ${who}'s access? Their history is kept.` : !m.active ? `Restore ${who}'s access as ${ROLE_LABELS[role]}?` : `Change ${who} from ${ROLE_LABELS[m.role]} to ${ROLE_LABELS[role]}?`;
     if (!window.confirm(what)) { qc.invalidateQueries({ queryKey: ["team", dealershipId] }); return; }
