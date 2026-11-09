@@ -78,6 +78,9 @@ function Home() {
         <p className="text-sm text-muted-foreground">{new Date(now).toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" })}</p>
       </header>
 
+      <div className="grid items-start gap-4 lg:grid-cols-[360px_minmax(0,1fr)]">
+      <ExecutiveAssistant dealershipId={dealershipId} roles={roles} />
+      <div>
       {q.isLoading ? <p role="status" className="text-muted-foreground">Loading…</p> : q.error ? <p className="text-destructive">Couldn't load your day.</p> : (<>
         <section className="editorial-kpis">
           <Kpi label={t("home.messages")} value={unread} icon={MessageSquare} to="/d/$dealershipId/conversations" dealershipId={dealershipId} />
@@ -85,11 +88,12 @@ function Home() {
           <Kpi label={t("home.appointments")} value={d?.appts.length ?? 0} icon={CalendarDays} to="/c/$dealershipId/workspace" dealershipId={dealershipId} />
         </section>
         <NextAction item={item} dealershipId={dealershipId} />
-
+      </>)}
+      </div></div>
+      {!q.isLoading && !q.error && (<>
         <PanelPrefsProvider userId={me}>
           <section className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start">
             <VehicleSpotlight dealershipId={dealershipId} leads={(d?.leads ?? [])} preferredCustomerId={spotCustomer} />
-            <div className="min-w-0 lg:col-span-2 lg:row-start-2"><ExecutiveAssistant dealershipId={dealershipId} roles={roles} /></div>
             <div className="space-y-4 lg:col-start-2 lg:row-start-1">
               <CustomerActivity dealershipId={dealershipId} me={me} queue={(d?.queue ?? [])} now={now} />
               <section aria-labelledby="quick-h" className="editorial-quick-actions">
