@@ -1,8 +1,8 @@
 # DealerIQ Platform Roadmap
 
 ## Dashboard stationary photo canvas — visual-only, separate from remediation
-- [ ] Add dashboard-only stationary showroom photo with readable translucent panels; preserve toolbar/sidebar and security gates.
-- [ ] Verify before/after Day, Night and mobile screenshots, scrolling, controls and non-dashboard exclusion; no publishing/data changes.
+- [x] Dashboard-only stationary generated showroom photo and tokenized glass panels; toolbar/sidebar, spotlight data and security gates preserved.
+- [x] Owner authenticated before/after Day, Night/mobile and actual scrolling checked; 16 tests passed, build OK. Evidence: docs/dashboard-photo-canvas. No publishing/data changes; consultant browser account unavailable.
 
 ## November 9 focused remediation sprint — staging only
 - [x] P0: Public stip portal performs zero customer reads; upload returns 503 before body parsing; default-deny SQL staged only.
