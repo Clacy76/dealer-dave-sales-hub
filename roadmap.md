@@ -1,5 +1,10 @@
 # DealerIQ Platform Roadmap
 
+## Top assistant and dictation
+- [ ] Compact top card before vehicle on mobile, shorter spotlight and same real tool execution in expanded results/chat.
+- [ ] Browser speech dictation with permission/errors/interim/stop/cancel; full voice unavailable unless verified.
+- [ ] Verify viewport, real typed action, speech lifecycle tests, and document configuration blockers.
+
 ## Named internal assistant UX
 - [x] Inspected live columns/policies and settings: no safe dealership name storage. Centralized Your Assistant default across dashboard/lead/chat/prompts/alerts; removed chooser without removing specialists.
 - [x] Sandbox lead top-right button opens actual authorized lead summary and handoff status; real summarize reply, dashboard/mobile screenshots inspected, 20 tests passed, build OK; no customer action confirmed.
