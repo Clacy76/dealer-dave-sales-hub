@@ -246,6 +246,13 @@
       "when": 1794194936703,
       "tag": "0034_signage_validation_and_reprint",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1794195429172,
+      "tag": "0035_dealer_dave_public_qr_foundation",
+      "breakpoints": true
     }
   ]
 }
