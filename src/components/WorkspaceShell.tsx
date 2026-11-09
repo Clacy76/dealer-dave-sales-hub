@@ -42,7 +42,7 @@ export function WorkspaceShell({ title, subtitle, nav, children }: { title: stri
   const sidebar = (
     <nav aria-label="Workspace" className="workspace-sidebar relative isolate flex h-full flex-col border-e border-sidebar-border bg-sidebar text-sidebar-foreground">
       <img src={showroom} alt="" aria-hidden="true" width={1920} height={640} className="workspace-sidebar-image" />
-      <div className="border-b border-sidebar-border px-5 py-4">
+      <div className="workspace-sidebar-brand border-b border-sidebar-border px-5 py-4">
         <Link to={home} aria-label="DealerIQ dashboard" onClick={() => setOpen(false)} dir="ltr" translate="no" className="flex min-h-11 items-center gap-2 font-display text-lg font-extrabold text-sidebar-accent-foreground">
           <span className="grid size-8 place-items-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground"><Car className="size-4" /></span>
           Dealer<span className="-ml-2 text-sidebar-accent-foreground">IQ</span>
