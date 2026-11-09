@@ -25,6 +25,7 @@ import { copilot } from "@/lib/agents/copilot.functions";
 import { Spotlight } from "@/components/crm/Spotlight";
 import { MyTraining } from "@/components/academy/MyTraining";
 import { MarketingStudioPanel } from "@/components/marketing/MarketingStudio";
+import { AlertInbox } from "@/components/alerts/AlertInbox";
 
 export const Route = createFileRoute("/_authenticated/c/$dealershipId/")({
   head: () => pageMeta("My Day — DealerIQ Salesperson", "Your leads, handoffs, follow-ups, appointments, deals and AI copilot."),
@@ -121,6 +122,7 @@ function MyDay() {
       <PanelPrefsProvider userId={me}>
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="min-w-0 space-y-5">
+          <AlertInbox dealershipId={dealershipId} userId={me} />
           <div id="panel-handoffs" className="scroll-mt-4"><HandoffQueue dealershipId={dealershipId} queue={d!.queue} now={now} me={me} manager={manager} people={people} nameOf={nameOf} onChange={refresh} toAck={toAck} /></div>
           <CollapsiblePanel id="leads" title="My leads" icon={<Users className="size-4" />} tone="blue"
             summary={`${queueLeads.length} open${waitingIds.size ? ` · ${waitingIds.size} handoff waiting` : ""} · pick one to spotlight it`}

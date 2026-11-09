@@ -112,3 +112,9 @@ CRM/Dave rebuild phases below are deferred, not deleted. Existing DealerIQ remai
 - [ ] Blocked: e-sign provider connection (Scrive available, not connected) + dealer-approved contract templates and legal review per state
 - [ ] Blocked: HarborShield document deposit partner endpoint + DealerIQ partner registration
 - [ ] Needs decision: separate F&I manager role (today owner/sales manager act as F&I)
+
+## Live Alert Center (approved 9 Nov 2026)
+- [x] Event alerts (QR scan throttled, Dave chat, lead, customer message, handoff, appointment, deal approval, manager task), overdue/escalation sweep, inbox + bell + unread count, filters, deep links, claim, rep mutes/quiet hours, manager routing page
+- [ ] Blocked: phone/browser push — needs a push service (Firebase Cloud Messaging connector or VAPID keys); then device registration + service worker
+- [ ] Blocked: native iOS/Android app — no app wrapper, APNs or FCM credentials
+- [ ] Needs Configuration: always-on scheduler for overdue/escalation checks when nobody has the app open

@@ -50,6 +50,7 @@ function DealershipLayout() {
     { to: `${base}/follow-up`, label: "Dave Follow-Up" },
     { to: `${base}/marketing`, label: "Marketing" },
     { to: `${base}/harborshield`, label: "HarborShield 360" },
+    { to: `${base}/alerts`, label: "Alert Routing" },
     ...["appointments"].map((s) => ({ to: `${base}/m/${s}`, label: mod(s)?.label ?? s, badge: "Deferred" })),
     { to: `${base}/team`, label: "Sales Team" },
     { to: `/c/${dealershipId}/profile`, label: "My Card & Profile" },

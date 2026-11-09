@@ -1,9 +1,10 @@
 import { Link, useLocation } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
-import { ArrowLeftRight, LogOut, Menu, X, Gauge, Users, MessagesSquare, Calculator, Car, IdCard, GraduationCap, Printer, Settings, Plug, Landmark, LayoutDashboard, UsersRound, CircleDot, Megaphone, ShieldCheck } from "lucide-react";
+import { ArrowLeftRight, LogOut, Menu, X, Gauge, Users, MessagesSquare, Calculator, Car, IdCard, GraduationCap, Printer, Settings, Plug, Landmark, LayoutDashboard, UsersRound, CircleDot, Megaphone, ShieldCheck, BellRing } from "lucide-react";
+import { AlertBell } from "@/components/alerts/AlertBell";
 import showroom from "@/assets/showroom-hero-blue.jpg";
 
-const ICONS: Record<string, typeof Gauge> = { "My Day": Gauge, Overview: LayoutDashboard, Dashboard: LayoutDashboard, Leads: Users, Conversations: MessagesSquare, "Deal Desk": Calculator, Deals: Calculator, Inventory: Car, "Inventory & Print": Printer, Print: Printer, "My Card & Profile": IdCard, Academy: GraduationCap, Settings, Team: UsersRound, Integrations: Plug, Lenders: Landmark, Marketing: Megaphone, "HarborShield 360": ShieldCheck, Finance: Landmark };
+const ICONS: Record<string, typeof Gauge> = { "My Day": Gauge, Overview: LayoutDashboard, Dashboard: LayoutDashboard, Leads: Users, Conversations: MessagesSquare, "Deal Desk": Calculator, Deals: Calculator, Inventory: Car, "Inventory & Print": Printer, Print: Printer, "My Card & Profile": IdCard, Academy: GraduationCap, Settings, Team: UsersRound, Integrations: Plug, Lenders: Landmark, Marketing: Megaphone, "HarborShield 360": ShieldCheck, Finance: Landmark, "Alert Routing": BellRing };
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 
@@ -12,6 +13,7 @@ export type NavItem = { to: string; label: string; badge?: string | undefined };
 export function WorkspaceShell({ title, subtitle, nav, children }: { title: string; subtitle: string; nav: NavItem[]; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const { pathname } = useLocation();
+  const dealershipId = /^\/(?:c|d)\/([0-9a-f-]{36})/.exec(pathname)?.[1];
 
   const sidebar = (
     <nav aria-label="Workspace" className="flex h-full flex-col bg-sidebar text-sidebar-foreground">
@@ -22,7 +24,7 @@ export function WorkspaceShell({ title, subtitle, nav, children }: { title: stri
         </span>
         <div className="mt-4 rounded-lg bg-sidebar-accent/60 px-3 py-2">
           <p className="truncate text-sm font-semibold text-sidebar-accent-foreground">{title}</p>
-          <p className="text-[11px] uppercase tracking-wider text-sidebar-primary">{subtitle}</p>
+          <div className="flex items-center justify-between gap-2"><p className="text-[11px] uppercase tracking-wider text-sidebar-primary">{subtitle}</p>{dealershipId && <AlertBell dealershipId={dealershipId} />}</div>
         </div>
       </div>
       <ul className="flex-1 space-y-0.5 overflow-y-auto p-3">
@@ -70,7 +72,8 @@ export function WorkspaceShell({ title, subtitle, nav, children }: { title: stri
           <button aria-label={open ? "Close menu" : "Open menu"} onClick={() => setOpen(!open)}>
             {open ? <X /> : <Menu />}
           </button>
-          <span className="truncate font-semibold">{title}</span>
+          <span className="flex-1 truncate font-semibold">{title}</span>
+          {dealershipId && <AlertBell dealershipId={dealershipId} />}
         </div>
         <main className="mx-auto max-w-7xl p-4 pb-28 md:p-8 md:pb-28">{children}</main>
       </div>

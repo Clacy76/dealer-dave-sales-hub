@@ -14,6 +14,82 @@ export type Database = {
   }
   public: {
     Tables: {
+      alert_prefs: {
+        Row: {
+          dealership_id: string
+          muted_kinds: string[]
+          quiet_end: string | null
+          quiet_start: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          dealership_id: string
+          muted_kinds?: string[]
+          quiet_end?: string | null
+          quiet_start?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          dealership_id?: string
+          muted_kinds?: string[]
+          quiet_end?: string | null
+          quiet_start?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "alert_prefs_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      alert_settings: {
+        Row: {
+          dealership_id: string
+          escalate_minutes: number
+          pool_user_ids: string[]
+          qr_throttle_minutes: number
+          routing: string
+          rr_cursor: number
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          dealership_id: string
+          escalate_minutes?: number
+          pool_user_ids?: string[]
+          qr_throttle_minutes?: number
+          routing?: string
+          rr_cursor?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          dealership_id?: string
+          escalate_minutes?: number
+          pool_user_ids?: string[]
+          qr_throttle_minutes?: number
+          routing?: string
+          rr_cursor?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "alert_settings_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: true
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       appointments: {
         Row: {
           assigned_to: string
@@ -2568,6 +2644,65 @@ export type Database = {
           },
         ]
       }
+      notifications: {
+        Row: {
+          body: string
+          created_at: string
+          dealership_id: string
+          dedupe_key: string
+          entity: string | null
+          entity_id: string | null
+          event_at: string
+          id: string
+          kind: string
+          link_path: string | null
+          priority: string
+          read_at: string | null
+          title: string
+          user_id: string
+        }
+        Insert: {
+          body?: string
+          created_at?: string
+          dealership_id: string
+          dedupe_key: string
+          entity?: string | null
+          entity_id?: string | null
+          event_at?: string
+          id?: string
+          kind: string
+          link_path?: string | null
+          priority?: string
+          read_at?: string | null
+          title: string
+          user_id: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          dealership_id?: string
+          dedupe_key?: string
+          entity?: string | null
+          entity_id?: string | null
+          event_at?: string
+          id?: string
+          kind?: string
+          link_path?: string | null
+          priority?: string
+          read_at?: string | null
+          title?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notifications_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       print_connections: {
         Row: {
           allowed_origin: string
@@ -3183,6 +3318,31 @@ export type Database = {
     }
     Functions: {
       accept_invitation: { Args: { _token: string }; Returns: string }
+      alert_managers: { Args: { _d: string }; Returns: string[] }
+      alert_route: {
+        Args: { _assigned: string; _d: string }
+        Returns: string[]
+      }
+      alert_send: {
+        Args: {
+          _body: string
+          _d: string
+          _dedupe: string
+          _entity: string
+          _entity_id: string
+          _kind: string
+          _link: string
+          _priority: string
+          _title: string
+          _users: string[]
+        }
+        Returns: number
+      }
+      alerts_mark_read: {
+        Args: { _d: string; _ids: string[] }
+        Returns: number
+      }
+      alerts_sweep: { Args: { _d: string }; Returns: number }
       approve_feed_source: { Args: { _source_id: string }; Returns: undefined }
       can_edit_inventory: {
         Args: { _dealership_id: string; _user_id: string }
