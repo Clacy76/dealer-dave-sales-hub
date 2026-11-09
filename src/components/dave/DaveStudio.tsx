@@ -71,7 +71,7 @@ function Studio({ d, dealershipId }: { d: any; dealershipId: string }) {
         <Workflow cfg={cfg} set={set} followup={d.followupCadence} dealershipId={dealershipId} />
       </CollapsiblePanel>
 
-      <div className="sticky bottom-3 z-10 flex flex-wrap items-center gap-2 rounded-xl border bg-card p-3 shadow-lift">
+      <div className="sticky bottom-3 z-10 flex flex-wrap items-center gap-2 rounded-xl border bg-card p-3 pb-16 shadow-lift sm:pb-3 sm:pr-48">
         {errs.length ? <p className="flex-1 text-xs text-destructive">{errs.join(" ")}</p> : <p className="flex-1 text-xs text-muted-foreground">Save changes as a draft, test them in the test chat, then publish.</p>}
         <Button variant="outline" disabled={!!errs.length} onClick={() => act(save({ data: { dealershipId, config: cfg } }), "Draft saved")}>Save draft</Button>
         <Button disabled={!!errs.length || !draft} onClick={() => act(publish({ data: { dealershipId, versionId: draft.id } }), `Draft v${draft.version} published`)}>Publish draft</Button>
