@@ -57,7 +57,7 @@ export function CustomerActivity({ dealershipId, me, queue, now, full = false }:
   );
   if (full) return list;
   return (
-    <CollapsiblePanel id="home3-customer-activity" title="Customer Activity" icon={<Activity className="size-4" />} tone="blue" defaultOpen={false}
+    <CollapsiblePanel id="home4-customer-activity" title="Customer Activity" icon={<Activity className="size-4" />} tone="teal" defaultOpen
       summary={count ? `${count} need you · ${items.length} total` : "All caught up"}>
       {list}
       <Link to="/c/$dealershipId/notifications" params={{ dealershipId }} className="mt-2 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary">View all activity <ArrowRight className="size-4" /></Link>
