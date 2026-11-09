@@ -63,6 +63,13 @@ function Home() {
   const sold30 = (d?.deals ?? []).filter((x) => x.status === "sold" && new Date(x.updated_at).getTime() > now - 30 * 864e5).length;
   const topConv = waiting[0]?.conversation_id ?? null;
   const spotCustomer = (d?.convs ?? []).find((c) => c.id === topConv)?.customer_id ?? null;
+  const [previewConv, setPreviewConv] = useState<string | null>(null);
+  const previewQ = useQuery({ queryKey: ["spotlight-preview", previewConv], enabled: !!previewConv, queryFn: async () => {
+    const { data, error } = await supabase.from("conversations").select("customers(id, first_name, last_name, status, vehicle_id, source, created_at)").eq("id", previewConv!).maybeSingle();
+    if (error) throw error;
+    return (data?.customers as { id: string; first_name: string; last_name: string | null; status: string; vehicle_id: string | null; source: string; created_at: string } | null) ?? null;
+  } });
+  const preview = previewConv ? { lead: previewQ.data ?? null, loading: previewQ.isLoading, onClear: () => setPreviewConv(null) } : null;
   const hour = new Date(now).getHours();
   const t = useT();
   const greet = hour < 12 ? t("home.morning") : hour < 17 ? t("home.afternoon") : t("home.evening");
@@ -93,9 +100,9 @@ function Home() {
       {!q.isLoading && !q.error && (<>
         <PanelPrefsProvider userId={me}>
           <section className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start">
-            <VehicleSpotlight dealershipId={dealershipId} leads={(d?.leads ?? [])} preferredCustomerId={spotCustomer} />
+            <VehicleSpotlight dealershipId={dealershipId} leads={(d?.leads ?? [])} preferredCustomerId={spotCustomer} preview={preview} />
             <div className="space-y-4 lg:col-start-2 lg:row-start-1">
-              <CustomerActivity dealershipId={dealershipId} me={me} queue={(d?.queue ?? [])} now={now} />
+              <CustomerActivity dealershipId={dealershipId} me={me} queue={(d?.queue ?? [])} now={now} onPreview={(id) => setPreviewConv((c) => (c === id ? null : id))} previewId={previewConv} />
               <section aria-labelledby="quick-h" className="editorial-quick-actions">
                 <h2 id="quick-h" className="mb-3 text-sm font-bold">{t("home.quickActions")}</h2>
                 <div className="grid gap-1">
