@@ -24,6 +24,7 @@ import { MyBadge } from "@/components/crm/MyBadge";
 import { copilot } from "@/lib/agents/copilot.functions";
 import { Spotlight } from "@/components/crm/Spotlight";
 import { MyTraining } from "@/components/academy/MyTraining";
+import { MarketingStudioPanel } from "@/components/marketing/MarketingStudio";
 
 export const Route = createFileRoute("/_authenticated/c/$dealershipId/")({
   head: () => pageMeta("My Day — DealerIQ Salesperson", "Your leads, handoffs, follow-ups, appointments, deals and AI copilot."),
@@ -187,6 +188,7 @@ function MyDay() {
           <CollapsiblePanel id="assistant" title="My AI Assistant" icon={<Sparkles className="size-4" />} tone="blue" summary="Closer · scripts, summaries, drafts, training — you confirm every action">
             <Copilot dealershipId={dealershipId} me={me} customers={d!.customers} timezone={dealership?.timezone ?? "America/Chicago"} onChange={refresh} />
           </CollapsiblePanel>
+          <MarketingStudioPanel dealershipId={dealershipId} me={me} />
           <CollapsiblePanel id="numbers" title="My numbers" icon={<CheckCircle2 className="size-4" />} tone="green" defaultOpen={false} summary="Last 30 days from real records"
             action={<Link to="/c/$dealershipId/profile" params={{ dealershipId }} className="flex items-center gap-1 text-xs font-semibold text-primary hover:underline"><QrCode className="size-3.5" />My card</Link>}>
             <Performance me={me} deals={d!.deals} customers={d!.customers} queueClaimed={d!.convs} mine={mine} />

@@ -28,6 +28,7 @@ function ConsultantLayout() {
     { to: `/d/${dealershipId}/conversations`, label: "Conversations" },
     { to: `/d/${dealershipId}/deals`, label: "Deal Desk" },
     { to: `${base}/inventory`, label: "Inventory" },
+    { to: `${base}/marketing`, label: "Marketing" },
     { to: `${base}/profile`, label: "My Card & Profile" },
     ...CONSULTANT_MODULES.filter((m) => ["academy"].includes(m.slug)).map((m) => ({ to: `${base}/m/${m.slug}`, label: m.label, badge: m.status === "Planned" ? `P${m.phase}` : "Setup" })),
   ];
