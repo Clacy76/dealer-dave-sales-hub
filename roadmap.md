@@ -290,3 +290,4 @@ CRM/Dave rebuild phases below are deferred, not deleted. Existing DealerIQ remai
 - [x] Assistant conversational like Stormy: clicking portrait opens chat and she replies to any message (real tools, no fake data)
 - [x] Dealer-saved assistant name (owner sets in settings)
 - [x] Consultant dashboard: tapping a customer in activity box previews their vehicle in the spotlight before claiming
+- [ ] Consolidate dashboard KPI tiles into one compact scoreboard
