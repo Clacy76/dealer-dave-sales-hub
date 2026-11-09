@@ -1,5 +1,11 @@
 # DealerIQ Platform Roadmap
 
+## Supplied test inventory verification
+- [x] Read-only upload/database comparison: 813-byte 10-row file not imported; QA 9 older vehicles / Lacy 0; no duplicate identities or wrong-tenant joins.
+- [x] Verified eight sample VIN checksum failures and one year-code mismatch, absent photo/condition/availability/tenant fields; added non-mutating CSV advisories + tests.
+- [x] Owner CSV preview, exact Honda placeholder, Dave eight-unsold-vehicle selector and local TEST QR proof decoded; 46 tests passed, no import/chat/export/public QR/outbound.
+- [ ] BLOCKED activation: approved isolated TEST destination, exact photo provenance and confirmed identity/availability data; production QR/feed/security/legal gates remain unchanged.
+
 ## Single Executive Assistant MVP
 - [x] Replaced both dashboard avatar rows with one employee-facing portrait/composer, real read-only previews and secondary specialist tools; Dave stays customer-facing.
 - [x] Typed registry: inventory/activity/appointments/customer-pipeline reads, exact-vehicle factual Facebook draft, lead preview, follow-up/scheduling/QR review links. Read-only polling opens an actual Dave-sourced waiting conversation directly.
