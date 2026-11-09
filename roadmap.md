@@ -14,3 +14,5 @@
 - [x] Add required fictional contact intake, separate follow-up consent, optional stated credit score and below-600 review routing in isolated preview
 - [ ] Activate exact-vehicle public inventory/chat and real consented contact capture — blocked pending isolated staging and authorized public data contract
 - [ ] Credit application email and score-based payment quotes — blocked pending compliant provider, verified rate sheets and isolated staging
+- [x] Appointment calendar (manager + salesperson), assistant booking with confirm, new-appointment alerts to managers and assigned rep
+- [ ] Customer-facing Dave booking appointments — blocked with other public QR submissions (release gate)

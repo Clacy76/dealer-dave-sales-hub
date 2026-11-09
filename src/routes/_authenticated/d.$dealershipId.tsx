@@ -39,12 +39,12 @@ function DealershipLayout() {
   }
   if (!dealership || !staff) return <Denied message="You don't have dealership staff access to this workspace." />;
 
-  const mod = (slug: string) => DEALERSHIP_MODULES.find((m) => m.slug === slug);
   const nav = [
     { to: base, label: "Dashboard" },
     { to: `${base}/ai-team`, label: "AI Team" },
     { to: `${base}/leads`, label: "Leads" },
     { to: `${base}/conversations`, label: "Conversations" },
+    { to: `${base}/calendar`, label: "Calendar" },
     { to: `${base}/deals`, label: "Deal Desk" },
     { to: `${base}/inventory`, label: "Inventory" },
     { to: `${base}/inventory-manager`, label: "Inventory Manager" },
@@ -56,7 +56,6 @@ function DealershipLayout() {
     { to: `${base}/marketing`, label: "Marketing" },
     { to: `${base}/harborshield`, label: "HarborShield 360" },
     { to: `${base}/alerts`, label: "Alert Routing" },
-    ...["appointments"].map((s) => ({ to: `${base}/m/${s}`, label: mod(s)?.label ?? s, badge: "Deferred" })),
     { to: `${base}/team`, label: "Sales Team" },
     { to: `/c/${dealershipId}/profile`, label: "My Card & Profile" },
     { to: `${base}/m/reports`, label: "Reports", badge: "P12" },

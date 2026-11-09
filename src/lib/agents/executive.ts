@@ -6,20 +6,21 @@ export const EXECUTIVE_TOOLS = {
   marketing: { label: "Draft Facebook ad", mode: "draft" },
   lead: { label: "Add a lead", mode: "review" },
   followup: { label: "Follow up with customer", mode: "review" },
-  schedule: { label: "Schedule test drive", mode: "review" },
+  schedule: { label: "Book appointment", mode: "review" },
   qr: { label: "Create QR stickers", mode: "review" },
   unavailable: { label: "Unavailable action", mode: "blocked" },
 } as const;
 export type ExecutiveTool = keyof typeof EXECUTIVE_TOOLS;
 export function resolveExecutiveTool(message: string): ExecutiveTool {
   const m = message.toLowerCase();
+  if (/\bbook|schedule/.test(m) && !/publish|delete|payment|credit/.test(m)) return "schedule";
   if (/publish|send (sms|email|text)|delete|payment|credit|finance decision/.test(m)) return "unavailable";
   if (/facebook|\bad\b|marketing/.test(m)) return "marketing";
   if (/add.*lead|create.*lead/.test(m)) return "lead";
   if (/dave|customer.*talk|handoff|inbox/.test(m)) return "activity";
   if (/follow.?up/.test(m)) return "followup";
-  if (/schedule|book|test drive/.test(m)) return "schedule";
-  if (/appointment/.test(m)) return "appointments";
+  if (/schedule|book|test drive|set (up )?an? appointment|make an? appointment/.test(m)) return "schedule";
+  if (/appointment|calendar/.test(m)) return "appointments";
   if (/pipeline|deal summary/.test(m)) return "pipeline";
   if (/qr|sticker|print/.test(m)) return "qr";
   if (/find|vehicle|inventory|stock|vin/.test(m)) return "inventory";
