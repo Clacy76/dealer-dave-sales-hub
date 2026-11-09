@@ -117,7 +117,7 @@ function MyDay() {
         <Tile tone="orange" icon={<CheckCircle2 className="h-4 w-4" />} label="Active deals" value={activeDeals.length} />
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-[1fr_400px]">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
         <div className="space-y-6">
           <HandoffQueue dealershipId={dealershipId} queue={d!.queue} now={now} me={me} manager={manager} people={people} nameOf={nameOf} onChange={refresh} toAck={toAck} />
           <Panel title="My lead queue" action={<Link to="/d/$dealershipId/leads" params={{ dealershipId }} className="text-sm underline">All leads</Link>}>

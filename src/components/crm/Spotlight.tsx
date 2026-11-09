@@ -75,7 +75,7 @@ export function Spotlight({ dealershipId, customerId, me }: { dealershipId: stri
           {deal && <Button size="sm" asChild><Link to="/d/$dealershipId/deals/$dealId" params={{ dealershipId, dealId: deal.id }}><FileText className="mr-1 size-4" />Open deal</Link></Button>}
         </div>
       </div>
-      <div className="grid gap-0 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-0 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,1fr)]">
         {/* Vehicle */}
         <div className="border-b p-4 lg:border-b-0 lg:border-r">
           <div className="relative aspect-[16/10] overflow-hidden rounded-xl bg-gradient-to-br from-sidebar to-sidebar-accent text-sidebar-foreground ring-1 ring-border">
