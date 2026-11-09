@@ -1,0 +1,2 @@
+# Renquest connector
+- Renquest Command Center connector: `/api/public/renquest/{capabilities,access,status}` use HMAC + DB nonce claims + online hub introspection per action (fail closed); grants only via service-role `renquest_apply_access` (admin/all→platform_admin, manager/<dealership>→sales_manager, nothing else, never owner); refused until a handshake is recorded for the current key; secrets stay server-only.

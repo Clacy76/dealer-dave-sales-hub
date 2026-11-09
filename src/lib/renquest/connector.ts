@@ -9,11 +9,11 @@ export type ConfigResult = { ok: true; config: Config } | { ok: false; missing: 
 
 export function readConfig(env: Record<string, string | undefined>, requestOrigin: string): ConfigResult {
   const missing: string[] = REQUIRED_SECRETS.filter((k) => !env[k]);
-  const hub = normalizeOrigin(env.RENQUEST_HUB ?? "");
-  if (env.RENQUEST_HUB && (!hub.startsWith("https://"))) missing.push("RENQUEST_HUB (must be https)");
+  const hub = normalizeOrigin(env['RENQUEST_HUB'] ?? "");
+  if (env['RENQUEST_HUB'] && (!hub.startsWith("https://"))) missing.push("RENQUEST_HUB (must be https)");
   if (missing.length) return { ok: false, missing };
-  const audiences = [requestOrigin, ...(env.RENQUEST_AUDIENCE ?? "").split(",")].map((s) => normalizeOrigin(s.trim())).filter(Boolean);
-  return { ok: true, config: { keyId: env.RENQUEST_KEY_ID!, secret: env.RENQUEST_KEY_SECRET!, hub, audiences } };
+  const audiences = [requestOrigin, ...(env['RENQUEST_AUDIENCE'] ?? "").split(",")].map((s) => normalizeOrigin(s.trim())).filter(Boolean);
+  return { ok: true, config: { keyId: env['RENQUEST_KEY_ID']!, secret: env['RENQUEST_KEY_SECRET']!, hub, audiences } };
 }
 
 export interface Store {
@@ -34,7 +34,7 @@ export async function hubPost(cfg: Config, fetchImpl: typeof fetch, path: string
   const text = await res.text();
   if (res.status !== 200) throw new Error(`hub_status_${res.status}`);
   if (!(await verifyResponse(cfg.secret, nonce, text, res.headers.get("x-rq-resp-sig")))) throw new Error("hub_bad_response_signature");
-  const json = JSON.parse(text) as Record<string, unknown>;
+  const json = JSON.parse(text) as Record<string, unknown> & { key_id?: unknown; audience?: unknown };
   if (json.key_id !== undefined && json.key_id !== cfg.keyId) throw new Error("hub_key_mismatch");
   if (json.audience !== undefined && !cfg.audiences.includes(normalizeOrigin(String(json.audience)))) throw new Error("hub_audience_mismatch");
   return json;
@@ -65,12 +65,12 @@ async function authenticate(request: Request, deps: Deps) {
 
 export async function handleCapabilities(request: Request, deps: Deps): Promise<Response> {
   const a = await authenticate(request, deps); if ("error" in a) return a.error!;
-  const { cfg, nonce, body } = a as { cfg: Config; nonce: string; body: Record<string, unknown> };
+  const { cfg, nonce, body } = a as { cfg: Config; nonce: string; body: { challenge?: unknown; key_id?: unknown } };
   const challenge = String(body?.challenge ?? "");
   if (!/^[0-9a-f]{32}$/.test(challenge) || body.key_id !== cfg.keyId) return reply(cfg.secret, nonce, { ok: false, error: "invalid_challenge" }, 400);
   try {
     const self = await hubPost(cfg, deps.fetch, "/api/public/cc/introspect", { type: "selfcheck", challenge }, deps.now?.());
-    if (self.active !== true) throw new Error("selfcheck_inactive");
+    if (self['active'] !== true) throw new Error("selfcheck_inactive");
   } catch (e) {
     await deps.store.logEvent("handshake", false, { error: e instanceof Error ? e.message : "selfcheck_failed" });
     return reply(cfg.secret, nonce, { ok: false, error: "revocation_check_failed" }, 503);
