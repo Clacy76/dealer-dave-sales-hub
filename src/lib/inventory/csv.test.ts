@@ -5,6 +5,9 @@ const VIN1 = "1HGCM82633A004352";
 const VIN2 = "2T1BURHE0JC123456";
 
 describe("parseCSV", () => {
+  it("rejects truncated quoted CSV instead of importing partial data", () => {
+    expect(() => parseCSV('Stock Number,Description\nE36545,"unfinished')).toThrow("unclosed quoted field");
+  });
   it("handles quotes, embedded commas and newlines, CRLF and BOM", () => {
     const rows = parseCSV('\uFEFFvin,desc\r\n"A","x, ""y""\nz"\r\n\r\nB,c');
     expect(rows).toEqual([["vin", "desc"], ["A", 'x, "y"\nz'], ["B", "c"]]);

@@ -1,0 +1,10 @@
+export const DEFAULT_STICKER = { width: 63.5, height: 82.55, price: false };
+const escape = (s: string | number | null | undefined) => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] ?? c);
+
+export function quickStickerHtml(input: { image: string; title: string; stock: string | null; dealer?: string | undefined; price?: number | null | undefined; width: number; height: number; showPrice: boolean }) {
+  if (!Number.isFinite(input.width) || !Number.isFinite(input.height) || input.width < 40 || input.width > 210 || input.height < 60 || input.height > 297) throw new Error("Choose a label width of 40–210 mm and height of 60–297 mm.");
+  if (!/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(input.image)) throw new Error("QR image is not ready.");
+  const qr = Math.min(input.width - 8, input.height - 28);
+  const price = input.showPrice && input.price != null ? `<p>${escape(new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(input.price))}</p>` : "";
+  return `<!doctype html><html><head><title>${escape(input.title)} QR sticker</title><style>@page{size:${input.width}mm ${input.height}mm;margin:0}*{box-sizing:border-box}body{margin:0;background:#fff;color:#000;font-family:Arial,sans-serif;text-align:center}main{width:${input.width}mm;height:${input.height}mm;padding:3mm;overflow:hidden}img{display:block;width:${qr}mm;height:${qr}mm;margin:0 auto}p{margin:1mm 0;font-size:9pt;overflow-wrap:anywhere}h1{font-size:10pt;margin:1mm 0}small{font-size:7pt}</style></head><body><main><p>${escape(input.dealer)}</p><img src="${input.image}" alt="Vehicle QR"><h1>${escape(input.title)}</h1><p>Stock ${escape(input.stock ?? "—")}</p>${price}<small>Scan for vehicle details</small></main></body></html>`;
+}

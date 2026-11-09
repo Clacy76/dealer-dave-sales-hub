@@ -5,28 +5,40 @@ import { QrCode, Download, Printer, Copy, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { vehicleQrState } from "@/lib/qr/vehicle-qr";
+import { DEFAULT_STICKER, quickStickerHtml } from "@/lib/qr/quick-sticker";
+import { Input } from "@/components/ui/input";
 
-type V = { public_token: string | null; year: number | null; make: string | null; model: string | null; trim_level?: string | null; stock_number: string | null; vin: string | null };
+type V = { public_token: string | null; year: number | null; make: string | null; model: string | null; trim_level?: string | null; stock_number: string | null; vin: string | null; price?: number | null };
 
 export function VehicleQrDialog({ vehicle, dealerName, size = "sm", label = "Generate QR" }: { vehicle: V; dealerName?: string | undefined; size?: "sm" | "default"; label?: string }) {
   const [open, setOpen] = useState(false);
   const [img, setImg] = useState<string | null>(null);
+  const [labelWidth, setLabelWidth] = useState(DEFAULT_STICKER.width);
+  const [labelHeight, setLabelHeight] = useState(DEFAULT_STICKER.height);
+  const [showPrice, setShowPrice] = useState(false);
   const state = vehicleQrState(vehicle.public_token);
   const title = [vehicle.year, vehicle.make, vehicle.model, vehicle.trim_level].filter(Boolean).join(" ") || "Vehicle";
   const url = state.kind === "ready" ? state.url : null;
 
   useEffect(() => {
     if (!open || !url) { setImg(null); return; }
-    QRCode.toDataURL(url, { errorCorrectionLevel: "M", margin: 4, width: 1024, color: { dark: "#000000", light: "#ffffff" } }).then(setImg);
+    let active = true;
+    QRCode.toDataURL(url, { errorCorrectionLevel: "M", margin: 4, width: 1024, color: { dark: "#000000", light: "#ffffff" } }).then(image => { if (active) setImg(image); }).catch(() => toast.error("QR image could not be generated. Please reopen it."));
+    return () => { active = false; };
   }, [open, url]);
 
   const file = `qr-${vehicle.stock_number ?? vehicle.public_token}.png`;
   const print = () => {
     if (!img) return;
-    const w = window.open("", "_blank", "width=480,height=640");
-    if (!w) return;
-    w.document.write(`<!doctype html><title>${file}</title><style>@page{size:2.5in 3.25in;margin:0}body{margin:0;font-family:sans-serif;text-align:center;background:#fff;color:#000}img{width:2.2in;height:2.2in;margin-top:.15in}p{margin:.03in;font-size:9pt}</style><img src="${img}" alt="QR"><p><b>${title.replace(/</g, "")}</b></p><p>Stock ${vehicle.stock_number ?? "—"} · ${dealerName?.replace(/</g, "") ?? ""}</p><script>onload=()=>{print()}</script>`);
-    w.document.close();
+    try {
+      const html = quickStickerHtml({ image: img, title, stock: vehicle.stock_number, dealer: dealerName, price: vehicle.price, width: labelWidth, height: labelHeight, showPrice });
+      const w = window.open("", "_blank", "width=480,height=640");
+      if (!w) { toast.error("Allow the print window to open, then try again."); return; }
+      w.opener = null;
+      w.document.write(html); w.document.close();
+      const image = w.document.querySelector("img");
+      if (image?.complete) w.print(); else image?.addEventListener("load", () => w.print(), { once: true });
+    } catch (error) { toast.error(error instanceof Error ? error.message : "Sticker not ready"); }
   };
 
   return (
@@ -45,6 +57,11 @@ export function VehicleQrDialog({ vehicle, dealerName, size = "sm", label = "Gen
               {img ? <img src={img} alt={`QR code for ${title}`} width={288} height={288} className="size-72" /> : <div className="size-72 animate-pulse bg-muted" />}
             </a>
             <p className="break-all text-center font-mono text-xs text-muted-foreground">{state.url}</p>
+            <fieldset className="grid grid-cols-2 gap-3 border-t pt-3"><legend className="text-sm font-semibold">Sticker size</legend>
+              <label className="text-xs">Width (mm)<Input aria-label="Sticker width (mm)" type="number" min={40} max={210} step={0.5} value={labelWidth} onChange={e => setLabelWidth(Number(e.target.value))} /></label>
+              <label className="text-xs">Height (mm)<Input aria-label="Sticker height (mm)" type="number" min={60} max={297} step={0.5} value={labelHeight} onChange={e => setLabelHeight(Number(e.target.value))} /></label>
+              <label className="col-span-2 flex gap-2 text-xs"><input type="checkbox" checked={showPrice} onChange={e => setShowPrice(e.target.checked)} disabled={vehicle.price == null} />Include saved price</label>
+            </fieldset>
             <div className="flex flex-wrap justify-center gap-2">
               <Button asChild size="sm" disabled={!img}><a href={img ?? undefined} download={file}><Download className="mr-1 size-4" />Download PNG</a></Button>
               <Button size="sm" variant="outline" onClick={print} disabled={!img}><Printer className="mr-1 size-4" />Print sticker</Button>
