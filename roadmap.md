@@ -1,5 +1,9 @@
 # DealerIQ Platform Roadmap
 
+## Matching glass toolbar
+- [ ] Apply palette-tinted translucent upper toolbar finish; preserve readable labels and curved continuity.
+- [ ] Verify green/blue Day/Night, mobile and scroll; no publish.
+
 ## Curved chrome continuity
 - [x] Lightened sidebar photo tint for a glass-like view of the car while retaining readable white labels and subtle text shadow.
 - [x] Compared uploaded Storm Buddy screenshots; adapted sweeping sidebar silhouette and seamless toolbar join, including mobile.

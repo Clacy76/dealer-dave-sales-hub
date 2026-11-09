@@ -306,6 +306,8 @@
   --shell-photo-tint: color-mix(in oklab, var(--shell-sidebar) 68%, transparent);
   --shell-photo-shade: oklch(0.12 0.01 250 / 0.24);
   --shell-label-shadow: 0 1px 3px oklch(0 0 0 / 0.65);
+  --shell-toolbar-glass: color-mix(in oklab, var(--shell-header) 88%, transparent);
+  --shell-toolbar-reflection: linear-gradient(to bottom, color-mix(in oklab, var(--shell-on-color) 12%, transparent), color-mix(in oklab, var(--shell-on-color) 4%, transparent) 36%, transparent 64%);
   --section-tint: color-mix(in oklab, var(--primary) 7%, var(--card));
   --shell-shadow: 0 2px 8px oklch(0.15 0.02 250 / 0.15);
   --workspace-boundary: var(--shell-header);
@@ -350,8 +352,17 @@
 }
 .workspace-toolbar {
   --paint-surface: var(--shell-header);
-  background-image: var(--paint-specular), var(--paint-finish);
+  background-color: var(--shell-toolbar-glass);
+  background-image: var(--paint-specular), var(--shell-toolbar-reflection);
+  backdrop-filter: blur(10px) saturate(115%);
+  text-shadow: var(--shell-label-shadow);
   box-shadow: inset 0 1px var(--paint-inset), inset 0 -1px color-mix(in oklab, var(--paint-shade) 20%, transparent), var(--shell-shadow);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .workspace-toolbar { background-color: var(--shell-header); backdrop-filter: none; }
+}
+@supports not (backdrop-filter: blur(1px)) {
+  .workspace-toolbar { background-color: var(--shell-header); }
 }
 .workspace-toolbar::before, .workspace-toolbar::after {
   content: ''; position: absolute; inset-inline: 0; pointer-events: none;
