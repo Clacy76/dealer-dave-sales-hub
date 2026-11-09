@@ -9,6 +9,7 @@ import { useWorkspace } from "@/lib/use-workspace";
 import { locationsQuery } from "@/lib/queries";
 import { canEditInventory } from "@/lib/inventory/queries";
 import { IMPORT_FIELDS, autoMap, downloadText, errorsToCSV, parseCSV, sha256, validateRows, type ImportField, type Mapping } from "@/lib/inventory/csv";
+import { inventoryAdvisories } from "@/lib/inventory/integrity";
 
 export const Route = createFileRoute("/_authenticated/d/$dealershipId/inventory/import")({
   head: () => ({
@@ -40,6 +41,7 @@ function ImportPage() {
   const headers = rows[0] ?? [];
   const body = rows.slice(1);
   const result = useMemo(() => validateRows(body, mapping), [body, mapping]);
+  const advisories = useMemo(() => inventoryAdvisories(result.valid), [result.valid]);
   const mapped = mapping.vin !== undefined || mapping.stock_number !== undefined;
 
   if (!canEditInventory(roles)) return <p>Only owners, sales managers and inventory staff can import inventory.</p>;
@@ -138,6 +140,7 @@ function ImportPage() {
               <span className={result.errors.length ? "text-destructive" : ""}><b>{new Set(result.errors.map((e) => e.row)).size}</b> rows with errors (skipped)</span>
               <span><b>{result.duplicates.length}</b> duplicates in file (sent for review)</span>
             </div>
+            {advisories.length > 0 && <div className="mt-3 border-s-2 border-primary pl-3 text-sm"><p className="font-semibold">Identity review required · {advisories.length} advisories</p><p className="text-xs text-muted-foreground">Format validation is not VIN verification. These warnings do not change your supplied values or certify a real vehicle.</p><ul className="mt-2 max-h-40 overflow-y-auto text-xs">{advisories.slice(0, 20).map((a, i) => <li key={i}>Row {a.row}: {a.message}</li>)}</ul></div>}
             {result.errors.length > 0 && (
               <div className="mt-3">
                 <Button size="sm" variant="outline" onClick={() => downloadText(`${file.name.replace(/\.csv$/i, "")}-errors.csv`, errorsToCSV(result.errors))}>Download row errors</Button>
