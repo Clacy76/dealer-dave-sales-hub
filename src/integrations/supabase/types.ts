@@ -3440,6 +3440,102 @@ export type Database = {
           },
         ]
       }
+      renquest_access_requests: {
+        Row: {
+          action: string
+          actor: Json
+          created_at: string
+          email: string
+          idempotency_key: string
+          request_id: string
+          result: Json
+          role: string
+          tenant: string
+        }
+        Insert: {
+          action: string
+          actor: Json
+          created_at?: string
+          email: string
+          idempotency_key: string
+          request_id: string
+          result: Json
+          role: string
+          tenant: string
+        }
+        Update: {
+          action?: string
+          actor?: Json
+          created_at?: string
+          email?: string
+          idempotency_key?: string
+          request_id?: string
+          result?: Json
+          role?: string
+          tenant?: string
+        }
+        Relationships: []
+      }
+      renquest_connector_events: {
+        Row: {
+          created_at: string
+          detail: Json
+          id: string
+          kind: string
+          ok: boolean
+        }
+        Insert: {
+          created_at?: string
+          detail?: Json
+          id?: string
+          kind: string
+          ok: boolean
+        }
+        Update: {
+          created_at?: string
+          detail?: Json
+          id?: string
+          kind?: string
+          ok?: boolean
+        }
+        Relationships: []
+      }
+      renquest_connector_state: {
+        Row: {
+          handshake_at: string | null
+          id: boolean
+          key_id: string | null
+          last_grant_at: string | null
+        }
+        Insert: {
+          handshake_at?: string | null
+          id?: boolean
+          key_id?: string | null
+          last_grant_at?: string | null
+        }
+        Update: {
+          handshake_at?: string | null
+          id?: boolean
+          key_id?: string | null
+          last_grant_at?: string | null
+        }
+        Relationships: []
+      }
+      renquest_nonces: {
+        Row: {
+          expires_at: string
+          nonce: string
+        }
+        Insert: {
+          expires_at: string
+          nonce: string
+        }
+        Update: {
+          expires_at?: string
+          nonce?: string
+        }
+        Relationships: []
+      }
       sales_tasks: {
         Row: {
           assigned_to: string
@@ -4566,6 +4662,23 @@ export type Database = {
           title: string
         }[]
       }
+      renquest_apply_access: {
+        Args: {
+          _action: string
+          _actor: Json
+          _email: string
+          _idempotency_key: string
+          _request_id: string
+          _role: string
+          _tenant: string
+        }
+        Returns: Json
+      }
+      renquest_claim_nonce: {
+        Args: { _nonce: string; _ttl_seconds?: number }
+        Returns: boolean
+      }
+      renquest_metrics: { Args: never; Returns: Json }
       replace_addendum_items: {
         Args: { _dealership_id: string; _rows: Json }
         Returns: number
