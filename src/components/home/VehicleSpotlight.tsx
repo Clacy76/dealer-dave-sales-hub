@@ -3,11 +3,11 @@ import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowUpRight, Car } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { signedPhotoUrls } from "@/lib/inventory/queries";
+import { SpotlightPhoto } from "@/components/inventory/SpotlightPhoto";
+import { spotlightPhotoCandidates } from "@/lib/inventory/spotlight-photo";
 import { customerName } from "@/lib/crm/queries";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import showroom from "@/assets/editorial-showroom.jpg";
 import { useT } from "@/lib/i18n";
 import { latestInquiryVehicle } from "@/lib/crm/inquiry-context";
 
@@ -17,29 +17,28 @@ type Lead = { id: string; first_name: string; last_name: string | null; status: 
 export function VehicleSpotlight({ dealershipId, leads, preferredCustomerId }: { dealershipId: string; leads: Lead[]; preferredCustomerId: string | null }) {
   const t = useT();
   const [picked, setPicked] = useState<string | null>(null);
-  const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const ordered = [...leads].sort((a, b) => Number(!!b.vehicle_id) - Number(!!a.vehicle_id));
   const sel = leads.find((l) => l.id === picked) ?? leads.find((l) => l.id === preferredCustomerId) ?? ordered[0] ?? null;
   const v = useQuery({
     queryKey: ["spot-vehicle", dealershipId, sel?.id, sel?.vehicle_id], enabled: !!sel,
     queryFn: async () => {
-      if (!sel) return { veh: null, photo: null, url: null };
+      if (!sel) return { veh: null, photo: null, testInventory: false };
       const vehicleId = await latestInquiryVehicle(dealershipId, sel.id, sel.vehicle_id);
-      if (!vehicleId) return { veh: null, photo: null, url: null };
-      const [veh, ph] = await Promise.all([
+      if (!vehicleId) return { veh: null, photo: null, testInventory: false };
+      const [veh, ph, dealer] = await Promise.all([
         supabase.from("vehicles").select("id, year, make, model, trim_level, stock_number, vin, status").eq("dealership_id", dealershipId).eq("id", vehicleId).maybeSingle(),
-        supabase.from("vehicle_photos").select("storage_path, caption, approved").eq("dealership_id", dealershipId).eq("vehicle_id", vehicleId).order("approved", { ascending: false }).order("position").limit(1),
+        supabase.from("vehicle_photos").select("storage_path, caption, approved, position").eq("dealership_id", dealershipId).eq("vehicle_id", vehicleId).order("position"),
+        supabase.from("dealerships").select("name").eq("id", dealershipId).maybeSingle(),
       ]);
       if (veh.error) throw veh.error;
-      const photo = ph.data?.[0] ?? null;
-      const urls = photo ? await signedPhotoUrls([photo.storage_path]) : {};
-      return { veh: veh.data, photo, url: photo ? urls[photo.storage_path] ?? null : null };
+      if (ph.error) throw ph.error;
+      if (dealer.error) throw dealer.error;
+      const testInventory = /\btest data\b|\bsynthetic\b/i.test(dealer.data?.name ?? "");
+      const photo = veh.data ? spotlightPhotoCandidates(ph.data ?? [], dealershipId, vehicleId, testInventory)[0] ?? null : null;
+      return { veh: veh.data, photo, testInventory };
     },
   });
   const veh = v.data?.veh;
-  const candidateUrl = v.data?.url ?? null;
-  const url = candidateUrl && candidateUrl !== failedUrl ? candidateUrl : null;
-  const synthetic = !!v.data?.photo?.caption?.startsWith("SYNTHETIC SAMPLE");
   const title = veh ? [veh.year, veh.make, veh.model, veh.trim_level].filter(Boolean).join(" ") : sel ? t("home.noVehicle") : t("home.noLeads");
 
   const vehLine = veh ? [veh.stock_number && `Stock ${veh.stock_number}`, veh.vin && `VIN …${veh.vin.slice(-6)}`, veh.status?.replace(/_/g, " ")].filter(Boolean).join(" · ") : "";
@@ -54,13 +53,8 @@ export function VehicleSpotlight({ dealershipId, leads, preferredCustomerId }: {
           </select>
         </label>}
       </div>
-      <figure className="relative overflow-hidden rounded-lg bg-muted">
-        <div className="editorial-vehicle-image">
-          {url ? <img key={url} src={url} alt={title} width={1920} height={1024} onError={() => setFailedUrl(url)} className="size-full object-contain" /> : <img src={showroom} alt="" width={1920} height={1024} className="size-full object-cover" />}
-        </div>
-        {!url && <figcaption className="absolute inset-x-0 bottom-0 bg-card/95 px-4 py-2 text-xs text-muted-foreground">{veh ? `${t("home.noPhoto")} · ` : ""}{t("home.illustration")}</figcaption>}
-        {url && synthetic && <figcaption className="absolute inset-x-0 bottom-0 bg-card/95 px-4 py-2 text-xs">Synthetic sample photo · TEST inventory</figcaption>}
-      </figure>
+      <SpotlightPhoto key={`${dealershipId}/${veh?.id ?? sel?.id}/${v.data?.photo?.storage_path ?? "none"}`} path={v.data?.photo?.storage_path ?? null} title={title} testInventory={v.data?.testInventory ?? false} loading={v.isLoading} />
+      {v.isError && <p role="alert" className="mt-2 text-sm text-destructive">Vehicle photo details could not be loaded. Refresh to try again.</p>}
       <div className="flex flex-col justify-between gap-4 py-5 sm:flex-row sm:items-start">
         <div className="min-w-0">
           <h2 id="spotlight-h" className="font-display text-2xl font-semibold leading-tight sm:text-3xl">{title}</h2>
