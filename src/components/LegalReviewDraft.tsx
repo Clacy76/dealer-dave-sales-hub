@@ -11,6 +11,6 @@ export function LegalReviewDraft({ kind }: { kind: "privacy" | "terms" }) {
     <ul className="mt-4 list-disc space-y-3 pl-5 text-muted-foreground">
       {(privacy ? ["Identify the legal operator and the responsible dealership; supply a verified privacy contact.", "Approve the data inventory, purposes, consent, AI disclosure and customer rights process.", "Verify service providers, retention, deletion, security and optional sharing before describing them."] : ["Identify the legal operator, eligible users, dealership responsibilities and supported jurisdiction.", "Approve account rules, service limitations, customer consent and dispute provisions with counsel.", "Align dealership subscription terms and customer-facing terms with the separate marketing website."]).map(item => <li key={item}>{item}</li>)}
     </ul>
-    <div className="mt-10 flex flex-wrap gap-3"><Button asChild variant="outline"><Link to="/">DealerIQ</Link></Button><Button asChild variant="ghost"><Link to={privacy ? "/terms" : "/privacy"}>{privacy ? "Terms review" : "Privacy review"}</Link></Button></div>
+    <div className="mt-10 flex flex-wrap gap-3"><Button asChild variant="outline"><Link to="/">DealerIQ</Link></Button><Button asChild variant="ghost"><Link to={privacy ? "/terms" : "/privacy"}>{privacy ? "Terms review" : "Privacy review"}</Link></Button><Button asChild variant="outline"><Link to="/policies">All disclosure drafts</Link></Button></div>
   </main>;
 }

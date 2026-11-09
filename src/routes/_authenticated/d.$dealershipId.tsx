@@ -58,6 +58,7 @@ function DealershipLayout() {
     { to: `${base}/m/reports`, label: "Reports", badge: "P12" },
     { to: `${base}/integrations`, label: "Integrations" },
     { to: `${base}/settings`, label: "Settings" },
+    ...(roles.some(r=>r==="owner"||r==="sales_manager")?[{to:`${base}/admin`,label:roles.includes("owner")?"Owner Admin":"Manager Admin"}]:[]),
   ];
   return (
     <WorkspaceShell title={dealership.name} subtitle="Dealership workspace" nav={nav}>

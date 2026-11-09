@@ -1,5 +1,12 @@
 # DealerIQ Platform Roadmap
 
+## Two-tier admin controls and legal disclosure staging
+- [x] Inspected live roles/RLS and existing admin/billing/AI/agreements; shared-backend boundary and staged migration design in docs/remediation/admin-disclosures-migration-plan.md. Strict sales assignment/manager settings gaps documented.
+- [x] Reused /admin via /super-admin alias; fresh server platform-role verified read-only directory/audit metadata, production-built handler aal2 guard, owner/manager tool navigation and denied new mutations.
+- [x] Fourteen versioned legal review draft sections, unchecked affirmative and separate SMS/call/email local previews, privacy/terms/admin/invitation/QR pre-chat links; no durable consent or final legal claim.
+- [x] 13 targeted tests pass; signed-in corporate/owner/tool-link/legacy alias and anonymous denial, local versioned acknowledgment/mobile verified; screenshots docs/admin-disclosures/screenshots, build OK.
+- [ ] BLOCKED full administration: isolated lifecycle/entitlement/quotas/support/policy-audit migrations, strict role enforcement and accounts, global MFA/enrollment, actual provider metering/commercial/legal approval. No shared migrations or customer mutations, no publication.
+
 ## DealerSync recording mapping correction
 - [x] Inspected 2.0 schema/transports; New/Used→condition, explicit status normalization, unsupported/missing saved mapping rejection; 40 targeted tests and signed-in owner synthetic preview (zero writes) pass, build OK. Demo unchanged.
 - [x] Recording/settings separated from receipt; docs/onboarding/dealersync-mapping-correction.md lists exact targets, SFTP blocked, raw feed archive absent, unknown default-availability risk and required 29-column/status/receiver evidence. Mounted recording is 34.30s, not owner-described 82s.
