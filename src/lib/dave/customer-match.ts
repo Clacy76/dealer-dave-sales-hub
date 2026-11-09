@@ -3,6 +3,9 @@ import { monthlyPayment } from '@/lib/deals/math';
 export type CustomerVehicle = { id: string; title: string; price: number | null; color: string | null; mileage: number | null; features: string[]; photo?: string; demoImage?: 'concept' | 'concept-suv' | 'concept-pickup' | null };
 export type ShoppingBudget = { monthly: number | null; down: number | null; apr: number | null; months: number | null; maxPrice: number | null; keywords: string; color: string };
 export const emptyBudget: ShoppingBudget = { monthly: null, down: null, apr: null, months: null, maxPrice: null, keywords: '', color: '' };
+export function creditReviewRequired(score: number | null): boolean {
+  return score !== null && Number.isInteger(score) && score >= 300 && score < 600;
+}
 export function illustrativePayment(price: number | null, b: ShoppingBudget): number | null {
   if (price === null || !Number.isFinite(price) || price < 0 || b.down === null || b.apr === null || b.months === null) return null;
   if (![b.down,b.apr,b.months].every(Number.isFinite) || b.down < 0 || b.apr < 0 || b.apr > 36 || !Number.isInteger(b.months) || b.months < 1 || b.months > 96) return null;
