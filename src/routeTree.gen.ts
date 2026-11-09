@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as PoliciesRouteImport } from './routes/policies'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as TermsRouteImport } from './routes/terms'
@@ -38,6 +39,7 @@ import { Route as AuthenticatedCDealershipIdProfileRouteImport } from './routes/
 import { Route as AuthenticatedCDealershipIdWorkspaceRouteImport } from './routes/_authenticated/c.$dealershipId.workspace'
 import { Route as AuthenticatedDDealershipIdIndexRouteImport } from './routes/_authenticated/d.$dealershipId.index'
 import { Route as AuthenticatedDDealershipIdActivityRouteImport } from './routes/_authenticated/d.$dealershipId.activity'
+import { Route as AuthenticatedDDealershipIdAdminRouteImport } from './routes/_authenticated/d.$dealershipId.admin'
 import { Route as AuthenticatedDDealershipIdAlertsRouteImport } from './routes/_authenticated/d.$dealershipId.alerts'
 import { Route as AuthenticatedDDealershipIdConversationsRouteImport } from './routes/_authenticated/d.$dealershipId.conversations'
 import { Route as AuthenticatedDDealershipIdDaveRouteImport } from './routes/_authenticated/d.$dealershipId.dave'
@@ -80,6 +82,11 @@ const AuthenticatedRoute = AuthenticatedRouteImport.update({
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PoliciesRoute = PoliciesRouteImport.update({
+  id: '/policies',
+  path: '/policies',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PrivacyRoute = PrivacyRouteImport.update({
@@ -222,6 +229,12 @@ const AuthenticatedDDealershipIdActivityRoute =
   AuthenticatedDDealershipIdActivityRouteImport.update({
     id: '/activity',
     path: '/activity',
+    getParentRoute: () => AuthenticatedDDealershipIdRoute,
+  } as any)
+const AuthenticatedDDealershipIdAdminRoute =
+  AuthenticatedDDealershipIdAdminRouteImport.update({
+    id: '/admin',
+    path: '/admin',
     getParentRoute: () => AuthenticatedDDealershipIdRoute,
   } as any)
 const AuthenticatedDDealershipIdAlertsRoute =
@@ -399,6 +412,7 @@ const AuthenticatedDDealershipIdMModuleRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/policies': typeof PoliciesRoute
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/terms': typeof TermsRoute
@@ -423,6 +437,7 @@ export interface FileRoutesByFullPath {
   '/c/$dealershipId/profile': typeof AuthenticatedCDealershipIdProfileRoute
   '/c/$dealershipId/workspace': typeof AuthenticatedCDealershipIdWorkspaceRoute
   '/d/$dealershipId/activity': typeof AuthenticatedDDealershipIdActivityRoute
+  '/d/$dealershipId/admin': typeof AuthenticatedDDealershipIdAdminRoute
   '/d/$dealershipId/alerts': typeof AuthenticatedDDealershipIdAlertsRoute
   '/d/$dealershipId/conversations': typeof AuthenticatedDDealershipIdConversationsRoute
   '/d/$dealershipId/dave': typeof AuthenticatedDDealershipIdDaveRoute
@@ -458,6 +473,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/policies': typeof PoliciesRoute
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/terms': typeof TermsRoute
@@ -480,6 +496,7 @@ export interface FileRoutesByTo {
   '/c/$dealershipId/profile': typeof AuthenticatedCDealershipIdProfileRoute
   '/c/$dealershipId/workspace': typeof AuthenticatedCDealershipIdWorkspaceRoute
   '/d/$dealershipId/activity': typeof AuthenticatedDDealershipIdActivityRoute
+  '/d/$dealershipId/admin': typeof AuthenticatedDDealershipIdAdminRoute
   '/d/$dealershipId/alerts': typeof AuthenticatedDDealershipIdAlertsRoute
   '/d/$dealershipId/conversations': typeof AuthenticatedDDealershipIdConversationsRoute
   '/d/$dealershipId/dave': typeof AuthenticatedDDealershipIdDaveRoute
@@ -517,6 +534,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteWithChildren
   '/auth': typeof AuthRoute
+  '/policies': typeof PoliciesRoute
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/terms': typeof TermsRoute
@@ -541,6 +559,7 @@ export interface FileRoutesById {
   '/_authenticated/c/$dealershipId/profile': typeof AuthenticatedCDealershipIdProfileRoute
   '/_authenticated/c/$dealershipId/workspace': typeof AuthenticatedCDealershipIdWorkspaceRoute
   '/_authenticated/d/$dealershipId/activity': typeof AuthenticatedDDealershipIdActivityRoute
+  '/_authenticated/d/$dealershipId/admin': typeof AuthenticatedDDealershipIdAdminRoute
   '/_authenticated/d/$dealershipId/alerts': typeof AuthenticatedDDealershipIdAlertsRoute
   '/_authenticated/d/$dealershipId/conversations': typeof AuthenticatedDDealershipIdConversationsRoute
   '/_authenticated/d/$dealershipId/dave': typeof AuthenticatedDDealershipIdDaveRoute
@@ -578,6 +597,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/auth'
+    | '/policies'
     | '/privacy'
     | '/reset-password'
     | '/terms'
@@ -602,6 +622,7 @@ export interface FileRouteTypes {
     | '/c/$dealershipId/profile'
     | '/c/$dealershipId/workspace'
     | '/d/$dealershipId/activity'
+    | '/d/$dealershipId/admin'
     | '/d/$dealershipId/alerts'
     | '/d/$dealershipId/conversations'
     | '/d/$dealershipId/dave'
@@ -637,6 +658,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/auth'
+    | '/policies'
     | '/privacy'
     | '/reset-password'
     | '/terms'
@@ -659,6 +681,7 @@ export interface FileRouteTypes {
     | '/c/$dealershipId/profile'
     | '/c/$dealershipId/workspace'
     | '/d/$dealershipId/activity'
+    | '/d/$dealershipId/admin'
     | '/d/$dealershipId/alerts'
     | '/d/$dealershipId/conversations'
     | '/d/$dealershipId/dave'
@@ -695,6 +718,7 @@ export interface FileRouteTypes {
     | '/'
     | '/_authenticated'
     | '/auth'
+    | '/policies'
     | '/privacy'
     | '/reset-password'
     | '/terms'
@@ -719,6 +743,7 @@ export interface FileRouteTypes {
     | '/_authenticated/c/$dealershipId/profile'
     | '/_authenticated/c/$dealershipId/workspace'
     | '/_authenticated/d/$dealershipId/activity'
+    | '/_authenticated/d/$dealershipId/admin'
     | '/_authenticated/d/$dealershipId/alerts'
     | '/_authenticated/d/$dealershipId/conversations'
     | '/_authenticated/d/$dealershipId/dave'
@@ -756,6 +781,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRoute: typeof AuthenticatedRouteWithChildren
   AuthRoute: typeof AuthRoute
+  PoliciesRoute: typeof PoliciesRoute
   PrivacyRoute: typeof PrivacyRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   TermsRoute: typeof TermsRoute
@@ -793,6 +819,13 @@ declare module '@tanstack/react-router' {
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/policies': {
+      id: '/policies'
+      path: '/policies'
+      fullPath: '/policies'
+      preLoaderRoute: typeof PoliciesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/privacy': {
@@ -975,6 +1008,13 @@ declare module '@tanstack/react-router' {
       path: '/activity'
       fullPath: '/d/$dealershipId/activity'
       preLoaderRoute: typeof AuthenticatedDDealershipIdActivityRouteImport
+      parentRoute: typeof AuthenticatedDDealershipIdRoute
+    }
+    '/_authenticated/d/$dealershipId/admin': {
+      id: '/_authenticated/d/$dealershipId/admin'
+      path: '/admin'
+      fullPath: '/d/$dealershipId/admin'
+      preLoaderRoute: typeof AuthenticatedDDealershipIdAdminRouteImport
       parentRoute: typeof AuthenticatedDDealershipIdRoute
     }
     '/_authenticated/d/$dealershipId/alerts': {
@@ -1222,6 +1262,7 @@ const AuthenticatedCDealershipIdRouteWithChildren =
 
 interface AuthenticatedDDealershipIdRouteChildren {
   AuthenticatedDDealershipIdActivityRoute: typeof AuthenticatedDDealershipIdActivityRoute
+  AuthenticatedDDealershipIdAdminRoute: typeof AuthenticatedDDealershipIdAdminRoute
   AuthenticatedDDealershipIdAlertsRoute: typeof AuthenticatedDDealershipIdAlertsRoute
   AuthenticatedDDealershipIdConversationsRoute: typeof AuthenticatedDDealershipIdConversationsRoute
   AuthenticatedDDealershipIdDaveRoute: typeof AuthenticatedDDealershipIdDaveRoute
@@ -1253,6 +1294,7 @@ const AuthenticatedDDealershipIdRouteChildren: AuthenticatedDDealershipIdRouteCh
   {
     AuthenticatedDDealershipIdActivityRoute:
       AuthenticatedDDealershipIdActivityRoute,
+    AuthenticatedDDealershipIdAdminRoute: AuthenticatedDDealershipIdAdminRoute,
     AuthenticatedDDealershipIdAlertsRoute:
       AuthenticatedDDealershipIdAlertsRoute,
     AuthenticatedDDealershipIdConversationsRoute:
@@ -1330,6 +1372,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRoute: AuthenticatedRouteWithChildren,
   AuthRoute: AuthRoute,
+  PoliciesRoute: PoliciesRoute,
   PrivacyRoute: PrivacyRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   TermsRoute: TermsRoute,
