@@ -6,14 +6,14 @@ export type Alert = { id: string; kind: string; priority: string; title: string;
 export const KIND_LABEL: Record<string, string> = {
   qr_scan: "Vehicle QR scans", dave_started: "Dave conversations", lead: "New leads", customer_message: "Customer messages",
   handoff: "Handoff requests", handoff_escalation: "Unclaimed handoffs", appointment: "Appointments & test drives",
-  followup_overdue: "Overdue follow-ups", deal_approval: "Deal approvals", manager_task: "Tasks from managers",
+  followup_overdue: "Overdue follow-ups", deal_approval: "Deal approvals", manager_task: "Tasks from managers", stip_upload: "Stip uploads",
 };
 /** Kinds a rep may mute. Handoffs, escalations and deal approvals are high-priority and always delivered. */
-export const MUTABLE = ["qr_scan", "dave_started", "lead", "customer_message", "appointment", "followup_overdue", "manager_task"] as const;
+export const MUTABLE = ["qr_scan", "dave_started", "lead", "customer_message", "appointment", "followup_overdue", "manager_task", "stip_upload"] as const;
 
 export const FILTERS = { all: "All", unread: "Unread", handoffs: "Handoffs", leads: "Leads & chats", vehicles: "Vehicles", deals: "Deals & tasks" } as const;
 export type Filter = keyof typeof FILTERS;
-const GROUP: Record<string, Filter> = { handoff: "handoffs", handoff_escalation: "handoffs", lead: "leads", dave_started: "leads", customer_message: "leads", appointment: "leads", qr_scan: "vehicles", deal_approval: "deals", manager_task: "deals", followup_overdue: "deals" };
+const GROUP: Record<string, Filter> = { handoff: "handoffs", handoff_escalation: "handoffs", lead: "leads", dave_started: "leads", customer_message: "leads", appointment: "leads", qr_scan: "vehicles", deal_approval: "deals", manager_task: "deals", followup_overdue: "deals", stip_upload: "deals" };
 export const matches = (a: Pick<Alert, "kind" | "read_at">, f: Filter) => f === "all" || (f === "unread" ? !a.read_at : GROUP[a.kind] === f);
 export const badgeText = (n: number) => (n <= 0 ? "" : n > 99 ? "99+" : String(n));
 

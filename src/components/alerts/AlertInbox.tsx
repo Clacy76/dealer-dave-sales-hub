@@ -12,7 +12,7 @@ import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { alertsQuery, FILTERS, KIND_LABEL, MUTABLE, matches, type Alert, type Filter } from "@/lib/alerts/alerts";
 
-const ICON: Record<string, typeof Bell> = { qr_scan: Car, dave_started: MessageSquare, lead: UserPlus, customer_message: MessageSquare, handoff: Siren, handoff_escalation: Siren, appointment: CalendarDays, followup_overdue: ClipboardList, deal_approval: FileText, manager_task: ClipboardList };
+const ICON: Record<string, typeof Bell> = { qr_scan: Car, dave_started: MessageSquare, lead: UserPlus, customer_message: MessageSquare, handoff: Siren, handoff_escalation: Siren, appointment: CalendarDays, followup_overdue: ClipboardList, deal_approval: FileText, manager_task: ClipboardList, stip_upload: FileText };
 const when = (s: string) => new Date(s).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 
 export function AlertInbox({ dealershipId, userId }: { dealershipId: string; userId: string }) {
