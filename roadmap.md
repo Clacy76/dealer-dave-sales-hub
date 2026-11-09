@@ -1,5 +1,9 @@
 # DealerIQ Platform Roadmap
 
+## Exact Honda spotlight photo diagnosis
+- [ ] Verify Honda inventory/photo records and authenticated storage load; never substitute unrelated imagery.
+- [ ] Repair scoped photo resolution, loading/retry/fallback and test missing/broken/expired paths across themes/mobile; preserve remediation.
+
 ## Dashboard stationary photo canvas — visual-only, separate from remediation
 - [x] Dashboard-only stationary generated showroom photo and tokenized glass panels; toolbar/sidebar, spotlight data and security gates preserved.
 - [x] Owner authenticated before/after Day, Night/mobile and actual scrolling checked; 16 tests passed, build OK. Evidence: docs/dashboard-photo-canvas. No publishing/data changes; consultant browser account unavailable.
