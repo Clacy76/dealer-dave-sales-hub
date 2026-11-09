@@ -4,7 +4,7 @@ export const emptyCriteria:DealerCriteria={text:'',condition:'',maxPrice:null,ma
 export function criteriaFromMessage(message:string,previous:DealerCriteria=emptyCriteria):DealerCriteria{
  const p={...previous};const m=message.toLowerCase();
  const price=m.match(/(?:under|below|up to|budget(?: is| of)?)\s*\$?\s*(\d[\d,]*(?:\.\d+)?)\s*(k)?\b/);
- if(price?.[1])p.maxPrice=Math.round(Number(price[1].replace(/,/g,''))*(price[2]?1000:1));
+ if(price?.[1]&&!/^\s*(miles|mi)\b/.test(m.slice((price.index??0)+price[0].length)))p.maxPrice=Math.round(Number(price[1].replace(/,/g,''))*(price[2]?1000:1));
  const miles=m.match(/(?:under|below|less than)\s*(\d[\d,]*)\s*(k)?\s*(?:miles|mi)/);
  if(miles?.[1])p.maxMileage=Number(miles[1].replace(/,/g,''))*(miles[2]?1000:1);
  if(/\bnew\b/.test(m))p.condition='new';else if(/\bused\b/.test(m))p.condition='used';else if(/\b(cpo|certified)\b/.test(m))p.condition='cpo';

@@ -93,7 +93,7 @@ function LeadDetail() {
       <section className="rounded-xl border bg-card p-4 shadow-sm">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-xs text-muted-foreground">{label(c.source)} · added {new Date(c.created_at).toLocaleDateString()} · {c.contact_consent_at ? "contact consent given" : "no contact consent recorded"}{c.preferred_language ? ` · prefers ${c.preferred_language}` : ""}</p>
+            <p className="text-xs text-muted-foreground">{c.inquiry_source||label(c.source)}{c.qr_placement?` · ${c.qr_placement}`:''}{c.qr_campaign?` · ${c.qr_campaign}`:''} · added {new Date(c.created_at).toLocaleDateString()} · {c.contact_consent_at ? "contact consent given" : "no contact consent recorded"}{c.preferred_language ? ` · prefers ${c.preferred_language}` : ""}</p>
             <h1 className="font-display text-2xl font-extrabold">{customerName(c)}</h1>
             <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
               {c.phone && <a href={`tel:${c.phone}`} className="inline-flex min-h-9 items-center gap-1 font-medium text-primary hover:underline"><Phone className="size-4" />{c.phone}</a>}
