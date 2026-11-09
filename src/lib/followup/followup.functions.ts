@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { decideTouch, nextAllowed, isAllowedTime, planSchedule, renderTemplate, validateTemplate, PRESET_STEPS, TRIGGERS, type Channel, type Consent, type Hours, type Step } from "./engine";
 import { createCallTask } from "./call-task";
+import { FOLLOWUP_DISPATCH_ENABLED, requireReleaseGate } from "../release-gates";
 
 type Ctx = { supabase: any; userId: string };
 const uuid = z.string().uuid();
@@ -200,7 +201,7 @@ export const resolveChangeRequest = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-/** Processes due touches for one dealership. Claims each touch with a conditional update so concurrent runs never double-process. */
+/** Paused until the exclusive lease/task RPC migration passes isolated database tests. */
 export const runDueTouches = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) => z.object({ dealershipId: uuid }).parse(d))
@@ -210,6 +211,7 @@ export const runDueTouches = createServerFn({ method: "POST" })
   });
 
 export async function processDue(d: string, actor: string | null) {
+  requireReleaseGate(FOLLOWUP_DISPATCH_ENABLED, "Follow-up dispatch");
   const a = await admin(); const now = new Date();
   const { getProvider } = await import("./providers.server");
   const [{ data: dealer }, { data: s }, { data: due }] = await Promise.all([
