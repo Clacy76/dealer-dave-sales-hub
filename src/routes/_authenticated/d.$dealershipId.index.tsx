@@ -2,7 +2,8 @@ import { pageMeta } from "@/lib/route-meta";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { PageHeader } from "@/components/WorkspaceShell";
-import { auditQuery, locationsQuery, teamQuery } from "@/lib/queries";
+import { locationsQuery, teamQuery } from "@/lib/queries";
+import { RecentActivity } from "@/components/activity/RecentActivity";
 import { useWorkspace } from "@/lib/use-workspace";
 import { isManager } from "@/lib/modules";
 import { FollowUpCommandCenter } from "@/components/followup/FollowUpCommandCenter";
@@ -14,10 +15,9 @@ export const Route = createFileRoute("/_authenticated/d/$dealershipId/")({
 
 function Dashboard() {
   const { dealershipId } = Route.useParams();
-  const { dealership, roles } = useWorkspace(dealershipId);
+  const { dealership, roles, user } = useWorkspace(dealershipId);
   const team = useQuery(teamQuery(dealershipId));
   const locations = useQuery(locationsQuery(dealershipId));
-  const audit = useQuery({ ...auditQuery(dealershipId), enabled: isManager(roles) });
 
   const stats = [
     { label: "Active team members", value: team.data?.filter((m) => m.active).length },
@@ -48,20 +48,7 @@ function Dashboard() {
         <SetupStep n={3} title="Import inventory" done={false} to={`/d/${dealershipId}/inventory`} />
       </ol>
 
-      {isManager(roles) && (
-        <>
-          <h2 className="mt-10 text-lg font-bold">Recent activity</h2>
-          <ul className="mt-3 divide-y rounded-lg border bg-card">
-            {(audit.data ?? []).length === 0 && <li className="p-4 text-sm text-muted-foreground">No activity yet.</li>}
-            {audit.data?.map((a) => (
-              <li key={a.id} className="flex justify-between p-4 text-sm">
-                <span className="font-medium">{a.action}</span>
-                <time className="text-muted-foreground">{new Date(a.created_at).toLocaleString()}</time>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
+      {isManager(roles) && user && <div className="mt-10"><RecentActivity dealershipId={dealershipId} userId={user.id} /></div>}
     </>
   );
 }
