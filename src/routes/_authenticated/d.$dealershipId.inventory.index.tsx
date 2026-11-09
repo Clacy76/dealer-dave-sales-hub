@@ -36,6 +36,7 @@ function InventoryPage() {
             {roles.includes("owner") && <Button asChild variant="outline"><Link to="/d/$dealershipId/demo" params={{ dealershipId }}>Demo Inventory Manager</Link></Button>}
             <Button asChild variant="outline"><Link to="/d/$dealershipId/inventory/imports" params={{ dealershipId }}>Import history{conflicts.length ? ` (${conflicts.length} to review)` : ""}</Link></Button>
             <Button asChild variant="outline"><Link to="/d/$dealershipId/inventory/import" params={{ dealershipId }}>Import CSV</Link></Button>
+            <Button asChild variant="outline"><Link to="/d/$dealershipId/inventory/scrape" params={{ dealershipId }}>Scrape website</Link></Button>
             <Button asChild><Link to="/d/$dealershipId/inventory/new" params={{ dealershipId }}>Add vehicle</Link></Button>
           </div>
         ) : undefined}
