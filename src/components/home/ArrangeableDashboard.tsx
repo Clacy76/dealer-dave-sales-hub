@@ -11,7 +11,7 @@ const LABELS: Record<BlockId, string> = {
 };
 
 export function ArrangeableDashboard({ userId, blocks, scope = "c", labels = {} }: { userId: string; blocks: Partial<Record<BlockId, ReactNode>>; scope?: string; labels?: Partial<Record<BlockId, string>> }) {
-  const { layout: full, update, reset } = useDashLayout(userId, scope);
+  const { layout: full, update, reset, status } = useDashLayout(userId, scope);
   const layout = { ...full, side: full.side.filter((b) => blocks[b] != null), main: full.main.filter((b) => blocks[b] != null) };
   const label = (id: BlockId) => labels[id] ?? LABELS[id];
   const [editing, setEditing] = useState(false);
@@ -58,8 +58,11 @@ export function ArrangeableDashboard({ userId, blocks, scope = "c", labels = {} 
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-end gap-2">
+        <span role={status === "error" ? "alert" : "status"} className={cn("text-xs", status === "error" ? "text-destructive" : "text-muted-foreground")}>
+          {status === "loading" ? "Loading saved layout…" : status === "saving" ? "Saving layout…" : status === "error" ? "Couldn't sync your layout. Try saving again." : "Layout saved to your account"}
+        </span>
+        {status === "error" && <Button size="sm" variant="outline" onClick={() => update(full)}>Retry save</Button>}
         {editing && <>
-          <span className="me-auto text-xs text-muted-foreground">Drag boxes, or use the arrows. Your layout saves on this device.</span>
           <Button size="sm" variant="outline" onClick={() => update({ ...layout, stackKpis: !layout.stackKpis })}>
             {layout.stackKpis ? <Columns3 className="size-4" /> : <Rows3 className="size-4" />}{layout.stackKpis ? "Scoreboard in a row" : "Stack scoreboard"}
           </Button>
