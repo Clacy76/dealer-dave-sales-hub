@@ -13,6 +13,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { KIND_LABEL, KIND_NOTE, STATUS_LABEL, STATUS_TONE, STIP_KINDS, progress, reminderPlan, stipActions, type StipKind, type StipStatus } from "@/lib/stips/states";
 import { downloadStip } from "@/lib/stips/stips.functions";
 import { cn } from "@/lib/utils";
+import { PUBLIC_STIP_PORTAL_ENABLED } from "@/lib/release-gates";
 
 const TONE_CLS = { red: "border-destructive/40 bg-destructive/10 text-destructive", amber: "border-kpi-amber/40 bg-kpi-amber/10 text-kpi-amber", blue: "border-kpi-blue/40 bg-kpi-blue/10 text-kpi-blue", green: "border-kpi-green/40 bg-kpi-green/10 text-kpi-green" };
 export const StipBadge = ({ s }: { s: StipStatus }) => <span className={cn("rounded-full border px-2 py-0.5 text-xs font-semibold", TONE_CLS[STATUS_TONE[s]])}>{STATUS_LABEL[s]}</span>;
@@ -43,6 +44,7 @@ export function DealStips({ dealershipId, dealId, customerId, manager }: { deale
   const open = d?.links.find((l) => !l.revoked_at && !l.completed_at && new Date(l.expires_at) > new Date());
   const plan = open ? reminderPlan(open.created_at, d?.settings?.reminder_hours ?? [24, 72, 168], open.expires_at, { outstanding: p.outstanding, revoked: false, now: Date.now() }) : [];
   const createLink = async (channel: "link" | "email" | "sms") => {
+    if (!PUBLIC_STIP_PORTAL_ENABLED) { toast.error("Customer uploads are paused pending security and legal review."); return; }
     setBusy(true); const { data, error } = await supabase.rpc("stip_create_link", { _deal: dealId, _channel: channel }); setBusy(false);
     if (error) { toast.error(error.message); return; }
     const row = data?.[0]; if (!row) return;
@@ -68,10 +70,10 @@ export function DealStips({ dealershipId, dealId, customerId, manager }: { deale
 
         <section className="mt-5 rounded-xl border p-4" aria-labelledby="stip-link-h">
           <h3 id="stip-link-h" className="flex items-center gap-2 font-semibold"><Link2 className="size-4" />Secure customer upload link</h3>
-          <p className="mt-1 text-xs text-muted-foreground">Expires in {d?.settings?.link_ttl_hours ?? 72} hours. Creating a new link turns off the old one. Files are never emailed.</p>
+          <p role="status" className="mt-1 text-sm text-kpi-amber">Customer uploads are disabled pending malware scanning, authorization and legal review. Existing links cannot be used in this preview.</p>
           {open ? (
             <div className="mt-2 text-sm">
-              <p>Active link via <b>{open.channel}</b> · {open.delivery_status === "held_no_provider" ? <Badge variant="outline" className="border-kpi-amber text-kpi-amber">Held — not sent (no provider)</Badge> : <Badge variant="secondary">Shared by staff</Badge>} · expires {fmt(open.expires_at)}{open.last_viewed_at ? ` · customer opened ${fmt(open.last_viewed_at)}` : " · not opened yet"}</p>
+              <p>Recorded link via <b>{open.channel}</b> · <Badge variant="outline">Intake disabled</Badge> · expires {fmt(open.expires_at)}</p>
               {plan.length > 0 && <p className="mt-1 text-xs text-muted-foreground">Dave reminders planned: {plan.map((r) => fmt(r.at)).join(", ")} — <b>none will send</b> until a messaging provider is connected; they stop when everything is uploaded or the link is turned off.</p>}
               <Button size="sm" variant="ghost" className="mt-1 min-h-11 text-destructive" disabled={busy} onClick={() => run(() => supabase.rpc("stip_revoke_link", { _link: open.id }), "Link turned off")}><Ban className="size-4" />Turn off link</Button>
             </div>
@@ -81,9 +83,9 @@ export function DealStips({ dealershipId, dealId, customerId, manager }: { deale
           )}
           {p.outstanding > 0 && (
             <div className="mt-3 flex flex-wrap gap-2">
-              <Button className="min-h-11" disabled={busy} onClick={() => createLink("link")}>Create link to share</Button>
-              <Button className="min-h-11" variant="outline" disabled={busy || !d?.consent.email} title={d?.consent.email ? undefined : "Customer hasn't opted in to email"} onClick={() => createLink("email")}>Dave: email link</Button>
-              <Button className="min-h-11" variant="outline" disabled={busy || !d?.consent.sms} title={d?.consent.sms ? undefined : "Customer hasn't opted in to text"} onClick={() => createLink("sms")}>Dave: text link</Button>
+              <Button className="min-h-11" disabled={busy || !PUBLIC_STIP_PORTAL_ENABLED} onClick={() => createLink("link")}>Create link to share</Button>
+              <Button className="min-h-11" variant="outline" disabled={busy || !PUBLIC_STIP_PORTAL_ENABLED || !d?.consent.email} onClick={() => createLink("email")}>Dave: email link</Button>
+              <Button className="min-h-11" variant="outline" disabled={busy || !PUBLIC_STIP_PORTAL_ENABLED || !d?.consent.sms} onClick={() => createLink("sms")}>Dave: text link</Button>
             </div>
           )}
           <p className="mt-2 text-xs text-muted-foreground">Email/text need the customer's opt-in for that channel (email: {d?.consent.email ? "yes" : "no"}, text: {d?.consent.sms ? "yes" : "no"}) and a connected provider. Quiet hours and opt-outs follow your Dave Follow-Up rules.</p>
