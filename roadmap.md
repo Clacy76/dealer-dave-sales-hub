@@ -1,9 +1,10 @@
 # DealerIQ Platform Roadmap
 
 ## AI Team discovery and safe management
-- [ ] Surface real agents in persistent navigation and one dashboard panel below spotlight; reuse assistant and existing studios.
-- [ ] Add role-scoped AI Team directory with real workspace links and honest usage/provider/management blockers.
-- [ ] Verify direct navigation, role rules, Day/Night/mobile; no shared migrations or publication.
+- [x] Persistent AI Team entry below Dashboard and one glossy, pinstriped section below spotlight; shared assistant and real studios reused.
+- [x] Role-scoped /d/$dealershipId/ai-team and /c/$dealershipId/ai-team; existing Dave/marketing/follow-up links, corporate AI oversight tab and explicit usage/entitlement blockers.
+- [x] Three assistant replies verified as owner, Dave direct access, mobile sidebar and anonymous denial; Day/Night/mobile screenshots, 19 tests and build OK. No customer mutations or publication.
+- [ ] BLOCKED full management: isolated audited enable/disable, entitlements and quota/spend schema; dedicated salesperson/manager/cross-tenant accounts for live authorization checks. Corporate oversight is read-only, no metering invented.
 
 ## Matching glass toolbar
 - [x] Applied palette-tinted translucent upper toolbar with restrained reflection, backdrop blur and readable white labels; curved edges preserved, opaque accessibility fallback.
