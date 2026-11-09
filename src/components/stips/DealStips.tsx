@@ -44,7 +44,7 @@ export function DealStips({ dealershipId, dealId, customerId, manager }: { deale
   const plan = open ? reminderPlan(open.created_at, d?.settings?.reminder_hours ?? [24, 72, 168], open.expires_at, { outstanding: p.outstanding, revoked: false, now: Date.now() }) : [];
   const createLink = async (channel: "link" | "email" | "sms") => {
     setBusy(true); const { data, error } = await supabase.rpc("stip_create_link", { _deal: dealId, _channel: channel }); setBusy(false);
-    if (error) return toast.error(error.message);
+    if (error) { toast.error(error.message); return; }
     const row = data?.[0]; if (!row) return;
     setToken(row.token); qc.invalidateQueries({ queryKey: key });
     toast.success(channel === "link" ? "Secure link created. Copy it and share it with the customer yourself." : `Link created. ${channel.toUpperCase()} is held — no messaging provider is connected, so nothing was sent.`);

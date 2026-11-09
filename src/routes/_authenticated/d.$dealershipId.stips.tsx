@@ -54,7 +54,7 @@ function StipsPage() {
       <div className="space-y-5">
         <CollapsiblePanel id="stips-board" title="Deals with stips" icon={<ListChecks className="size-4" />} tone="amber" summary={`${deals.length} deal${deals.length === 1 ? "" : "s"} you can see`}>
           <ul className="divide-y">
-            {deals.map((d) => { const deal = d.rows[0]!.deal as { customer: { first_name: string | null; last_name: string | null } | null } | null; return (
+            {deals.map((d) => { const deal = d.rows[0]!.deal as { customer: { first_name: string; last_name: string | null } | null } | null; return (
               <li key={d.id} className="flex flex-wrap items-center gap-2 py-3">
                 <Link to="/d/$dealershipId/deals/$dealId" params={{ dealershipId, dealId: d.id }} className="mr-auto inline-flex min-h-11 items-center font-semibold hover:underline">{deal?.customer ? customerName(deal.customer) : "Deal"}</Link>
                 {d.rows.map((r) => <span key={r.id} className="flex items-center gap-1 text-xs">{KIND_LABEL[r.kind as StipKind].split(" (")[0]}<StipBadge s={r.status as StipStatus} /></span>)}
