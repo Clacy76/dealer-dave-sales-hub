@@ -1,3 +1,4 @@
+import { useT } from "@/lib/i18n";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState, type ComponentType } from "react";
@@ -59,7 +60,8 @@ function Home() {
   const topConv = waiting[0]?.conversation_id ?? null;
   const spotCustomer = (d?.convs ?? []).find((c) => c.id === topConv)?.customer_id ?? null;
   const hour = new Date(now).getHours();
-  const greet = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+  const t = useT();
+  const greet = hour < 12 ? t("home.morning") : hour < 17 ? t("home.afternoon") : t("home.evening");
 
   return (
     <div className="mx-auto max-w-[1400px] space-y-4 pb-24">
@@ -86,7 +88,7 @@ function Home() {
             <div className="space-y-4">
               <CustomerActivity dealershipId={dealershipId} me={me} queue={d!.queue} now={now} />
               <section aria-labelledby="quick-h" className="rounded-xl border bg-card p-4 shadow-sm">
-                <h2 id="quick-h" className="mb-3 text-sm font-bold">Quick actions</h2>
+                <h2 id="quick-h" className="mb-3 text-sm font-bold">{t("home.quickActions")}</h2>
                 <div className="grid grid-cols-2 gap-2">
                   <Tile to="/d/$dealershipId/leads" label="Add lead" hint="New customer" icon={UserPlus} tone="bg-kpi-blue/12 text-kpi-blue" dealershipId={dealershipId} />
                   <Tile to="/c/$dealershipId/inventory" label="Inventory" hint="Find a vehicle" icon={Car} tone="bg-kpi-teal/15 text-kpi-teal" dealershipId={dealershipId} />
@@ -97,14 +99,14 @@ function Home() {
             </div>
           </section>
           <div className="mt-4 grid gap-3 md:grid-cols-2">
-            <CollapsiblePanel id="home2-leads" title="My Leads" icon={<Users className="size-4" />} tone="blue" defaultOpen={false} summary={`${d!.leads.length} open`}>
+            <CollapsiblePanel id="home2-leads" title={t("home.myLeads")} icon={<Users className="size-4" />} tone="blue" defaultOpen={false} summary={`${d!.leads.length} open`}>
               <ul className="divide-y text-sm">
                 {d!.leads.slice(0, 5).map((c) => <li key={c.id} className="flex min-h-11 items-center justify-between"><span>{customerName(c)}</span><span className="text-xs capitalize text-muted-foreground">{c.status.replace(/_/g, " ")}</span></li>)}
                 {!d!.leads.length && <li className="py-2 text-muted-foreground">No open leads.</li>}
               </ul>
               <Link to="/d/$dealershipId/leads" params={{ dealershipId }} className="mt-2 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary">All leads <ArrowRight className="size-4" /></Link>
             </CollapsiblePanel>
-            <CollapsiblePanel id="home2-numbers" title="My Numbers" icon={<BarChart3 className="size-4" />} tone="green" defaultOpen={false} summary={`${sold30} sold in the last 30 days`}>
+            <CollapsiblePanel id="home2-numbers" title={t("home.myNumbers")} icon={<BarChart3 className="size-4" />} tone="green" defaultOpen={false} summary={`${sold30} sold in the last 30 days`}>
               <dl className="grid grid-cols-3 gap-3 text-sm">
                 <div><dt className="text-muted-foreground">Sold (30 days)</dt><dd className="text-2xl font-semibold">{sold30}</dd></div>
                 <div><dt className="text-muted-foreground">Working deals</dt><dd className="text-2xl font-semibold">{d!.deals.filter((x) => !["sold", "lost"].includes(x.status)).length}</dd></div>
@@ -112,7 +114,7 @@ function Home() {
               </dl>
             </CollapsiblePanel>
             <RecentActivity dealershipId={dealershipId} userId={me} mine panelId="home2-activity" limit={3} />
-            <CollapsiblePanel id="home2-tools" title="More Tools" icon={<LayoutGrid className="size-4" />} tone="violet" defaultOpen={false} summary="Workspace, AI, marketing, training">
+            <CollapsiblePanel id="home2-tools" title={t("home.moreTools")} icon={<LayoutGrid className="size-4" />} tone="violet" defaultOpen={false} summary="Workspace, AI, marketing, training">
               <ul className="grid gap-1 text-sm sm:grid-cols-2">
                 {([["/c/$dealershipId/workspace", "Full workspace (tasks, deals, AI)"], ["/c/$dealershipId/handoffs", "Handoff details"], ["/c/$dealershipId/notifications", "All customer activity"],
                   ["/c/$dealershipId/marketing", "AI Marketing Studio"], ["/d/$dealershipId/activity", "Activity history"]] as const).map(([to, l]) => (

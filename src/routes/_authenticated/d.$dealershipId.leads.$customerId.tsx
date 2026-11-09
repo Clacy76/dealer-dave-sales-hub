@@ -1,3 +1,4 @@
+import { useT } from "@/lib/i18n";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -68,7 +69,8 @@ function LeadDetail() {
     qc.invalidateQueries({ queryKey: ["lead-detail", customerId] }); qc.invalidateQueries({ queryKey: ["customers", dealershipId] });
   }
 
-  const back = <Link to="/d/$dealershipId/leads" params={{ dealershipId }} className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary"><ArrowLeft className="size-4" />Back to leads</Link>;
+  const t = useT();
+  const back = <Link to="/d/$dealershipId/leads" params={{ dealershipId }} className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary"><ArrowLeft className="size-4 rtl:rotate-180" />{t("leads.back")}</Link>;
   if (q.isLoading) return <div className="mx-auto max-w-[1400px]">{back}<p role="status" className="text-muted-foreground">Loading…</p></div>;
   if (!q.data) return <div className="mx-auto max-w-[1400px]">{back}<p className="text-muted-foreground">This lead wasn't found, or you don't have access to it.</p></div>;
   const { c, convs, appts, deals, dave, msgs, trades, docs, veh, photoUrl, synthetic } = q.data;
