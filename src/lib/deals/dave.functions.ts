@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { applyScenario, calculatePencil, validatePencil, type PencilInputs } from "./math";
+import { applyScenario, calculatePencil, validatePencil, type PencilInputs, type ScenarioRequest } from "./math";
 import { describeProduct, describeProgram, isProgramLive, rateProgramFor, type Program, type ProtectionProduct } from "./programs";
 
 const SYSTEM = `You are Dave, the DealerIQ deal desk assistant for dealership staff.
@@ -71,7 +71,7 @@ export const daveCreateScenarios = createServerFn({ method: "POST" })
 
     const created: { label: string; monthlyPayment: number }[] = [];
     for (const s of parsed.scenarios) {
-      let req: { label: string; termMonths?: number; cashDown?: number; aprPct?: number } = { label: s.label, termMonths: s.termMonths, cashDown: s.cashDown, aprPct: s.aprPct };
+      let req: ScenarioRequest = { label: s.label, termMonths: s.termMonths, cashDown: s.cashDown, aprPct: s.aprPct };
       if (s.rateProgramId) {
         const rp = rateProgramFor(programs, s.rateProgramId, s.termMonths ?? base.termMonths, today);
         if (!rp) continue; // never guess: skip scenarios whose rate program doesn't qualify
