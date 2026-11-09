@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { canUseAgent } from "./access";
+import { canUseExecutive } from "./access";
 import { resolveExecutiveTool } from "./executive";
 
 /** Read-only tool boundary. No provider, service role, outbound or customer writes. */
@@ -10,7 +10,7 @@ export const executiveRead = createServerFn({ method: "POST" })
   .inputValidator((i: unknown) => z.object({ dealershipId: z.string().uuid(), message: z.string().trim().min(1).max(2000), dayStart: z.string().datetime(), dayEnd: z.string().datetime() }).parse(i))
   .handler(async ({ data, context }) => {
     const sb = context.supabase;
-    if (!await canUseAgent(sb, context.userId, data.dealershipId, "sales")) throw new Error("Not authorized for this dealership.");
+    if (!await canUseExecutive(sb, context.userId, data.dealershipId)) throw new Error("Not authorized for this dealership.");
     if (Date.parse(data.dayEnd) <= Date.parse(data.dayStart) || Date.parse(data.dayEnd) - Date.parse(data.dayStart) > 26 * 3600000) throw new Error("Invalid day range.");
     const tool = resolveExecutiveTool(data.message);
     const [vehicles, conversations, appointments, customers, dealer] = await Promise.all([
