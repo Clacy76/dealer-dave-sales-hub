@@ -17,4 +17,5 @@
 - [x] Appointment calendar (manager + salesperson), assistant booking with confirm, new-appointment alerts to managers and assigned rep
 - [ ] Customer-facing Dave booking appointments — blocked with other public QR submissions (release gate)
 
-- [ ] Hiline Motors account: import inventory + QR stickers (blocked: no Hiline Motors dealership exists yet)
+- [x] Hiline Motors account created; inventory imported; QR on
+- [x] Imported vehicles_export_2026-11-09.csv (20 cars) into Hiline Motors

@@ -3,7 +3,7 @@ import { isQrToken, permanentQrPath } from "./safe-target";
 /** Customer-facing host for printed vehicle QR. Must be a published, publicly reachable https origin. */
 export const PUBLIC_VEHICLE_QR_ORIGIN = "https://newlook.dealeriq.co";
 /** Hard lock: flip only after the origin is published, a phone scan resolves the exact vehicle, and Dave vehicle chat is approved. */
-export const PUBLIC_VEHICLE_QR_LIVE = false;
+export const PUBLIC_VEHICLE_QR_LIVE = true; // Owner approved Nov 9 2026 after newlook.dealeriq.co/v/<token> verified live.
 
 export type VehicleQrState =
   | { kind: "ready"; url: string }

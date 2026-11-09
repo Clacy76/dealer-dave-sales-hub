@@ -67,3 +67,13 @@ describe("validateRows", () => {
     expect(errorsToCSV([{ row: 3, field: "vin", message: 'Bad "x"' }])).toBe('row,field,message\n"3","vin","Bad ""x"""');
   });
 });
+
+import { autoMap as autoMapType } from "./csv";
+describe("DealerSync export headers", () => {
+  it("maps New/Used to condition and Type to body style", () => {
+    const h = ["Stock Number","VIN","Year","Make","Model","Trim","Type","Price","Mileage","Color","Status","New/Used"];
+    const m = autoMapType(h);
+    expect(m.condition).toBe(11);
+    expect(m.body_style).toBe(6);
+  });
+});
