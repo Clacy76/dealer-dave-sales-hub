@@ -225,6 +225,13 @@
       "when": 1794190996264,
       "tag": "0031_ui_prefs_and_brand_palette",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1794191426473,
+      "tag": "0032_customer_area_and_geo_cache",
+      "breakpoints": true
     }
   ]
 }

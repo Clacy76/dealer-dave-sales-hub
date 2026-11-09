@@ -531,7 +531,9 @@ export type Database = {
         Row: {
           assigned_to: string | null
           card_id: string | null
+          city: string | null
           contact_consent_at: string | null
+          country: string
           created_at: string
           created_by: string
           dealership_id: string
@@ -540,7 +542,9 @@ export type Database = {
           id: string
           last_name: string | null
           phone: string | null
+          postal_code: string | null
           preferred_language: string | null
+          region: string | null
           source: string
           status: string
           updated_at: string
@@ -549,7 +553,9 @@ export type Database = {
         Insert: {
           assigned_to?: string | null
           card_id?: string | null
+          city?: string | null
           contact_consent_at?: string | null
+          country?: string
           created_at?: string
           created_by?: string
           dealership_id: string
@@ -558,7 +564,9 @@ export type Database = {
           id?: string
           last_name?: string | null
           phone?: string | null
+          postal_code?: string | null
           preferred_language?: string | null
+          region?: string | null
           source?: string
           status?: string
           updated_at?: string
@@ -567,7 +575,9 @@ export type Database = {
         Update: {
           assigned_to?: string | null
           card_id?: string | null
+          city?: string | null
           contact_consent_at?: string | null
+          country?: string
           created_at?: string
           created_by?: string
           dealership_id?: string
@@ -576,7 +586,9 @@ export type Database = {
           id?: string
           last_name?: string | null
           phone?: string | null
+          postal_code?: string | null
           preferred_language?: string | null
+          region?: string | null
           source?: string
           status?: string
           updated_at?: string
@@ -1859,6 +1871,33 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      geo_cache: {
+        Row: {
+          created_at: string
+          key: string
+          label: string | null
+          lat: number | null
+          lng: number | null
+          status: string
+        }
+        Insert: {
+          created_at?: string
+          key: string
+          label?: string | null
+          lat?: number | null
+          lng?: number | null
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          key?: string
+          label?: string | null
+          lat?: number | null
+          lng?: number | null
+          status?: string
+        }
+        Relationships: []
       }
       hs36_invitations: {
         Row: {
