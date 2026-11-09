@@ -1,3 +1,4 @@
+import { useT } from "@/lib/i18n";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -68,7 +69,8 @@ function LeadDetail() {
     qc.invalidateQueries({ queryKey: ["lead-detail", customerId] }); qc.invalidateQueries({ queryKey: ["customers", dealershipId] });
   }
 
-  const back = <Link to="/d/$dealershipId/leads" params={{ dealershipId }} className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary"><ArrowLeft className="size-4" />Back to leads</Link>;
+  const t = useT();
+  const back = <Link to="/d/$dealershipId/leads" params={{ dealershipId }} className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary"><ArrowLeft className="size-4 rtl:rotate-180" />{t("leads.back")}</Link>;
   if (q.isLoading) return <div className="mx-auto max-w-[1400px]">{back}<p role="status" className="text-muted-foreground">Loading…</p></div>;
   if (!q.data) return <div className="mx-auto max-w-[1400px]">{back}<p className="text-muted-foreground">This lead wasn't found, or you don't have access to it.</p></div>;
   const { c, convs, appts, deals, dave, msgs, trades, docs, veh, photoUrl, synthetic } = q.data;
@@ -159,7 +161,7 @@ function LeadDetail() {
                 <Box k="Paperwork">{docs.length ? docs.map((d) => `${d.title}: ${label(d.status)}${d.sandbox ? " (TEST)" : ""}`).join(" · ") : "None started"}</Box>
               </div>
             </section>
-            <CollapsiblePanel id="lead-dave" title="What Dave learned" icon={<Bot className="size-4" />} tone="teal" defaultOpen={false} summary={dave ? `Stage: ${label(dave.stage)}` : "No Dave chat for this customer"}>
+            <CollapsiblePanel id="lead-dave" title={t("leads.facts")} icon={<Bot className="size-4" />} tone="teal" defaultOpen={false} summary={dave ? `Stage: ${label(dave.stage)}` : "No Dave chat for this customer"}>
               {dave ? <dl className="grid gap-2 text-sm">
                 {daveFacts.map(([k, v]) => <div key={k} className="flex justify-between gap-3"><dt className="text-muted-foreground">{label(k)}</dt><dd className="text-right font-medium">{String(v)}</dd></div>)}
                 {!daveFacts.length && <p className="text-muted-foreground">No facts captured yet.</p>}

@@ -1,5 +1,9 @@
 import { Link, useLocation } from "@tanstack/react-router";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { PreferencesMenu } from "@/components/PreferencesMenu";
+import { usePrefs } from "@/lib/i18n";
+import { dealershipQuery } from "@/lib/queries";
 import { ArrowLeftRight, LogOut, Menu, X, Gauge, Users, MessagesSquare, Calculator, Car, IdCard, GraduationCap, Printer, Settings, Plug, Landmark, LayoutDashboard, UsersRound, CircleDot, Megaphone, ShieldCheck, BellRing } from "lucide-react";
 import { AlertBell } from "@/components/alerts/AlertBell";
 import showroom from "@/assets/showroom-hero-blue.jpg";
@@ -14,11 +18,15 @@ export function WorkspaceShell({ title, subtitle, nav, children }: { title: stri
   const [open, setOpen] = useState(false);
   const { pathname } = useLocation();
   const dealershipId = /^\/(?:c|d)\/([0-9a-f-]{36})/.exec(pathname)?.[1];
+  const { t, nav: navT, setDealerPalette } = usePrefs();
+  const dealer = useQuery({ ...dealershipQuery(dealershipId ?? ""), enabled: !!dealershipId });
+  const brand = dealer.data?.brand_palette ?? null;
+  useEffect(() => { if (dealer.isSuccess) setDealerPalette(brand); }, [dealer.isSuccess, brand, setDealerPalette]);
 
   const sidebar = (
     <nav aria-label="Workspace" className="flex h-full flex-col bg-sidebar text-sidebar-foreground">
       <div className="border-b border-sidebar-border px-5 py-5">
-        <span className="flex items-center gap-2 font-display text-lg font-extrabold text-sidebar-accent-foreground">
+        <span dir="ltr" translate="no" className="flex items-center gap-2 font-display text-lg font-extrabold text-sidebar-accent-foreground">
           <span className="grid size-8 place-items-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground"><Car className="size-4" /></span>
           Dealer<span className="-ml-2 text-sidebar-primary">IQ</span>
         </span>
@@ -40,7 +48,7 @@ export function WorkspaceShell({ title, subtitle, nav, children }: { title: stri
                   active && "bg-sidebar-accent font-semibold text-sidebar-accent-foreground before:absolute before:inset-y-2 before:left-0 before:w-1 before:rounded-full before:bg-sidebar-primary",
                 )}
               >
-                <span className="flex items-center gap-3">{(() => { const I = ICONS[n.label] ?? CircleDot; return <I className={cn("size-4", active ? "text-sidebar-primary" : "opacity-70")} />; })()}{n.label}</span>
+                <span className="flex items-center gap-3">{(() => { const I = ICONS[n.label] ?? CircleDot; return <I className={cn("size-4", active ? "text-sidebar-primary" : "opacity-70")} />; })()}{navT(n.label)}</span>
                 {n.badge && <span className="text-[10px] uppercase tracking-wide opacity-60">{n.badge}</span>}
               </Link>
             </li>
@@ -48,11 +56,12 @@ export function WorkspaceShell({ title, subtitle, nav, children }: { title: stri
         })}
       </ul>
       <div className="space-y-1 border-t border-sidebar-border p-3 text-sm">
+        <div className="flex items-center justify-between px-3"><span className="text-xs opacity-70">{t("prefs.title")}</span><PreferencesMenu className="text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground" /></div>
         <Link to="/app" className="flex items-center gap-2 rounded-md px-3 py-2 hover:bg-sidebar-accent">
-          <ArrowLeftRight className="size-4" /> Switch workspace
+          <ArrowLeftRight className="size-4" /> {t("nav.switchWorkspace")}
         </Link>
         <button onClick={() => supabase.auth.signOut()} className="flex w-full items-center gap-2 rounded-md px-3 py-2 hover:bg-sidebar-accent">
-          <LogOut className="size-4" /> Sign out
+          <LogOut className="size-4" /> {t("nav.signOut")}
         </button>
       </div>
     </nav>
@@ -64,15 +73,16 @@ export function WorkspaceShell({ title, subtitle, nav, children }: { title: stri
       {open && (
         <div className="fixed inset-0 z-40 md:hidden">
           <div className="absolute inset-0 bg-foreground/40" onClick={() => setOpen(false)} />
-          <div className="absolute inset-y-0 left-0 w-64">{sidebar}</div>
+          <div className="absolute inset-y-0 start-0 w-64">{sidebar}</div>
         </div>
       )}
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-3 border-b bg-card px-4 py-3 md:hidden">
-          <button aria-label={open ? "Close menu" : "Open menu"} onClick={() => setOpen(!open)}>
+          <button aria-label={open ? t("nav.closeMenu") : t("nav.openMenu")} onClick={() => setOpen(!open)}>
             {open ? <X /> : <Menu />}
           </button>
           <span className="flex-1 truncate font-semibold">{title}</span>
+          <PreferencesMenu />
           {dealershipId && <AlertBell dealershipId={dealershipId} />}
         </div>
         <main className="mx-auto max-w-7xl p-4 pb-28 md:p-8 md:pb-28">{children}</main>

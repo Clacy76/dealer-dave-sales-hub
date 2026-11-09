@@ -1,3 +1,5 @@
+import { useT } from "@/lib/i18n";
+import { STATUS_KEYS } from "@/lib/i18n/messages";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type ComponentType } from "react";
@@ -63,6 +65,8 @@ function Leads() {
     qc.invalidateQueries({ queryKey: ["conversations", dealershipId] });
   }
 
+  const t = useT();
+  const st = (s: string) => (s in STATUS_KEYS ? t(STATUS_KEYS[s]!) : label(s));
   const all = customers.data ?? [];
   const count = (s: string) => all.filter((c) => c.status === s).length;
   const rows = all.filter((c) => (!status || c.status === status) &&
@@ -74,24 +78,24 @@ function Leads() {
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="text-[11px] font-bold uppercase tracking-widest text-primary">Sales · Leads</p>
-          <h1 className="mt-1 font-display text-2xl font-extrabold">Leads</h1>
+          <h1 className="mt-1 font-display text-2xl font-extrabold">{t("leads.title")}</h1>
           <p className="text-xs text-muted-foreground">Every status or assignment change is logged. Salespeople see only their own leads.</p>
         </div>
-        <Button onClick={() => setOpen(true)} className="min-h-11"><Plus className="size-4" /> Add lead</Button>
+        <Button onClick={() => setOpen(true)} className="min-h-11"><Plus className="size-4" /> {t("leads.add")}</Button>
       </header>
 
       <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Metric label="Total leads" value={all.length} icon={Users} bar="bg-kpi-blue" chip="bg-kpi-blue/12 text-kpi-blue" />
-        <Metric label="New" value={count("new")} icon={UserPlus} bar="bg-kpi-teal" chip="bg-kpi-teal/15 text-kpi-teal" />
+        <Metric label={t("leads.total")} value={all.length} icon={Users} bar="bg-kpi-blue" chip="bg-kpi-blue/12 text-kpi-blue" />
+        <Metric label={t("status.new")} value={count("new")} icon={UserPlus} bar="bg-kpi-teal" chip="bg-kpi-teal/15 text-kpi-teal" />
         <Metric label="Working" value={working} icon={Handshake} bar="bg-kpi-amber" chip="bg-kpi-amber/20 text-kpi-amber" />
-        <Metric label="Sold" value={count("sold")} icon={Trophy} bar="bg-kpi-green" chip="bg-kpi-green/15 text-kpi-green" />
+        <Metric label={t("status.sold")} value={count("sold")} icon={Trophy} bar="bg-kpi-green" chip="bg-kpi-green/15 text-kpi-green" />
       </dl>
 
       <div className="flex flex-wrap items-center gap-3">
-        <div className="relative min-w-56 flex-1"><Search className="absolute left-3 top-3 size-4 text-muted-foreground" />
-          <Input className="h-10 pl-9" placeholder="Search name, phone, email or vehicle…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search leads" /></div>
+        <div className="relative min-w-56 flex-1"><Search className="absolute start-3 top-3 size-4 text-muted-foreground" />
+          <Input className="h-10 ps-9" placeholder={t("leads.search")} value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search leads" /></div>
         <div role="group" aria-label="Filter by status" className="flex flex-wrap gap-1">
-          {[["", `All ${all.length}`], ...LEAD_STATUSES.map((s) => [s, `${label(s)} ${count(s)}`])].map(([k, l]) => (
+          {[["", `${t("leads.all")} ${all.length}`], ...LEAD_STATUSES.map((s) => [s, `${st(s)} ${count(s)}`])].map(([k, l]) => (
             <button key={k} type="button" aria-pressed={status === k} onClick={() => setStatus(k!)} className={cn("min-h-10 rounded-full px-3 text-xs font-semibold", status === k ? "bg-primary text-primary-foreground" : "bg-card text-muted-foreground ring-1 ring-border hover:text-foreground")}>{l}</button>
           ))}
         </div>
@@ -99,7 +103,7 @@ function Leads() {
 
       <section aria-label="Lead list" className="overflow-hidden rounded-xl border bg-card shadow-sm">
         <div className="hidden grid-cols-[2fr_1.6fr_1fr_1fr_1fr_24px] gap-3 border-b bg-muted/40 px-4 py-2 text-[10px] font-bold uppercase tracking-wide text-muted-foreground md:grid">
-          <span>Customer</span><span>Interested in</span><span>Source</span><span>Status</span><span>Salesperson</span><span />
+          <span>{t("leads.contact")}</span><span>{t("leads.vehicle")}</span><span>{t("leads.source")}</span><span>{t("leads.status")}</span><span>{t("leads.salesperson")}</span><span />
         </div>
         <ul className="divide-y">
           {rows.map((c) => {
@@ -111,17 +115,17 @@ function Leads() {
                     <span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary/10 text-xs font-extrabold text-primary">{`${c.first_name} ${c.last_name ?? ""}`.replace(/\[[^\]]*\]/g, "").trim().split(/\s+/).map((w) => w[0] ?? "").join("").slice(0, 2).toUpperCase()}</span>
                     <span className="min-w-0"><span className="block truncate font-semibold">{c.first_name} {c.last_name}</span><span className="block truncate text-xs text-muted-foreground">{c.phone || c.email || "No contact yet"} · {new Date(c.created_at).toLocaleDateString([], { month: "short", day: "numeric" })}</span></span>
                   </span>
-                  <span className={cn("justify-self-end rounded-full px-2.5 py-0.5 text-[11px] font-bold md:hidden", STATUS_TONE[c.status])}>{label(c.status)}</span>
+                  <span className={cn("justify-self-end rounded-full px-2.5 py-0.5 text-[11px] font-bold md:hidden", STATUS_TONE[c.status])}>{st(c.status)}</span>
                   <span className="col-span-2 flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground md:col-span-1"><Car className="size-3.5 shrink-0" /><span className="truncate">{v ?? "No vehicle selected"}</span></span>
                   <span className="hidden text-sm md:block">{label(c.source)}</span>
-                  <span className="hidden md:block"><span className={cn("rounded-full px-2.5 py-0.5 text-[11px] font-bold", STATUS_TONE[c.status])}>{label(c.status)}</span></span>
+                  <span className="hidden md:block"><span className={cn("rounded-full px-2.5 py-0.5 text-[11px] font-bold", STATUS_TONE[c.status])}>{st(c.status)}</span></span>
                   <span className="hidden truncate text-sm text-muted-foreground md:block">{nameOf(c.assigned_to)}</span>
                   <ChevronRight className="hidden size-4 text-muted-foreground md:block" />
                 </Link>
               </li>
             );
           })}
-          {!rows.length && <li className="p-8 text-center text-sm text-muted-foreground">{customers.isLoading ? "Loading…" : all.length ? "No leads match this search." : "No leads yet. Add your first one."}</li>}
+          {!rows.length && <li className="p-8 text-center text-sm text-muted-foreground">{customers.isLoading ? t("common.loading") : all.length ? "No leads match this search." : "No leads yet. Add your first one."}</li>}
         </ul>
       </section>
 

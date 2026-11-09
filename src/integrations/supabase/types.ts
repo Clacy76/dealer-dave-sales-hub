@@ -1104,6 +1104,7 @@ export type Database = {
       dealerships: {
         Row: {
           brand_color: string | null
+          brand_palette: string | null
           created_at: string
           created_by: string
           dave_greeting: string | null
@@ -1125,6 +1126,7 @@ export type Database = {
         }
         Insert: {
           brand_color?: string | null
+          brand_palette?: string | null
           created_at?: string
           created_by: string
           dave_greeting?: string | null
@@ -1146,6 +1148,7 @@ export type Database = {
         }
         Update: {
           brand_color?: string | null
+          brand_palette?: string | null
           created_at?: string
           created_by?: string
           dave_greeting?: string | null
@@ -2952,6 +2955,7 @@ export type Database = {
           id: string
           phone: string | null
           title: string | null
+          ui_prefs: Json
           updated_at: string
         }
         Insert: {
@@ -2963,6 +2967,7 @@ export type Database = {
           id: string
           phone?: string | null
           title?: string | null
+          ui_prefs?: Json
           updated_at?: string
         }
         Update: {
@@ -2974,6 +2979,7 @@ export type Database = {
           id?: string
           phone?: string | null
           title?: string | null
+          ui_prefs?: Json
           updated_at?: string
         }
         Relationships: []

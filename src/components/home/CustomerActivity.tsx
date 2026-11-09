@@ -1,3 +1,4 @@
+import { useT } from "@/lib/i18n";
 import { useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -15,6 +16,7 @@ const ago = (iso: string, now: number) => { const m = Math.max(0, Math.round((no
 
 /** One deduplicated stream of handoffs + alerts. `full` renders the View All page body. */
 export function CustomerActivity({ dealershipId, me, queue, now, full = false }: { dealershipId: string; me: string; queue: HandoffRow[]; now: number; full?: boolean }) {
+  const t = useT();
   const alerts = useQuery(alertsQuery(dealershipId));
   const qc = useQueryClient(); const navigate = useNavigate();
   const [filter, setFilter] = useState<ActivityKind | "all">("all");
@@ -56,11 +58,12 @@ export function CustomerActivity({ dealershipId, me, queue, now, full = false }:
     </>
   );
   if (full) return list;
+
   return (
-    <CollapsiblePanel id="home4-customer-activity" title="Customer Activity" icon={<Activity className="size-4" />} tone="teal" defaultOpen
+    <CollapsiblePanel id="home4-customer-activity" title={t("home.activity")} icon={<Activity className="size-4" />} tone="teal" defaultOpen
       summary={count ? `${count} need you · ${items.length} total` : "All caught up"}>
       {list}
-      <Link to="/c/$dealershipId/notifications" params={{ dealershipId }} className="mt-2 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary">View all activity <ArrowRight className="size-4" /></Link>
+      <Link to="/c/$dealershipId/notifications" params={{ dealershipId }} className="mt-2 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary">{t("home.viewAll")} <ArrowRight className="size-4" /></Link>
     </CollapsiblePanel>
   );
 }

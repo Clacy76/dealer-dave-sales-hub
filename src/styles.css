@@ -2,7 +2,7 @@
 @source "../src";
 @import "tw-animate-css";
 
-@custom-variant dark (&:is(.dark *));
+@custom-variant dark (&:is([data-theme="dark"] *));
 
 /*
  * Design system definition.
@@ -162,4 +162,52 @@
 
 @utility shadow-lift {
   box-shadow: var(--shadow-lift);
+}
+
+/* ---- User-selectable palettes (Storm Buddy pattern). Each sets brand hue/chroma; light/dark values derive below. ---- */
+:root { --brand-h: 252; --brand-c: 0.2; --side-h: 262; --side-c: 0.04; --acc-h: 200; --acc-c: 0.13; }
+:root[data-palette="graphite"] { --brand-h: 195; --brand-c: 0.11; --side-h: 240; --side-c: 0.015; --acc-h: 185; --acc-c: 0.12; }
+:root[data-palette="racing"] { --brand-h: 27; --brand-c: 0.2; --side-h: 20; --side-c: 0.005; --acc-h: 25; --acc-c: 0.17; }
+:root[data-palette="forest"] { --brand-h: 155; --brand-c: 0.13; --side-h: 160; --side-c: 0.05; --acc-h: 80; --acc-c: 0.14; }
+:root[data-palette="sunset"] { --brand-h: 45; --brand-c: 0.16; --side-h: 50; --side-c: 0.008; --acc-h: 55; --acc-c: 0.15; }
+:root[data-palette="royal"] { --brand-h: 262; --brand-c: 0.19; --side-h: 264; --side-c: 0.12; --acc-h: 85; --acc-c: 0.16; }
+:root[data-palette="plum"] { --brand-h: 305; --brand-c: 0.15; --side-h: 310; --side-c: 0.06; --acc-h: 300; --acc-c: 0.08; }
+:root[data-palette] {
+  --primary: oklch(0.55 var(--brand-c) var(--brand-h));
+  --ring: var(--primary);
+  --chart-1: var(--primary);
+  --sidebar: oklch(0.2 var(--side-c) var(--side-h));
+  --sidebar-accent: oklch(0.28 calc(var(--side-c) * 1.2) var(--side-h));
+  --sidebar-border: oklch(0.33 calc(var(--side-c) * 1.2) var(--side-h));
+  --sidebar-primary: oklch(0.8 var(--acc-c) var(--acc-h));
+  --sidebar-ring: var(--sidebar-primary);
+}
+
+/* ---- Night mode. Text pairs keep >= 4.5:1 contrast. ---- */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --background: oklch(0.16 0.015 var(--side-h));
+  --foreground: oklch(0.95 0.008 250);
+  --card: oklch(0.205 0.018 var(--side-h));
+  --card-foreground: oklch(0.95 0.008 250);
+  --popover: oklch(0.22 0.018 var(--side-h));
+  --popover-foreground: oklch(0.95 0.008 250);
+  --primary: oklch(0.74 calc(var(--brand-c) * 0.8) var(--brand-h));
+  --primary-foreground: oklch(0.16 0.02 var(--brand-h));
+  --secondary: oklch(0.27 0.02 var(--side-h));
+  --secondary-foreground: oklch(0.93 0.008 250);
+  --muted: oklch(0.25 0.018 var(--side-h));
+  --muted-foreground: oklch(0.74 0.02 250);
+  --accent: oklch(0.3 0.05 195);
+  --accent-foreground: oklch(0.92 0.04 195);
+  --destructive: oklch(0.66 0.2 27);
+  --success: oklch(0.7 0.14 155);
+  --success-foreground: oklch(0.16 0.02 155);
+  --warning: oklch(0.8 0.15 85);
+  --border: oklch(0.32 0.02 var(--side-h));
+  --input: oklch(0.36 0.02 var(--side-h));
+  --sidebar: oklch(0.13 var(--side-c) var(--side-h));
+  --sidebar-accent: oklch(0.22 calc(var(--side-c) * 1.2) var(--side-h));
+  --sidebar-border: oklch(0.26 calc(var(--side-c) * 1.2) var(--side-h));
+  --shadow-card: 0 1px 2px oklch(0 0 0 / 0.4), 0 10px 28px -14px oklch(0 0 0 / 0.6);
 }
