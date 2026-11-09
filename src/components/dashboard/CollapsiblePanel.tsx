@@ -49,7 +49,7 @@ export function CollapsiblePanel({ id, title, icon, tone = "blue", summary, acti
         </button>
         {action && <div className="shrink-0">{action}</div>}
       </div>
-      <div id={bodyId} className={cn("grid transition-[grid-template-rows] duration-300 ease-out motion-reduce:transition-none", open ? "grid-rows-[1fr]" : "grid-rows-[0fr]")} hidden={!open ? undefined : undefined} inert={!open || undefined}>
+      <div id={bodyId} className={cn("grid transition-[grid-template-rows] duration-300 ease-out motion-reduce:transition-none", open ? "grid-rows-[1fr]" : "grid-rows-[0fr]")} inert={!open || undefined}>
         <div className="min-h-0 overflow-hidden"><div className={cn("border-t px-5 pb-5 pt-4", dark && "border-sidebar-border")}>{children}</div></div>
       </div>
     </section>
