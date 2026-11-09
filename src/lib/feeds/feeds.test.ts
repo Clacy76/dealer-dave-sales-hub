@@ -29,6 +29,12 @@ describe("feed parsing", () => {
     const names = mappingToNames({ vin: 0, price: 1 }, ["VIN", "Price"]);
     expect(mappingFromNames(names, ["Price", "Other", "VIN"])).toEqual({ vin: 2, price: 0 });
   });
+  it("rejects unsupported legacy targets and missing columns rather than ignoring them",()=>{
+    expect(()=>mappingFromNames({series:"Series"},["Series"])).toThrow("Unsupported");
+    expect(()=>mappingFromNames({status:"New/Used"},["New/Used"])).toThrow("Condition");
+    expect(()=>mappingFromNames({status:"Availability"},["New/Used"])).toThrow("missing");
+    expect(mappingFromNames({condition:"New/Used",status:"Availability"},["New/Used","Availability"])).toEqual({condition:0,status:1});
+  });
 });
 
 describe("feed security", () => {
