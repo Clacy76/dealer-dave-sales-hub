@@ -486,7 +486,7 @@
 .dashboard-photo-canvas .editorial-home > header { padding: 20px 24px; }
 .dashboard-photo-canvas .editorial-home > section:not(.grid):not(.editorial-kpis) { padding: 14px 20px; border-inline-start: 3px solid var(--primary); }
 .dashboard-photo-canvas .editorial-spotlight { padding: 14px; }
-.editorial-spotlight > div:nth-child(2) { aspect-ratio: 8 / 3; }
+.editorial-spotlight > div:nth-child(2) { width: 100%; min-width: 0; aspect-ratio: 8 / 3; }
 .editorial-spotlight > div:nth-child(2) > div { gap: 6px; padding: 12px; }
 .editorial-spotlight > div:nth-child(2) > div > svg { width: 32px; height: 32px; flex-shrink: 0; }
 .editorial-spotlight > div:nth-child(2) > div > p { font-size: 12px; }
