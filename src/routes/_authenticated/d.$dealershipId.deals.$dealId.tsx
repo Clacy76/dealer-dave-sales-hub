@@ -19,6 +19,7 @@ import { daveCreateScenarios } from "@/lib/deals/dave.functions";
 import { useAssistantFocus, AskAssistantButton } from "@/components/assistant/AssistantDock";
 import { HandoffControls } from "@/components/crm/HandoffControls";
 import { DeliveryChecklist } from "@/components/hs36/DeliveryChecklist";
+import { DealPaperwork } from "@/components/paperwork/DealPaperwork";
 import {
   calculatePencil, leaseReady, paymentMatrix, validatePencil, DEAL_DISCLAIMER,
   type DealType, type FeeItem, type PencilInputs, type PencilResults,
@@ -87,6 +88,7 @@ function Desk() {
       </div>
       <StatusTracker status={d.status} />
       {d.status === "sold" && <DeliveryChecklist dealershipId={dealershipId} dealId={d.id} customerId={d.customer_id} />}
+      <DealPaperwork dealershipId={dealershipId} dealId={d.id} manager={isManager(roles)} />
       {d.status === "pending_approval" && (
         <ApprovalPanel manager={isManager(roles)} pencil={pencils.data?.find((p) => p.id === d.submitted_pencil_id)} onDecide={(status, note) => setStatus({ status, decision_note: note })} />
       )}
