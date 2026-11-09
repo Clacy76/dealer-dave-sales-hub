@@ -144,6 +144,8 @@
 .floating-car-floor { position: absolute; inset: auto 5% -8px 5%; height: 1px; background: var(--dashboard-glass-edge); transform: rotate(-2deg); }
 .dashboard-glass-metrics > a, .dashboard-glass-metrics > div > section { background: var(--dashboard-glass); backdrop-filter: blur(16px) saturate(110%); box-shadow: var(--shadow-card); }
 .dashboard-home > *, .dashboard-home .group\/panel { min-width: 0; }
+.dashboard-home > div.grid { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 768px) { .dashboard-home > div.grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (min-width: 1536px) { .floating-car-hero { min-height: 250px; } }
 @media (max-width: 1023px) {
   .floating-car-hero { min-height: 200px; }
