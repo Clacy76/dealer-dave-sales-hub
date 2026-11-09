@@ -18,3 +18,4 @@
 - [ ] Customer-facing Dave booking appointments — blocked with other public QR submissions (release gate)
 
 - [ ] Hiline Motors account: import inventory + QR stickers (blocked: no Hiline Motors dealership exists yet)
+- [ ] Import uploaded vehicles_export_2026-11-09.csv into Hiline Motors
