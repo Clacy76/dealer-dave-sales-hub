@@ -35,3 +35,4 @@
 - Academy integration: `src/lib/academy/catalog.json` is a titles-and-deep-links index generated from Academy's module registry (Academy stays source of truth for content, quizzes, progress, certificates); AI training suggestions are filtered through `keepRealLessons` so only real Academy courses are shown, and no progress is displayed until Academy exposes an authorized interface.
 - Marketing, HarborShield gifts and deal paperwork (`deal_documents`, status only, no SSN/DOB) change state only via security-definer RPCs; real items never advance without a connected provider.
 - `/c/$id` is the calm home (`calmPick`, collapsed `home2-*` rows); dense tools live in `/c/$id/workspace`.
+- Salesperson home merges handoffs and alerts into one Customer Activity stream via pure `src/lib/crm/activity-queue.ts` (handoff alerts never shown separately); the Spotlight shows only the selected lead's own vehicle photo or a labelled showroom fallback.
