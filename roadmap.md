@@ -1,9 +1,10 @@
 # DealerIQ Platform Roadmap
 
 ## Owner-critical branded navigation correction
-- [ ] Replace white Day header/sidebar with full-width rich palette header and automotive image-backed tinted navigation across shared workspace routes.
-- [ ] Compact colored KPI strip, tinted actionable sections and focal vehicle imagery; retain unified activity and collapsed tools.
-- [ ] Compare same-size Storm Buddy reference and signed-in Day/Night/mobile, palette persistence, contrast and navigation. No publishing or legacy changes.
+- [x] Replace white Day header/sidebar with full-width rich palette header and automotive image-backed tinted navigation across shared workspace routes.
+- [x] Compact colored KPI strip, tinted actionable sections and focal vehicle imagery; retain unified activity and collapsed tools. Follow-up summary no longer nests an accordion or six boxed metrics.
+- [x] Compared saved Storm Buddy reference on equal-size canvas; signed-in owner Day/Night/mobile, 14 palette/mode combinations, reload, navigation, contrast >=5.76:1 and no page errors. Report/screenshots: docs/branded-shell-verification.md. No publishing or legacy changes.
+- [ ] Blocked: separate salesperson/manager sessions and the actual two owner recording files are unavailable; owner checked both dashboard routes, saved reference comparison is not the recordings.
 
 ## Direct Dashboard navigation and deliberate Day theme
 - [x] Fix login/default/legacy Dashboard entry, logo and shared lead navigation; retain explicit workspace switch and deep links.
