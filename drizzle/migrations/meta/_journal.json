@@ -148,6 +148,13 @@
       "when": 1794183569902,
       "tag": "0020_sales_tasks_dave_source",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1794184348053,
+      "tag": "0021_dave_agent_studio",
+      "breakpoints": true
     }
   ]
 }

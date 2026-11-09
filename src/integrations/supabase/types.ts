@@ -520,6 +520,194 @@ export type Database = {
           },
         ]
       }
+      dave_agent_versions: {
+        Row: {
+          config: Json
+          created_at: string
+          created_by: string
+          dealership_id: string
+          id: string
+          note: string | null
+          published_at: string | null
+          published_by: string | null
+          state: string
+          version: number
+        }
+        Insert: {
+          config: Json
+          created_at?: string
+          created_by: string
+          dealership_id: string
+          id?: string
+          note?: string | null
+          published_at?: string | null
+          published_by?: string | null
+          state?: string
+          version: number
+        }
+        Update: {
+          config?: Json
+          created_at?: string
+          created_by?: string
+          dealership_id?: string
+          id?: string
+          note?: string | null
+          published_at?: string | null
+          published_by?: string | null
+          state?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dave_agent_versions_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      dave_session_messages: {
+        Row: {
+          body: string
+          created_at: string
+          dealership_id: string
+          id: string
+          role: string
+          session_id: string
+          stage: string | null
+        }
+        Insert: {
+          body: string
+          created_at?: string
+          dealership_id: string
+          id?: string
+          role: string
+          session_id: string
+          stage?: string | null
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          dealership_id?: string
+          id?: string
+          role?: string
+          session_id?: string
+          stage?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dave_session_messages_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dave_session_messages_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "dave_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      dave_sessions: {
+        Row: {
+          agent_version_id: string | null
+          conversation_id: string | null
+          created_at: string
+          created_by: string | null
+          customer_id: string | null
+          dealership_id: string
+          declined: string[]
+          facts: Json
+          handed_off_at: string | null
+          id: string
+          language: string
+          mode: string
+          next_action: string | null
+          stage: string
+          stage_completed: Json
+          updated_at: string
+          vehicle_id: string | null
+        }
+        Insert: {
+          agent_version_id?: string | null
+          conversation_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          customer_id?: string | null
+          dealership_id: string
+          declined?: string[]
+          facts?: Json
+          handed_off_at?: string | null
+          id?: string
+          language?: string
+          mode?: string
+          next_action?: string | null
+          stage?: string
+          stage_completed?: Json
+          updated_at?: string
+          vehicle_id?: string | null
+        }
+        Update: {
+          agent_version_id?: string | null
+          conversation_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          customer_id?: string | null
+          dealership_id?: string
+          declined?: string[]
+          facts?: Json
+          handed_off_at?: string | null
+          id?: string
+          language?: string
+          mode?: string
+          next_action?: string | null
+          stage?: string
+          stage_completed?: Json
+          updated_at?: string
+          vehicle_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dave_sessions_agent_version_id_fkey"
+            columns: ["agent_version_id"]
+            isOneToOne: false
+            referencedRelation: "dave_agent_versions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dave_sessions_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dave_sessions_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dave_sessions_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dave_sessions_vehicle_id_fkey"
+            columns: ["vehicle_id"]
+            isOneToOne: false
+            referencedRelation: "vehicles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       deal_pencils: {
         Row: {
           created_at: string
