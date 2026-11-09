@@ -284,3 +284,5 @@ CRM/Dave rebuild phases below are deferred, not deleted. Existing DealerIQ remai
 - [x] 11 languages, detection + manual picker, per-conversation language, RTL, AI-translated replies with exact-number checks, English handoff translation, Studio language/greeting settings, tests
 - [ ] Blocked: voice in any language — no speech provider connected (ElevenLabs key absent); Urdu, Punjabi, Cantonese not on that provider's list
 - [ ] Needs review: native-speaker review of AI translations and custom greetings before customers use this Dave (customer QR still routes to legacy)
+
+- [ ] Custom color picker: owner chooses own palette combination beyond presets (queued after capability audit)
