@@ -110,15 +110,12 @@ export function WorkspaceShell({ title, subtitle, nav, children }: { title: stri
 
 export function PageHeader({ title, description, action, eyebrow }: { title: string; description?: string | undefined; action?: ReactNode; eyebrow?: string }) {
   return (
-    <div className="relative mb-6 overflow-hidden rounded-2xl bg-sidebar text-sidebar-accent-foreground shadow-card">
-      <img src={showroom} alt="" aria-hidden width={1920} height={640} className="absolute inset-0 size-full object-cover object-right opacity-70" />
-      <div className="absolute inset-0 bg-gradient-to-r from-sidebar via-sidebar/85 to-sidebar/10" />
-      <div className="absolute inset-x-0 bottom-0 h-1 bg-gradient-to-r from-sidebar-primary via-sidebar-primary/60 to-transparent" />
-      <div className="relative flex flex-wrap items-end justify-between gap-4 px-5 py-6 md:px-8 md:py-8">
+    <div className="mb-6 border-b border-border pb-5 text-foreground">
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
-          {eyebrow && <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-sidebar-primary">{eyebrow}</p>}
-          <h1 className="mt-1 font-display text-3xl font-extrabold md:text-4xl">{title}</h1>
-          {description && <p className="mt-1 max-w-2xl text-sm text-sidebar-foreground">{description}</p>}
+          {eyebrow && <p className="text-xs font-semibold text-primary">{eyebrow}</p>}
+          <h1 className="mt-1 font-display text-3xl font-semibold">{title}</h1>
+          {description && <p className="mt-2 max-w-2xl text-sm text-muted-foreground">{description}</p>}
         </div>
         {action && <div className="text-foreground">{action}</div>}
       </div>
