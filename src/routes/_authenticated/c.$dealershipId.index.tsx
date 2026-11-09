@@ -42,7 +42,7 @@ function Home() {
         supabase.from("profiles").select("full_name").eq("id", me).maybeSingle(),
       ]);
       for (const r of [queue, convs, reads, tasks, appts, leads, deals]) if (r.error) throw r.error;
-      return { queue: queue.data!, convs: convs.data!, reads: reads.data!, tasks: tasks.data!, appts: appts.data!, leads: leads.data!, deals: deals.data!, name: (prof.data?.full_name ?? "").split(" ")[0] };
+      return { queue: queue.data ?? [], convs: convs.data ?? [], reads: reads.data ?? [], tasks: tasks.data ?? [], appts: appts.data ?? [], leads: leads.data ?? [], deals: deals.data ?? [], name: (prof.data?.full_name ?? "").split(" ")[0] };
     },
   });
   const d = q.data;
@@ -87,9 +87,9 @@ function Home() {
 
         <PanelPrefsProvider userId={me}>
           <section className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start">
-            <VehicleSpotlight dealershipId={dealershipId} leads={d!.leads} preferredCustomerId={spotCustomer} />
+            <VehicleSpotlight dealershipId={dealershipId} leads={(d?.leads ?? [])} preferredCustomerId={spotCustomer} />
             <div className="space-y-4">
-              <CustomerActivity dealershipId={dealershipId} me={me} queue={d!.queue} now={now} />
+              <CustomerActivity dealershipId={dealershipId} me={me} queue={(d?.queue ?? [])} now={now} />
               <section aria-labelledby="quick-h" className="border-t pt-5">
                 <h2 id="quick-h" className="mb-3 text-sm font-bold">{t("home.quickActions")}</h2>
                 <div className="grid gap-1">
@@ -102,18 +102,18 @@ function Home() {
             </div>
           </section>
           <div className="editorial-secondary mt-6 grid gap-0">
-            <CollapsiblePanel id="home2-leads" title={t("home.myLeads")} icon={<Users className="size-4" />} tone="blue" defaultOpen={false} summary={`${d!.leads.length} open`}>
+            <CollapsiblePanel id="home2-leads" title={t("home.myLeads")} icon={<Users className="size-4" />} tone="blue" defaultOpen={false} summary={`${(d?.leads ?? []).length} open`}>
               <ul className="divide-y text-sm">
-                {d!.leads.slice(0, 5).map((c) => <li key={c.id} className="flex min-h-11 items-center justify-between"><span>{customerName(c)}</span><span className="text-xs capitalize text-muted-foreground">{c.status.replace(/_/g, " ")}</span></li>)}
-                {!d!.leads.length && <li className="py-2 text-muted-foreground">No open leads.</li>}
+                {(d?.leads ?? []).slice(0, 5).map((c) => <li key={c.id} className="flex min-h-11 items-center justify-between"><span>{customerName(c)}</span><span className="text-xs capitalize text-muted-foreground">{c.status.replace(/_/g, " ")}</span></li>)}
+                {!(d?.leads ?? []).length && <li className="py-2 text-muted-foreground">No open leads.</li>}
               </ul>
               <Link to="/d/$dealershipId/leads" params={{ dealershipId }} className="mt-2 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary">All leads <ArrowRight className="size-4" /></Link>
             </CollapsiblePanel>
             <CollapsiblePanel id="home2-numbers" title={t("home.myNumbers")} icon={<BarChart3 className="size-4" />} tone="green" defaultOpen={false} summary={`${sold30} sold in the last 30 days`}>
               <dl className="grid grid-cols-3 gap-3 text-sm">
                 <div><dt className="text-muted-foreground">Sold (30 days)</dt><dd className="text-2xl font-semibold">{sold30}</dd></div>
-                <div><dt className="text-muted-foreground">Working deals</dt><dd className="text-2xl font-semibold">{d!.deals.filter((x) => !["sold", "lost"].includes(x.status)).length}</dd></div>
-                <div><dt className="text-muted-foreground">Open leads</dt><dd className="text-2xl font-semibold">{d!.leads.length}</dd></div>
+                <div><dt className="text-muted-foreground">Working deals</dt><dd className="text-2xl font-semibold">{(d?.deals ?? []).filter((x) => !["sold", "lost"].includes(x.status)).length}</dd></div>
+                <div><dt className="text-muted-foreground">Open leads</dt><dd className="text-2xl font-semibold">{(d?.leads ?? []).length}</dd></div>
               </dl>
             </CollapsiblePanel>
             <div className="md:col-span-2">

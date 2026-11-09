@@ -40,7 +40,7 @@ function Dashboard() {
           <div key={s.label} className="flex items-center gap-4">
             <p className="text-sm text-muted-foreground">{s.label}</p>
             <p className="font-display text-2xl font-semibold">{s.value ?? "—"}</p>
-            {s.note && <p className="mt-1 text-xs text-muted-foreground">{s.note}</p>}
+
           </div>
         ))}
       </div>
