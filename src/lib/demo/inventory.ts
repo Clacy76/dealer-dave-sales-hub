@@ -1,4 +1,4 @@
-export type DemoVehicle = { id: string; vin: string; stock: string; year: number; make: string; model: string; trim: string; price: number; features: string[]; image: "concept" | null };
+export type DemoVehicle = { id: string; vin: string; stock: string; year: number; make: string; model: string; trim: string; price: number; features: string[]; image: "concept" | "concept-suv" | "concept-pickup" | null };
 export type DemoJourney = { vehicleId: string; consent: boolean; lead: boolean; handoff: "none" | "requested" | "claimed"; appointment: boolean; messages: { speaker: "Guest" | "Dave"; text: string }[] };
 export type DemoState = { vehicles: DemoVehicle[]; journeys: DemoJourney[] };
 export const demoKey = (userId: string, dealershipId: string) => `diq-browser-demo-v1:${userId}:${dealershipId}`;
@@ -9,8 +9,9 @@ export function demoVehicles(): DemoVehicle[] {
     [2024,"Chevrolet","Equinox","LT",26500],[2023,"Hyundai","Tucson","SEL",25900],[2022,"Kia","Telluride","EX",32900],
     [2024,"Mazda","CX-5","Preferred",28900],[2023,"Subaru","Outback","Premium",29900],[2022,"Volkswagen","Tiguan","SE",23900],
     [2024,"Nissan","Rogue","SV",27900],[2023,"Jeep","Grand Cherokee","Limited",35900],[2026,"DealerIQ","Concept Coupe","Illustrative design",42000],
+    [2026,"DealerIQ","Concept SUV","Illustrative design",38500],[2026,"DealerIQ","Concept Pickup","Illustrative design",45900],
   ];
-  return rows.map(([year,make,model,trim,price],i) => ({ id:`demo-${i+1}`, vin:`DEMO-NOT-A-VIN-${i+1}`, stock:`DEMO-${String(i+1).padStart(3,"0")}`,year,make,model,trim,price,features:i%2 ? ["Sample: rear camera","Sample: touchscreen"] : ["Sample: heated seats","Sample: driver assistance"], image:i===11?"concept":null }));
+  return rows.map(([year,make,model,trim,price],i) => ({ id:`demo-${i+1}`, vin:`DEMO-NOT-A-VIN-${i+1}`, stock:`DEMO-${String(i+1).padStart(3,"0")}`,year,make,model,trim,price,features:i%2 ? ["Sample: rear camera","Sample: touchscreen"] : ["Sample: heated seats","Sample: driver assistance"], image:i===11?"concept":i===12?"concept-suv":i===13?"concept-pickup":null }));
 }
 export const demoQrUrl = (id: string) => `https://demo.invalid/dealeriq/vehicle/${encodeURIComponent(id)}?mode=DEMO`;
 export function startJourney(vehicleId: string): DemoJourney {
