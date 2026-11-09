@@ -29,7 +29,7 @@ export function formatOffset(m: number): string {
   return `${m} min`;
 }
 
-const toMin = (t: string) => { const [h, m] = t.split(":").map(Number); return h * 60 + (m || 0); };
+const toMin = (t: string) => { const [h = 0, m = 0] = t.split(":").map(Number); return h * 60 + m; };
 /** Minutes since local midnight in the dealership timezone. */
 export function localMinutes(date: Date, tz: string): number {
   const p = new Intl.DateTimeFormat("en-US", { timeZone: tz, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(date);
@@ -108,7 +108,7 @@ export function validateTemplate(body: string): string[] {
 /** Fills only authorized facts; missing facts fall back to neutral words, never invented values. */
 export function renderTemplate(body: string, channel: Channel, f: Facts): string {
   const fallback: Record<string, string> = { first_name: "there", vehicle: "vehicle you asked about", dealer_name: "our dealership", dealer_phone: "", rep_name: "our team" };
-  let out = body.replace(/\{(\w+)\}/g, (_, k: string) => (f as Record<string, string | null | undefined>)[k]?.trim() || fallback[k] || "").replace(/\s+([.,!?])/g, "$1").trim();
+  let out = body.replace(/\{(\w+)\}/g, (_: string, k: string) => (f as Record<string, string | null | undefined>)[k]?.trim() || fallback[k] || "").replace(/\s+([.,!?])/g, "$1").trim();
   if (channel === "sms" && !/reply stop/i.test(out)) out += " Reply STOP to opt out.";
   if (channel === "email" && !/unsubscribe/i.test(out)) out += "\n\nTo stop these emails, reply UNSUBSCRIBE.";
   return out;

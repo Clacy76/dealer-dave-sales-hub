@@ -34,7 +34,7 @@ export function FollowUpCommandCenter({ dealershipId, compact = false }: { deale
   return <PanelPrefsProvider userId={me.data}>{compact ? <Summary d={d} dealershipId={dealershipId} /> : <Full d={d} dealershipId={dealershipId} />}</PanelPrefsProvider>;
 }
 
-function counts(d: any) {
+function counts(d: any): Record<string, number> {
   const c: Record<string, number> = {}; for (const t of d.touches) c[t.status] = (c[t.status] ?? 0) + 1;
   return { ...c, live: d.enrollments.filter((e: any) => e.status === "active").length, openReq: d.requests.filter((r: any) => r.status === "open").length };
 }
@@ -140,7 +140,7 @@ function Queue({ d, dealershipId, mgr, act }: any) {
             <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-semibold", STATUS_STYLE[t.status])}>{STATUS_LABEL[t.status]}</span>
             {t.reason && <span className="text-xs text-muted-foreground">{REASON_LABEL[t.reason] ?? t.reason}</span>}
             {mgr && ["scheduled", "held"].includes(t.status) && <>
-              <Button size="sm" variant="ghost" onClick={() => { const v = prompt("New time (YYYY-MM-DD HH:MM, your local time)"); if (v) { const dt = new Date(v.replace(" ", "T")); if (isNaN(+dt)) return toast.error("Invalid time"); act(ov({ data: { dealershipId, touchId: t.id, action: "reschedule", scheduledFor: dt.toISOString() } }), "Rescheduled"); } }}>Reschedule</Button>
+              <Button size="sm" variant="ghost" onClick={() => { const v = prompt("New time (YYYY-MM-DD HH:MM, your local time)"); if (v) { const dt = new Date(v.replace(" ", "T")); if (isNaN(+dt)) { toast.error("Invalid time"); return; } act(ov({ data: { dealershipId, touchId: t.id, action: "reschedule", scheduledFor: dt.toISOString() } }), "Rescheduled"); } }}>Reschedule</Button>
               <Button size="sm" variant="ghost" onClick={() => act(ov({ data: { dealershipId, touchId: t.id, action: "skip" } }), "Skipped")}>Skip</Button></>}
           </li>); })}</ul>
       )}
@@ -155,7 +155,7 @@ function Enrollments({ d, dealershipId, mgr, act }: any) {
   const cadName = (id: string) => d.cadences.find((x: any) => x.id === id)?.name ?? "Cadence";
   return (
     <div className="space-y-3">
-      {mgr && <form className="flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); if (cust && cad) act(enroll({ data: { dealershipId, customerId: cust, cadenceId: cad } }), (r) => `Enrolled — ${r.touches} touches scheduled`); }}>
+      {mgr && <form className="flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); if (cust && cad) act(enroll({ data: { dealershipId, customerId: cust, cadenceId: cad } }), (r: any) => `Enrolled — ${r.touches} touches scheduled`); }}>
         <select aria-label="Customer" className="h-9 min-w-48 flex-1 rounded-md border bg-background px-2 text-sm" value={cust} onChange={(e) => setCust(e.target.value)}><option value="">Choose customer…</option>{d.customers.map((c: any) => <option key={c.id} value={c.id}>{name(c)}{c.phone || c.email ? "" : " (no contact info)"}</option>)}</select>
         <select aria-label="Cadence" className="h-9 min-w-48 rounded-md border bg-background px-2 text-sm" value={cad} onChange={(e) => setCad(e.target.value)}><option value="">Choose cadence…</option>{d.cadences.filter((x: any) => x.active).map((x: any) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>
         <Button type="submit" size="sm" disabled={!cust || !cad}><Plus className="size-4" />Enroll</Button>

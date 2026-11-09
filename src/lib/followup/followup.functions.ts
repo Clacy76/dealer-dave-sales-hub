@@ -239,7 +239,7 @@ export async function processDue(d: string, actor: string | null) {
       sentLast7d: sent7 ?? 0, maxPerWeek: s?.max_touches_per_week ?? 3, providerConfigured: !!provider, now,
     });
     const preview = tpl ? renderTemplate(tpl.body, t.channel, facts) : null;
-    let patch: Record<string, unknown> = {};
+    let patch: { status?: string; reason?: string | null; [k: string]: unknown } = {};
     if (dec.action === "skip") patch = { status: "skipped", reason: dec.reason };
     else if (dec.action === "wait") patch = { reason: dec.reason, scheduled_for: new Date(now.getTime() + 3600e3).toISOString() };
     else if (dec.action === "defer") patch = { reason: dec.reason, scheduled_for: dec.until.toISOString() };
