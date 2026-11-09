@@ -49,4 +49,3 @@
 - Repeat QR inquiry vehicle context reads RLS-visible submitted chat facts until a nullable immutable conversation vehicle FK is deployed; explicit no-selection never inherits a prior customer vehicle.
 - Feed hostname syntax is not SSRF protection; exact allowlists remain default empty and direct network fetch is blocked until a verified DNS/connected-IP enforcing egress path exists.
 - Executive dashboard tools are read-only; unsafe shared-backend writes stay blocked.
-- Palettes: first seven are CSS-rule palettes; others (team sets, custom) derive brand/side/accent hue+chroma from two hex swatches via `src/lib/palette-color.ts` and inline tokens, so new sets need only data.
