@@ -8,7 +8,7 @@ import { vehicleQrState } from "@/lib/qr/vehicle-qr";
 
 type V = { public_token: string | null; year: number | null; make: string | null; model: string | null; trim_level?: string | null; stock_number: string | null; vin: string | null };
 
-export function VehicleQrDialog({ vehicle, dealerName, size = "sm", label = "Generate QR" }: { vehicle: V; dealerName?: string; size?: "sm" | "default"; label?: string }) {
+export function VehicleQrDialog({ vehicle, dealerName, size = "sm", label = "Generate QR" }: { vehicle: V; dealerName?: string | undefined; size?: "sm" | "default"; label?: string }) {
   const [open, setOpen] = useState(false);
   const [img, setImg] = useState<string | null>(null);
   const state = vehicleQrState(vehicle.public_token);
