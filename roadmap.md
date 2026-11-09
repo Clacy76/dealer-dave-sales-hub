@@ -1,5 +1,10 @@
 # DealerIQ Platform Roadmap
 
+## AI Team discovery and safe management
+- [ ] Surface real agents in persistent navigation and one dashboard panel below spotlight; reuse assistant and existing studios.
+- [ ] Add role-scoped AI Team directory with real workspace links and honest usage/provider/management blockers.
+- [ ] Verify direct navigation, role rules, Day/Night/mobile; no shared migrations or publication.
+
 ## Matching glass toolbar
 - [x] Applied palette-tinted translucent upper toolbar with restrained reflection, backdrop blur and readable white labels; curved edges preserved, opaque accessibility fallback.
 - [x] Verified signed-in green/blue Day/Night, mobile and scroll at owner viewport; Colors control works, no overflow/runtime errors, ten appearance tests pass, build OK; no publish.
