@@ -11,8 +11,6 @@ import { customerName } from "@/lib/crm/queries";
 import { CustomerActivity } from "@/components/home/CustomerActivity";
 import { VehicleSpotlight } from "@/components/home/VehicleSpotlight";
 import { calmPick, type CalmItem } from "@/lib/crm/calm-home";
-import { alertsQuery } from "@/lib/alerts/alerts";
-import { mergeActivity } from "@/lib/crm/activity-queue";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/c/$dealershipId/")({
@@ -43,7 +41,6 @@ function Home() {
       return { queue: queue.data!, convs: convs.data!, reads: reads.data!, tasks: tasks.data!, appts: appts.data!, leads: leads.data!, deals: deals.data!, name: (prof.data?.full_name ?? "").split(" ")[0] };
     },
   });
-  const alerts = useQuery(alertsQuery(dealershipId));
   const d = q.data;
   const readMap = new Map((d?.reads ?? []).map((r) => [r.conversation_id, r.last_read_at]));
   const unread = (d?.convs ?? []).filter((c) => { const r = readMap.get(c.id); return !r || new Date(c.last_message_at) > new Date(r); }).length;
@@ -58,7 +55,6 @@ function Home() {
     overdueTasks, apptsNext2h: (d?.appts ?? []).filter((a) => new Date(a.starts_at).getTime() <= now + 2 * 3600_000).length,
     unread, dueTodayTasks: due.length - overdueTasks,
   });
-  const upNext = mergeActivity(d?.queue ?? [], alerts.data?.items ?? [], me, now).filter((i) => i.unread).slice(0, 2);
   const sold30 = (d?.deals ?? []).filter((x) => x.status === "sold" && new Date(x.updated_at).getTime() > now - 30 * 864e5).length;
   const topConv = waiting[0]?.conversation_id ?? null;
   const spotCustomer = (d?.convs ?? []).find((c) => c.id === topConv)?.customer_id ?? null;
@@ -77,15 +73,15 @@ function Home() {
       </header>
 
       {q.isLoading ? <p role="status" className="text-muted-foreground">Loading…</p> : q.error ? <p className="text-destructive">Couldn't load your day.</p> : (<>
-        <section className="grid gap-3 sm:grid-cols-3 lg:grid-cols-5">
-          <div className="sm:col-span-3 lg:col-span-2"><NextAction item={item} more={upNext.map((i) => ({ key: i.key, title: i.title, urgent: i.urgent }))} dealershipId={dealershipId} /></div>
+        <section className="grid grid-cols-3 gap-3 lg:grid-cols-5">
+          <div className="col-span-3 lg:col-span-2"><NextAction item={item} dealershipId={dealershipId} /></div>
           <Kpi label="Messages to reply" value={unread} icon={MessageSquare} bar="bg-kpi-blue" chip="bg-kpi-blue/12 text-kpi-blue" to="/d/$dealershipId/conversations" dealershipId={dealershipId} />
           <Kpi label="Follow-ups due" value={due.length} icon={CalendarClock} bar="bg-kpi-amber" chip="bg-kpi-amber/20 text-kpi-amber" to="/c/$dealershipId/workspace" dealershipId={dealershipId} />
           <Kpi label="Upcoming appts" value={d!.appts.length} icon={CalendarDays} bar="bg-kpi-purple" chip="bg-kpi-purple/12 text-kpi-purple" to="/c/$dealershipId/workspace" dealershipId={dealershipId} />
         </section>
 
         <PanelPrefsProvider userId={me}>
-          <section className="grid gap-4 lg:grid-cols-[1fr_360px]">
+          <section className="grid gap-4 lg:grid-cols-[1fr_360px] lg:items-start">
             <VehicleSpotlight dealershipId={dealershipId} leads={d!.leads} preferredCustomerId={spotCustomer} />
             <div className="space-y-4">
               <CustomerActivity dealershipId={dealershipId} me={me} queue={d!.queue} now={now} />
@@ -131,19 +127,13 @@ function Home() {
   );
 }
 
-function NextAction({ item, more, dealershipId }: { item: CalmItem; more: { key: string; title: string; urgent: boolean }[]; dealershipId: string }) {
+function NextAction({ item, dealershipId }: { item: CalmItem; dealershipId: string }) {
   const urgent = item.tone === "urgent";
   const body = <><div className="min-w-0"><p className="text-xl font-extrabold">{item.title}</p><p className="text-sm text-muted-foreground">{item.detail}</p></div><ChevronRight className={cn("size-6 shrink-0", urgent ? "text-destructive" : "text-primary")} /></>;
   return (
-    <section aria-labelledby="next-action" className={cn("rounded-xl border-2 bg-card p-4 shadow-sm", urgent ? "border-destructive/60" : "border-primary")}>
+    <section aria-labelledby="next-action" className={cn("h-full rounded-xl border-2 bg-card p-4 shadow-sm", urgent ? "border-destructive/60" : "border-primary")}>
       <h2 id="next-action" className={cn("flex items-center gap-1 text-[11px] font-bold uppercase tracking-widest", urgent ? "text-destructive" : "text-primary")}><Zap className="size-3.5" />{urgent ? "Needs you now" : item.tone === "done" ? "All clear" : "Your next action"}</h2>
       {item.cta ? <Link to={item.cta.to} params={{ dealershipId }} className="mt-2 flex min-h-11 items-center justify-between gap-3">{body}</Link> : <div className="mt-2 flex items-center justify-between gap-3">{body}</div>}
-      {more.length > 0 && (
-        <ul className="mt-3 space-y-1 border-t pt-3">
-          {more.map((m) => <li key={m.key}><Link to="/c/$dealershipId/notifications" params={{ dealershipId }} className="flex min-h-9 items-center gap-2 rounded px-1 text-sm hover:bg-muted">
-            <span className={cn("size-2 shrink-0 rounded-full", m.urgent ? "bg-destructive" : "bg-primary")} aria-hidden /><span className="flex-1 truncate font-medium">{m.title}</span></Link></li>)}
-        </ul>
-      )}
     </section>
   );
 }
@@ -160,9 +150,9 @@ function Tile({ to, label, hint, icon: Icon, tone, dealershipId }: { to: TileTo;
 
 function Kpi({ label, value, icon: Icon, bar, chip, to, dealershipId }: { label: string; value: number; icon: ComponentType<{ className?: string }>; bar: string; chip: string; to: "/d/$dealershipId/conversations" | "/c/$dealershipId/workspace"; dealershipId: string }) {
   return (
-    <Link to={to} params={{ dealershipId }} className="group relative flex items-center gap-3 overflow-hidden rounded-xl border bg-card p-4 pt-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-lift motion-reduce:transition-none">
+    <Link to={to} params={{ dealershipId }} className="group relative flex h-full flex-col items-start gap-2 overflow-hidden rounded-xl border bg-card p-3 pt-4 shadow-sm sm:flex-row sm:items-center sm:gap-3 sm:p-4 sm:pt-5 transition hover:-translate-y-0.5 hover:shadow-lift motion-reduce:transition-none">
       <span className={cn("absolute inset-x-0 top-0 h-1", bar)} aria-hidden />
-      <span className={cn("grid size-11 shrink-0 place-items-center rounded-xl", chip)}><Icon className="size-5" /></span>
+      <span className={cn("hidden size-11 shrink-0 place-items-center rounded-xl sm:grid", chip)}><Icon className="size-5" /></span>
       <div className="min-w-0 flex-1"><dt className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">{label}</dt><dd className="text-xl font-extrabold">{value}</dd></div>
       <ArrowRight className="size-4 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
     </Link>

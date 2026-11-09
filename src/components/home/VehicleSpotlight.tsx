@@ -37,14 +37,14 @@ export function VehicleSpotlight({ dealershipId, leads, preferredCustomerId }: {
   const vehLine = veh ? [veh.stock_number && `Stock ${veh.stock_number}`, veh.vin && `VIN …${veh.vin.slice(-6)}`, veh.status?.replace(/_/g, " ")].filter(Boolean).join(" · ") : "";
   return (
     <section aria-labelledby="spotlight-h" className="overflow-hidden rounded-xl border bg-card shadow-sm">
-      <div className="relative aspect-[4/3] bg-muted sm:aspect-[16/10] lg:aspect-auto lg:h-[460px]">
+      <div className="relative aspect-[4/3] bg-muted sm:aspect-[16/10] lg:aspect-auto lg:h-[540px]">
         {url ? <img src={url} alt={title} className="size-full object-cover" /> : <img src={showroom} alt="" className="size-full object-cover opacity-60 grayscale-[40%]" />}
-        <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-background/80 to-transparent" aria-hidden />
+        <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-card/90 via-card/50 to-transparent" aria-hidden />
         <div className="absolute left-4 top-4 right-4 flex flex-wrap items-start justify-between gap-2">
           <div className="min-w-0">
             <p className="text-[11px] font-bold uppercase tracking-widest text-primary">Customer &amp; Vehicle Spotlight</p>
             <h2 id="spotlight-h" className="font-display text-xl font-extrabold sm:text-2xl">{title}</h2>
-            {vehLine && <p className="text-xs font-medium text-muted-foreground">{vehLine}</p>}
+            {vehLine && <p className="text-xs font-semibold text-foreground/80">{vehLine}</p>}
           </div>
           {!url && <span className="inline-flex items-center gap-1 rounded-full border bg-card/85 px-3 py-1 text-[11px] font-medium text-muted-foreground shadow-sm backdrop-blur-sm"><ImageOff className="size-3.5" />{veh ? "No photo yet · showroom image" : "No vehicle selected · showroom image"}</span>}
           {synthetic && <span className="rounded-full border bg-card/85 px-3 py-1 text-[11px] font-medium shadow-sm backdrop-blur-sm">Synthetic sample photo</span>}
