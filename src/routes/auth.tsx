@@ -8,6 +8,8 @@ import { useAuth } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useDashboardPath } from "@/lib/use-dashboard-path";
+import { safeDashboardNext } from "@/lib/dashboard-navigation";
 
 const searchSchema = z.object({ next: z.string().optional() });
 
@@ -32,13 +34,17 @@ function AuthPage() {
   const { next } = Route.useSearch();
   const { user } = useAuth();
   const navigate = useNavigate();
+  const dashboard = useDashboardPath();
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
 
   useEffect(() => {
-    if (user) navigate({ to: safeNext(next) });
-  }, [user, next, navigate]);
+    if (!user || !dashboard.ready) return;
+    const stored = sessionStorage.getItem("diq-next");
+    sessionStorage.removeItem("diq-next");
+    navigate({ to: safeDashboardNext(next) ?? safeDashboardNext(stored ?? undefined) ?? dashboard.path, replace: true });
+  }, [user, next, navigate, dashboard.ready, dashboard.path]);
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -75,16 +81,6 @@ function AuthPage() {
     const r = await lovable.auth.signInWithOAuth("google", { redirect_uri: window.location.origin + "/auth" });
     if (r.error) toast.error("Google sign-in failed. Please try again.");
   }
-
-  useEffect(() => {
-    if (user) {
-      const stored = sessionStorage.getItem("diq-next");
-      if (stored) {
-        sessionStorage.removeItem("diq-next");
-        navigate({ to: safeNext(stored) });
-      }
-    }
-  }, [user, navigate]);
 
   return (
     <div className="grid min-h-screen md:grid-cols-2">
