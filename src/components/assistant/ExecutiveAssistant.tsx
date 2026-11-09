@@ -1,6 +1,5 @@
 import { useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { ArrowUpRight, Send, Sparkles, Bell, RefreshCw, Mic, Square, X, Expand } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -43,14 +42,6 @@ export function ExecutiveAssistant({ dealershipId }: { dealershipId: string; rol
   const [showAttention, setShowAttention] = useState(false);
   const tier = priorities[0]?.tier;
   const showPriorities = () => { setShowAttention(true); setExpanded(true); };
-  const waiting = useQuery({
-    queryKey: ["executive-waiting", dealershipId], refetchInterval: 30000,
-    queryFn: async () => {
-      const r = await supabase.from("conversations").select("id, handler, handoff_status, customer:customers(source)").eq("dealership_id", dealershipId).eq("handoff_status", "requested").neq("status", "closed").order("last_message_at", { ascending: false }).limit(20);
-      if (r.error) throw r.error;
-      return r.data.filter(c => c.handler === "dave" || c.customer?.source === "dave");
-    },
-  });
   async function send(text = message) {
     if (!text.trim() || busyRef.current) return;
     dictation.stop(); setShowAttention(false); setExpanded(true); setReply("");

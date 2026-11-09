@@ -15,7 +15,7 @@ export function AttentionList({ items, dealershipId, manager, limited, failed, r
       <p className="text-xs text-muted-foreground">Record {item.id.slice(0, 8)}</p>
       <div className="flex flex-wrap gap-2">
         {item.kind === "handoff" ? <Button asChild size="sm" variant="outline"><Link to="/d/$dealershipId/conversations" params={{ dealershipId }} search={{ conversation: item.id }}>Help me do it<ArrowUpRight className="size-4"/></Link></Button> : item.kind === "post" ? <Button asChild size="sm" variant="outline"><Link to="/c/$dealershipId/marketing" params={{ dealershipId }}>Help me review it<ArrowUpRight className="size-4"/></Link></Button> : <Button asChild size="sm" variant="outline"><Link to="/c/$dealershipId/workspace" params={{ dealershipId }}>Help me do it<ArrowUpRight className="size-4"/></Link></Button>}
-        {(item.customerId || item.kind === "appointment") && <div onClick={close}><AskAssistantButton label="Help me plan the next action" focus={item.kind === "appointment" ? { type: "appointment", id: item.id, label: item.context } : { type: "lead", id: item.customerId ?? undefined, label: item.context }}/></div>}
+        {(item.customerId || item.kind === "appointment") && <div onClick={close}><AskAssistantButton label="Help me plan the next action" focus={item.kind === "appointment" ? { type: "appointment", id: item.id, label: item.context } : { type: "lead", ...(item.customerId ? { id: item.customerId } : {}), label: item.context }}/></div>}
       </div>
     </li>)}</ol>
     {limited && <p className="text-xs text-muted-foreground">Bounded results; open the full workspace for additional records.</p>}
