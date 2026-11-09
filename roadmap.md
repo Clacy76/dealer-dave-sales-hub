@@ -1,5 +1,6 @@
 # Roadmap
 - [ ] Complete safe corporate access setup for Arturo, Scott and Will — account creation requires Cloud Users invitations; role grants and privileged security validation require isolated backend approval
+- [x] Explain invitation options: Cloud Users sends account invitations; dealership Team creates shareable dealer-only links, neither automatically grants corporate Super Admin
 - [x] Fix dashboard arrangement and scoreboard persistence across sign-in; verified account restore without device cache, save failures, and phone layout
 - [x] Create salesperson, dealership and super-admin manuals with current screenshots and verified limitations
 - [x] Separate preview sales/inventory tools, add inventory-manager sticker workspace, check management in deal AI and test existing role rules
