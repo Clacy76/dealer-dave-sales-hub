@@ -197,7 +197,7 @@ async function doHandoff(a: any, c: Ctx, sess: any, st: State, vf: VehicleFacts 
     const rows = (["sms", "email"] as const).filter((ch) => (ch === "sms" ? f.phone : f.email)).map((ch) => ({ dealership_id: d, customer_id: cust.id, channel: ch, status: "granted", source: `Said yes in Dave chat (sandbox session ${sess.id.slice(0, 8)})` }));
     if (rows.length) await a.from("followup_consents").insert(rows);
   }
-  const { data: conv } = await a.from("conversations").insert({ dealership_id: d, customer_id: cust.id, channel: "web", handler: "dave", created_by: c.userId }).select("id").single();
+  const { data: conv } = await a.from("conversations").insert({ dealership_id: d, customer_id: cust.id, channel: "web_chat", handler: "dave", created_by: c.userId }).select("id").single();
   if (!conv) return { customerId: cust.id, conversationId: null, enrolled: false };
   const { data: msgs } = await a.from("dave_session_messages").select("role, body, created_at").eq("session_id", sess.id).order("created_at");
   const transcript = [...(msgs ?? []), { role: "customer", body: lastCustomer }, { role: "dave", body: lastDave }];
