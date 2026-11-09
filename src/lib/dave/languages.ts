@@ -27,8 +27,8 @@ const PROVIDER_SPEECH: Record<LangCode, boolean> = { en: true, es: true, "zh-CN"
 export const speechAvailable = (code: LangCode, providerConnected: boolean) => providerConnected && PROVIDER_SPEECH[code];
 
 export type Detection = { code: LangCode; confidence: number; reason: string };
-const ES = /\b(hola|gracias|quiero|tengo|carro|coche|prueba|manejo|cuánto|cuanto|puedo|usted|mañana|hablar|vendedor|precio|está|disponible|camioneta|me interesa)\b/i;
-const FR = /\b(bonjour|merci|voiture|je|vous|est-ce|disponible|essai|combien|prix|s'il|oui|voudrais|j'aimerais)\b/i;
+const ES = /\b(hola|gracias|quiero|tengo|carro|coche|prueba|manejo|cuánto|cuanto|puedo|usted|mañana|hablar|vendedor|precio|está|camioneta|me interesa)\b/i;
+const FR = /\b(bonjour|merci|voiture|je|vous|est-ce|essai|combien|prix|s'il|oui|voudrais|j'aimerais|la voiture)\b/i;
 const EN = /\b(the|is|are|what|how|much|price|car|truck|available|want|test|drive|hello|hi|thanks|can|i'm|my)\b/i;
 const VI = /[ăâđêôơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/i;
 const URDU_ONLY = /[ٹڈڑںےۓھگپچژک]/; // letters used in Urdu but not standard Arabic
@@ -48,8 +48,8 @@ export function detectLanguage(msg: string): Detection {
     return { code: "zh-CN", confidence: 0.8, reason: "Chinese characters" };
   }
   if (VI.test(m)) return { code: "vi", confidence: 0.85, reason: "Vietnamese tone marks" };
-  if (ES.test(m) || /[ñ¿¡]/.test(m)) return { code: "es", confidence: 0.75, reason: "Spanish words" };
   if (FR.test(m) || /[çœ]/.test(m)) return { code: "fr", confidence: 0.7, reason: "French words" };
+  if (ES.test(m) || /[ñ¿¡]/.test(m)) return { code: "es", confidence: 0.75, reason: "Spanish words" };
   const words = m.split(/\s+/).length;
   if (EN.test(m) && words >= 3) return { code: "en", confidence: 0.75, reason: "English words" };
   return { code: "en", confidence: 0.3, reason: "Too short to tell" };
