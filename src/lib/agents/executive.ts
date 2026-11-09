@@ -30,7 +30,7 @@ export function resolveVehicles<T extends InventoryFact>(message: string, vehicl
   const m = message.toLowerCase();
   const exact = vehicles.filter(v => [v.stock_number, v.vin].some(s => s && m.includes(s.toLowerCase())));
   if (exact.length) return exact;
-  const years = m.match(/\b(?:19|20)\d{2}\b/g) ?? [];
+  const years: string[] = m.match(/\b(?:19|20)\d{2}\b/g) ?? [];
   const named = vehicles.filter(v => [v.make, v.model].some(s => s && m.includes(s.toLowerCase())));
   return named.filter(v => !years.length || years.includes(String(v.year)));
 }
