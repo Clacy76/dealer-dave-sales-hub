@@ -60,7 +60,7 @@ export function VehicleSpotlight({ dealershipId, leads, preferredCustomerId }: {
           {leads.length > 1 && (
             <div>
               <p className="mb-2 text-xs text-muted-foreground">Spotlight another customer</p>
-              <div role="radiogroup" aria-label="Choose customer" className="flex gap-2 overflow-x-auto pb-1">
+              <div role="radiogroup" aria-label="Choose customer" className="flex flex-wrap gap-2">
                 {ordered.slice(0, 8).map((l) => (
                   <button key={l.id} type="button" role="radio" aria-checked={l.id === sel.id} onClick={() => setPicked(l.id)}
                     className={cn("min-h-11 shrink-0 rounded-full border px-4 text-sm", l.id === sel.id ? "border-primary bg-primary/10 font-semibold" : "hover:bg-muted")}>
