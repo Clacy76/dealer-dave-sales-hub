@@ -32,6 +32,18 @@ Available DealerIQ marketing source captures DMS authorization, not a feed adapt
 
 Source alone cannot establish legacy receiving hostname, SFTP home/chroot path, actual push destination, runtime schedule or byte acknowledgment. Receiver administrator must identify the actual service and logs; it is not safe to assume the 2.0 backend receives what DealerSync calls “DealerIQ server.”
 
+Academy receiver stores only latest-success markers: `public.dealership_feed_keys.last_received_at`, `last_count`, and `public.dealerships.last_synced_at` (`drizzle/migrations/0013_feed_push_keys.sql`). No per-delivery body/file/failure history is evidenced; successful marker updates are not checked by the handler. Academy UI explicitly says FTP unsupported. The following **read-only queries are for the authorized legacy/Academy administrator, not this 2.0 database**, scoped to the confirmed dealer after verifying its local ID; do not select `key_hash` or disclose key-bearing paths:
+
+```sql
+SELECT d.id, d.name, d.last_synced_at,
+       k.last_received_at, k.last_count
+FROM public.dealerships d
+LEFT JOIN public.dealership_feed_keys k ON k.dealership_id = d.id
+WHERE lower(regexp_replace(d.name, '[^a-zA-Z0-9]', '', 'g')) = 'hilinemotors';
+```
+
+A latest-success marker is corroborating application evidence, not proof of this exact filename/bytes/checksum; correlate to provider transfer/HTTP receipt and parser/commit logs. No result from this legacy query is available here, and a zero name match would require the admin to confirm legal/display name and local tenant ID, not invent a tenant.
+
 ## Safe next steps
 
 1. Ask DealerSync for redacted delivery receipt: exact send time/timezone, destination **hostname + protocol only** (no key/path credential/query), file byte count/checksum, transfer completion/server acknowledgment or HTTP status, retry/delivery ID. A send log without receiver completion remains unverified.
