@@ -11,6 +11,7 @@ import type { Database } from "@/integrations/supabase/types";
 import { useWorkspace } from "@/lib/use-workspace";
 import { locationsQuery } from "@/lib/queries";
 import { permanentQrPath } from "@/lib/qr/safe-target";
+import { VehicleQrDialog } from "@/components/inventory/VehicleQrDialog";
 import { useAssistantFocus, AskAssistantButton } from "@/components/assistant/AssistantDock";
 import { STATUS_LABELS, canEditInventory, vehicleQuery, vehicleTitle } from "@/lib/inventory/queries";
 
@@ -30,7 +31,7 @@ const fmt = (d: string | null) => (d ? new Date(d).toLocaleString() : "—");
 
 function VehicleDetail() {
   const { dealershipId, vehicleId } = Route.useParams();
-  const { roles, user } = useWorkspace(dealershipId);
+  const { roles, user, dealership } = useWorkspace(dealershipId);
   const edit = canEditInventory(roles);
   useAssistantFocus({ type: "vehicle", id: vehicleId, label: "This vehicle" });
   const qc = useQueryClient();
@@ -53,7 +54,7 @@ function VehicleDetail() {
       <PageHeader
         title={vehicleTitle(v)}
         description={`Stock ${v.stock_number ?? "—"} · VIN ${v.vin ?? "—"}`}
-        action={<Link to="/d/$dealershipId/inventory" params={{ dealershipId }} className="text-sm text-primary hover:underline">Back to inventory</Link>}
+        action={<div className="flex items-center gap-3"><VehicleQrDialog vehicle={v} dealerName={dealership?.name} size="default" label="Generate QR Code" /><Link to="/d/$dealershipId/inventory" params={{ dealershipId }} className="text-sm text-primary hover:underline">Back to inventory</Link></div>}
       />
       <div className="mb-6 grid gap-3 rounded-lg border bg-card p-4 text-sm sm:grid-cols-3">
         <div><span className="text-muted-foreground">Status</span><div><Badge>{STATUS_LABELS[v.status]}</Badge></div></div>

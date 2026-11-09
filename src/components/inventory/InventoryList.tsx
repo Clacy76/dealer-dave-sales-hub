@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
+import { VehicleQrDialog } from "@/components/inventory/VehicleQrDialog";
 import { useQuery } from "@tanstack/react-query";
 import { Car, LayoutGrid, List, AlertTriangle } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -106,6 +107,7 @@ export function InventoryList({ dealershipId, linkBase }: { dealershipId: string
             return (
               <li key={v.id} className="overflow-hidden rounded-xl border bg-card shadow-card transition hover:-translate-y-0.5 hover:shadow-md">
                 {linkBase ? <Link to="/d/$dealershipId/inventory/$vehicleId" params={{ dealershipId, vehicleId: v.id }} className="block hover:bg-accent/40">{body}</Link> : body}
+                <div className="border-t px-4 py-2"><VehicleQrDialog vehicle={v} /></div>
               </li>
             );
           })}
@@ -113,7 +115,7 @@ export function InventoryList({ dealershipId, linkBase }: { dealershipId: string
       ) : (
         <div className="overflow-x-auto rounded-lg border bg-card">
           <table className="w-full text-sm">
-            <thead className="bg-muted text-left"><tr>{["", "Vehicle", "Stock", "VIN", "Mileage", "Price", "Status"].map((h) => <th key={h} className="px-3 py-2 font-semibold">{h}</th>)}</tr></thead>
+            <thead className="bg-muted text-left"><tr>{["", "Vehicle", "Stock", "VIN", "Mileage", "Price", "Status", "QR"].map((h) => <th key={h} className="px-3 py-2 font-semibold">{h}</th>)}</tr></thead>
             <tbody>
               {filtered.map((v) => (
                 <tr key={v.id} className="border-t">
@@ -124,6 +126,7 @@ export function InventoryList({ dealershipId, linkBase }: { dealershipId: string
                   <td className="px-3 py-2">{v.mileage?.toLocaleString() ?? "—"}</td>
                   <td className="px-3 py-2">{money(v.price)}</td>
                   <td className="px-3 py-2">{STATUS_LABELS[v.status]}{v.missing_since ? " · missing" : ""}</td>
+                  <td className="px-3 py-2"><VehicleQrDialog vehicle={v} /></td>
                 </tr>
               ))}
             </tbody>
