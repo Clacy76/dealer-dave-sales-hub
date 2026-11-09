@@ -10,8 +10,10 @@ import { ROLE_LABELS, type DealershipRole } from "@/lib/modules";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useDashboardPath } from "@/lib/use-dashboard-path";
 
 export const Route = createFileRoute("/_authenticated/app")({
+  validateSearch: (search: Record<string, unknown>): { switch?: boolean } => ({ switch: search['switch'] === true || search['switch'] === "true" }),
   head: () => ({
     meta: [
       { property: "og:type", content: "website" },
@@ -31,8 +33,10 @@ function WorkspacePicker() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const qc = useQueryClient();
-  const memberships = useQuery(myMembershipsQuery(user!.id));
-  const admin = useQuery(isPlatformAdminQuery(user!.id));
+  const memberships = useQuery(myMembershipsQuery(user?.id ?? ""));
+  const admin = useQuery(isPlatformAdminQuery(user?.id ?? ""));
+  const dashboard = useDashboardPath();
+  const search = Route.useSearch();
   const [creating, setCreating] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -43,14 +47,9 @@ function WorkspacePicker() {
     grouped.set(m.dealership_id, g);
   }
 
-  // Salespeople land straight on their own My Day when they belong to one dealership as consultant only.
   useEffect(() => {
-    if (!memberships.data || admin.data) return;
-    const only = [...grouped.entries()];
-    if (only.length === 1 && only[0]![1].roles.every((r) => r === "consultant")) {
-      navigate({ to: "/c/$dealershipId", params: { dealershipId: only[0]![0] }, replace: true });
-    }
-  }, [memberships.data, admin.data]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (!search.switch && dashboard.ready && dashboard.path !== "/app") navigate({ to: dashboard.path, replace: true });
+  }, [search.switch, dashboard.ready, dashboard.path, navigate]);
 
   async function create(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -77,6 +76,8 @@ function WorkspacePicker() {
     navigate({ to: "/d/$dealershipId/settings", params: { dealershipId: data as string } });
   }
 
+  if (!search.switch && dashboard.error) return <p role="alert" className="p-8 text-destructive">Couldn't open your dashboard. Refresh to try again.</p>;
+  if (!search.switch && (!dashboard.ready || dashboard.path !== "/app")) return <p role="status" className="p-8 text-muted-foreground">Opening your dashboard…</p>;
   return (
     <div className="min-h-screen">
       <header className="border-b bg-card">
@@ -85,7 +86,7 @@ function WorkspacePicker() {
             Dealer<span className="text-primary">IQ</span> Platform
           </span>
           <div className="flex items-center gap-3 text-sm text-muted-foreground">
-            {user!.email}
+            {user?.email}
             <Button variant="ghost" size="sm" onClick={() => supabase.auth.signOut()}>
               <LogOut /> Sign out
             </Button>
@@ -121,13 +122,13 @@ function WorkspacePicker() {
                     {staff && (
                       <Button asChild size="sm">
                         <Link to="/d/$dealershipId" params={{ dealershipId: id }}>
-                          <Building2 /> Dealership workspace
+                          <Building2 /> Dashboard
                         </Link>
                       </Button>
                     )}
                     <Button asChild size="sm" variant={staff ? "outline" : "default"}>
                       <Link to="/c/$dealershipId" params={{ dealershipId: id }}>
-                        <UserRound /> My Day
+                        <UserRound /> {staff ? "Salesperson view" : "Dashboard"}
                       </Link>
                     </Button>
                   </div>

@@ -23,7 +23,7 @@ function ConsultantLayout() {
   if (!dealership || roles.length === 0) return <Denied message="You're not a member of this dealership." />;
   const base = `/c/${dealershipId}`;
   const nav = [
-    { to: base, label: "My Day" },
+    { to: base, label: "Dashboard" },
     { to: `/d/${dealershipId}/leads`, label: "Leads" },
     { to: `/d/${dealershipId}/conversations`, label: "Conversations" },
     { to: `/d/${dealershipId}/deals`, label: "Deal Desk" },
