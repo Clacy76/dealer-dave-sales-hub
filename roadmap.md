@@ -1,9 +1,11 @@
 # DealerIQ Platform Roadmap
 
 ## November 9 launch readiness gate — no publication
-- [ ] Audit core inventory/QR/customer workflows, auth/tenant roles, provider gates and hosting/legal/backup readiness.
-- [ ] Run complete automated suite and read-only authenticated owner smoke checks; separate lower-role checks remain blocked unless authorized accounts exist.
-- [ ] Fix only staging-safe reproducible defects, record PASS/BLOCKED/FAIL evidence and limited-pilot recommendation; do not change shared customer records, DNS or legacy/marketing projects.
+- [x] Audited core workflows, tenant policies/provider gates and read-only separate marketing snapshot; NO-GO report: docs/launch-readiness/november-9-gate.md.
+- [x] 244 tests passed; authenticated owner primary routes, lead detail, direct routing, day/night/mobile/preferences/sign-out checked. No publication/DNS/legacy or shared-schema changes.
+- [x] Staging repairs: auth cache teardown, confirmed call-task insertion, received-byte upload limit, invalid Dave fallback and invitation privacy metadata.
+- [ ] BLOCKED real pilot: actual salesperson/manager/cross-tenant accounts, real dealer inventory/destinations/photos, test-data isolation, legal/privacy approval, backup/storage/monitoring evidence and stable URL approval.
+- [ ] BLOCKED customer-facing/automation: inquiry vehicle linkage, exclusive follow-up/task idempotency, feed egress policy and inactive stip-token disclosure require isolated testing and reviewed backend changes; exclude uploads/outbound from pilot.
 
 ## Owner-critical branded navigation correction
 - [x] Replace white Day header/sidebar with full-width rich palette header and automotive image-backed tinted navigation across shared workspace routes.
