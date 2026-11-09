@@ -392,6 +392,15 @@
   box-shadow: inset 0 1px var(--paint-inset), inset -1px 0 var(--paint-inset);
 }
 .workspace-sidebar { text-shadow: var(--shell-label-shadow); }
+.ai-team-section { background: color-mix(in oklab, var(--card) 93%, transparent); }
+.ai-team-heading {
+  color: var(--shell-on-color);
+  background-color: var(--shell-header);
+  background-image: var(--paint-specular), var(--shell-toolbar-reflection);
+  border-top: 3px solid var(--shell-stripe-top);
+  border-bottom: 2px solid var(--shell-stripe-deep);
+  box-shadow: inset 0 1px var(--paint-inset), var(--paint-shadow);
+}
 .workspace-sidebar > div:first-of-type {
   --paint-surface: var(--shell-sidebar);
   background-image: var(--paint-specular), linear-gradient(to bottom, color-mix(in oklab, var(--paint-light) 4%, transparent), transparent 70%);

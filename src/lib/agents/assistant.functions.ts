@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { sanitizeProposals, type Proposal } from "./catalog";
+import { canUseAgent } from "./access";
 
 const Focus = z.object({ type: z.enum(["general", "lead", "conversation", "vehicle", "appointment", "deal"]), id: z.string().uuid().optional() });
 
@@ -13,12 +14,7 @@ export const assistantChat = createServerFn({ method: "POST" })
   }).parse(d))
   .handler(async ({ data, context }) => {
     const sb = context.supabase; const uid = context.userId;
-    const { data: member } = await sb.rpc("is_member", { _user_id: uid, _dealership_id: data.dealershipId });
-    if (!member) return { error: "Not allowed." as string };
-    if (data.agent === "desk") {
-      const { data: staff } = await sb.rpc("is_dealer_staff", { _u: uid, _d: data.dealershipId });
-      if (!staff) return { error: "Desk Manager is for managers and owners." };
-    }
+    if (!await canUseAgent(sb, uid, data.dealershipId, data.agent)) return { error: "Not allowed. Desk Manager requires owner or sales manager access." };
     // Thread: reuse (continuity) or create. RLS limits to the caller's own threads.
     let threadId = data.threadId;
     if (threadId) {
@@ -90,6 +86,8 @@ export const assistantAct = createServerFn({ method: "POST" })
     if (!m) return { error: "Not found." };
     const list = (m.proposals as unknown as (Proposal & { customer_id: string | null; conversation_id: string | null; vehicle_id: string | null })[]) ?? [];
     const p = list[data.index]; const t = m.assistant_threads as unknown as { dealership_id: string; agent: string };
+    if (!["sales", "bdc", "desk"].includes(t.agent)) return { error: "Not allowed." };
+    if (!await canUseAgent(sb, uid, t.dealership_id, t.agent as "sales" | "bdc" | "desk")) return { error: "Not allowed." };
     if (!p || p.status !== "pending") return { error: "This action was already handled." };
     let result = "Dismissed"; let ok = true;
     if (data.decision === "confirm") {
