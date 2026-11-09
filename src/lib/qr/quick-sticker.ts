@@ -1,7 +1,7 @@
 export const DEFAULT_STICKER = { width: 63.5, height: 82.55, price: false };
 const escape = (s: string | number | null | undefined) => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] ?? c);
 
-export function quickStickerHtml(input: { image: string; title: string; stock: string | null; dealer?: string; price?: number | null; width: number; height: number; showPrice: boolean }) {
+export function quickStickerHtml(input: { image: string; title: string; stock: string | null; dealer?: string | undefined; price?: number | null | undefined; width: number; height: number; showPrice: boolean }) {
   if (!Number.isFinite(input.width) || !Number.isFinite(input.height) || input.width < 40 || input.width > 210 || input.height < 60 || input.height > 297) throw new Error("Choose a label width of 40–210 mm and height of 60–297 mm.");
   if (!/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(input.image)) throw new Error("QR image is not ready.");
   const qr = Math.min(input.width - 8, input.height - 28);
