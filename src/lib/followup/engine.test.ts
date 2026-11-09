@@ -45,6 +45,6 @@ describe("templates", () => {
     expect(validateTemplate("Hi {first_name}, still interested in the {vehicle}?")).toEqual([]);
   });
   it("renders only given facts and adds STOP language", () => {
-    expect(renderTemplate("Hi {first_name}, the {vehicle} is here.", "sms", { first_name: "Sam" })).toBe("Hi Sam, the the vehicle you asked about is here. Reply STOP to opt out.".replace("the the", "the"));
+    expect(renderTemplate("Hi {first_name}, the {vehicle} is here.", "sms", { first_name: "Sam" })).toBe("Hi Sam, the the vehicle you asked about is here. Reply STOP to opt out.");
   });
 });

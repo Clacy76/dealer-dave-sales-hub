@@ -107,7 +107,7 @@ export function validateTemplate(body: string): string[] {
 
 /** Fills only authorized facts; missing facts fall back to neutral words, never invented values. */
 export function renderTemplate(body: string, channel: Channel, f: Facts): string {
-  const fallback: Record<string, string> = { first_name: "there", vehicle: "the vehicle you asked about", dealer_name: "our dealership", dealer_phone: "", rep_name: "our team" };
+  const fallback: Record<string, string> = { first_name: "there", vehicle: "vehicle you asked about", dealer_name: "our dealership", dealer_phone: "", rep_name: "our team" };
   let out = body.replace(/\{(\w+)\}/g, (_, k: string) => (f as Record<string, string | null | undefined>)[k]?.trim() || fallback[k] || "").replace(/\s+([.,!?])/g, "$1").trim();
   if (channel === "sms" && !/reply stop/i.test(out)) out += " Reply STOP to opt out.";
   if (channel === "email" && !/unsubscribe/i.test(out)) out += "\n\nTo stop these emails, reply UNSUBSCRIBE.";
