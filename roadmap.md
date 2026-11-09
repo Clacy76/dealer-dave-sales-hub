@@ -1,5 +1,11 @@
 # DealerIQ Platform Roadmap
 
+## Editorial dashboard quality correction
+- [ ] Inspect signed-in consultant/dealer home, public entry and actual Storm Buddy source; capture before screens.
+- [ ] Replace decorative concept hero and oversized KPI cards with linked vehicle editorial spotlight, inline metrics, quiet priority/activity and collapsed tools.
+- [ ] Refine this project's public entry only; identify separate DealerIQ marketing project without altering it.
+- [ ] Verify linked vehicle switching, mobile, day/night, preferences and regressions; capture after screens and route list. No publishing.
+
 ## Floating car dashboard refinement
 - [x] Generated decorative concept coupe, isolated depth stage and frosted KPI surfaces; real customer vehicle spotlight untouched.
 - [x] Signed-in 1920px desktop, tablet/mobile, day/night, static reduced-motion, non-overlapping metrics and inventory navigation verified; no console errors or horizontal overflow. Eight dashboard/preference tests passed; no publishing.
