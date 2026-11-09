@@ -55,6 +55,7 @@ function Leads() {
       first_name: String(f.get("first")).trim(), last_name: String(f.get("last")).trim() || null,
       phone: String(f.get("phone")).trim() || null, email: String(f.get("email")).trim() || null,
       source: String(f.get("source")), assigned_to: user.id,
+      city: String(f.get("city") ?? "").trim() || null, postal_code: String(f.get("postal_code") ?? "").trim() || null,
     }).select("id").single();
     if (!error && data) await supabase.from("conversations").insert({ dealership_id: dealershipId, customer_id: data.id, created_by: user.id, assigned_to: user.id, channel: String(f.get("source")) === "phone" ? "phone" : "in_person" });
     setBusy(false);
@@ -137,6 +138,9 @@ function Leads() {
             <div className="space-y-1"><Label htmlFor="last">Last name</Label><Input id="last" name="last" maxLength={80} /></div>
             <div className="space-y-1"><Label htmlFor="phone">Phone</Label><Input id="phone" name="phone" maxLength={40} /></div>
             <div className="space-y-1"><Label htmlFor="lemail">Email</Label><Input id="lemail" name="email" type="email" maxLength={200} /></div>
+            <div className="space-y-1"><Label htmlFor="lcity">City (optional)</Label><Input id="lcity" name="city" maxLength={80} /></div>
+            <div className="space-y-1"><Label htmlFor="lzip">ZIP (optional)</Label><Input id="lzip" name="postal_code" maxLength={10} inputMode="numeric" /></div>
+            <p className="text-xs text-muted-foreground sm:col-span-2">Only add a city or ZIP the customer shared. It places them on the area map; street addresses aren't stored.</p>
             <div className="space-y-1 sm:col-span-2"><Label htmlFor="source">Source</Label>
               <select id="source" name="source" className={`${sel} w-full`}>{LEAD_SOURCES.map((s) => <option key={s} value={s}>{label(s)}</option>)}</select></div>
             <Button type="submit" disabled={busy} className="min-h-11 sm:col-span-2">Add lead</Button>

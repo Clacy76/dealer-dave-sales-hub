@@ -13,6 +13,9 @@ import { CustomerActivity } from "@/components/home/CustomerActivity";
 import { VehicleSpotlight } from "@/components/home/VehicleSpotlight";
 import { calmPick, type CalmItem } from "@/lib/crm/calm-home";
 import { cn } from "@/lib/utils";
+import { OpportunityMap } from "@/components/map/OpportunityMap";
+import { isManager } from "@/lib/modules";
+import { Map as MapIcon } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/c/$dealershipId/")({
   head: () => pageMeta("My Day — DealerIQ Salesperson", "Your next action, customer activity and the vehicle your customer is interested in."),
@@ -23,7 +26,7 @@ function useNow() { const [n, setN] = useState(() => Date.now()); useEffect(() =
 
 function Home() {
   const { dealershipId } = Route.useParams();
-  const { user, dealership } = useWorkspace(dealershipId);
+  const { user, dealership, roles } = useWorkspace(dealershipId);
   const me = user.id; const now = useNow();
   const q = useQuery({
     queryKey: ["calm-home", dealershipId, me], refetchInterval: 60000,
@@ -113,6 +116,12 @@ function Home() {
                 <div><dt className="text-muted-foreground">Open leads</dt><dd className="text-2xl font-semibold">{d!.leads.length}</dd></div>
               </dl>
             </CollapsiblePanel>
+            <div className="md:col-span-2">
+              <CollapsiblePanel id="home2-map" title="Customer Opportunity Map" icon={<MapIcon className="size-4" />} tone="teal" defaultOpen={false} summary="Your leads by city and ZIP"
+                action={<Link to="/c/$dealershipId/map" params={{ dealershipId }} className="inline-flex min-h-11 items-center gap-1 px-2 text-sm font-semibold text-primary">Full map <ArrowRight className="size-4 rtl:rotate-180" /></Link>}>
+                <OpportunityMap dealershipId={dealershipId} userId={me} canSeeAll={isManager(roles)} compact />
+              </CollapsiblePanel>
+            </div>
             <RecentActivity dealershipId={dealershipId} userId={me} mine panelId="home2-activity" limit={3} />
             <CollapsiblePanel id="home2-tools" title={t("home.moreTools")} icon={<LayoutGrid className="size-4" />} tone="violet" defaultOpen={false} summary="Workspace, AI, marketing, training">
               <ul className="grid gap-1 text-sm sm:grid-cols-2">
