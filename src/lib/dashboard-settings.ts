@@ -1,4 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
+// Injected in tests so load-vs-save ordering can be exercised without a database.
+export let db = supabase;
+export function setDbForTest(client: typeof supabase) { db = client; }
 import { normalizeLayout, type DashLayout } from "./dashboard-layout";
 
 export function savedDashboard(prefs: unknown, scope: string): DashLayout | null {
@@ -10,7 +13,9 @@ export function savedDashboard(prefs: unknown, scope: string): DashLayout | null
 }
 
 export async function loadDashboard(userId: string, scope: string) {
-  const { data, error } = await supabase.from("profiles").select("ui_prefs").eq("id", userId).single();
+  // Wait for any in-flight save (it survives page remounts) so a stale read never undoes the latest arrangement.
+  await pending.catch(() => {});
+  const { data, error } = await db.from("profiles").select("ui_prefs").eq("id", userId).single();
   if (error) throw error;
   return savedDashboard(data.ui_prefs, scope);
 }
@@ -28,10 +33,10 @@ export function saveDashboard(userId: string, scope: string, layout: DashLayout)
 type PrefsObject = { [key: string]: import("@/integrations/supabase/types").Json | undefined };
 export function patchAccountPrefs(userId: string, patch: (prefs: PrefsObject) => PrefsObject): Promise<void> {
   const save = pending.catch(() => {}).then(async () => {
-    const { data, error } = await supabase.from("profiles").select("ui_prefs").eq("id", userId).single();
+    const { data, error } = await db.from("profiles").select("ui_prefs").eq("id", userId).single();
     if (error) throw error;
     const prefs = data.ui_prefs && typeof data.ui_prefs === "object" && !Array.isArray(data.ui_prefs) ? data.ui_prefs : {};
-    const result = await supabase.from("profiles").update({ ui_prefs: patch(prefs) }).eq("id", userId).select("id").single();
+    const result = await db.from("profiles").update({ ui_prefs: patch(prefs) }).eq("id", userId).select("id").single();
     if (result.error) throw result.error;
   });
   pending = save;
