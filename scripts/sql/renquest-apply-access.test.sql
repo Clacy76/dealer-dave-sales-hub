@@ -1,3 +1,4 @@
+-- Rolled-back fixture test for renquest_apply_access (run with psql -v ON_ERROR_STOP=1 -f). Never touches real roles.
 BEGIN;
 DO $$
 DECLARE u1 uuid := gen_random_uuid(); u2 uuid := gen_random_uuid(); d uuid; r jsonb; owner_id uuid;
@@ -25,11 +26,10 @@ BEGIN
   IF r->>'error' <> 'owner_protected' THEN RAISE EXCEPTION 'owner revoke allowed %', r; END IF;
   r := public.renquest_apply_access('t8','i8','revoke','rq-fixture-1@example.invalid','admin','all','{}');
   IF public.has_role(u1,'platform_admin') THEN RAISE EXCEPTION 'admin revoke failed'; END IF;
-  DELETE FROM user_roles WHERE role='platform_admin' AND user_id <> u1;
-  INSERT INTO user_roles(user_id, role) VALUES (u1,'platform_admin');
-  DELETE FROM platform_owners;
-  r := public.renquest_apply_access('t9','i9','revoke','rq-fixture-1@example.invalid','admin','all','{}');
-  IF r->>'error' <> 'last_admin_protected' THEN RAISE EXCEPTION 'last admin revoked %', r; END IF;
+  -- Last-admin/owner rules tested via the pure guard; real roles are never removed, even inside this transaction.
+  IF public.renquest_admin_revoke_guard(false, 0) <> 'last_admin_protected' THEN RAISE EXCEPTION 'last admin guard'; END IF;
+  IF public.renquest_admin_revoke_guard(true, 5) <> 'owner_protected' THEN RAISE EXCEPTION 'owner guard'; END IF;
+  IF public.renquest_admin_revoke_guard(false, 1) IS NOT NULL THEN RAISE EXCEPTION 'guard too strict'; END IF;
   IF NOT public.renquest_claim_nonce(repeat('ab',16)) OR public.renquest_claim_nonce(repeat('ab',16)) THEN RAISE EXCEPTION 'nonce replay not blocked'; END IF;
   RAISE NOTICE 'ALL RENQUEST DB FIXTURE CHECKS PASSED';
 END $$;
