@@ -38,7 +38,7 @@ export function VehicleSpotlight({ dealershipId, leads, preferredCustomerId }: {
     <section aria-labelledby="spotlight-h" className="mt-8 overflow-hidden rounded-3xl border bg-card shadow-card">
       <div className="relative aspect-[16/9] bg-muted">
         {url ? <img src={url} alt={title} className="size-full object-cover" /> : <img src={showroom} alt="" className="size-full object-cover opacity-60 grayscale-[40%]" />}
-        <div className="absolute inset-0 bg-gradient-to-t from-background/95 via-background/30 to-transparent" />
+        <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-background/95 via-background/60 to-transparent" />
         {!url && <span className="absolute left-4 top-4 inline-flex items-center gap-1 rounded-full bg-background/80 px-3 py-1 text-xs font-medium"><ImageOff className="size-3.5" />{veh ? "No photo yet — showroom image" : "No vehicle selected — showroom image"}</span>}
         {synthetic && <span className="absolute right-4 top-4 rounded-full bg-background/80 px-3 py-1 text-xs font-medium">Synthetic sample photo</span>}
         <div className="absolute inset-x-0 bottom-0 p-5 sm:p-6">
