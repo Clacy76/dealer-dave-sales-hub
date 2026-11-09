@@ -1,8 +1,9 @@
 # DealerIQ Platform Roadmap
 
 ## Parallel demo completion and Hiline shadow-feed preparation
-- [ ] Verify owner demo load/QR/Dave/lead/spotlight/handoff/appointment/reset; improve safe sample imagery without mismatched Honda or shared data writes.
-- [ ] Inspect accessible Hiline integration configuration read-only; implement safe local comparison capability and document provider/mapping/schedule/access gaps, authorization and shadow/rollback gates. Never reroute legacy.
+- [x] Owner verified 14 browser-only vehicles, QR/Dave/consent/lead/handoff/appointment/spotlight/reload/reset; three matching fictional owned assets, Honda placeholder, forced broken-image fallback, Day/Night/mobile evidence; no business writes.
+- [x] Inspected legacy/Academy snapshots and safe backend aggregate counts read-only; no Hiline runtime configuration found. Implemented offline same-dealer count/VIN/stock/price/status/photo comparison CLI plus six tests; shadow plan and gaps in docs/onboarding/hiline-shadow-migration.md. Never rerouted legacy.
+- [ ] BLOCKED live Hiline shadow: actual integration location/config/export/authorization, isolated backend, approved egress, photo/options mapping and remediation/role/legal/recovery gates. Browser demo is available now; shared seeding remains blocked.
 
 ## Volkswagen of Richardson controlled onboarding — November 10/11 target, Wednesday preferred
 - [x] Prepared staging permission checklist, secure intake, 180 individually numbered minute slots, mapping limits, reconciliation/recovery record and ten-real-vehicle QR/Dave/consent/handoff gates; docs/onboarding/volkswagen-richardson*.md. Historical readiness claims marked superseded.

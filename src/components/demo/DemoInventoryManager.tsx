@@ -22,7 +22,7 @@ export function DemoInventoryManager({ userId, dealershipId }: {userId:string;de
   function ask(){if(!vehicle||!journey||!question.trim())return;update({...journey,messages:[...journey.messages,{speaker:"Guest",text:question.slice(0,300)},{speaker:"Dave",text:demoAnswer(vehicle,question)}]});setQuestion("");}
   return <div className="space-y-6">
     <div className="flex flex-wrap items-center justify-between gap-3 border-y border-warning bg-warning/10 p-4">
-      <div><h1 className="text-2xl font-semibold">Demo Inventory Manager</h1><p className="mt-1 text-sm font-semibold text-warning-foreground">DEMO · Browser-only · No live inventory or customer writes</p></div>
+      <div><h1 className="text-2xl font-semibold">Demo Inventory Manager</h1><p className="mt-1 text-sm font-semibold text-foreground">DEMO · Browser-only · No live inventory or customer writes</p></div>
       <div className="flex flex-wrap gap-2"><Button disabled={!ready||state.vehicles.length>0} onClick={()=>setState({vehicles:demoVehicles(),journeys:[]})}><Download className="size-4"/>Load Demo Inventory</Button><Button variant="outline" disabled={!state.vehicles.length} onClick={()=>{if(window.confirm("Reset only this browser's demo vehicles and simulated journeys?")){setState({vehicles:[],journeys:[]});setSelected("demo-1");setTab("inventory");}}}><RotateCcw className="size-4"/>Reset Demo</Button></div>
     </div>
     <p className="text-sm text-muted-foreground">Shared-backend activation blocked until isolated staging is approved. QR scans, Dave replies, leads, handoffs and appointments below are local simulations. No SMS, email, credit, e-sign or live capture.</p>
