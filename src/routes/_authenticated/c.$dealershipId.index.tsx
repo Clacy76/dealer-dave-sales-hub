@@ -68,7 +68,7 @@ function Home() {
   const greet = hour < 12 ? t("home.morning") : hour < 17 ? t("home.afternoon") : t("home.evening");
 
   return (
-    <div className="mx-auto max-w-[1400px] space-y-4 pb-24">
+    <div className="dashboard-home mx-auto max-w-[1400px] space-y-4 pb-24">
       <FloatingCarHero><header className="flex flex-col gap-3">
         <div>
           <p className="text-[11px] font-bold uppercase tracking-widest text-primary">DealerIQ 2.0 · {dealership?.name ?? "Salesperson"}</p>
