@@ -1,10 +1,13 @@
+import { chooseLanguage, type LangCode } from "./languages";
 /** Pure Road-to-the-Sale rules for customer-facing Dave: config, fact extraction, stage choice, safe replies. No I/O. */
 export type StageKey = "greet" | "discovery" | "vehicle" | "trade" | "payment" | "objections" | "test_drive" | "contact" | "handoff";
 export type StageCfg = { key: StageKey; enabled: boolean; template: string; templateEs?: string };
 export type AgentConfig = {
   displayName: string; greeting: string; tone: "friendly" | "professional" | "energetic" | "calm";
-  length: "short" | "medium" | "detailed"; language: "en" | "es"; bilingual: boolean; voiceId: string | null;
+  length: "short" | "medium" | "detailed"; language: LangCode; bilingual: boolean; voiceId: string | null;
   disclosure: string; stages: StageCfg[];
+  /** Languages customers may use; bilingual = auto-detect and switch among these. */
+  languages?: LangCode[]; greetings?: Partial<Record<LangCode, string>>;
 };
 export const REQUIRED: StageKey[] = ["greet", "vehicle", "handoff"];
 export const STAGE_LABEL: Record<StageKey, string> = {
@@ -47,7 +50,7 @@ export type Facts = {
   phone?: string; email?: string; firstName?: string; contactConsent?: boolean; humanRequested?: boolean;
   asked?: Partial<Record<StageKey, number>>;
 };
-export type State = { stage: StageKey; language: "en" | "es"; facts: Facts; declined: StageKey[]; completed: Partial<Record<StageKey, string>> };
+export type State = { stage: StageKey; language: LangCode; languageSource?: "default" | "auto" | "customer"; facts: Facts; declined: StageKey[]; completed: Partial<Record<StageKey, string>> };
 
 const MAKES = ["toyota", "honda", "ford", "chevrolet", "chevy", "nissan", "hyundai", "kia", "jeep", "ram", "gmc", "dodge", "subaru", "mazda", "volkswagen", "vw", "bmw", "mercedes", "audi", "lexus", "acura", "tesla", "buick", "cadillac", "volvo", "mitsubishi", "infiniti", "chrysler", "lincoln"];
 const num = (s: string) => { const k = /k$/i.test(s); const n = Number(s.replace(/[^\d.]/g, "")); return Math.round(k ? n * 1000 : n); };
@@ -118,7 +121,10 @@ export function advance(cfg: AgentConfig, st: State, msg: string, now = new Date
     const asked = { ...(facts.asked ?? {}) }; asked[st.stage] = (asked[st.stage] ?? 0) + 1; facts.asked = asked;
     if (asked[st.stage]! >= 2) declined.push(st.stage);
   }
-  const language: "en" | "es" = cfg.bilingual ? (isSpanish(msg) ? "es" : /^[\x00-\x7F]+$/.test(msg) && msg.split(/\s+/).length > 3 ? "en" : st.language) : cfg.language;
+  const enabledLangs = cfg.languages?.length ? cfg.languages : (["en", "es"] as LangCode[]);
+  const pick = chooseLanguage(st.language, st.languageSource ?? "default", msg, enabledLangs, cfg.bilingual);
+  const language = cfg.bilingual || st.languageSource === "customer" ? pick.code : cfg.language;
+  const languageSource = pick.switched ? "auto" as const : st.languageSource;
   const enabled = cfg.stages.filter((s) => s.enabled).map((s) => s.key);
   const open = (k: StageKey) => enabled.includes(k) && !completed[k] && !declined.includes(k);
   let stage: StageKey; let reason: string;
@@ -127,7 +133,7 @@ export function advance(cfg: AgentConfig, st: State, msg: string, now = new Date
   else if (x.intents.testDrive && enabled.includes("test_drive") && !st.completed.test_drive && st.stage !== "test_drive") { stage = "test_drive"; reason = "Customer wants a test drive"; }
   else if (x.intents.testDrive && open("contact")) { stage = "contact"; reason = "Test drive requested — need contact to confirm"; }
   else { stage = enabled.find((k) => k !== "objections" && open(k)) ?? "handoff"; reason = stage === "handoff" ? "All steps done" : "Next open step"; }
-  return { stage, language, facts, declined, completed, reason };
+  return { stage, language, ...(languageSource ? { languageSource } : {}), facts, declined, completed, reason };
 }
 
 export function nextAction(st: State): string {
@@ -141,7 +147,7 @@ export function nextAction(st: State): string {
 }
 
 export type VehicleFacts = { title: string; vin?: string | null; stock?: string | null; trim?: string | null; mileage?: number | null; price?: number | null; color?: string | null; engine?: string | null; drivetrain?: string | null; verified: boolean };
-export function factsLine(v: VehicleFacts | null, lang: "en" | "es"): string {
+export function factsLine(v: VehicleFacts | null, lang: LangCode): string {
   if (!v) return lang === "es" ? "no tengo datos de este vehículo; un vendedor los confirmará" : "I don't have details on this vehicle — a salesperson will confirm them";
   const p: string[] = [v.title];
   if (v.trim) p.push(`${v.trim} trim`); if (v.color) p.push(v.color); if (v.mileage != null) p.push(`${v.mileage.toLocaleString("en-US")} miles`);
@@ -156,7 +162,8 @@ export function factsLine(v: VehicleFacts | null, lang: "en" | "es"): string {
 export function baseReply(cfg: AgentConfig, st: State, ctx: { dealer: string; vehicle: VehicleFacts | null; slots: string }, first: boolean): string {
   const s = cfg.stages.find((x) => x.key === st.stage)!;
   const tpl = st.language === "es" ? s.templateEs || T[st.stage][1] : s.template;
-  let out = tpl.replace(/\{greeting\}/g, cfg.greeting).replace(/\{name\}/g, cfg.displayName).replace(/\{dealer\}/g, ctx.dealer)
+  const greeting = cfg.greetings?.[st.language] ?? (st.language === "es" || st.language === "en" ? cfg.greeting : cfg.greeting);
+  let out = tpl.replace(/\{greeting\}/g, greeting).replace(/\{name\}/g, cfg.displayName).replace(/\{dealer\}/g, ctx.dealer)
     .replace(/\{vehicle\}/g, ctx.vehicle?.title ?? (st.language === "es" ? "vehículo" : "vehicle")).replace(/\{facts\}/g, factsLine(ctx.vehicle, st.language))
     .replace(/\{slots\}/g, ctx.slots || (st.language === "es" ? "un vendedor le dará opciones" : "a salesperson will offer times"));
   if (st.stage === "handoff" && st.facts.humanRequested) out = st.language === "es" ? "Claro, le comunico con una persona ahora mismo con todo el contexto." : "Absolutely — connecting you with a real person now, with everything we've discussed.";
