@@ -1,0 +1,10 @@
+import {describe,it,expect} from 'vitest';import {criteriaFromMessage,customerAvailable,stockDays,serviceTradeAllowed} from './dealer-search';
+describe('dealer-wide Dave inventory and consent',()=>{
+ it('extracts an explicit used SUV budget without inventing prices',()=>expect(criteriaFromMessage('used SUV under $25k')).toEqual({text:'suv',condition:'used',maxPrice:25000,maxMileage:null,sort:'price'}));
+ it('retains prior criteria on a follow-up',()=>expect(criteriaFromMessage('show alternatives',criteriaFromMessage('Toyota under 30000')).maxPrice).toBe(30000));
+ it('excludes sold, pending, hidden and in-transit even in tests',()=>{for(const status of ['sold','pending','hidden','in_transit'])expect(customerAvailable({status,public_visible:true,missing_since:null,last_seen_at:null},true,48)).toBe(false);});
+ it('excludes private and missing inventory',()=>{expect(customerAvailable({status:'available',public_visible:false,missing_since:null,last_seen_at:null},true,48)).toBe(false);expect(customerAvailable({status:'available',public_visible:true,missing_since:'2026-11-01',last_seen_at:null},true,48)).toBe(false);});
+ it('requires fresh availability for real customer mode',()=>{const now=Date.parse('2026-11-09T12:00:00Z');expect(customerAvailable({status:'available',public_visible:true,missing_since:null,last_seen_at:'2026-11-09T11:00:00Z'},false,48,now)).toBe(true);expect(customerAvailable({status:'available',public_visible:true,missing_since:null,last_seen_at:'2026-11-01T11:00:00Z'},false,48,now)).toBe(false);});
+ it('never substitutes record creation date for inventory arrival',()=>{expect(stockDays(null)).toBeNull();expect(stockDays('2026-08-01T00:00:00Z',Date.parse('2026-11-09T00:00:00Z'))).toBe(100);});
+ it('requires service campaign, manager opt-in and customer permission for trade facts',()=>{expect(serviceTradeAllowed('service',true,true)).toBe(true);expect(serviceTradeAllowed('service',true,false)).toBe(false);expect(serviceTradeAllowed('service',false,true)).toBe(false);expect(serviceTradeAllowed('showroom',true,true)).toBe(false);});
+});
