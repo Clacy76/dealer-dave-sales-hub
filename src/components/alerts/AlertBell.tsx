@@ -15,8 +15,8 @@ export function AlertBell({ dealershipId }: { dealershipId: string }) {
     if (n > 0) nav.setAppBadge?.(n).catch(() => {}); else nav.clearAppBadge?.().catch(() => {});
   }, [n]);
   return (
-    <Link to="/c/$dealershipId" params={{ dealershipId }} hash="panel-alerts" aria-label={n ? `Alerts, ${n} unread` : "Alerts, none unread"}
-      className="relative grid size-9 place-items-center rounded-lg hover:bg-sidebar-accent">
+    <Link to="/c/$dealershipId/notifications" params={{ dealershipId }} aria-label={n ? `Alerts, ${n} unread` : "Alerts, none unread"}
+      className="relative grid size-11 place-items-center rounded-lg hover:bg-sidebar-accent">
       <Bell className="size-5" />
       {n > 0 && <span className="absolute -right-1 -top-1 min-w-5 rounded-full bg-destructive px-1 text-center text-[10px] font-bold leading-5 text-destructive-foreground">{badgeText(n)}</span>}
     </Link>
