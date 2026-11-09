@@ -1622,6 +1622,160 @@ export type Database = {
           },
         ]
       }
+      hs36_invitations: {
+        Row: {
+          channel: string
+          created_at: string
+          customer_id: string
+          deal_id: string | null
+          dealership_id: string
+          delivery_status: string
+          expires_at: string
+          gift_months: number
+          hs36_link_id: string | null
+          hs36_sync_status: string
+          id: string
+          invited_by: string
+          marketplace_clicks: number
+          responded_at: string | null
+          share_documents: boolean
+          share_photos: boolean
+          share_vehicle: boolean
+          share_with_dealer: boolean
+          sharing_revoked_at: string | null
+          status: string
+          token_hash: string
+          updated_at: string
+          vehicle_id: string | null
+        }
+        Insert: {
+          channel: string
+          created_at?: string
+          customer_id: string
+          deal_id?: string | null
+          dealership_id: string
+          delivery_status?: string
+          expires_at: string
+          gift_months?: number
+          hs36_link_id?: string | null
+          hs36_sync_status?: string
+          id?: string
+          invited_by: string
+          marketplace_clicks?: number
+          responded_at?: string | null
+          share_documents?: boolean
+          share_photos?: boolean
+          share_vehicle?: boolean
+          share_with_dealer?: boolean
+          sharing_revoked_at?: string | null
+          status?: string
+          token_hash: string
+          updated_at?: string
+          vehicle_id?: string | null
+        }
+        Update: {
+          channel?: string
+          created_at?: string
+          customer_id?: string
+          deal_id?: string | null
+          dealership_id?: string
+          delivery_status?: string
+          expires_at?: string
+          gift_months?: number
+          hs36_link_id?: string | null
+          hs36_sync_status?: string
+          id?: string
+          invited_by?: string
+          marketplace_clicks?: number
+          responded_at?: string | null
+          share_documents?: boolean
+          share_photos?: boolean
+          share_vehicle?: boolean
+          share_with_dealer?: boolean
+          sharing_revoked_at?: string | null
+          status?: string
+          token_hash?: string
+          updated_at?: string
+          vehicle_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hs36_invitations_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hs36_invitations_deal_id_fkey"
+            columns: ["deal_id"]
+            isOneToOne: false
+            referencedRelation: "deals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hs36_invitations_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hs36_invitations_vehicle_id_fkey"
+            columns: ["vehicle_id"]
+            isOneToOne: false
+            referencedRelation: "vehicles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      hs36_programs: {
+        Row: {
+          dealership_id: string
+          eligible_stages: string[]
+          enabled: boolean
+          gift_commercially_approved: boolean
+          gift_months: number
+          gift_roles: Database["public"]["Enums"]["dealership_role"][]
+          invite_days: number
+          updated_at: string
+          updated_by: string | null
+          welcome_note: string
+        }
+        Insert: {
+          dealership_id: string
+          eligible_stages?: string[]
+          enabled?: boolean
+          gift_commercially_approved?: boolean
+          gift_months?: number
+          gift_roles?: Database["public"]["Enums"]["dealership_role"][]
+          invite_days?: number
+          updated_at?: string
+          updated_by?: string | null
+          welcome_note?: string
+        }
+        Update: {
+          dealership_id?: string
+          eligible_stages?: string[]
+          enabled?: boolean
+          gift_commercially_approved?: boolean
+          gift_months?: number
+          gift_roles?: Database["public"]["Enums"]["dealership_role"][]
+          invite_days?: number
+          updated_at?: string
+          updated_by?: string | null
+          welcome_note?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hs36_programs_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: true
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       inventory_conflicts: {
         Row: {
           created_at: string
@@ -3061,6 +3215,82 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      hs36_audit: {
+        Args: {
+          _action: string
+          _actor: string
+          _details?: Json
+          _inv: Database["public"]["Tables"]["hs36_invitations"]["Row"]
+        }
+        Returns: undefined
+      }
+      hs36_cancel_invitation: { Args: { _id: string }; Returns: undefined }
+      hs36_create_invitation: {
+        Args: { _channel: string; _customer: string; _deal: string }
+        Returns: {
+          delivery_status: string
+          expires_at: string
+          gift_months: number
+          invitation_id: string
+          token: string
+        }[]
+      }
+      hs36_invitation_view: {
+        Args: { _token: string }
+        Returns: {
+          customer_first_name: string
+          dealership_name: string
+          expires_at: string
+          gift_months: number
+          hs36_sync_status: string
+          salesperson_name: string
+          share_documents: boolean
+          share_photos: boolean
+          share_vehicle: boolean
+          share_with_dealer: boolean
+          sharing_revoked_at: string
+          status: string
+          vehicle_title: string
+        }[]
+      }
+      hs36_respond: {
+        Args: {
+          _accept: boolean
+          _share_documents: boolean
+          _share_photos: boolean
+          _share_vehicle: boolean
+          _share_with_dealer: boolean
+          _terms: boolean
+          _token: string
+        }
+        Returns: string
+      }
+      hs36_retention_stats: {
+        Args: { _dealership: string }
+        Returns: {
+          accepted: number
+          cancelled: number
+          declined: number
+          expired: number
+          invited: number
+          marketplace_referrals: number
+          open_invites: number
+          sharing_revoked: number
+          sharing_with_dealer: number
+          vehicle_linked: number
+        }[]
+      }
+      hs36_track_marketplace: { Args: { _token: string }; Returns: undefined }
+      hs36_update_sharing: {
+        Args: {
+          _share_documents: boolean
+          _share_photos: boolean
+          _share_vehicle: boolean
+          _share_with_dealer: boolean
+          _token: string
+        }
+        Returns: undefined
       }
       invitation_preview: {
         Args: { _token: string }
