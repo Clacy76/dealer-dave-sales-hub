@@ -84,7 +84,7 @@ function SpotDetails({ sel, veh, dealershipId }: { sel: Lead; veh: { id: string 
       </div>
       <div className="flex flex-wrap gap-2">
         <Button asChild size="sm" className="min-h-11"><Link to="/d/$dealershipId/leads/$customerId" params={{ dealershipId, customerId: sel.id }}>{t("home.openLead")}<ArrowUpRight className="size-4" /></Link></Button>
-        {veh && <Button asChild size="sm" variant="ghost" className="min-h-11"><Link to="/d/$dealershipId/inventory/$vehicleId" params={{ dealershipId, vehicleId: veh.id }}><Car className="size-4" />{t("leads.vehicle")}</Link></Button>}
+        {veh && <Button asChild size="sm" variant="ghost" className="min-h-11 text-foreground"><Link to="/d/$dealershipId/inventory/$vehicleId" params={{ dealershipId, vehicleId: veh.id }}><Car className="size-4" />{t("leads.vehicle")}</Link></Button>}
       </div>
     </div>
   );
