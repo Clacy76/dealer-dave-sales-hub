@@ -2,7 +2,7 @@
 
 ## Floating car dashboard refinement
 - [x] Generated decorative concept coupe, isolated depth stage and frosted KPI surfaces; real customer vehicle spotlight untouched.
-- [ ] Verify signed-in desktop/mobile, day/night, reduced motion and dashboard links; no publishing.
+- [x] Signed-in 1920px desktop, tablet/mobile, day/night, static reduced-motion, non-overlapping metrics and inventory navigation verified; no console errors or horizontal overflow. Eight dashboard/preference tests passed; no publishing.
 
 ## Dealership-wide Dave QR & service-to-sales extension
 - [x] Generic Talk to Dave sign destinations and manager campaign/service scripts; no VIN or salesperson binding.
