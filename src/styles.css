@@ -544,6 +544,6 @@
 .assistant-speech-slot { min-height: 70px; }
 .assistant-speech-bubble { position: relative; background: var(--card); color: var(--card-foreground); border: 2px solid var(--attention-color); border-radius: 8px; box-shadow: var(--shadow-card); }
 .assistant-speech-bubble::before { content: ""; position: absolute; top: -10px; inset-inline-start: 16px; width: 14px; height: 14px; background: var(--card); border-top: 2px solid var(--attention-color); border-inline-start: 2px solid var(--attention-color); transform: rotate(45deg); }
-.assistant-speech-bubble { animation: assistant-bubble-arrive 180ms ease-out; }
-@keyframes assistant-bubble-arrive { from { opacity: 0; } to { opacity: 1; } }
+.assistant-speech-bubble { animation: assistant-bubble-arrive 14s ease-out both; }
+@keyframes assistant-bubble-arrive { 0% { opacity: 0; } 2%, 94% { opacity: 1; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .assistant-speech-bubble { animation: none; } }

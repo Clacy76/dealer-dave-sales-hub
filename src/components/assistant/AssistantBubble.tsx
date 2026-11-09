@@ -10,9 +10,10 @@ export function AssistantBubble({ items, dealershipId, ready, blocked, onOpen }:
   const [prefs,setPrefs]=useState(DEFAULT_BUBBLE_PREFS), [loaded,setLoaded]=useState(false), [text,setText]=useState<string|null>(null);
   const signature=bubbleSignature(items);
   const sessionSeen=useRef<{last:number;seen:string[]}>({last:0,seen:[]});
-  useEffect(()=>{ setLoaded(false); setText(null); try { setPrefs(cleanBubblePrefs(JSON.parse(localStorage.getItem(key)||"{}"))); } catch {setPrefs(DEFAULT_BUBBLE_PREFS);} setLoaded(true); },[key]);
+  useEffect(()=>{ setLoaded(false); setText(null); sessionSeen.current={last:0,seen:[]}; try { setPrefs(cleanBubblePrefs(JSON.parse(localStorage.getItem(key)||"{}"))); } catch {setPrefs(DEFAULT_BUBBLE_PREFS);} setLoaded(true); },[key]);
   function save(next: BubblePrefs) {setPrefs(next);setText(null);try{localStorage.setItem(key,JSON.stringify(next));}catch{/* This visit only. */}}
   useEffect(()=>{
+    setText(null);
     if(!loaded||!ready||!key) return;
     const check=()=>{
       const active=document.activeElement;
@@ -30,7 +31,9 @@ export function AssistantBubble({ items, dealershipId, ready, blocked, onOpen }:
     const silence=()=>setText(null);
     const focus=(event: FocusEvent)=>{const target=event.target;if(target instanceof HTMLElement && (target.matches("input,textarea,select")||target.isContentEditable))silence();};
     check();const interval=setInterval(check,5000);document.addEventListener("focusin",focus);document.addEventListener("play",silence,true);return()=>{clearInterval(interval);document.removeEventListener("focusin",focus);document.removeEventListener("play",silence,true);};
-  },[loaded,ready,key,signature,prefs,blocked,items]);
+    // Signature, not five-second record object refreshes, controls bubble lifecycle.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[loaded,ready,key,signature,prefs,blocked]);
   useEffect(()=>{if(!text)return;const timer=setTimeout(()=>setText(null),14000);return()=>clearTimeout(timer);},[text]);
   return <div className="space-y-1">
     <div className="assistant-speech-slot" aria-live="polite" aria-atomic="true">
