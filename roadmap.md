@@ -1,5 +1,5 @@
 # Roadmap
-- [ ] Implement Take Dave With You: device-only shopping, scan/manual/sticker review, VIN lookup, grounded Dave, install support and verification
+- [x] Implement Take Dave With You; 32 consumer tests and desktop/mobile VIN/save/privacy flow passed; automatic build OK. Verification limits: docs/take-dave-verification.md
 - [x] Harden Hiline CSV review, feed readiness/configuration visibility and customizable per-vehicle QR printing; verified authorized CSV and real BMW QR/print window without changing legacy
 - [ ] Activate Hiline automatic refresh and photo URL ingestion — blocked by missing authorized legacy endpoint/access, secure egress and isolated concurrency validation
 - [x] Add visible Policy Review back controls and verify return to Corporate Admin
