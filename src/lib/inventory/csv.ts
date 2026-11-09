@@ -34,7 +34,7 @@ export const IMPORT_FIELDS: { key: ImportField; label: string; aliases: string[]
   { key: "transmission", label: "Transmission", aliases: ["transmission", "trans"] },
   { key: "drivetrain", label: "Drivetrain", aliases: ["drivetrain", "drive train", "drive", "drive type"] },
   { key: "fuel_type", label: "Fuel", aliases: ["fuel", "fuel type", "fuel_type"] },
-  { key: "description", label: "Description", aliases: ["description", "comments", "notes", "dealer comments"] },
+  { key: "description", label: "Description", aliases: ["description", "comments", "notes", "dealer comments", "autowriter description"] },
   { key: "source_updated_at", label: "Feed updated at", aliases: ["updated", "last updated", "updated at", "modified", "date modified"] },
 ];
 
@@ -135,8 +135,9 @@ export function validateRows(rows: string[][], mapping: Mapping, startRow = 2) {
 
     const status = get("status");
     if (status) {
-      const s = STATUS_MAP[status.toLowerCase()];
-      if (!s) errs.push({ row: rowNum, field: "status", message: `Unknown status "${status}"` });
+      const statusKey = status.toLowerCase().replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim();
+      const s = STATUS_MAP[statusKey];
+      if (!s) errs.push({ row: rowNum, field: "status", message: COND_MAP[status.toLowerCase()] ? "New/Used is condition, not availability. Map it to Condition; map a separate availability field to Status." : `Unknown status "${status}"` });
       else data.status = s;
     }
     const cond = get("condition");

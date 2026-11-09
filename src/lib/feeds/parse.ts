@@ -1,5 +1,5 @@
 /** Feed parsing: CSV, JSON and XML into a header row + string rows. Pure, runs in browser and server. */
-import { parseCSV, autoMap, type Mapping, type ImportField } from "@/lib/inventory/csv";
+import { parseCSV, autoMap, IMPORT_FIELDS, type Mapping, type ImportField } from "@/lib/inventory/csv";
 
 export type FeedFormat = "csv" | "json" | "xml";
 export type ParsedFeed = { format: FeedFormat; headers: string[]; rows: string[][]; recordPath?: string };
@@ -105,7 +105,13 @@ export function autoMapFeed(headers: string[]): Mapping {
 export const mappingToNames = (m: Mapping, headers: string[]) => Object.fromEntries(Object.entries(m).filter(([, i]) => i !== undefined && headers[i as number] !== undefined).map(([k, i]) => [k, headers[i as number]!])) as Partial<Record<ImportField, string>>;
 export function mappingFromNames(names: Record<string, string>, headers: string[]): Mapping {
   const out: Mapping = {};
-  for (const [field, name] of Object.entries(names)) { const i = headers.indexOf(name); if (i >= 0) out[field as ImportField] = i; }
+  for (const [field, name] of Object.entries(names)) {
+    if (!IMPORT_FIELDS.some(f=>f.key===field)) throw new Error(`Unsupported import target: ${field}`);
+    const i = headers.indexOf(name);
+    if (i < 0) throw new Error(`Mapped source column is missing: ${name}`);
+    if (field === "status" && /^(new[\s/_-]*used|condition)$/i.test(name.trim())) throw new Error("Map New/Used to Condition, not Status; availability requires a separate source column.");
+    out[field as ImportField] = i;
+  }
   return out;
 }
 export const missingRequired = (names: Record<string, string>) => (names["vin"] || names["stock_number"] ? [] : ["VIN or stock number"]);

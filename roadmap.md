@@ -1,5 +1,10 @@
 # DealerIQ Platform Roadmap
 
+## DealerSync recording mapping correction
+- [x] Inspected 2.0 schema/transports; New/Used→condition, explicit status normalization, unsupported/missing saved mapping rejection; 40 targeted tests and signed-in owner synthetic preview (zero writes) pass, build OK. Demo unchanged.
+- [x] Recording/settings separated from receipt; docs/onboarding/dealersync-mapping-correction.md lists exact targets, SFTP blocked, raw feed archive absent, unknown default-availability risk and required 29-column/status/receiver evidence. Mounted recording is 34.30s, not owner-described 82s.
+- [ ] BLOCKED real shadow import: receiver-confirmed file bytes, complete authorized mapping/sample including availability semantics, isolated tenant/security and explicit import approval. No live status/legacy SQL changed.
+
 ## Parallel demo completion and Hiline shadow-feed preparation
 - [x] Owner verified 14 browser-only vehicles, QR/Dave/consent/lead/handoff/appointment/spotlight/reload/reset; three matching fictional owned assets, Honda placeholder, forced broken-image fallback, Day/Night/mobile evidence; no business writes.
 - [x] Inspected legacy/Academy snapshots and safe backend aggregate counts read-only; no Hiline runtime configuration found. Implemented offline same-dealer count/VIN/stock/price/status/photo comparison CLI plus six tests; shadow plan and gaps in docs/onboarding/hiline-shadow-migration.md. Never rerouted legacy.

@@ -16,6 +16,9 @@ describe("parseCSV", () => {
 });
 
 describe("autoMap", () => {
+  it("maps DealerSync New/Used to condition, Series to trim, and Autowriter Description",()=>{
+    expect(autoMap(["DealerId","VIN","Year","Make","Model","Series","New/Used","Stock #","Autowriter Description","Body"])).toEqual({vin:1,stock_number:7,year:2,make:3,model:4,trim_level:5,body_style:9,condition:6,description:8});
+  });
   it("maps common dealer headers", () => {
     const m = autoMap(["Stock #", "VIN", "Model Year", "Make", "Model", "Selling Price", "Odometer"]);
     expect(m).toMatchObject({ stock_number: 0, vin: 1, year: 2, make: 3, model: 4, price: 5, mileage: 6 });
@@ -23,12 +26,27 @@ describe("autoMap", () => {
 });
 
 describe("validateRows", () => {
+  it("keeps used/new condition independent of available/sold/pending availability",()=>{
+    const mapping=autoMap(["Stock #","New/Used","Availability"]);
+    const result=validateRows([["A1","Used","Available"],["A2","New","Sold"],["A3","U","Sale_Pending"]],mapping);
+    expect(result.errors).toEqual([]);
+    expect(result.valid.map(v=>[v.data.condition,v.data.status])).toEqual([["used","available"],["new","sold"],["used","pending"]]);
+  });
+  it("fails closed on a legacy New/Used-to-status mapping instead of ignoring it",()=>{
+    const result=validateRows([["A1","Used"]],{stock_number:0,status:1});
+    expect(result.valid).toHaveLength(0);expect(result.errors[0]?.field).toBe("status");
+  });
+  it("never derives availability from New/Used or missing records",()=>{
+    const result=validateRows([["A1","New"],["A2","Used"]],autoMap(["Stock #","New/Used"]));
+    expect(result.errors).toEqual([]);expect(result.valid.map(v=>v.data.condition)).toEqual(["new","used"]);
+    expect(result.valid.every(v=>v.data.status===undefined)).toBe(true);
+  });
   const headers = ["vin", "stock", "year", "price", "status", "condition"];
   const m = autoMap(headers);
   it("normalizes valid rows", () => {
     const { valid, errors } = validateRows([[VIN1.toLowerCase(), "a1", "2021", "$24,995.00", "In Stock", "Pre-Owned"]], m);
     expect(errors).toEqual([]);
-    expect(valid[0]!.data).toEqual({ vin: VIN1, stock_number: "A1", year: 2021, price: 24995, status: "available", condition: "used" });
+    expect(valid[0]?.data).toEqual({ vin: VIN1, stock_number: "A1", year: 2021, price: 24995, status: "available", condition: "used" });
   });
   it("rejects malformed VIN, missing identity, bad numbers, unknown status", () => {
     const { valid, errors } = validateRows([
