@@ -557,7 +557,9 @@
 @media (max-width: 640px) { .editorial-kpis > * { flex-direction: column; align-items: flex-start; gap: 0; padding: 6px 10px; } }
 
 /* User-arranged dashboard */
-.dashboard-home .editorial-kpis.kpis-stacked { display: flex; flex-direction: column; }
-.dashboard-home .editorial-kpis.kpis-stacked > * { border-inline-start-width: 3px; padding-inline-start: 16px; }
+.dashboard-home .editorial-kpis.kpis-stacked { display: flex; flex-direction: column; width: 100%; max-width: 360px; height: auto; align-self: start; }
+.dashboard-home .editorial-kpis.kpis-stacked > * { flex: 0 0 auto; display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 8px 12px; box-shadow: none; backdrop-filter: none; }
+.dashboard-home .editorial-kpis.kpis-stacked > * + * { border-inline-start: 0 !important; border-block-start: 1px solid var(--border) !important; }
+.dashboard-home .editorial-kpis.kpis-stacked > * > :is(span.text-2xl, p.text-2xl) { flex-shrink: 0; }
 .dash-block-editing { outline: 2px dashed var(--primary); outline-offset: 4px; border-radius: 8px; cursor: grab; }
 .dash-drop-target { min-height: 48px; border-radius: 8px; background: color-mix(in oklab, var(--primary) 10%, transparent); }
