@@ -1,5 +1,6 @@
 # Roadmap
 - [ ] Create salesperson, dealership and super-admin manuals with current screenshots and verified limitations
+- [ ] Separate sales, management/finance and inventory tools; add inventory-manager sticker workspace; enforce safe authorization and test role rules
 - [x] Add labeled synthetic demo pictures to all fixtures and every customer vehicle choice; verify desktop and phone
 - [x] Dealer rates/rebates/incentives/warranty programs page + feed Dave deal tool
 - [x] Add dashboard rearranger to manager dashboard (/d)
