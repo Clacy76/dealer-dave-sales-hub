@@ -100,7 +100,7 @@ export function WorkspaceShell({ title, subtitle, nav, children }: { title: stri
         <Link to={home} aria-label="DealerIQ home" className="hidden w-[216px] shrink-0 items-center gap-2 font-display text-xl font-extrabold md:flex" translate="no"><Car className="size-6" />DealerIQ</Link>
         <Link to={home} aria-label="Dashboard shortcut" className="min-w-0 flex-1 truncate py-3 text-sm font-semibold">{title}</Link>
         <div role="toolbar" aria-label={t("prefs.title")} className="flex shrink-0 items-center gap-0.5">
-          {dealershipId && <AlertBell dealershipId={dealershipId} />}
+          {dealershipId && !pathname.endsWith("/demo") && <AlertBell dealershipId={dealershipId} />}
           <PreferencesMenu className="workspace-toolbar-control" section="language" />
           <PreferencesMenu className="workspace-toolbar-control" section="colors" />
           <PreferencesMenu className="workspace-toolbar-control" section="mode" />
