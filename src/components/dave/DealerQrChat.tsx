@@ -1,4 +1,4 @@
-import {useState} from 'react';import {useServerFn} from '@tanstack/react-start';import {Bot,RefreshCw,Send,Car,UserRound} from 'lucide-react';import {toast} from 'sonner';import {Button} from '@/components/ui/button';import {Input} from '@/components/ui/input';import {qrChatStart,qrChatInventory,qrChatTurn,qrChatSubmit,type QrContext,type ChatMessage,type DealerInventory} from '@/lib/dave/qr.functions';import {emptyCriteria,criteriaFromMessage,type DealerCriteria} from '@/lib/dave/dealer-search';
+import {useEffect,useState} from 'react';import {useServerFn} from '@tanstack/react-start';import {Bot,RefreshCw,Send,Car,UserRound} from 'lucide-react';import {toast} from 'sonner';import {Button} from '@/components/ui/button';import {Input} from '@/components/ui/input';import {qrChatStart,qrChatInventory,qrChatTurn,qrChatSubmit,qrChatPhoto,type QrContext,type ChatMessage,type DealerInventory} from '@/lib/dave/qr.functions';import {emptyCriteria,criteriaFromMessage,type DealerCriteria} from '@/lib/dave/dealer-search';
 const select='h-10 w-full rounded-md border bg-background px-2 text-sm';
 export function DealerQrChat({token,context}:{token:string;context:QrContext}){
  const start=useServerFn(qrChatStart),inventory=useServerFn(qrChatInventory),turn=useServerFn(qrChatTurn),submit=useServerFn(qrChatSubmit);
@@ -21,3 +21,4 @@ export function DealerQrChat({token,context}:{token:string;context:QrContext}){
  </section></div>}
  </main>;
 }
+function ApprovedQrPhoto({secret,photoId,title}:{secret:string;photoId:string|null;title:string}){const getPhoto=useServerFn(qrChatPhoto);const [url,setUrl]=useState<string|null>(null);useEffect(()=>{let live=true;setUrl(null);if(photoId)getPhoto({data:{secret,photoId}}).then(v=>{if(live)setUrl(v);}).catch(()=>{});return()=>{live=false;};},[secret,photoId,getPhoto]);return <div className="flex h-20 w-28 shrink-0 items-center justify-center bg-muted">{url?<img src={url} alt={title} className="h-full w-full object-cover"/>:<Car aria-label="No approved photo available" className="text-muted-foreground"/>}</div>;}
