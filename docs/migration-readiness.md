@@ -1,5 +1,7 @@
 # DealerIQ 2.0 migration readiness — Hiline Motors and Volkswagen of Richardson
 
+> **Historical checklist — not current release clearance.** November 9 revised first-dealer target is Volkswagen of Richardson, tentatively November 10/11 (Wednesday preferred). Current authority: [controlled onboarding runbook](onboarding/volkswagen-richardson.md) and [remediation gates](remediation/sprint-results.md). Feed/QR/customer-facing readiness claims below are superseded by those blockers; no signed access permission, source or three-hour window is confirmed. No automatic 30-day cutover or tenant creation is approved.
+
 Legacy DealerIQ stays live until both dealerships pass testing. No production data is migrated, nothing is published, and no domain is switched without written authorization.
 
 ## Go/no-go gates

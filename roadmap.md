@@ -1,5 +1,9 @@
 # DealerIQ Platform Roadmap
 
+## Volkswagen of Richardson controlled onboarding — November 10/11 target, Wednesday preferred
+- [x] Prepared staging permission checklist, secure intake, 180 individually numbered minute slots, mapping limits, reconciliation/recovery record and ten-real-vehicle QR/Dave/consent/handoff gates; docs/onboarding/volkswagen-richardson*.md. Historical readiness claims marked superseded.
+- [ ] BLOCKED activation: signed permission, named dealer contacts, exact provider/source/scope, secure credentials and confirmed access window; isolated staging and critical technical release gates must pass separately. No dealer access/publication/data creation authorized.
+
 ## Browser-isolated Demo Inventory Manager
 - [x] Owner-only browser/session demo with 12 invalid DEMO IDs, QR/Dave/consent/lead/handoff/appointment simulations and reset; no backend writes.
 - [x] Owner full flow/reload/reset and zero mutation requests verified; mobile/screenshots inspected; 282 tests pass, QR decodes to demo.invalid. Shared counts unchanged. Live activation/real model photos blocked; docs/demo-inventory-manager.md.
