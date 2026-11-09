@@ -163,7 +163,7 @@ function LeadSummary({ dealershipId, lead, rep, statusLabel }: { dealershipId: s
     queryKey: ["map-lead-vehicle", lead.vehicle_id], enabled: !!lead.vehicle_id,
     queryFn: async () => {
       const [veh, ph] = await Promise.all([
-        supabase.from("vehicles").select("year, make, model, trim, stock_number").eq("id", lead.vehicle_id!).maybeSingle(),
+        supabase.from("vehicles").select("year, make, model, stock_number").eq("id", lead.vehicle_id!).maybeSingle(),
         supabase.from("vehicle_photos").select("storage_path, caption").eq("vehicle_id", lead.vehicle_id!).order("approved", { ascending: false }).order("position").limit(1),
       ]);
       const p = ph.data?.[0]; const urls = p ? await signedPhotoUrls([p.storage_path]) : {};
@@ -185,7 +185,7 @@ function LeadSummary({ dealershipId, lead, rep, statusLabel }: { dealershipId: s
           <dt className="text-muted-foreground">Status</dt><dd className="capitalize">{statusLabel}</dd>
           <dt className="text-muted-foreground">Salesperson</dt><dd className="truncate">{rep}</dd>
           <dt className="text-muted-foreground">Next follow-up</dt><dd className={cn(lead.overdue && "font-semibold text-warning-foreground dark:text-warning")}>{lead.due ? `${new Date(lead.due).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}${lead.overdue ? " (overdue)" : ""}` : "None scheduled"}</dd>
-          <dt className="text-muted-foreground">Vehicle</dt><dd className="truncate">{veh ? [veh.year, veh.make, veh.model, veh.trim].filter(Boolean).join(" ") : "—"}</dd>
+          <dt className="text-muted-foreground">Vehicle</dt><dd className="truncate">{veh ? [veh.year, veh.make, veh.model].filter(Boolean).join(" ") : "—"}</dd>
         </dl>
         <Link to="/d/$dealershipId/leads/$customerId" params={{ dealershipId, customerId: lead.id }} className="mt-2 inline-flex min-h-11 items-center gap-1 font-semibold text-primary">Open lead <ArrowRight className="size-4 rtl:rotate-180" /></Link>
       </div>

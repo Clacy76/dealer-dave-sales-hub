@@ -69,12 +69,12 @@ export default function GoogleAreaMap({ bubbles, onSelect, onZoom, selected, cla
         d.style.width = d.style.height = `${size}px`;
         d.innerHTML = `${this.b.pulse ? '<span class="diq-ring" aria-hidden="true"></span>' : ""}<span>${this.b.count}</span>`;
         d.addEventListener("click", (e) => { e.stopPropagation(); cb.current.onSelect(this.b.key); });
-        this.div = d; this.getPanes().overlayMouseTarget.appendChild(d);
+        this.div = d; (this as any).getPanes().overlayMouseTarget.appendChild(d);
       }
-      draw() { const p = this.getProjection().fromLatLngToDivPixel(new g.LatLng(this.b.lat, this.b.lng)); if (p && this.div) { this.div.style.left = `${p.x}px`; this.div.style.top = `${p.y}px`; } }
+      draw() { const p = (this as any).getProjection().fromLatLngToDivPixel(new g.LatLng(this.b.lat, this.b.lng)); if (p && this.div) { this.div.style.left = `${p.x}px`; this.div.style.top = `${p.y}px`; } }
       onRemove() { this.div?.remove(); this.div = null; }
     }
-    for (const b of bubbles) { const o = new AreaBubble(b); o.setMap(map.current); overlays.current.push(o); }
+    for (const b of bubbles) { const o = new AreaBubble(b); (o as any).setMap(map.current); overlays.current.push(o); }
     if (!fitted.current && bubbles.length) {
       const bounds = new g.LatLngBounds(); bubbles.forEach((b) => bounds.extend({ lat: b.lat, lng: b.lng }));
       map.current.fitBounds(bounds, 48); if (bubbles.length === 1) map.current.setZoom(10); fitted.current = true;
