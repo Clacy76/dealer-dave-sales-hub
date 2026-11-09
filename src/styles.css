@@ -395,6 +395,7 @@
 .ai-team-section { background: color-mix(in oklab, var(--card) 93%, transparent); }
 .ai-portrait-row { scrollbar-width: thin; scroll-snap-type: x proximity; }
 .ai-portrait-control { scroll-snap-align: start; }
+.ai-portrait-control, .ai-portrait-control:hover { color: var(--foreground); }
 .ai-portrait {
   width: 88px; height: 88px; object-fit: cover; border-radius: 50%;
   border: 3px solid var(--card);

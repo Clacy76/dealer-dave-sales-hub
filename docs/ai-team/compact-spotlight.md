@@ -1,0 +1,7 @@
+# Compact vehicle spotlight
+
+Dashboard-only photo frame changes from 16:9 to 8:3: at the checked desktop width, height falls from 347.625px to 231.75px (one-third reduction). Description spacing and headline size reduced without reducing tap targets. Overall spotlight height falls from 585.625px to 457.75px; selected customer/vehicle data, approved-photo path, retry and unavailable-photo safeguards are unchanged. Photos still use object-contain, not a misleading crop. Mobile frame has a 140px minimum for readable fallback text and explicit width/min-width so no page overflow.
+
+Verified signed-in loaded desktop and mobile Day/Night, existing AI portrait action, anonymous denial, no runtime errors, ten photo/team tests and preview build OK. Screenshots: `compact-screenshots/`. Files: `src/components/home/VehicleSpotlight.tsx`, `src/styles.css`.
+
+Uploaded workforce graphic reviewed as a reference, not proof of functioning named agents; no asset substitution or unbuilt agent activation. Uploaded sample-inventory.csv reviewed only: ten rows, ten distinct VINs and stock numbers; no photo URL, availability or dealership columns. VIN-like identifiers are not validated as real vehicles. No import, shared-dealer seeding, customer mutation, publication or legacy change performed.
