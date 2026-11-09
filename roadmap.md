@@ -1,6 +1,7 @@
 # DealerIQ Platform Roadmap
 
 ## Curved chrome continuity
+- [ ] Lighten sidebar photo tint for a glass-like view of the car while retaining readable white labels.
 - [ ] Compare uploaded Storm Buddy screenshots; match sweeping sidebar silhouette and seamless toolbar join, including mobile.
 - [ ] Replace straight sidebar/toolbar joins with a continuous Storm Buddy-inspired curved ribbon; eliminate duplicate brand-bar sizing.
 - [ ] Visually verify green/blue Day/Night at owner viewport and mobile, preserve controls; no publish.
