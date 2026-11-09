@@ -3,7 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { teamQuery } from "@/lib/queries";
 import { VehicleSpotlight } from "@/components/home/VehicleSpotlight";
-import { AiTeam } from "@/components/assistant/AiTeam";
+import { ExecutiveAssistant } from "@/components/assistant/ExecutiveAssistant";
 import { CustomerActivity } from "@/components/home/CustomerActivity";
 import { useT } from "@/lib/i18n";
 import { RecentActivity } from "@/components/activity/RecentActivity";
@@ -71,7 +71,7 @@ function Dashboard() {
       <PanelPrefsProvider userId={user.id}>
         <section className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start">
           <VehicleSpotlight dealershipId={dealershipId} leads={context.data?.leads ?? []} preferredCustomerId={context.data?.conversations.find((c) => c.id === waiting[0]?.conversation_id)?.customer_id ?? null} />
-          <div className="min-w-0 lg:col-span-2 lg:row-start-2"><AiTeam dealershipId={dealershipId} roles={roles} compact /></div>
+          <div className="min-w-0 lg:col-span-2 lg:row-start-2"><ExecutiveAssistant dealershipId={dealershipId} roles={roles} /></div>
           <div className="lg:col-start-2 lg:row-start-1"><CustomerActivity dealershipId={dealershipId} me={user.id} queue={context.data?.queue ?? []} now={Date.now()} /></div>
         </section>
         {isManager(roles) && <div><CollapsiblePanel id="overview-followups" title="Follow-up overview" icon={null} defaultOpen={false} summary="Queue and cadence status"><FollowUpCommandCenter dealershipId={dealershipId} compact /></CollapsiblePanel></div>}

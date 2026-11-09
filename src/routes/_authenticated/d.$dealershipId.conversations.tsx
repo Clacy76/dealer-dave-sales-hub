@@ -17,6 +17,7 @@ import { CHANNELS, conversationsQuery, customerName, label, messagesQuery } from
 
 export const Route = createFileRoute("/_authenticated/d/$dealershipId/conversations")({
   head: () => pageMeta("Conversations — DealerIQ Sales Hub", "Customer conversation inbox with history, notes and staff takeover."),
+  validateSearch: (search: Record<string, unknown>): { conversation?: string } => ({ ...(typeof search["conversation"] === "string" && /^[0-9a-f-]{36}$/i.test(search["conversation"]) ? { conversation: search["conversation"] } : {}) }),
   component: Inbox,
 });
 
@@ -28,11 +29,13 @@ const KIND_STYLE: Record<string, string> = {
 function Inbox() {
   const { dealershipId } = Route.useParams();
   const { user } = useWorkspace(dealershipId);
+  const { conversation } = Route.useSearch();
   const qc = useQueryClient();
   const convs = useQuery(conversationsQuery(dealershipId));
   const team = useQuery(teamQuery(dealershipId));
   const [filter, setFilter] = useState("open");
-  const [selected, setSelected] = useState<string | null>(null);
+  const [selected, setSelected] = useState<string | null>(conversation ?? null);
+  useEffect(() => { if (conversation) setSelected(conversation); }, [conversation]);
   const list = (convs.data ?? []).filter((c) => filter === "all" || c.status === filter || (filter === "mine" && c.assigned_to === user.id));
   const current = (convs.data ?? []).find((c) => c.id === selected) ?? null;
   useAssistantFocus(current ? { type: "conversation", id: current.id, label: "Selected conversation" } : null);

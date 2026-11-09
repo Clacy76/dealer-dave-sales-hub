@@ -1,5 +1,12 @@
 # DealerIQ Platform Roadmap
 
+## Single Executive Assistant MVP
+- [x] Replaced both dashboard avatar rows with one employee-facing portrait/composer, real read-only previews and secondary specialist tools; Dave stays customer-facing.
+- [x] Typed registry: inventory/activity/appointments/customer-pipeline reads, exact-vehicle factual Facebook draft, lead preview, follow-up/scheduling/QR review links. Read-only polling opens an actual Dave-sourced waiting conversation directly.
+- [x] Signed-in owner exercised inventory, QA Honda price/placeholder ad preview, marketing review, actual inbox selection, lead preview with disabled commit, appointments/pipeline/outbound denial; Day/Night/mobile inspected, zero customer mutations/runtime errors.
+- [ ] BLOCKED: isolated database approval and atomic audited idempotent RPC for confirmed lead writes; existing inline lead workflow is non-atomic and cannot be reused safely. No shared schema change applied.
+- [ ] BLOCKED: corporate enable/disable, entitlements, enforced quotas/spend and dedicated salesperson/manager/cross-tenant accounts for live role testing; provider publication/voice/outbound remain unverified/off.
+
 ## Compact spotlight for AI team balance
 - [x] Inspected sample-inventory.csv read-only: 10 rows, unique VIN/stock, no images/availability/dealer column; no import performed.
 - [x] Reduced photo height exactly one third (348px → 232px at test desktop), tightened details spacing/headline; full spotlight 586px → 458px with accessible controls preserved.

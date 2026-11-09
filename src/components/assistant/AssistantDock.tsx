@@ -15,6 +15,8 @@ const FocusCtx = createContext<{ focus: Focus; setFocus: (f: Focus) => void; ope
 
 const AgentOpenCtx = createContext<((agent: AgentId) => void) | null>(null);
 export const useOpenTeamAgent = () => useContext(AgentOpenCtx);
+const ExecutiveOpenCtx = createContext<(() => void) | null>(null);
+export const useOpenExecutiveAssistant = () => useContext(ExecutiveOpenCtx);
 
 /** Pages call this to tell the assistant what the user is looking at. Only ids are passed; the server re-reads under RLS. */
 export function useAssistantFocus(f: Focus | null) {
@@ -47,13 +49,15 @@ export function AssistantDock({ dealershipId, roles, children }: { dealershipId:
   return (
     <FocusCtx.Provider value={ctx}>
       <AgentOpenCtx.Provider value={openAgent}>
+      <ExecutiveOpenCtx.Provider value={() => openAgent("sales")}>
       {children}
-      <Button onClick={() => setOpen(true)} className="fixed bottom-4 right-4 z-40 size-12 rounded-full p-0 shadow-lg md:bottom-5 md:right-5 md:h-10 md:w-auto md:rounded-md md:px-4" aria-label="Ask Dave"><Bot className="h-5 w-5 md:mr-2 md:h-4 md:w-4" /><span className="hidden md:inline">Ask Dave</span></Button>
+      <Button onClick={() => openAgent("sales")} className="fixed bottom-4 right-4 z-40 size-12 rounded-full p-0 shadow-lg md:bottom-5 md:right-5 md:h-10 md:w-auto md:rounded-md md:px-4" aria-label="Executive Assistant"><Bot className="h-5 w-5 md:mr-2 md:h-4 md:w-4" /><span className="hidden md:inline">Executive Assistant</span></Button>
       <Sheet open={isOpen} onOpenChange={setOpen}>
         <SheetContent className="flex w-full flex-col gap-3 sm:max-w-lg">
           <AssistantPanel key={selectedAgent} initialAgent={selectedAgent} dealershipId={dealershipId} roles={roles} focus={focus} />
         </SheetContent>
       </Sheet>
+      </ExecutiveOpenCtx.Provider>
       </AgentOpenCtx.Provider>
     </FocusCtx.Provider>
   );
@@ -110,14 +114,14 @@ function AssistantPanel({ dealershipId, roles, focus, initialAgent }: { dealersh
   return (
     <>
       <SheetHeader>
-        <SheetTitle className="flex items-center gap-2"><Bot className="h-5 w-5" />My AI Assistant</SheetTitle>
+        <SheetTitle className="flex items-center gap-2"><Bot className="h-5 w-5" />DealerIQ Executive Assistant</SheetTitle>
         <SheetDescription>Suggestions only. Nothing is sent to customers; actions run only after you confirm, and every step is logged.</SheetDescription>
       </SheetHeader>
-      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Choose agent">
+      <details><summary className="cursor-pointer text-xs text-muted-foreground">Specialist tools</summary><div className="mt-2 flex flex-wrap gap-2" role="tablist" aria-label="Choose agent">
         {agents.map((a) => (
           <Button key={a.id} role="tab" aria-selected={a.id === agent} size="sm" variant={a.id === agent ? "default" : "outline"} onClick={() => { setAgent(a.id); setThreadId(undefined); }}>{a.title}</Button>
         ))}
-      </div>
+      </div></details>
       <div className="flex items-center justify-between text-xs text-muted-foreground">
         <span>{current.name}: {current.blurb}</span>
         <Button size="sm" variant="ghost" onClick={() => setThreadId(undefined)} aria-label="New chat"><Plus className="h-3 w-3" />New</Button>

@@ -11,7 +11,7 @@ import { CollapsiblePanel, PanelPrefsProvider } from "@/components/dashboard/Col
 import { customerName } from "@/lib/crm/queries";
 import { CustomerActivity } from "@/components/home/CustomerActivity";
 import { VehicleSpotlight } from "@/components/home/VehicleSpotlight";
-import { AiTeam } from "@/components/assistant/AiTeam";
+import { ExecutiveAssistant } from "@/components/assistant/ExecutiveAssistant";
 import { calmPick, type CalmItem } from "@/lib/crm/calm-home";
 import { cn } from "@/lib/utils";
 import { OpportunityMap } from "@/components/map/OpportunityMap";
@@ -89,7 +89,7 @@ function Home() {
         <PanelPrefsProvider userId={me}>
           <section className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start">
             <VehicleSpotlight dealershipId={dealershipId} leads={(d?.leads ?? [])} preferredCustomerId={spotCustomer} />
-            <div className="min-w-0 lg:col-span-2 lg:row-start-2"><AiTeam dealershipId={dealershipId} roles={roles} compact /></div>
+            <div className="min-w-0 lg:col-span-2 lg:row-start-2"><ExecutiveAssistant dealershipId={dealershipId} roles={roles} /></div>
             <div className="space-y-4 lg:col-start-2 lg:row-start-1">
               <CustomerActivity dealershipId={dealershipId} me={me} queue={(d?.queue ?? [])} now={now} />
               <section aria-labelledby="quick-h" className="editorial-quick-actions">
