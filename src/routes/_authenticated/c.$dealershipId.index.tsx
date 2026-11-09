@@ -13,6 +13,7 @@ import { CustomerActivity } from "@/components/home/CustomerActivity";
 import { useSpotlightPreview } from "@/components/home/useSpotlightPreview";
 import { VehicleSpotlight } from "@/components/home/VehicleSpotlight";
 import { ExecutiveAssistant } from "@/components/assistant/ExecutiveAssistant";
+import { ArrangeableDashboard } from "@/components/home/ArrangeableDashboard";
 import { calmPick, type CalmItem } from "@/lib/crm/calm-home";
 import { cn } from "@/lib/utils";
 import { OpportunityMap } from "@/components/map/OpportunityMap";
@@ -80,24 +81,17 @@ function Home() {
         <p className="text-sm text-muted-foreground">{new Date(now).toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" })}</p>
       </header>
 
-      <div className="grid items-start gap-4 lg:grid-cols-[360px_minmax(0,1fr)]">
-      <ExecutiveAssistant dealershipId={dealershipId} roles={roles} />
-      <div>
-      {q.isLoading ? <p role="status" className="text-muted-foreground">Loading…</p> : q.error ? <p className="text-destructive">Couldn't load your day.</p> : (<>
-        <section className="editorial-kpis">
-          <Kpi label={t("home.messages")} value={unread} icon={MessageSquare} to="/d/$dealershipId/conversations" dealershipId={dealershipId} />
-          <Kpi label={t("home.followups")} value={due.length} icon={CalendarClock} to="/c/$dealershipId/workspace" dealershipId={dealershipId} />
-          <Kpi label={t("home.appointments")} value={d?.appts.length ?? 0} icon={CalendarDays} to="/c/$dealershipId/workspace" dealershipId={dealershipId} />
-        </section>
-        <NextAction item={item} dealershipId={dealershipId} />
-      </>)}
-      </div></div>
-      {!q.isLoading && !q.error && (<>
+      {q.isLoading ? <p role="status" className="text-muted-foreground">Loading…</p> : q.error ? <p className="text-destructive">Couldn't load your day.</p> : (
         <PanelPrefsProvider userId={me}>
-          <section className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start">
-            <VehicleSpotlight dealershipId={dealershipId} leads={(d?.leads ?? [])} preferredCustomerId={spotCustomer} preview={preview} />
-            <div className="space-y-4 lg:col-start-2 lg:row-start-1">
-              <CustomerActivity dealershipId={dealershipId} me={me} queue={(d?.queue ?? [])} now={now} onPreview={(id) => setPreviewConv((c) => (c === id ? null : id))} previewId={previewConv} />
+          <ArrangeableDashboard userId={me} blocks={{
+            assistant: <ExecutiveAssistant dealershipId={dealershipId} roles={roles} />,
+            "kpi-messages": <Kpi label={t("home.messages")} value={unread} icon={MessageSquare} to="/d/$dealershipId/conversations" dealershipId={dealershipId} />,
+            "kpi-followups": <Kpi label={t("home.followups")} value={due.length} icon={CalendarClock} to="/c/$dealershipId/workspace" dealershipId={dealershipId} />,
+            "kpi-appts": <Kpi label={t("home.appointments")} value={d?.appts.length ?? 0} icon={CalendarDays} to="/c/$dealershipId/workspace" dealershipId={dealershipId} />,
+            next: <NextAction item={item} dealershipId={dealershipId} />,
+            spotlight: <VehicleSpotlight dealershipId={dealershipId} leads={(d?.leads ?? [])} preferredCustomerId={spotCustomer} preview={preview} />,
+            activity: <CustomerActivity dealershipId={dealershipId} me={me} queue={(d?.queue ?? [])} now={now} onPreview={(id) => setPreviewConv((c) => (c === id ? null : id))} previewId={previewConv} />,
+            quick: (
               <section aria-labelledby="quick-h" className="editorial-quick-actions">
                 <h2 id="quick-h" className="mb-3 text-sm font-bold">{t("home.quickActions")}</h2>
                 <div className="grid gap-1">
@@ -107,8 +101,8 @@ function Home() {
                   <Tile to="/c/$dealershipId/profile" label="My card" hint="Share your card" icon={IdCard} tone="bg-kpi-purple/12 text-kpi-purple" dealershipId={dealershipId} />
                 </div>
               </section>
-            </div>
-          </section>
+            ),
+          }} />
           <div className="editorial-secondary mt-6 grid gap-0">
             <CollapsiblePanel id="home2-leads" title={t("home.myLeads")} icon={<Users className="size-4" />} tone="blue" defaultOpen={false} summary={`${(d?.leads ?? []).length} open`}>
               <ul className="divide-y text-sm">
@@ -141,7 +135,7 @@ function Home() {
             </CollapsiblePanel>
           </div>
         </PanelPrefsProvider>
-      </>)}
+      )}
     </div>
   );
 }
