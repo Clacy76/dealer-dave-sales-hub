@@ -141,9 +141,9 @@ function NextAction({ item, dealershipId }: { item: CalmItem; dealershipId: stri
 type TileTo = "/d/$dealershipId/leads" | "/c/$dealershipId/inventory" | "/d/$dealershipId/deals" | "/c/$dealershipId/profile";
 function Tile({ to, label, hint, icon: Icon, tone, dealershipId }: { to: TileTo; label: string; hint: string; icon: ComponentType<{ className?: string }>; tone: string; dealershipId: string }) {
   return (
-    <Link to={to} params={{ dealershipId }} className="group flex min-h-20 flex-col gap-2 rounded-lg border bg-muted/20 p-3 transition hover:-translate-y-0.5 hover:shadow-lift motion-reduce:transition-none">
-      <span className="flex items-start justify-between"><span className={cn("grid size-9 place-items-center rounded-lg", tone)}><Icon className="size-4" /></span><ArrowRight className="size-4 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" /></span>
-      <span className="mt-auto"><span className="block text-sm font-bold">{label}</span><span className="block text-[11px] text-muted-foreground">{hint}</span></span>
+    <Link to={to} params={{ dealershipId }} className="flex min-h-14 items-center gap-2 rounded-lg border bg-muted/20 p-2 transition hover:bg-card hover:shadow-sm motion-reduce:transition-none">
+      <span className={cn("grid size-9 shrink-0 place-items-center rounded-lg", tone)}><Icon className="size-4" /></span>
+      <span className="min-w-0"><span className="block truncate text-sm font-bold">{label}</span><span className="block truncate text-[11px] text-muted-foreground">{hint}</span></span>
     </Link>
   );
 }

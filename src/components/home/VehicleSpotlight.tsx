@@ -59,7 +59,7 @@ export function VehicleSpotlight({ dealershipId, leads, preferredCustomerId }: {
             {ordered.slice(0, 5).map((l) => (
               <button key={l.id} type="button" role="radio" aria-checked={l.id === sel?.id} onClick={() => setPicked(l.id)}
                 className={cn("min-h-9 rounded-full px-3 text-xs font-semibold", l.id === sel?.id ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground")}>
-                {l.first_name}{!l.vehicle_id && <span className="sr-only"> (no vehicle)</span>}
+                {l.first_name}{l.last_name ? ` ${l.last_name[0]}.` : ""}{!l.vehicle_id && <span className="sr-only"> (no vehicle)</span>}
               </button>
             ))}
           </div>
