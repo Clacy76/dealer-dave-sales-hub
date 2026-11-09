@@ -1,5 +1,9 @@
 # DealerIQ Platform Roadmap
 
+## Visible dashboard AI portraits
+- [ ] Replace dashboard text grid with always-visible circular portrait buttons, Dave first, direct real tool access and mobile horizontal scroll.
+- [ ] Verify portrait clicks and real dashboard screenshots Day/Night/mobile; retain existing role and safety limits, no publish.
+
 ## AI Team discovery and safe management
 - [x] Persistent AI Team entry below Dashboard and one glossy, pinstriped section below spotlight; shared assistant and real studios reused.
 - [x] Role-scoped /d/$dealershipId/ai-team and /c/$dealershipId/ai-team; existing Dave/marketing/follow-up links, corporate AI oversight tab and explicit usage/entitlement blockers.
