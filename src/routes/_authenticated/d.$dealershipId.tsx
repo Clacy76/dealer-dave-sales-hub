@@ -61,7 +61,7 @@ function DealershipLayout() {
   ];
   return (
     <WorkspaceShell title={dealership.name} subtitle="Dealership workspace" nav={nav}>
-      <AssistantDock dealershipId={dealershipId} roles={roles}><Outlet /></AssistantDock>
+      {pathname === `${base}/demo` ? <Outlet /> : <AssistantDock dealershipId={dealershipId} roles={roles}><Outlet /></AssistantDock>}
     </WorkspaceShell>
   );
 }
