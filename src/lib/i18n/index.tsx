@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { applyToDocument, readLocal, sanitize, writeLocal, type UiPrefs } from "@/lib/ui-prefs";
 import { translate, navLabel, type MsgKey } from "./messages";
+import { loadDashboard } from "@/lib/dashboard-settings";
 
 type Ctx = { prefs: UiPrefs; update: (p: Partial<UiPrefs> | ((cur: UiPrefs) => UiPrefs)) => void; lang: string; t: (k: MsgKey) => string; nav: (label: string) => string; setDealerPalette: (p: string | null) => void };
 const PrefsCtx = createContext<Ctx>({ prefs: {}, update: () => {}, lang: "en", t: (k) => translate("en", k), nav: (l) => l, setDealerPalette: () => {} });
@@ -39,7 +40,10 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
     setPrefs((cur) => {
       const next = sanitize(typeof p === "function" ? p(cur) : { ...cur, ...p });
       writeLocal(next);
-      if (user) void supabase.from("profiles").update({ ui_prefs: next }).eq("id", user.id);
+      if (user) void Promise.all([loadDashboard(user.id, "c"), loadDashboard(user.id, "d")]).then(([c, d]) => {
+        const dashboardLayouts = { ...(c ? { c } : {}), ...(d ? { d } : {}) };
+        return supabase.from("profiles").update({ ui_prefs: { ...next, dashboardLayouts } }).eq("id", user.id);
+      });
       return next;
     });
   }, [user]);
