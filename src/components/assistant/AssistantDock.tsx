@@ -9,6 +9,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { agentsForRoles, type AgentId, type FocusType, type Proposal } from "@/lib/agents/catalog";
 import { assistantChat, assistantAct } from "@/lib/agents/assistant.functions";
+import { assistantDisplayName } from "@/lib/agents/identity";
+import { assistantLeadContext } from "@/lib/agents/lead-context.functions";
 
 type Focus = { type: FocusType; id?: string; label?: string };
 const FocusCtx = createContext<{ focus: Focus; setFocus: (f: Focus) => void; open: (f?: Focus) => void } | null>(null);
@@ -17,6 +19,8 @@ const AgentOpenCtx = createContext<((agent: AgentId) => void) | null>(null);
 export const useOpenTeamAgent = () => useContext(AgentOpenCtx);
 const ExecutiveOpenCtx = createContext<(() => void) | null>(null);
 export const useOpenExecutiveAssistant = () => useContext(ExecutiveOpenCtx);
+const IdentityCtx = createContext(assistantDisplayName(undefined));
+export const useAssistantName = () => useContext(IdentityCtx);
 
 /** Pages call this to tell the assistant what the user is looking at. Only ids are passed; the server re-reads under RLS. */
 export function useAssistantFocus(f: Focus | null) {
@@ -31,8 +35,9 @@ export function useAssistantFocus(f: Focus | null) {
 }
 export function AskAssistantButton({ focus }: { focus: Focus }) {
   const c = useContext(FocusCtx);
+  const name = useAssistantName();
   if (!c) return null;
-  return <Button size="sm" variant="outline" onClick={() => c.open(focus)}><Bot className="mr-1 h-4 w-4" />Ask AI</Button>;
+  return <Button size="sm" variant="outline" onClick={() => c.open(focus)}><Bot className="mr-1 h-4 w-4" />Ask {name}</Button>;
 }
 
 const LABEL: Record<FocusType, string> = { general: "General", lead: "Lead", conversation: "Conversation", vehicle: "Vehicle", appointment: "Appointment", deal: "Deal" };
@@ -41,25 +46,26 @@ export function AssistantDock({ dealershipId, roles, children }: { dealershipId:
   const [focus, setFocus] = useState<Focus>({ type: "general" });
   const [isOpen, setOpen] = useState(false);
   const [selectedAgent, setSelectedAgent] = useState<AgentId>("sales");
+  const name = assistantDisplayName(undefined); // No safe dealership name field exists yet.
   const openAgent = (agent: AgentId) => {
     if (!agentsForRoles(roles).some(a => a.id === agent)) return;
     setSelectedAgent(agent); setFocus({ type: "general" }); setOpen(true);
   };
-  const ctx = useMemo(() => ({ focus, setFocus, open: (f?: Focus) => { if (f) setFocus(f); setOpen(true); } }), [focus]);
+  const ctx = useMemo(() => ({ focus, setFocus, open: (f?: Focus) => { setSelectedAgent("sales"); if (f) setFocus(f); setOpen(true); } }), [focus]);
   return (
-    <FocusCtx.Provider value={ctx}>
+    <IdentityCtx.Provider value={name}><FocusCtx.Provider value={ctx}>
       <AgentOpenCtx.Provider value={openAgent}>
       <ExecutiveOpenCtx.Provider value={() => openAgent("sales")}>
       {children}
-      <Button onClick={() => openAgent("sales")} className="fixed bottom-4 right-4 z-40 size-12 rounded-full p-0 shadow-lg md:bottom-5 md:right-5 md:h-10 md:w-auto md:rounded-md md:px-4" aria-label="Executive Assistant"><Bot className="h-5 w-5 md:mr-2 md:h-4 md:w-4" /><span className="hidden md:inline">Executive Assistant</span></Button>
+      <Button onClick={() => ctx.open()} className="fixed bottom-4 right-4 z-40 size-12 rounded-full p-0 shadow-lg md:bottom-5 md:right-5 md:h-10 md:w-auto md:rounded-md md:px-4" aria-label={`Ask ${name}`}><Bot className="h-5 w-5 md:mr-2 md:h-4 md:w-4" /><span className="hidden md:inline">Ask {name}</span></Button>
       <Sheet open={isOpen} onOpenChange={setOpen}>
         <SheetContent className="flex w-full flex-col gap-3 sm:max-w-lg">
-          <AssistantPanel key={selectedAgent} initialAgent={selectedAgent} dealershipId={dealershipId} roles={roles} focus={focus} />
+          <AssistantPanel key={`${selectedAgent}/${focus.type}/${focus.id ?? "general"}`} initialAgent={selectedAgent} dealershipId={dealershipId} roles={roles} focus={focus} />
         </SheetContent>
       </Sheet>
       </ExecutiveOpenCtx.Provider>
       </AgentOpenCtx.Provider>
-    </FocusCtx.Provider>
+    </FocusCtx.Provider></IdentityCtx.Provider>
   );
 }
 
@@ -67,7 +73,10 @@ type Msg = { id: string; role: string; body: string; proposals: (Proposal & { st
 
 function AssistantPanel({ dealershipId, roles, focus, initialAgent }: { dealershipId: string; roles: string[]; focus: Focus; initialAgent: AgentId }) {
   const agents = agentsForRoles(roles);
-  const [agent, setAgent] = useState<AgentId>(agents.some(a => a.id === initialAgent) ? initialAgent : agents[0]?.id ?? "sales");
+  const agent: AgentId = agents.some(a => a.id === initialAgent) ? initialAgent : agents[0]?.id ?? "sales";
+  const name = useAssistantName();
+  const readLead = useServerFn(assistantLeadContext);
+  const lead = useQuery({ queryKey: ["assistant-lead-context", dealershipId, focus.id], enabled: focus.type === "lead" && !!focus.id, queryFn: () => { if (!focus.id) throw new Error("Lead required"); return readLead({ data: { dealershipId, customerId: focus.id } }); } });
   const [threadId, setThreadId] = useState<string | undefined>();
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
@@ -114,21 +123,17 @@ function AssistantPanel({ dealershipId, roles, focus, initialAgent }: { dealersh
   return (
     <>
       <SheetHeader>
-        <SheetTitle className="flex items-center gap-2"><Bot className="h-5 w-5" />DealerIQ Executive Assistant</SheetTitle>
+        <SheetTitle className="flex items-center gap-2"><Bot className="h-5 w-5" />{name}</SheetTitle>
         <SheetDescription>Suggestions only. Nothing is sent to customers; actions run only after you confirm, and every step is logged.</SheetDescription>
       </SheetHeader>
-      <details><summary className="cursor-pointer text-xs text-muted-foreground">Specialist tools</summary><div className="mt-2 flex flex-wrap gap-2" role="tablist" aria-label="Choose agent">
-        {agents.map((a) => (
-          <Button key={a.id} role="tab" aria-selected={a.id === agent} size="sm" variant={a.id === agent ? "default" : "outline"} onClick={() => { setAgent(a.id); setThreadId(undefined); }}>{a.title}</Button>
-        ))}
-      </div></details>
       <div className="flex items-center justify-between text-xs text-muted-foreground">
-        <span>{current.name}: {current.blurb}</span>
+        <span>Internal Executive Assistant · Human-led decisions</span>
         <Button size="sm" variant="ghost" onClick={() => setThreadId(undefined)} aria-label="New chat"><Plus className="h-3 w-3" />New</Button>
       </div>
       <Badge variant="secondary" className="w-fit">Context: {LABEL[focus.type]}{focus.label ? ` · ${focus.label}` : ""}</Badge>
+      {focus.type === "lead" && <div className="space-y-2 border-s-2 border-primary pl-3 text-sm" aria-label="Authorized lead context">{lead.isPending ? <p role="status">Reading this lead…</p> : lead.error ? <p role="alert">Lead context unavailable; no customer facts assumed.</p> : lead.data && <><p className="font-semibold">{lead.data.lead.first_name} {lead.data.lead.last_name}</p><p className="text-xs text-muted-foreground">{lead.data.lead.status} · {lead.data.lead.source} · {lead.data.lead.contact_consent_at ? "Consent recorded; check channel opt-ins" : "No contact consent recorded"}</p>{lead.data.conversations.map(c => <p key={c.id} className="text-xs">{c.handler === "dave" ? "Dave" : "Staff"} · {c.status} · Handoff: {c.handoff_status ?? "none"}{c.handoff_reason ? ` · ${c.handoff_reason}` : ""}</p>)}{!lead.data.conversations.length && <p className="text-xs">No authorized conversations.</p>}<div className="flex flex-wrap gap-1">{["Summarize this lead", "Draft a follow-up for review", "Suggest the next action"].map(s => <Button key={s} variant="outline" size="sm" onClick={() => setText(s)}>{s}</Button>)}</div></>}</div>}
       <div className="flex-1 space-y-3 overflow-y-auto rounded-md border p-3" aria-live="polite">
-        {!threadId && <p className="text-sm text-muted-foreground">Ask {current.name} anything about this {LABEL[focus.type].toLowerCase()}.</p>}
+        {!threadId && <p className="text-sm text-muted-foreground">Ask {name} about this {LABEL[focus.type].toLowerCase()}.</p>}
         {(threadId ? msgs.data ?? [] : []).map((m) => (
           <div key={m.id} className={m.role === "user" ? "ml-8 rounded-md bg-muted p-2 text-sm" : "mr-4 text-sm"}>
             <p className="whitespace-pre-wrap">{m.body}</p>
@@ -146,12 +151,12 @@ function AssistantPanel({ dealershipId, roles, focus, initialAgent }: { dealersh
             ))}
           </div>
         ))}
-        {busy && <p className="text-sm text-muted-foreground" role="status">{current.name} is thinking…</p>}
+        {busy && <p className="text-sm text-muted-foreground" role="status">{name} is thinking…</p>}
       </div>
       {err && <p className="text-sm text-destructive">{err}</p>}
       <div className="flex gap-2">
         <Textarea aria-label="Message the assistant" value={text} onChange={(e) => setText(e.target.value)} rows={2} maxLength={2000}
-          onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }} placeholder={`Message ${current.name}…`} />
+          onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }} placeholder={`Message ${name}…`} />
         <Button onClick={send} disabled={busy || !text.trim()}>Send</Button>
       </div>
     </>
