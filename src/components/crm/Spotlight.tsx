@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { HandoffBody } from "@/components/crm/HandoffControls";
+import { LeadFollowUpTimeline } from "@/components/followup/LeadFollowUpTimeline";
 import { signedPhotoUrls, vehicleTitle, money } from "@/lib/inventory/queries";
 import { customerName, label } from "@/lib/crm/queries";
 import { nextAction } from "@/lib/crm/next-action";
@@ -123,6 +124,7 @@ export function Spotlight({ dealershipId, customerId, me, embedded = false }: { 
         <div className="min-w-0 space-y-3 p-4">
           <div className="rounded-lg border-l-4 border-primary bg-primary/5 p-3"><p className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">Next recommended action</p><p className="flex items-start gap-1 text-sm font-medium"><ArrowRight className="mt-0.5 size-4 shrink-0 text-primary" />{next.text}</p></div>
           <div className="rounded-lg border p-3"><HandoffBody dealershipId={dealershipId} customerId={c.id} /></div>
+          <details className="rounded-lg border p-3"><summary className="cursor-pointer text-xs font-semibold">Dave follow-up schedule</summary><div className="mt-2"><LeadFollowUpTimeline dealershipId={dealershipId} customerId={c.id} /></div></details>
           <div className="text-xs">
             <p className="mb-1 font-semibold">Follow-ups & appointments</p>
             {appts.map((a, i) => <p key={i} className="flex items-center gap-1"><CalendarDays className="size-3" />{label(a.kind)} · {fmt(a.starts_at)}</p>)}

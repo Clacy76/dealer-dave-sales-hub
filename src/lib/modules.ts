@@ -28,7 +28,7 @@ export const DEALERSHIP_MODULES: ModuleInfo[] = [
   { slug: "appointments", label: "Appointments", phase: 6, status: "Planned", summary: "Salespeople schedule appointments on My Day (real records). Team calendar, business-hours and conflict checks not built." },
   { slug: "deals", label: "Deal Desk", phase: 10, status: "Working", summary: "Multi-pencil worksheet with taxes, fees, trades and payments (estimates), manager approval and deal status. Lease and F&I menus not built." },
   { slug: "finance", label: "Finance", phase: 9, status: "Needs Configuration", summary: "Lender profiles work. Credit applications and lender submission are switched off until a compliant provider, consent and security review are approved." },
-  { slug: "follow-up", label: "Follow-Up", phase: 7, status: "Planned", summary: "Automated email and SMS follow-up with consent, opt-out, quiet hours, and pause during staff takeover. Email and SMS need providers." },
+  { slug: "follow-up", label: "Follow-Up", phase: 7, status: "Needs Configuration", summary: "Dave follow-up cadences, consent, opt-out, quiet hours and queue are built (Dave Follow-Up page). Texts and emails stay unsent until a provider is connected and approved." },
   { slug: "reports", label: "Reports", phase: 12, status: "Planned", summary: "Inventory health, QR activity, Dave analytics, leads, appointments, and confirmed sales from actual records." },
   { slug: "integrations", label: "Integrations", phase: 2, status: "Needs Configuration", summary: "Inventory feed setup works (HTTPS CSV/JSON/XML pulls, signed webhooks, owner approval, run history). Provider-specific vAuto/CDK/Tekion access, SFTP, CRM/DMS and messaging still need configuration." },
 ];

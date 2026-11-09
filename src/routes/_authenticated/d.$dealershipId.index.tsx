@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/WorkspaceShell";
 import { auditQuery, locationsQuery, teamQuery } from "@/lib/queries";
 import { useWorkspace } from "@/lib/use-workspace";
 import { isManager } from "@/lib/modules";
+import { FollowUpCommandCenter } from "@/components/followup/FollowUpCommandCenter";
 
 export const Route = createFileRoute("/_authenticated/d/$dealershipId/")({
   head: () => pageMeta("Inventory dashboard — DealerIQ Sales Hub", "Dealership inventory and print portal overview."),
@@ -37,6 +38,8 @@ function Dashboard() {
           </div>
         ))}
       </div>
+
+      {isManager(roles) && <div className="mt-6"><FollowUpCommandCenter dealershipId={dealershipId} compact /></div>}
 
       <h2 className="mt-10 text-lg font-bold">Get set up</h2>
       <ol className="mt-3 grid gap-3 md:grid-cols-3">

@@ -1047,6 +1047,393 @@ export type Database = {
           },
         ]
       }
+      followup_cadences: {
+        Row: {
+          active: boolean
+          created_at: string
+          dealership_id: string
+          id: string
+          name: string
+          steps: Json
+          trigger_kind: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          active?: boolean
+          created_at?: string
+          dealership_id: string
+          id?: string
+          name: string
+          steps?: Json
+          trigger_kind: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          dealership_id?: string
+          id?: string
+          name?: string
+          steps?: Json
+          trigger_kind?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "followup_cadences_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      followup_change_requests: {
+        Row: {
+          created_at: string
+          customer_id: string
+          dealership_id: string
+          id: string
+          request: string
+          requested_by: string
+          resolved_by: string | null
+          status: string
+        }
+        Insert: {
+          created_at?: string
+          customer_id: string
+          dealership_id: string
+          id?: string
+          request: string
+          requested_by: string
+          resolved_by?: string | null
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          customer_id?: string
+          dealership_id?: string
+          id?: string
+          request?: string
+          requested_by?: string
+          resolved_by?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "followup_change_requests_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "followup_change_requests_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      followup_consents: {
+        Row: {
+          channel: string
+          created_at: string
+          customer_id: string
+          dealership_id: string
+          id: string
+          recorded_by: string | null
+          source: string
+          status: string
+        }
+        Insert: {
+          channel: string
+          created_at?: string
+          customer_id: string
+          dealership_id: string
+          id?: string
+          recorded_by?: string | null
+          source: string
+          status: string
+        }
+        Update: {
+          channel?: string
+          created_at?: string
+          customer_id?: string
+          dealership_id?: string
+          id?: string
+          recorded_by?: string | null
+          source?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "followup_consents_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "followup_consents_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      followup_enrollments: {
+        Row: {
+          cadence_id: string
+          created_by: string
+          customer_id: string
+          dealership_id: string
+          id: string
+          started_at: string
+          status: string
+          stop_reason: string | null
+          updated_at: string
+        }
+        Insert: {
+          cadence_id: string
+          created_by: string
+          customer_id: string
+          dealership_id: string
+          id?: string
+          started_at?: string
+          status?: string
+          stop_reason?: string | null
+          updated_at?: string
+        }
+        Update: {
+          cadence_id?: string
+          created_by?: string
+          customer_id?: string
+          dealership_id?: string
+          id?: string
+          started_at?: string
+          status?: string
+          stop_reason?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "followup_enrollments_cadence_id_fkey"
+            columns: ["cadence_id"]
+            isOneToOne: false
+            referencedRelation: "followup_cadences"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "followup_enrollments_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "followup_enrollments_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      followup_settings: {
+        Row: {
+          business_end: string
+          business_start: string
+          dealership_id: string
+          max_touches_per_week: number
+          paused: boolean
+          quiet_end: string
+          quiet_start: string
+          reps_can_pause: boolean
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          business_end?: string
+          business_start?: string
+          dealership_id: string
+          max_touches_per_week?: number
+          paused?: boolean
+          quiet_end?: string
+          quiet_start?: string
+          reps_can_pause?: boolean
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          business_end?: string
+          business_start?: string
+          dealership_id?: string
+          max_touches_per_week?: number
+          paused?: boolean
+          quiet_end?: string
+          quiet_start?: string
+          reps_can_pause?: boolean
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "followup_settings_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: true
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      followup_templates: {
+        Row: {
+          approved_at: string | null
+          approved_by: string | null
+          body: string
+          channel: string
+          created_at: string
+          created_by: string
+          dealership_id: string
+          id: string
+          name: string
+          status: string
+          subject: string | null
+          updated_at: string
+        }
+        Insert: {
+          approved_at?: string | null
+          approved_by?: string | null
+          body: string
+          channel: string
+          created_at?: string
+          created_by: string
+          dealership_id: string
+          id?: string
+          name: string
+          status?: string
+          subject?: string | null
+          updated_at?: string
+        }
+        Update: {
+          approved_at?: string | null
+          approved_by?: string | null
+          body?: string
+          channel?: string
+          created_at?: string
+          created_by?: string
+          dealership_id?: string
+          id?: string
+          name?: string
+          status?: string
+          subject?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "followup_templates_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      followup_touches: {
+        Row: {
+          attempts: number
+          body_preview: string | null
+          channel: string
+          created_at: string
+          customer_id: string
+          dealership_id: string
+          enrollment_id: string
+          id: string
+          idempotency_key: string
+          last_attempt_at: string | null
+          provider_message_id: string | null
+          reason: string | null
+          scheduled_for: string
+          status: string
+          step_index: number
+          template_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          attempts?: number
+          body_preview?: string | null
+          channel: string
+          created_at?: string
+          customer_id: string
+          dealership_id: string
+          enrollment_id: string
+          id?: string
+          idempotency_key: string
+          last_attempt_at?: string | null
+          provider_message_id?: string | null
+          reason?: string | null
+          scheduled_for: string
+          status?: string
+          step_index: number
+          template_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          attempts?: number
+          body_preview?: string | null
+          channel?: string
+          created_at?: string
+          customer_id?: string
+          dealership_id?: string
+          enrollment_id?: string
+          id?: string
+          idempotency_key?: string
+          last_attempt_at?: string | null
+          provider_message_id?: string | null
+          reason?: string | null
+          scheduled_for?: string
+          status?: string
+          step_index?: number
+          template_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "followup_touches_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "followup_touches_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "followup_touches_enrollment_id_fkey"
+            columns: ["enrollment_id"]
+            isOneToOne: false
+            referencedRelation: "followup_enrollments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "followup_touches_template_id_fkey"
+            columns: ["template_id"]
+            isOneToOne: false
+            referencedRelation: "followup_templates"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       inventory_conflicts: {
         Row: {
           created_at: string
@@ -2101,6 +2488,10 @@ export type Database = {
           mine: boolean
           visible: boolean
         }[]
+      }
+      followup_stop_customer: {
+        Args: { _customer: string; _reason: string }
+        Returns: undefined
       }
       handoff_queue: {
         Args: { _dealership_id: string }

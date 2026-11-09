@@ -1,0 +1,2 @@
+# Follow-up
+- Dave follow-up: cadences/settings/templates are manager-only (RLS); enrollments and touches are written only server-side (`followup.functions.ts`) or by DB triggers (reply/STOP/sold/takeover stop follow-up). Compliance gates live in pure `src/lib/followup/engine.ts`; nothing is marked sent unless a provider confirms, and the adapter sends only with credentials plus FOLLOWUP_LIVE_SEND=true. Phone steps create salesperson call tasks; never auto-dial.
