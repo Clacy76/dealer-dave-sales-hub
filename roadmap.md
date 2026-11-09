@@ -1,5 +1,9 @@
 # DealerIQ Platform Roadmap
 
+## DealerSync recording mapping correction
+- [ ] Inspect 2.0 transport/schema/mappings; correct New/Used condition vs explicit availability mapping with regression tests, no live import or demo changes.
+- [ ] Report recording/config evidence separately from file receipt; document remaining 29-column/status vocabulary and receiver evidence needed for approved shadow intake.
+
 ## Parallel demo completion and Hiline shadow-feed preparation
 - [x] Owner verified 14 browser-only vehicles, QR/Dave/consent/lead/handoff/appointment/spotlight/reload/reset; three matching fictional owned assets, Honda placeholder, forced broken-image fallback, Day/Night/mobile evidence; no business writes.
 - [x] Inspected legacy/Academy snapshots and safe backend aggregate counts read-only; no Hiline runtime configuration found. Implemented offline same-dealer count/VIN/stock/price/status/photo comparison CLI plus six tests; shadow plan and gaps in docs/onboarding/hiline-shadow-migration.md. Never rerouted legacy.
