@@ -1,5 +1,9 @@
 # DealerIQ Platform Roadmap
 
+## Curved chrome continuity
+- [ ] Replace straight sidebar/toolbar joins with a continuous Storm Buddy-inspired curved ribbon; eliminate duplicate brand-bar sizing.
+- [ ] Visually verify green/blue Day/Night at owner viewport and mobile, preserve controls; no publish.
+
 ## Two-tone toolbar pinstripe refinement
 - [x] Inspected Storm Buddy source: inset light/deep edges and continuous accent/deep/glow lower ribbon; adapted to requested 3px upper/2px lower internal pinstripes on toolbar/sidebar brand only.
 - [x] Verified green/blue Day/Night screenshots, mobile sidebar/reduced-motion, actual color-picker and all seven derived palette edges; ten appearance tests pass, build OK; docs/toolbar-pinstripes. No publication.
