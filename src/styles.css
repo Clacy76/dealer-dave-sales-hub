@@ -211,3 +211,15 @@
   --sidebar-border: oklch(0.26 calc(var(--side-c) * 1.2) var(--side-h));
   --shadow-card: 0 1px 2px oklch(0 0 0 / 0.4), 0 10px 28px -14px oklch(0 0 0 / 0.6);
 }
+
+/* Opportunity map area bubbles (HTML overlays on the map). */
+.diq-bubble { position: absolute; transform: translate(-50%, -50%); display: grid; place-items: center; border-radius: 9999px; font: 700 12px/1 var(--font-sans); color: var(--primary-foreground); background: var(--primary); border: 2px solid var(--card); box-shadow: var(--shadow-card); cursor: pointer; }
+.diq-bubble:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
+.diq-bubble.diq-overdue { background: var(--warning); color: var(--warning-foreground); }
+.diq-bubble.diq-appt { background: var(--kpi-teal); color: oklch(0.18 0.03 200); }
+.diq-bubble.diq-sold { background: var(--success); color: var(--success-foreground); }
+.diq-bubble.diq-selected { outline: 3px solid var(--foreground); outline-offset: 2px; }
+.diq-bubble > span:last-child { position: relative; }
+.diq-ring { position: absolute; inset: -6px; border-radius: 9999px; border: 2px solid var(--warning); opacity: 0.6; animation: diq-pulse 2.8s ease-out infinite; }
+@keyframes diq-pulse { 0% { transform: scale(0.85); opacity: 0.6; } 100% { transform: scale(1.35); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .diq-ring { animation: none; opacity: 0.5; } }
