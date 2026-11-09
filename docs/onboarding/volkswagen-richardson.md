@@ -65,6 +65,12 @@ Target: Tuesday November 10 or **preferred Wednesday November 11, 2026**. Neithe
 
 Save mapping version, source export timestamp, safe checksum, snapshot/delta declaration and provider expected row total with the batch. VIN/stock errors, pagination failure or partial export invalidate completeness. Unknown columns/features/photos are reported, not silently treated as mapped.
 
+### Current implementation limits (checked against local import code)
+
+Supported CSV targets include `vin`, `stock_number`, `year`, `make`, `model`, `trim_level`, `price`, `msrp`, `mileage`, `condition`, `status`, `body_style`, `exterior_color`, `interior_color`, `engine`, `transmission`, `drivetrain`, `fuel_type`, `description`, `source_key`, `source_updated_at`, `external_vehicle_id`, `external_dealer_id`, `original_vehicle_url` (`src/lib/inventory/csv.ts`). Source header aliases are auto-detected but must be reviewed. Parser requires VIN **or** stock; the pilot's stricter requirement is a verified real VIN **and** stock for all ten QR vehicles. Parser checks VIN length/excluded letters, not a claimed comprehensive VIN check-digit certification. Price/status/condition validation does not replace dealer semantic confirmation.
+
+**Options and photo URLs have no implemented CSV/feed import targets.** Feed JSON flattening/XML parsing does not add those capabilities. Options require approved isolated manual entry or a separately implemented/tested mapping; exact licensed photos require the existing inventory photo-management workflow. They are explicit technical gaps for a full automatic sync, not dealer credential blockers. Until resolved, Dave must say unknown and imagery must show Photo unavailable. Default rehearsal to approved **upsert**; full-snapshot missing flags need explicit clean-completeness review. Current live adapter is blocked by `src/lib/release-gates.ts` and `src/lib/feeds/security.ts`.
+
 ## Three-hour execution
 
 See [minute-by-minute schedule](volkswagen-richardson-window.md): exactly minutes 000–179, covering authorization check, single approved acquisition, dry-run, manager sign-off, atomic import, reconciliation, 10-vehicle QR/Dave tests, role/consent/handoff checks and shutdown. **GO decisions are prerequisite approvals, not permission to override locks.** Paused time consumes the window; stop at the authorized end, never extend without new written authorization. Failed gate skips dependent steps and enters shutdown.

@@ -1,7 +1,7 @@
 # DealerIQ Platform Roadmap
 
 ## Volkswagen of Richardson controlled onboarding — November 10/11 target, Wednesday preferred
-- [ ] Prepare staging permission checklist, secure intake, 180-minute import/reconciliation/recovery runbook and controlled QR/Dave/consent/handoff acceptance gates.
+- [x] Prepared staging permission checklist, secure intake, 180 individually numbered minute slots, mapping limits, reconciliation/recovery record and ten-real-vehicle QR/Dave/consent/handoff gates; docs/onboarding/volkswagen-richardson*.md. Historical readiness claims marked superseded.
 - [ ] BLOCKED activation: signed permission, named dealer contacts, exact provider/source/scope, secure credentials and confirmed access window; isolated staging and critical technical release gates must pass separately. No dealer access/publication/data creation authorized.
 
 ## Browser-isolated Demo Inventory Manager
