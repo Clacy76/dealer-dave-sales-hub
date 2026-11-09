@@ -161,7 +161,7 @@ function LeadDetail() {
                 <Box k="Paperwork">{docs.length ? docs.map((d) => `${d.title}: ${label(d.status)}${d.sandbox ? " (TEST)" : ""}`).join(" · ") : "None started"}</Box>
               </div>
             </section>
-            <CollapsiblePanel id="lead-dave" title="What Dave learned" icon={<Bot className="size-4" />} tone="teal" defaultOpen={false} summary={dave ? `Stage: ${label(dave.stage)}` : "No Dave chat for this customer"}>
+            <CollapsiblePanel id="lead-dave" title={t("leads.facts")} icon={<Bot className="size-4" />} tone="teal" defaultOpen={false} summary={dave ? `Stage: ${label(dave.stage)}` : "No Dave chat for this customer"}>
               {dave ? <dl className="grid gap-2 text-sm">
                 {daveFacts.map(([k, v]) => <div key={k} className="flex justify-between gap-3"><dt className="text-muted-foreground">{label(k)}</dt><dd className="text-right font-medium">{String(v)}</dd></div>)}
                 {!daveFacts.length && <p className="text-muted-foreground">No facts captured yet.</p>}
