@@ -13,6 +13,8 @@ export const Route = createFileRoute("/_authenticated/d/$dealershipId/inventory/
       { name: "description", content: "Vehicle photo cards, filters, manual entry and CSV imports." },
       { property: "og:title", content: "Inventory — DealerIQ Platform" },
       { property: "og:description", content: "Dealership vehicle inventory." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: InventoryPage,
@@ -31,6 +33,7 @@ function InventoryPage() {
         description="Every vehicle keeps a permanent ID and reserved public link, even across re-imports."
         action={edit ? (
           <div className="flex flex-wrap gap-2">
+            {roles.includes("owner") && <Button asChild variant="outline"><Link to="/d/$dealershipId/demo" params={{ dealershipId }}>Demo Inventory Manager</Link></Button>}
             <Button asChild variant="outline"><Link to="/d/$dealershipId/inventory/imports" params={{ dealershipId }}>Import history{conflicts.length ? ` (${conflicts.length} to review)` : ""}</Link></Button>
             <Button asChild variant="outline"><Link to="/d/$dealershipId/inventory/import" params={{ dealershipId }}>Import CSV</Link></Button>
             <Button asChild><Link to="/d/$dealershipId/inventory/new" params={{ dealershipId }}>Add vehicle</Link></Button>
