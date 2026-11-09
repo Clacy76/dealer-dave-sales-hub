@@ -1,0 +1,3 @@
+# Corporate staging boundary
+- Corporate reads reuse protected user_roles platform_admin verification under user RLS; no bootstrap/self-grant/admin-client bypass. Production-built corporate handlers require aal2.
+- New corporate mutations always deny until isolated lifecycle/entitlement/audit migrations and full integration tests are approved; read-only staging never implies production-wide enforcement.
