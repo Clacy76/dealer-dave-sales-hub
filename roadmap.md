@@ -1,5 +1,10 @@
 # DealerIQ Platform Roadmap
 
+## Persistent assistant attention
+- [ ] Real authorized tasks/handoffs/scheduled review records, stable deduplicated priority list and compact persistent ring/count.
+- [ ] Action links/context without read-to-complete writes; test reload/open/resolution/isolation and desktop/mobile/dark.
+- [ ] Document snooze/audit/confirmation-state limitations without shared database changes.
+
 ## Top assistant and dictation
 - [x] Compact top card beside KPIs, before vehicle on mobile; shorter spotlight, existing authorized execution and full chat without navigation.
 - [x] Browser dictation with permission/errors/interim/stop/cancel, typed fallback, and explicit full voice unavailable label.
