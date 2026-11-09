@@ -274,6 +274,13 @@
       "when": 1794195806150,
       "tag": "0038_dave_qr_guard_table_narrowing",
       "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1794195921747,
+      "tag": "0039_dave_qr_crypto_namespace",
+      "breakpoints": true
     }
   ]
 }
