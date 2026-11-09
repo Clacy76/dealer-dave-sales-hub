@@ -23,12 +23,13 @@ function Dashboard() {
   const team = useQuery(teamQuery(dealershipId));
   const t = useT();
   const context = useQuery({ queryKey: ["dealer-home-context", dealershipId], refetchInterval: 60000, queryFn: async () => {
-    const [leads, queue] = await Promise.all([
+    const [leads, queue, conversations] = await Promise.all([
       supabase.from("customers").select("id, first_name, last_name, status, vehicle_id, source, created_at").eq("dealership_id", dealershipId).not("status", "in", "(sold,lost)").order("created_at", { ascending: false }).limit(50),
       supabase.rpc("handoff_queue", { _dealership_id: dealershipId }),
+      supabase.from("conversations").select("id, customer_id").eq("dealership_id", dealershipId).neq("status", "closed").limit(500),
     ]);
-    if (leads.error) throw leads.error; if (queue.error) throw queue.error;
-    return { leads: leads.data, queue: queue.data };
+    if (leads.error) throw leads.error; if (queue.error) throw queue.error; if (conversations.error) throw conversations.error;
+    return { leads: leads.data, queue: queue.data, conversations: conversations.data };
   }});
   const waiting = context.data?.queue.filter((h) => h.status === "requested") ?? [];
 
@@ -68,7 +69,7 @@ function Dashboard() {
       </section>
       <PanelPrefsProvider userId={user.id}>
         <section className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start">
-          <VehicleSpotlight dealershipId={dealershipId} leads={context.data?.leads ?? []} preferredCustomerId={waiting[0]?.customer_id ?? null} />
+          <VehicleSpotlight dealershipId={dealershipId} leads={context.data?.leads ?? []} preferredCustomerId={context.data?.conversations.find((c) => c.id === waiting[0]?.conversation_id)?.customer_id ?? null} />
           <CustomerActivity dealershipId={dealershipId} me={user.id} queue={context.data?.queue ?? []} now={Date.now()} />
         </section>
         {isManager(roles) && <div><CollapsiblePanel id="overview-followups" title="Follow-up overview" icon={null} defaultOpen={false} summary="Queue and cadence status"><FollowUpCommandCenter dealershipId={dealershipId} compact /></CollapsiblePanel></div>}

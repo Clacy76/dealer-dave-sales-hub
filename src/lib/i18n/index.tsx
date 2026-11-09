@@ -12,10 +12,11 @@ export const useT = () => useContext(PrefsCtx).t;
 export function PrefsProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
   const [prefs, setPrefs] = useState<UiPrefs>({});
+  const [deviceReady, setDeviceReady] = useState(false);
   const [dealerPalette, setDealer] = useState<string | null>(null);
 
   // Device copy first (already painted by the head bootstrap), then the signed-in user's saved copy wins.
-  useEffect(() => { setPrefs(readLocal()); }, []);
+  useEffect(() => { setPrefs(readLocal()); setDeviceReady(true); }, []);
   useEffect(() => {
     if (!user) return;
     void supabase.from("profiles").select("ui_prefs").eq("id", user.id).maybeSingle().then(({ data }) => {
@@ -25,13 +26,14 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
   }, [user]);
 
   useEffect(() => {
+    if (!deviceReady) return;
     applyToDocument(prefs, dealerPalette);
     if (prefs.theme !== "system" && prefs.theme) return;
     const mq = window.matchMedia("(prefers-color-scheme: dark)");
     const on = () => applyToDocument(prefs, dealerPalette);
     mq.addEventListener("change", on);
     return () => mq.removeEventListener("change", on);
-  }, [prefs, dealerPalette]);
+  }, [prefs, dealerPalette, deviceReady]);
 
   const update = useCallback<Ctx["update"]>((p) => {
     setPrefs((cur) => {

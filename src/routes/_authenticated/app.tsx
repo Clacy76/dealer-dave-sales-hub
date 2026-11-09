@@ -76,6 +76,7 @@ function WorkspacePicker() {
     navigate({ to: "/d/$dealershipId/settings", params: { dealershipId: data as string } });
   }
 
+  if (!search.switch && dashboard.error) return <p role="alert" className="p-8 text-destructive">Couldn't open your dashboard. Refresh to try again.</p>;
   if (!search.switch && (!dashboard.ready || dashboard.path !== "/app")) return <p role="status" className="p-8 text-muted-foreground">Opening your dashboard…</p>;
   return (
     <div className="min-h-screen">
