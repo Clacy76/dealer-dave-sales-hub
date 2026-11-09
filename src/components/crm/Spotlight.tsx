@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { HandoffBody } from "@/components/crm/HandoffControls";
+import { Hs36GiftButton } from "@/components/hs36/Hs36Gift";
 import { LeadFollowUpTimeline } from "@/components/followup/LeadFollowUpTimeline";
 import { signedPhotoUrls, vehicleTitle, money } from "@/lib/inventory/queries";
 import { customerName, label } from "@/lib/crm/queries";
@@ -74,6 +75,7 @@ export function Spotlight({ dealershipId, customerId, me, embedded = false }: { 
           <Button size="sm" variant="outline" asChild><Link to="/d/$dealershipId/leads" params={{ dealershipId }}><UserRound className="mr-1 size-4" />View lead</Link></Button>
           <Button size="sm" variant="outline" asChild><Link to="/d/$dealershipId/conversations" params={{ dealershipId }}><MessageSquare className="mr-1 size-4" />Open conversation</Link></Button>
           {deal && <Button size="sm" asChild><Link to="/d/$dealershipId/deals/$dealId" params={{ dealershipId, dealId: deal.id }}><FileText className="mr-1 size-4" />Open deal</Link></Button>}
+          {(c.status === "sold" || deal?.status === "sold" || deal?.status === "approved") && <Hs36GiftButton dealershipId={dealershipId} customerId={c.id} dealId={deal?.id ?? null} size="sm" />}
         </div>
       </div>
       <div className="grid grid-cols-1 gap-0 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,1fr)]">
