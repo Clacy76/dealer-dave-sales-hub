@@ -98,6 +98,7 @@ function LeadDetail() {
               {c.phone && <a href={`tel:${c.phone}`} className="inline-flex min-h-9 items-center gap-1 font-medium text-primary hover:underline"><Phone className="size-4" />{c.phone}</a>}
               {c.email && <a href={`mailto:${c.email}`} className="inline-flex min-h-9 items-center gap-1 font-medium text-primary hover:underline"><Mail className="size-4" />{c.email}</a>}
               {!c.phone && !c.email && <span className="text-muted-foreground">No phone or email yet</span>}
+              <AreaEditor id={c.id} city={c.city} zip={c.postal_code} onSaved={() => qc.invalidateQueries()} />
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -188,4 +189,22 @@ function NextButton({ step, dealershipId, dealId }: { step: NextStep; dealership
   if (step.id === "deal" && dealId) return <Button asChild className={cls}><Link to="/d/$dealershipId/deals/$dealId" params={{ dealershipId, dealId }}>Open deal <ChevronRight className="size-4" /></Link></Button>;
   if (step.id === "appt" || step.id === "book") return <Button asChild className={cls}><Link to="/c/$dealershipId/workspace" params={{ dealershipId }}>Appointments <ChevronRight className="size-4" /></Link></Button>;
   return <Button asChild className={cls}><Link to="/d/$dealershipId/conversations" params={{ dealershipId }}>Open conversation <ChevronRight className="size-4" /></Link></Button>;
+}
+
+function AreaEditor({ id, city, zip, onSaved }: { id: string; city: string | null; zip: string | null; onSaved: () => void }) {
+  const [edit, setEdit] = useState(false);
+  const [busy, setBusy] = useState(false);
+  if (!edit) return <button type="button" onClick={() => setEdit(true)} className="inline-flex min-h-9 items-center gap-1 text-muted-foreground hover:text-foreground">{city || zip ? [city, zip].filter(Boolean).join(" ") : "Add area (city/ZIP)"}</button>;
+  return (
+    <form className="flex flex-wrap items-center gap-2" onSubmit={async (e) => {
+      e.preventDefault(); const f = new FormData(e.currentTarget); setBusy(true);
+      const { error } = await supabase.from("customers").update({ city: String(f.get("city")).trim() || null, postal_code: String(f.get("zip")).trim() || null }).eq("id", id);
+      setBusy(false); if (error) { toast.error(error.message); return; } toast.success("Area saved."); setEdit(false); onSaved();
+    }}>
+      <Input name="city" aria-label="City" placeholder="City" defaultValue={city ?? ""} maxLength={80} className="h-9 w-36" />
+      <Input name="zip" aria-label="ZIP" placeholder="ZIP" defaultValue={zip ?? ""} maxLength={10} pattern="[A-Za-z0-9 \\-]{3,10}" className="h-9 w-24" />
+      <Button type="submit" size="sm" disabled={busy}>Save</Button><Button type="button" size="sm" variant="ghost" onClick={() => setEdit(false)}>Cancel</Button>
+      <span className="w-full text-xs text-muted-foreground">Only what the customer shared. Used for the area map; no street address.</span>
+    </form>
+  );
 }
