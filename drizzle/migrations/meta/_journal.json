@@ -197,6 +197,27 @@
       "when": 1794188362293,
       "tag": "0027_audit_own_read",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1794188728500,
+      "tag": "0028_stipulation_manager",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1794188754023,
+      "tag": "0029_stip_alert_kind",
+      "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1794189252829,
+      "tag": "0030_stip_search_path",
+      "breakpoints": true
     }
   ]
 }

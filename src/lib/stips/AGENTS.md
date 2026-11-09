@@ -1,0 +1,2 @@
+# Stipulations
+- Stip state changes only via `stip_*` security-definer RPCs; F&I review is manager-only in the DB. Customer uploads go through `/api/public/stips/upload` (hashed single-use-deal token, byte-sniffed type, AES-GCM with STIP_ENCRYPTION_KEY) into the policy-less private `deal-stips` bucket; decrypted only by the manager-only `downloadStip` server fn. Email/SMS links are held until a provider exists; employer/landlord approval never triggers outreach.

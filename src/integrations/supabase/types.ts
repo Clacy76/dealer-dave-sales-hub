@@ -913,6 +913,84 @@ export type Database = {
           },
         ]
       }
+      deal_stips: {
+        Row: {
+          created_at: string
+          created_by: string
+          deal_id: string
+          dealership_id: string
+          file_deleted_at: string | null
+          file_mime: string | null
+          file_path: string | null
+          file_size: number | null
+          id: string
+          kind: string
+          reject_reason: string | null
+          retention_until: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          scan_status: string
+          status: string
+          updated_at: string
+          uploaded_at: string | null
+        }
+        Insert: {
+          created_at?: string
+          created_by: string
+          deal_id: string
+          dealership_id: string
+          file_deleted_at?: string | null
+          file_mime?: string | null
+          file_path?: string | null
+          file_size?: number | null
+          id?: string
+          kind: string
+          reject_reason?: string | null
+          retention_until?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          scan_status?: string
+          status?: string
+          updated_at?: string
+          uploaded_at?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          deal_id?: string
+          dealership_id?: string
+          file_deleted_at?: string | null
+          file_mime?: string | null
+          file_path?: string | null
+          file_size?: number | null
+          id?: string
+          kind?: string
+          reject_reason?: string | null
+          retention_until?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          scan_status?: string
+          status?: string
+          updated_at?: string
+          uploaded_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "deal_stips_deal_id_fkey"
+            columns: ["deal_id"]
+            isOneToOne: false
+            referencedRelation: "deals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deal_stips_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       deal_trades: {
         Row: {
           acv: number | null
@@ -3015,6 +3093,180 @@ export type Database = {
           },
         ]
       }
+      stip_links: {
+        Row: {
+          channel: string
+          completed_at: string | null
+          created_at: string
+          created_by: string
+          customer_id: string
+          deal_id: string
+          dealership_id: string
+          delivery_status: string
+          expires_at: string
+          id: string
+          last_viewed_at: string | null
+          revoked_at: string | null
+          token_hash: string
+          uploads: number
+        }
+        Insert: {
+          channel: string
+          completed_at?: string | null
+          created_at?: string
+          created_by: string
+          customer_id: string
+          deal_id: string
+          dealership_id: string
+          delivery_status: string
+          expires_at: string
+          id?: string
+          last_viewed_at?: string | null
+          revoked_at?: string | null
+          token_hash: string
+          uploads?: number
+        }
+        Update: {
+          channel?: string
+          completed_at?: string | null
+          created_at?: string
+          created_by?: string
+          customer_id?: string
+          deal_id?: string
+          dealership_id?: string
+          delivery_status?: string
+          expires_at?: string
+          id?: string
+          last_viewed_at?: string | null
+          revoked_at?: string | null
+          token_hash?: string
+          uploads?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stip_links_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stip_links_deal_id_fkey"
+            columns: ["deal_id"]
+            isOneToOne: false
+            referencedRelation: "deals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stip_links_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      stip_settings: {
+        Row: {
+          dealership_id: string
+          enabled_kinds: string[]
+          link_ttl_hours: number
+          reminder_hours: number[]
+          retention_days: number
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          dealership_id: string
+          enabled_kinds?: string[]
+          link_ttl_hours?: number
+          reminder_hours?: number[]
+          retention_days?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          dealership_id?: string
+          enabled_kinds?: string[]
+          link_ttl_hours?: number
+          reminder_hours?: number[]
+          retention_days?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stip_settings_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: true
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      stip_verifications: {
+        Row: {
+          approved_at: string | null
+          approved_by: string | null
+          authorization_ref: string
+          created_at: string
+          created_by: string
+          deal_id: string
+          dealership_id: string
+          id: string
+          purpose: string
+          recipient_name: string
+          recipient_verified: boolean
+          status: string
+          target: string
+        }
+        Insert: {
+          approved_at?: string | null
+          approved_by?: string | null
+          authorization_ref: string
+          created_at?: string
+          created_by: string
+          deal_id: string
+          dealership_id: string
+          id?: string
+          purpose: string
+          recipient_name: string
+          recipient_verified?: boolean
+          status?: string
+          target: string
+        }
+        Update: {
+          approved_at?: string | null
+          approved_by?: string | null
+          authorization_ref?: string
+          created_at?: string
+          created_by?: string
+          deal_id?: string
+          dealership_id?: string
+          id?: string
+          purpose?: string
+          recipient_name?: string
+          recipient_verified?: boolean
+          status?: string
+          target?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stip_verifications_deal_id_fkey"
+            columns: ["deal_id"]
+            isOneToOne: false
+            referencedRelation: "deals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stip_verifications_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_roles: {
         Row: {
           id: string
@@ -3620,6 +3872,99 @@ export type Database = {
         Returns: undefined
       }
       shares_dealership: { Args: { _a: string; _b: string }; Returns: boolean }
+      stip_add: { Args: { _deal: string; _kinds: string[] }; Returns: number }
+      stip_create_link: {
+        Args: { _channel: string; _deal: string }
+        Returns: {
+          delivery_status: string
+          expires_at: string
+          link_id: string
+          token: string
+        }[]
+      }
+      stip_deal_staff: {
+        Args: { _deal: string }
+        Returns: {
+          approved_pencil_id: string | null
+          created_at: string
+          created_by: string
+          customer_id: string
+          dealership_id: string
+          decided_at: string | null
+          decided_by: string | null
+          decision_note: string | null
+          id: string
+          status: string
+          submitted_pencil_id: string | null
+          updated_at: string
+          vehicle_id: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "deals"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      stip_file_purged: { Args: { _stip: string }; Returns: undefined }
+      stip_portal_check: {
+        Args: { _stip: string; _token: string }
+        Returns: {
+          deal_id: string
+          dealership_id: string
+          link_id: string
+        }[]
+      }
+      stip_portal_record: {
+        Args: {
+          _mime: string
+          _path: string
+          _size: number
+          _stip: string
+          _token: string
+        }
+        Returns: string
+      }
+      stip_portal_view: {
+        Args: { _token: string }
+        Returns: {
+          customer_first_name: string
+          dealership_name: string
+          expires_at: string
+          items: Json
+          link_state: string
+        }[]
+      }
+      stip_revoke_link: { Args: { _link: string }; Returns: undefined }
+      stip_save_settings: {
+        Args: {
+          _d: string
+          _hours: number[]
+          _kinds: string[]
+          _retention: number
+          _ttl: number
+        }
+        Returns: undefined
+      }
+      stip_transition: {
+        Args: { _action: string; _reason?: string; _stip: string }
+        Returns: string
+      }
+      stip_verification_create: {
+        Args: {
+          _auth_ref: string
+          _deal: string
+          _purpose: string
+          _recipient: string
+          _target: string
+          _verified: boolean
+        }
+        Returns: string
+      }
+      stip_verification_decide: {
+        Args: { _action: string; _id: string }
+        Returns: string
+      }
       submit_card_lead: {
         Args: {
           _consent: boolean

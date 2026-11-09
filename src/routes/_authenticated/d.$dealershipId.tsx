@@ -45,6 +45,7 @@ function DealershipLayout() {
     { to: `${base}/leads`, label: "Leads" },
     { to: `${base}/conversations`, label: "Conversations" },
     { to: `${base}/deals`, label: "Deal Desk" },
+    { to: `${base}/stips`, label: "Stipulations" },
     { to: `${base}/lenders`, label: "Lenders" },
     { to: `${base}/dave`, label: "Dave Agent Studio" },
     { to: `${base}/follow-up`, label: "Dave Follow-Up" },
