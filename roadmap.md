@@ -1,8 +1,8 @@
 # DealerIQ Platform Roadmap
 
 ## Exact Honda spotlight photo diagnosis
-- [ ] Verify Honda inventory/photo records and authenticated storage load; never substitute unrelated imagery.
-- [ ] Repair scoped photo resolution, loading/retry/fallback and test missing/broken/expired paths across themes/mobile; preserve remediation.
+- [x] Verified Honda T100 is a CSV synthetic fixture; stored 400×300 JPEGs load HTTP 200 but are solid-color swatches, not real Honda photos.
+- [x] Exact scoped approved-photo policy, loading/expiry refresh/bounded error recovery and TEST Photo unavailable placeholder; owner-selected Honda Day/Night/mobile checked, 273 tests pass. Remediation intact, no data changes/publication. Details: docs/honda-photo-diagnosis.md.
 
 ## Dashboard stationary photo canvas — visual-only, separate from remediation
 - [x] Dashboard-only stationary generated showroom photo and tokenized glass panels; toolbar/sidebar, spotlight data and security gates preserved.
