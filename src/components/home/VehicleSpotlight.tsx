@@ -14,11 +14,11 @@ import { latestInquiryVehicle } from "@/lib/crm/inquiry-context";
 type Lead = { id: string; first_name: string; last_name: string | null; status: string; vehicle_id: string | null; source: string; created_at: string };
 
 /** Hero spotlight: the selected lead's REAL interested vehicle, or a neutral showroom image clearly labelled "no vehicle selected". */
-export function VehicleSpotlight({ dealershipId, leads, preferredCustomerId }: { dealershipId: string; leads: Lead[]; preferredCustomerId: string | null }) {
+export function VehicleSpotlight({ dealershipId, leads, preferredCustomerId, preview }: { dealershipId: string; leads: Lead[]; preferredCustomerId: string | null; preview?: { lead: Lead | null; loading: boolean; onClear: () => void } | null }) {
   const t = useT();
   const [picked, setPicked] = useState<string | null>(null);
   const ordered = [...leads].sort((a, b) => Number(!!b.vehicle_id) - Number(!!a.vehicle_id));
-  const sel = leads.find((l) => l.id === picked) ?? leads.find((l) => l.id === preferredCustomerId) ?? ordered[0] ?? null;
+  const sel = preview ? preview.lead : leads.find((l) => l.id === picked) ?? leads.find((l) => l.id === preferredCustomerId) ?? ordered[0] ?? null;
   const v = useQuery({
     queryKey: ["spot-vehicle", dealershipId, sel?.id, sel?.vehicle_id], enabled: !!sel,
     queryFn: async () => {
@@ -46,7 +46,8 @@ export function VehicleSpotlight({ dealershipId, leads, preferredCustomerId }: {
     <section aria-labelledby="spotlight-h" className="editorial-spotlight min-w-0">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs font-semibold text-muted-foreground">{t("home.spotlight")}</p>
-        {leads.length > 1 && <label className="flex min-h-11 items-center gap-2 text-xs text-muted-foreground">
+        {preview && <p role="status" className="flex items-center gap-2 text-xs font-semibold text-primary">{preview.loading ? "Loading customer…" : preview.lead ? `Previewing ${customerName(preview.lead)} · not claimed yet` : "This customer's details are visible after you claim"}<button type="button" onClick={preview.onClear} className="min-h-11 px-2 text-muted-foreground underline">Back to my customers</button></p>}
+        {!preview && leads.length > 1 && <label className="flex min-h-11 items-center gap-2 text-xs text-muted-foreground">
           <span>{t("home.customer")}</span>
           <select aria-label="Choose customer" value={sel?.id ?? ""} onChange={(e) => setPicked(e.target.value)} className="min-h-11 max-w-48 rounded-md border-0 bg-transparent px-2 text-sm font-medium text-foreground focus-visible:outline-2 focus-visible:outline-ring">
             {ordered.map((l) => <option key={l.id} value={l.id}>{customerName(l)}</option>)}

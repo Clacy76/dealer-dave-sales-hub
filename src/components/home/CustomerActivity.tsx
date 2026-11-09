@@ -15,7 +15,7 @@ const FILTERS: [ActivityKind | "all", string][] = [["all", "All"], ["handoff", "
 const ago = (iso: string, now: number) => { const m = Math.max(0, Math.round((now - new Date(iso).getTime()) / 60000)); return m < 60 ? `${m}m ago` : m < 1440 ? `${Math.round(m / 60)}h ago` : `${Math.round(m / 1440)}d ago`; };
 
 /** One deduplicated stream of handoffs + alerts. `full` renders the View All page body. */
-export function CustomerActivity({ dealershipId, me, queue, now, full = false }: { dealershipId: string; me: string; queue: HandoffRow[]; now: number; full?: boolean }) {
+export function CustomerActivity({ dealershipId, me, queue, now, full = false, onPreview, previewId }: { dealershipId: string; me: string; queue: HandoffRow[]; now: number; full?: boolean; onPreview?: (conversationId: string) => void; previewId?: string | null }) {
   const t = useT();
   const alerts = useQuery(alertsQuery(dealershipId));
   const qc = useQueryClient(); const navigate = useNavigate();
@@ -42,12 +42,13 @@ export function CustomerActivity({ dealershipId, me, queue, now, full = false }:
       )}
       <ul className="space-y-2">
         {(full ? shown : shown.slice(0, 3)).map((i) => (
-          <li key={i.key} className="flex items-center gap-3 border-b py-3">
+          <li key={i.key} className={cn("flex items-center gap-3 border-b py-3", onPreview && i.action.type !== "open" && previewId === i.action.conversationId && "rounded-md bg-accent/50 px-2")}>
             <span aria-hidden className={cn("size-2 shrink-0 rounded-full", i.urgent ? "bg-destructive" : i.unread ? "bg-primary" : "bg-muted-foreground/30")} />
-            <div className="min-w-0 flex-1">
-              <p className="text-sm font-medium">{i.title}{i.urgent && <span className="sr-only"> (overdue)</span>}</p>
-              <p className="mt-1 text-xs text-muted-foreground">{i.detail ? `${i.detail} · ` : ""}{ago(i.at, now)}</p>
-            </div>
+            {(() => { const body = <><p className="text-sm font-medium">{i.title}{i.urgent && <span className="sr-only"> (overdue)</span>}</p><p className="mt-1 text-xs text-muted-foreground">{i.detail ? `${i.detail} · ` : ""}{ago(i.at, now)}</p></>;
+              const a = i.action;
+              return onPreview && a.type !== "open"
+                ? <button type="button" aria-pressed={previewId === a.conversationId} aria-label={`Show ${i.title} vehicle in spotlight`} onClick={() => onPreview(a.conversationId)} className="min-w-0 flex-1 text-left">{body}</button>
+                : <div className="min-w-0 flex-1">{body}</div>; })()}
             <Button size="sm" variant={i.action.type === "claim" ? "default" : "ghost"} className="min-h-11 shrink-0" onClick={() => act(i)}>
               {i.action.type === "claim" ? "Claim" : i.action.type === "ack" ? "Acknowledge" : "Open"}
             </Button>

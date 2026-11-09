@@ -10,6 +10,7 @@ import { RecentActivity } from "@/components/activity/RecentActivity";
 import { CollapsiblePanel, PanelPrefsProvider } from "@/components/dashboard/CollapsiblePanel";
 import { customerName } from "@/lib/crm/queries";
 import { CustomerActivity } from "@/components/home/CustomerActivity";
+import { useSpotlightPreview } from "@/components/home/useSpotlightPreview";
 import { VehicleSpotlight } from "@/components/home/VehicleSpotlight";
 import { ExecutiveAssistant } from "@/components/assistant/ExecutiveAssistant";
 import { calmPick, type CalmItem } from "@/lib/crm/calm-home";
@@ -63,6 +64,7 @@ function Home() {
   const sold30 = (d?.deals ?? []).filter((x) => x.status === "sold" && new Date(x.updated_at).getTime() > now - 30 * 864e5).length;
   const topConv = waiting[0]?.conversation_id ?? null;
   const spotCustomer = (d?.convs ?? []).find((c) => c.id === topConv)?.customer_id ?? null;
+  const { previewConv, setPreviewConv, preview } = useSpotlightPreview();
   const hour = new Date(now).getHours();
   const t = useT();
   const greet = hour < 12 ? t("home.morning") : hour < 17 ? t("home.afternoon") : t("home.evening");
@@ -93,9 +95,9 @@ function Home() {
       {!q.isLoading && !q.error && (<>
         <PanelPrefsProvider userId={me}>
           <section className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start">
-            <VehicleSpotlight dealershipId={dealershipId} leads={(d?.leads ?? [])} preferredCustomerId={spotCustomer} />
+            <VehicleSpotlight dealershipId={dealershipId} leads={(d?.leads ?? [])} preferredCustomerId={spotCustomer} preview={preview} />
             <div className="space-y-4 lg:col-start-2 lg:row-start-1">
-              <CustomerActivity dealershipId={dealershipId} me={me} queue={(d?.queue ?? [])} now={now} />
+              <CustomerActivity dealershipId={dealershipId} me={me} queue={(d?.queue ?? [])} now={now} onPreview={(id) => setPreviewConv((c) => (c === id ? null : id))} previewId={previewConv} />
               <section aria-labelledby="quick-h" className="editorial-quick-actions">
                 <h2 id="quick-h" className="mb-3 text-sm font-bold">{t("home.quickActions")}</h2>
                 <div className="grid gap-1">

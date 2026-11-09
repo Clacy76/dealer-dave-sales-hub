@@ -1267,6 +1267,7 @@ export type Database = {
       }
       dealerships: {
         Row: {
+          assistant_name: string | null
           brand_color: string | null
           brand_palette: string | null
           created_at: string
@@ -1289,6 +1290,7 @@ export type Database = {
           website: string | null
         }
         Insert: {
+          assistant_name?: string | null
           brand_color?: string | null
           brand_palette?: string | null
           created_at?: string
@@ -1311,6 +1313,7 @@ export type Database = {
           website?: string | null
         }
         Update: {
+          assistant_name?: string | null
           brand_color?: string | null
           brand_palette?: string | null
           created_at?: string
@@ -4340,6 +4343,10 @@ export type Database = {
           target_url: string
           vehicle_title: string
         }[]
+      }
+      set_assistant_name: {
+        Args: { _dealership_id: string; _name: string }
+        Returns: string
       }
       set_vehicle_destination: {
         Args: {
