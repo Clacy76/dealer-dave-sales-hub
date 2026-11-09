@@ -6,7 +6,7 @@ export const DEFAULT_BUBBLE_PREFS: BubblePrefs = { tone: "Playfully Snarky", sno
 export function cleanBubblePrefs(value: unknown): BubblePrefs {
   const o = value && typeof value === "object" ? value as Record<string, unknown> : {};
   const hour = (v: unknown, fallback: number) => typeof v === "number" && Number.isInteger(v) && v >= 0 && v <= 23 ? v : fallback;
-  return { tone: BUBBLE_TONES.find(t => t === o.tone) ?? DEFAULT_BUBBLE_PREFS.tone, snoozedUntil: typeof o.snoozedUntil === "number" && Number.isFinite(o.snoozedUntil) ? o.snoozedUntil : 0, quietStart: hour(o.quietStart,22), quietEnd: hour(o.quietEnd,7) };
+  return { tone: BUBBLE_TONES.find(t => t === o["tone"]) ?? DEFAULT_BUBBLE_PREFS.tone, snoozedUntil: typeof o["snoozedUntil"] === "number" && Number.isFinite(o["snoozedUntil"]) ? o["snoozedUntil"] : 0, quietStart: hour(o["quietStart"],22), quietEnd: hour(o["quietEnd"],7) };
 }
 export function quietHour(hour: number, start: number, end: number) { return start === end ? false : start < end ? hour >= start && hour < end : hour >= start || hour < end; }
 export function bubbleSignature(items: AttentionItem[]) { return items.map(i => `${i.key}:${i.tier}`).sort().join("|") || "clear"; }

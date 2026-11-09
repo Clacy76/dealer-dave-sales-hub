@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { MessageCircle, VolumeX, Clock, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth";
@@ -9,6 +9,7 @@ export function AssistantBubble({ items, dealershipId, ready, blocked, onOpen }:
   const key = user ? `diq-bubble:${user.id}:${dealershipId}` : "";
   const [prefs,setPrefs]=useState(DEFAULT_BUBBLE_PREFS), [loaded,setLoaded]=useState(false), [text,setText]=useState<string|null>(null);
   const signature=bubbleSignature(items);
+  const sessionSeen=useRef<{last:number;seen:string[]}>({last:0,seen:[]});
   useEffect(()=>{ setLoaded(false); setText(null); try { setPrefs(cleanBubblePrefs(JSON.parse(localStorage.getItem(key)||"{}"))); } catch {setPrefs(DEFAULT_BUBBLE_PREFS);} setLoaded(true); },[key]);
   function save(next: BubblePrefs) {setPrefs(next);setText(null);try{localStorage.setItem(key,JSON.stringify(next));}catch{/* This visit only. */}}
   useEffect(()=>{
@@ -18,14 +19,16 @@ export function AssistantBubble({ items, dealershipId, ready, blocked, onOpen }:
       const editing=active instanceof HTMLElement && (active.matches("input,textarea,select")||active.isContentEditable);
       const playing=[...document.querySelectorAll("audio,video")].some(el => el instanceof HTMLMediaElement && !el.paused);
       if(document.hidden || blocked || editing || playing || document.querySelector('[role="dialog"]')){setText(null);return;}
-      let last=0, seen:string[]=[];
-      try{const state=JSON.parse(localStorage.getItem(`${key}:seen`)||"{}");last=Number(state.last)||0;seen=Array.isArray(state.seen)?state.seen.filter((v:unknown)=>typeof v==="string"):[];}catch{/* Use visit state. */}
+      let {last,seen}=sessionSeen.current;
+      try{const state=JSON.parse(localStorage.getItem(`${key}:seen`)||"{}");last=Math.max(last,Number(state.last)||0);seen=[...new Set([...seen,...(Array.isArray(state.seen)?state.seen.filter((v:unknown)=>typeof v==="string"):[])])];}catch{/* Use visit state. */}
       const now=Date.now();
       if(seen.includes(signature)||!maySpeak(prefs,now,new Date(now).getHours(),last,false)) return;
       setText(groundedBubble(items,prefs.tone));
+      sessionSeen.current={last:now,seen:[...seen,signature].slice(-100)};
       try{localStorage.setItem(`${key}:seen`,JSON.stringify({last:now,seen:[...seen,signature].slice(-100)}));}catch{/* No persistent nag state available. */}
     };
-    check();const interval=setInterval(check,5000);return()=>clearInterval(interval);
+    const silence=()=>setText(null);
+    check();const interval=setInterval(check,5000);document.addEventListener("focusin",silence);document.addEventListener("play",silence,true);return()=>{clearInterval(interval);document.removeEventListener("focusin",silence);document.removeEventListener("play",silence,true);};
   },[loaded,ready,key,signature,prefs,blocked,items]);
   useEffect(()=>{if(!text)return;const timer=setTimeout(()=>setText(null),14000);return()=>clearTimeout(timer);},[text]);
   return <div className="space-y-1">
