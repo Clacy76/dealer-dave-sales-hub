@@ -1,8 +1,8 @@
 # DealerIQ Platform Roadmap
 
 ## StormBuddy screen frame refinement
-- [ ] Colored screen boundaries and automotive sidebar picture.
-- [ ] Upper-right toolbar language, palette and day/night controls; verify desktop/mobile.
+- [x] Colored screen boundaries and automotive sidebar picture.
+- [x] Upper-right toolbar language, palette and day/night controls; signed-in desktop/mobile checks and settings tests passed.
 
 ## DealerIQ 2.0 — replacing legacy at Hiline Motors and VW Richardson (approved 8 Nov 2026)
 Legacy stays live until both pass testing. Readiness gates: docs/migration-readiness.md
