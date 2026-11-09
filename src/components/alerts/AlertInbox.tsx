@@ -23,7 +23,7 @@ export function AlertInbox({ dealershipId, userId }: { dealershipId: string; use
   const items = q.data?.items ?? []; const unread = q.data?.unread ?? 0;
   const urgent = items.some((a) => !a.read_at && a.priority === "high");
   const refresh = () => qc.invalidateQueries({ queryKey: ["alerts", dealershipId] });
-  const markRead = async (ids: string[] | null) => { const { error } = await supabase.rpc("alerts_mark_read", { _d: dealershipId, ...(ids ? { _ids: ids } : {}) }); if (error) toast.error(error.message); refresh(); };
+  const markRead = async (ids: string[] | null) => { const { error } = await supabase.rpc("alerts_mark_read", { _d: dealershipId, _ids: ids as string[] }); if (error) toast.error(error.message); refresh(); };
   const open = async (a: Alert) => { if (!a.read_at) await markRead([a.id]); if (a.link_path) navigate({ to: a.link_path }); };
   const claim = async (a: Alert) => {
     const { error } = await supabase.rpc("claim_handoff", { _conversation_id: a.entity_id! });
