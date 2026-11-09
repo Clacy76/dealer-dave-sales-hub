@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Car, Printer, History, Upload } from "lucide-react";
+import { Car, Printer, History, Upload, Globe } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PageHeader, Denied } from "@/components/WorkspaceShell";
 import { useWorkspace } from "@/lib/use-workspace";
