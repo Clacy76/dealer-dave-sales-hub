@@ -330,6 +330,13 @@
       "when": 1794246040441,
       "tag": "0046_renquest_revoke_guard",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1794255998157,
+      "tag": "0047_team_member_controls",
+      "breakpoints": true
     }
   ]
 }
