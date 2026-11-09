@@ -45,6 +45,7 @@ export type Facts = {
   needs?: string; trade?: { year?: number; make?: string; model?: string; mileage?: number; payoff?: number; raw: string };
   payment?: "cash" | "finance" | "lease"; testDrive?: { wanted: boolean; when?: string }; objection?: string;
   phone?: string; email?: string; firstName?: string; contactConsent?: boolean; humanRequested?: boolean;
+  asked?: Partial<Record<StageKey, number>>;
 };
 export type State = { stage: StageKey; language: "en" | "es"; facts: Facts; declined: StageKey[]; completed: Partial<Record<StageKey, string>> };
 
@@ -109,8 +110,14 @@ export function advance(cfg: AgentConfig, st: State, msg: string, now = new Date
   const facts: Facts = { ...st.facts, ...x.facts, ...(x.facts.trade ? { trade: { ...st.facts.trade, ...x.facts.trade } } : {}) };
   const declined = [...new Set([...st.declined, ...x.declinedNow])];
   const completed = { ...st.completed };
-  completed[st.stage] ??= now; // the customer responded to this stage's question
   for (const [k, ok] of Object.entries(ANSWERED)) if (ok!(facts)) completed[k as StageKey] ??= now;
+  // Stages without a specific answer complete once the customer replies; question stages get one more try, then count as declined.
+  const check = ANSWERED[st.stage];
+  if (!check) completed[st.stage] ??= now;
+  else if (!completed[st.stage] && !declined.includes(st.stage)) {
+    const asked = { ...(facts.asked ?? {}) }; asked[st.stage] = (asked[st.stage] ?? 0) + 1; facts.asked = asked;
+    if (asked[st.stage]! >= 2) declined.push(st.stage);
+  }
   const language: "en" | "es" = cfg.bilingual ? (isSpanish(msg) ? "es" : /^[\x00-\x7F]+$/.test(msg) && msg.split(/\s+/).length > 3 ? "en" : st.language) : cfg.language;
   const enabled = cfg.stages.filter((s) => s.enabled).map((s) => s.key);
   const open = (k: StageKey) => enabled.includes(k) && !completed[k] && !declined.includes(k);

@@ -29,6 +29,14 @@ describe("road to the sale", () => {
     expect(advance(cfg, s0, "can I talk to a real person").stage).toBe("handoff");
     expect(advance(cfg, s0, "quiero hablar con una persona").stage).toBe("handoff");
   });
+  it("an unanswered question is asked once more, then skipped", () => {
+    const base = { ...s0, stage: "payment" as const, completed: { greet: "x", discovery: "x", vehicle: "x", trade: "x" } };
+    let st = advance(cfg, base, "hmm nice");
+    expect(st.stage).toBe("payment");
+    st = advance(cfg, st, "cool");
+    expect(st.declined).toContain("payment");
+    expect(st.stage).not.toBe("payment");
+  });
   it("test drive intent jumps ahead", () => expect(advance(cfg, s0, "I want to test drive it tomorrow").stage).toBe("test_drive"));
   it("contact without a yes is not consent", () => expect(extract("214-555-0101", { ...s0, stage: "contact" }).facts.contactConsent).toBeUndefined());
   it("switches to Spanish when bilingual", () => {
