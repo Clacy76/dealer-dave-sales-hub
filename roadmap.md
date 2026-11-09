@@ -1,5 +1,11 @@
 # DealerIQ Platform Roadmap
 
+## Direct Dashboard navigation and deliberate Day theme
+- [ ] Fix login/default/legacy Dashboard entry, logo and shared lead navigation; retain explicit workspace switch and deep links.
+- [ ] One Dashboard label, grouped secondary links, deliberate light surfaces and quiet dashboard hierarchy for staff and consultants.
+- [ ] Before/after day/night/mobile screenshots, keyboard/preferences and direct navigation regression tests.
+- [ ] Verify real salesperson and manager sessions where available; otherwise name the account-fixture blocker. No publishing.
+
 ## Editorial dashboard quality correction
 - [ ] Inspect signed-in consultant/dealer home, public entry and actual Storm Buddy source; capture before screens.
 - [ ] Replace decorative concept hero and oversized KPI cards with linked vehicle editorial spotlight, inline metrics, quiet priority/activity and collapsed tools.
