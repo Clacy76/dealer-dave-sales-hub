@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Users, Calculator, Car, ChevronRight, AlertTriangle, Bell, CalendarDays, CheckCircle2, Clock, GraduationCap, MessageSquare, QrCode, Sparkles } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import type { Database } from "@/integrations/supabase/types";
 import { PageHeader } from "@/components/WorkspaceShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -227,6 +228,8 @@ function Kpi({ href, icon, label: l, value, sub, alert, tone }: { href: string; 
   );
 }
 
+
+type QueueRow = Database["public"]["Functions"]["handoff_queue"]["Returns"][number];
 
 function HandoffQueue({ dealershipId, queue, now, me, manager, people, nameOf, onChange, toAck }: {
   dealershipId: string; queue: QueueRow[]; now: number; me: string; manager: boolean;
