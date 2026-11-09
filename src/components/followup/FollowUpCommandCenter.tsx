@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -76,7 +76,7 @@ function Summary({ d, dealershipId }: { d: any; dealershipId: string }) {
 
 function Full({ d, dealershipId }: { d: any; dealershipId: string }) {
   const qc = useQueryClient(); const refresh = () => qc.invalidateQueries({ queryKey: ["followup", dealershipId] });
-  const seed = useServerFn(seedFollowupPresets); const run = useServerFn(runDueTouches);
+  const seed = useServerFn(seedFollowupPresets); const run = useServerFn(runDueTouches); const resolveReq = useServerFn(resolveChangeRequest);
   const mgr = d.role === "manager";
   const act = async (p: Promise<any>, ok: string | ((r: any) => string)) => { try { const r = await p; toast.success(typeof ok === "string" ? ok : ok(r)); refresh(); } catch (e) { toast.error((e as Error).message); } };
   const c = counts(d);
@@ -121,7 +121,6 @@ function Full({ d, dealershipId }: { d: any; dealershipId: string }) {
   );
   function resolveFn(id: string, status: "done" | "declined") { return resolveReq({ data: { dealershipId, id, status } }); }
 }
-let resolveReq: any;
 
 function Queue({ d, dealershipId, mgr, act }: any) {
   const ov = useServerFn(overrideTouch);
@@ -243,8 +242,7 @@ function Templates({ d, dealershipId, mgr, act }: any) {
 function Rules({ d, dealershipId, mgr, act }: any) {
   const save = useServerFn(saveFollowupSettings);
   const s = d.settings ?? { business_start: "09:00", business_end: "19:00", quiet_start: "20:00", quiet_end: "09:00", max_touches_per_week: 3, paused: false, reps_can_pause: true };
-  const [f, setF] = useState({ ...s, business_start: s.business_start.slice(0, 5), business_end: s.business_end.slice(0, 5), quiet_start: s.quiet_start.slice(0, 5), quiet_end: s.quiet_end.slice(0, 5) });
-  useEffect(() => {}, []);
+  const [f, setF] = useState<any>({ ...s, business_start: s.business_start.slice(0, 5), business_end: s.business_end.slice(0, 5), quiet_start: s.quiet_start.slice(0, 5), quiet_end: s.quiet_end.slice(0, 5) });
   const T = (k: string, l: string) => <label className="text-xs font-medium">{l}<Input type="time" disabled={!mgr} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></label>;
   return (
     <div className="space-y-3">
@@ -272,4 +270,3 @@ function Checklist({ d }: { d: any }) {
   return <ol className="space-y-2 text-sm">{items.map((i, n) => <li key={n} className="flex gap-2">{i.ok ? <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-kpi-green" /> : <span className="mt-0.5 grid size-4 shrink-0 place-items-center rounded-full border text-[10px]">{n + 1}</span>}<span>{i.t}</span></li>)}</ol>;
 }
 
-export function useResolveRequest() { resolveReq = useServerFn(resolveChangeRequest); }
