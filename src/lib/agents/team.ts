@@ -2,6 +2,7 @@ import { agentsForRoles, type AgentId } from "./catalog";
 
 export type TeamTool = { id: string; name: string; role: string; detail: string; status: "Ready" | "Needs setup" | "Disabled" | "Coming soon"; agent?: AgentId; destination?: "dave" | "marketing" | "follow-up" };
 export const canManageTeam = (roles: string[]) => roles.some(r => r === "owner" || r === "sales_manager");
+export const dashboardTeam = (roles: string[]) => teamForRoles(roles).filter(a => a.status !== "Disabled" && a.status !== "Coming soon");
 export function teamForRoles(roles: string[]): TeamTool[] {
   if (!roles.length) return [];
   const manager = canManageTeam(roles);

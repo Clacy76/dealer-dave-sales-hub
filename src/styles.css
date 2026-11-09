@@ -393,6 +393,14 @@
 }
 .workspace-sidebar { text-shadow: var(--shell-label-shadow); }
 .ai-team-section { background: color-mix(in oklab, var(--card) 93%, transparent); }
+.ai-portrait-row { scrollbar-width: thin; scroll-snap-type: x proximity; }
+.ai-portrait-control { scroll-snap-align: start; }
+.ai-portrait {
+  width: 88px; height: 88px; object-fit: cover; border-radius: 50%;
+  border: 3px solid var(--card);
+  box-shadow: 0 0 0 1px var(--border), var(--paint-shadow);
+}
+.ai-portrait-flagship { width: 104px; height: 104px; box-shadow: 0 0 0 2px var(--primary), var(--paint-shadow); }
 .ai-team-heading {
   color: var(--shell-on-color);
   background-color: var(--shell-header);
