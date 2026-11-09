@@ -1,4 +1,5 @@
 # Roadmap
+- [ ] Add visible Policy Review back controls and verify return to Corporate Admin
 - [ ] Complete safe corporate access setup for Arturo, Scott and Will — account creation requires Cloud Users invitations; role grants and privileged security validation require isolated backend approval
 - [x] Explain invitation options: Cloud Users sends account invitations; dealership Team creates shareable dealer-only links, neither automatically grants corporate Super Admin
 - [x] Fix dashboard arrangement and scoreboard persistence across sign-in; verified account restore without device cache, save failures, and phone layout
