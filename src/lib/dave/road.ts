@@ -107,7 +107,7 @@ const ANSWERED: Partial<Record<StageKey, (f: Facts) => boolean>> = {
 /** Applies a customer turn: merges facts, completes the asked stage (answered or not, so it's never re-asked), picks the next stage. */
 export function advance(cfg: AgentConfig, st: State, msg: string, now = new Date().toISOString()): State & { reason: string } {
   const x = extract(msg, st);
-  const facts: Facts = { ...st.facts, ...x.facts, ...(x.facts.trade ? { trade: { ...st.facts.trade, ...x.facts.trade } } : {}) };
+  const facts: Facts = { ...st.facts, ...x.facts, ...(x.facts.trade ? { trade: { ...st.facts.trade, ...x.facts.trade } } : {}), ...(x.facts.testDrive ? { testDrive: { ...st.facts.testDrive, ...x.facts.testDrive } } : {}) };
   const declined = [...new Set([...st.declined, ...x.declinedNow])];
   const completed = { ...st.completed };
   for (const [k, ok] of Object.entries(ANSWERED)) if (ok!(facts)) completed[k as StageKey] ??= now;
