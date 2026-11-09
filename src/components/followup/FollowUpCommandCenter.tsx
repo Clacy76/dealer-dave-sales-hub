@@ -30,7 +30,8 @@ export function FollowUpCommandCenter({ dealershipId, compact = false }: { deale
   const me = useQuery({ queryKey: ["me"], queryFn: async () => (await supabase.auth.getUser()).data.user?.id ?? "anon" });
   if (q.isLoading || !me.data) return <p className="text-sm text-muted-foreground" role="status">Loading Dave follow-up…</p>;
   if (q.error) return <p className="text-sm text-destructive">{(q.error as Error).message}</p>;
-  const d = q.data!;
+  const d = q.data;
+  if (!d) return null;
   return <PanelPrefsProvider userId={me.data}>{compact ? <Summary d={d} dealershipId={dealershipId} /> : <Full d={d} dealershipId={dealershipId} />}</PanelPrefsProvider>;
 }
 
@@ -44,11 +45,11 @@ function Kpis({ d }: { d: any }) {
   const items = [
     { l: "In follow-up", v: c.live, tone: "text-kpi-blue" }, { l: "Upcoming", v: c.scheduled ?? 0, tone: "text-primary" },
     { l: "Not sent (no provider)", v: c.held ?? 0, tone: "text-kpi-amber" }, { l: "Sent", v: c.sent ?? 0, tone: "text-kpi-green" },
-    { l: "Skipped", v: c.skipped ?? 0, tone: "text-sidebar-foreground" }, { l: "Failed", v: c.failed ?? 0, tone: "text-destructive" },
+    { l: "Skipped", v: c.skipped ?? 0, tone: "text-muted-foreground" }, { l: "Failed", v: c.failed ?? 0, tone: "text-destructive" },
   ];
   return (
-    <div className="grid grid-cols-2 gap-2 rounded-2xl bg-sidebar p-3 text-sidebar-accent-foreground shadow-card sm:grid-cols-3 lg:grid-cols-6">
-      {items.map((i) => <div key={i.l} className="rounded-xl border border-sidebar-border px-3 py-2"><p className={cn("font-display text-2xl font-bold", i.tone)}>{i.v}</p><p className="text-[11px] text-sidebar-foreground">{i.l}</p></div>)}
+    <div className="followup-kpis">
+      {items.map((i) => <div key={i.l}><p className={cn("font-display font-bold", i.tone)}>{i.v}</p><p className="text-xs text-muted-foreground">{i.l}</p></div>)}
     </div>
   );
 }

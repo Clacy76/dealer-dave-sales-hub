@@ -90,7 +90,7 @@ function Home() {
             <VehicleSpotlight dealershipId={dealershipId} leads={(d?.leads ?? [])} preferredCustomerId={spotCustomer} />
             <div className="space-y-4">
               <CustomerActivity dealershipId={dealershipId} me={me} queue={(d?.queue ?? [])} now={now} />
-              <section aria-labelledby="quick-h" className="border-t pt-5">
+              <section aria-labelledby="quick-h" className="editorial-quick-actions">
                 <h2 id="quick-h" className="mb-3 text-sm font-bold">{t("home.quickActions")}</h2>
                 <div className="grid gap-1">
                   <Tile to="/d/$dealershipId/leads" label="Add lead" hint="New customer" icon={UserPlus} tone="bg-kpi-blue/12 text-kpi-blue" dealershipId={dealershipId} />
@@ -153,7 +153,7 @@ type TileTo = "/d/$dealershipId/leads" | "/c/$dealershipId/inventory" | "/d/$dea
 function Tile({ to, label, hint, icon: Icon, tone, dealershipId }: { to: TileTo; label: string; hint: string; icon: ComponentType<{ className?: string }>; tone: string; dealershipId: string }) {
   return (
     <Link to={to} params={{ dealershipId }} className="flex min-h-11 items-center gap-3 rounded-md py-2 transition hover:text-primary motion-reduce:transition-none">
-      <Icon className="size-4 shrink-0 text-muted-foreground" />
+      <span className={cn("grid size-8 shrink-0 place-items-center rounded-md", tone)}><Icon className="size-4" /></span>
       <span className="min-w-0"><span className="block truncate text-sm font-bold">{label}</span><span className="block truncate text-[11px] text-muted-foreground">{hint}</span></span>
     </Link>
   );
