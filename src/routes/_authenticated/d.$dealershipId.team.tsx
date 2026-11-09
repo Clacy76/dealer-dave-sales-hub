@@ -50,11 +50,14 @@ function Team() {
     qc.invalidateQueries({ queryKey: ["invitations", dealershipId] });
   }
 
-  async function setActive(id: string, active: boolean) {
-    const { error } = await supabase.from("memberships").update({ active }).eq("id", id);
-    if (error) { toast.error(error.message); return; }
-    await supabase.from("audit_events").insert({ dealership_id: dealershipId, actor_id: user.id, action: active ? "membership.reactivated" : "membership.deactivated", entity: "membership", entity_id: id });
-    toast.success(active ? "Access restored." : "Access removed. History is preserved.");
+  // Server RPC enforces owner-only, no self-change, and keeps at least one active owner; it also writes the audit row.
+  async function changeMember(m: { id: string; role: DealershipRole; active: boolean; profile?: { full_name?: string | null; email?: string | null } | null }, role: DealershipRole, active: boolean) {
+    const who = m.profile?.full_name || m.profile?.email || "this team member";
+    const what = !active ? `Remove ${who}'s access? Their history is kept.` : !m.active ? `Restore ${who}'s access as ${ROLE_LABELS[role]}?` : `Change ${who} from ${ROLE_LABELS[m.role]} to ${ROLE_LABELS[role]}?`;
+    if (!window.confirm(what)) { qc.invalidateQueries({ queryKey: ["team", dealershipId] }); return; }
+    const { error } = await supabase.rpc("update_team_member", { _membership_id: m.id, _role: role, _active: active });
+    if (error) { toast.error(error.message); qc.invalidateQueries({ queryKey: ["team", dealershipId] }); return; }
+    toast.success(!active ? "Access removed. History is preserved." : !m.active ? "Access restored." : `Now ${ROLE_LABELS[role]}.`);
     qc.invalidateQueries({ queryKey: ["team", dealershipId] });
   }
 
@@ -67,6 +70,7 @@ function Team() {
   return (
     <>
       <PageHeader title="Sales Team" description="Who can access this dealership, and in what role." />
+      {isOwner && <p className="mb-4 text-sm text-muted-foreground">Change someone's role to upgrade or limit what they can do, or deactivate them to remove access. Sales Consultants work leads; Inventory Staff handle stock and stickers; Sales Managers add desking, team and reports; Owners control everything.</p>}
 
       {canInvite && (
         <form onSubmit={invite} className="mb-8 flex flex-wrap items-end gap-3 rounded-lg border bg-card p-5 shadow-card">
@@ -98,12 +102,17 @@ function Team() {
             {team.data?.map((m) => (
               <tr key={m.id} className="border-b last:border-0">
                 <td className="p-3"><div className="font-medium">{m.profile?.full_name ?? "—"}</div><div className="text-muted-foreground">{m.profile?.email}</div></td>
-                <td className="p-3">{ROLE_LABELS[m.role]}</td>
+                <td className="p-3">{isOwner && m.user_id !== user.id ? (
+                  <select aria-label={`Role for ${m.profile?.email ?? "team member"}`} value={m.role} onChange={(e) => changeMember(m, e.target.value as DealershipRole, m.active)}
+                    className="h-9 rounded-md border border-input bg-background px-2 text-sm">
+                    {(Object.keys(ROLE_LABELS) as DealershipRole[]).map((r) => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}
+                  </select>
+                ) : ROLE_LABELS[m.role]}</td>
                 <td className="p-3">{m.active ? <Badge className="bg-success text-success-foreground">Active</Badge> : <Badge variant="secondary">Deactivated</Badge>}</td>
                 {isOwner && (
                   <td className="p-3 text-right">
                     {m.user_id !== user.id && (
-                      <Button size="sm" variant="ghost" onClick={() => setActive(m.id, !m.active)}>{m.active ? "Deactivate" : "Reactivate"}</Button>
+                      <Button size="sm" variant="ghost" onClick={() => changeMember(m, m.role, !m.active)}>{m.active ? "Deactivate" : "Reactivate"}</Button>
                     )}
                   </td>
                 )}
