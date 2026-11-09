@@ -1,3 +1,4 @@
+import { PALETTES } from "@/lib/ui-prefs";
 import { pageMeta } from "@/lib/route-meta";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -39,7 +40,7 @@ function Settings() {
       .from("dealerships")
       .update({
         name: f("name"), phone: f("phone") || null, email: f("email") || null, website: f("website") || null,
-        brand_color: f("brand_color"), dave_greeting: f("dave_greeting"), default_language: f("default_language"),
+        brand_color: f("brand_color"), brand_palette: f("brand_palette") || null, dave_greeting: f("dave_greeting"), default_language: f("default_language"),
         lead_routing: f("lead_routing"), print_paper_size: f("print_paper_size"), inventory_source: f("inventory_source"),
         timezone: f("timezone"), onboarding_completed: true, updated_at: new Date().toISOString(),
       })
@@ -83,6 +84,14 @@ function Settings() {
           <div className="space-y-1.5">
             <Label htmlFor="brand_color">Brand color</Label>
             <Input id="brand_color" name="brand_color" type="color" defaultValue={d.brand_color ?? "#E8772E"} className="h-9 w-24 p-1" />
+          </div>
+          <div className="space-y-1.5 md:col-span-2">
+            <Label htmlFor="brand_palette">App color palette for your team</Label>
+            <select id="brand_palette" name="brand_palette" defaultValue={d.brand_palette ?? ""} className={sel}>
+              <option value="">DealerIQ default</option>
+              {PALETTES.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
+            </select>
+            <p className="text-xs text-muted-foreground">Default colors for everyone at this dealership. Anyone who picks their own colors, or day/night mode, keeps their choice.</p>
           </div>
         </fieldset>
 
