@@ -28,7 +28,8 @@ export function AssistantBubble({ items, dealershipId, ready, blocked, onOpen }:
       try{localStorage.setItem(`${key}:seen`,JSON.stringify({last:now,seen:[...seen,signature].slice(-100)}));}catch{/* No persistent nag state available. */}
     };
     const silence=()=>setText(null);
-    check();const interval=setInterval(check,5000);document.addEventListener("focusin",silence);document.addEventListener("play",silence,true);return()=>{clearInterval(interval);document.removeEventListener("focusin",silence);document.removeEventListener("play",silence,true);};
+    const focus=(event: FocusEvent)=>{const target=event.target;if(target instanceof HTMLElement && (target.matches("input,textarea,select")||target.isContentEditable))silence();};
+    check();const interval=setInterval(check,5000);document.addEventListener("focusin",focus);document.addEventListener("play",silence,true);return()=>{clearInterval(interval);document.removeEventListener("focusin",focus);document.removeEventListener("play",silence,true);};
   },[loaded,ready,key,signature,prefs,blocked,items]);
   useEffect(()=>{if(!text)return;const timer=setTimeout(()=>setText(null),14000);return()=>clearTimeout(timer);},[text]);
   return <div className="space-y-1">
