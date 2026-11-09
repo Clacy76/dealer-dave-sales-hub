@@ -4662,6 +4662,10 @@ export type Database = {
           title: string
         }[]
       }
+      renquest_admin_revoke_guard: {
+        Args: { _is_owner: boolean; _other_admins: number }
+        Returns: string
+      }
       renquest_apply_access: {
         Args: {
           _action: string
