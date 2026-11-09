@@ -72,8 +72,8 @@ function Dashboard() {
       </section>
       <PanelPrefsProvider userId={user.id}>
         <section className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start">
-          <VehicleSpotlight dealershipId={dealershipId} leads={context.data?.leads ?? []} preferredCustomerId={context.data?.conversations.find((c) => c.id === waiting[0]?.conversation_id)?.customer_id ?? null} />
-          <div className="lg:col-start-2 lg:row-start-1"><CustomerActivity dealershipId={dealershipId} me={user.id} queue={context.data?.queue ?? []} now={Date.now()} /></div>
+          <VehicleSpotlight dealershipId={dealershipId} leads={context.data?.leads ?? []} preferredCustomerId={context.data?.conversations.find((c) => c.id === waiting[0]?.conversation_id)?.customer_id ?? null} preview={preview} />
+          <div className="lg:col-start-2 lg:row-start-1"><CustomerActivity dealershipId={dealershipId} me={user.id} queue={context.data?.queue ?? []} now={Date.now()} onPreview={(id) => setPreviewConv((c) => (c === id ? null : id))} previewId={previewConv} /></div>
         </section>
         {isManager(roles) && <div><CollapsiblePanel id="overview-followups" title="Follow-up overview" icon={null} defaultOpen={false} summary="Queue and cadence status"><FollowUpCommandCenter dealershipId={dealershipId} compact /></CollapsiblePanel></div>}
 
