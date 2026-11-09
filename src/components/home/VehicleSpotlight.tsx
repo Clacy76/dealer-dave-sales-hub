@@ -43,7 +43,7 @@ export function VehicleSpotlight({ dealershipId, leads, preferredCustomerId }: {
 
   const vehLine = veh ? [veh.stock_number && `Stock ${veh.stock_number}`, veh.vin && `VIN …${veh.vin.slice(-6)}`, veh.status?.replace(/_/g, " ")].filter(Boolean).join(" · ") : "";
   return (
-    <section aria-labelledby="spotlight-h" className="editorial-spotlight">
+    <section aria-labelledby="spotlight-h" className="editorial-spotlight min-w-0">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs font-semibold text-muted-foreground">{t("home.spotlight")}</p>
         {leads.length > 1 && <label className="flex min-h-11 items-center gap-2 text-xs text-muted-foreground">
@@ -55,10 +55,10 @@ export function VehicleSpotlight({ dealershipId, leads, preferredCustomerId }: {
       </div>
       <SpotlightPhoto key={`${dealershipId}/${veh?.id ?? sel?.id}/${v.data?.photo?.storage_path ?? "none"}`} path={v.data?.photo?.storage_path ?? null} title={title} testInventory={v.data?.testInventory ?? false} loading={v.isLoading} />
       {v.isError && <p role="alert" className="mt-2 text-sm text-destructive">Vehicle photo details could not be loaded. Refresh to try again.</p>}
-      <div className="flex flex-col justify-between gap-4 py-5 sm:flex-row sm:items-start">
+      <div className="flex flex-col justify-between gap-3 py-3 sm:flex-row sm:items-start">
         <div className="min-w-0">
-          <h2 id="spotlight-h" className="font-display text-2xl font-semibold leading-tight sm:text-3xl">{title}</h2>
-          {vehLine && <p className="mt-2 text-sm text-muted-foreground" dir="ltr">{vehLine}</p>}
+          <h2 id="spotlight-h" className="font-display text-xl font-semibold leading-tight sm:text-2xl">{title}</h2>
+          {vehLine && <p className="mt-1 text-xs text-muted-foreground" dir="ltr">{vehLine}</p>}
           {v.isLoading && <p role="status" className="text-sm text-muted-foreground">{t("common.loading")}</p>}
         </div>
         {sel ? <SpotDetails sel={sel} veh={veh ?? null} dealershipId={dealershipId} /> : <p className="max-w-xs text-sm text-muted-foreground">When a customer is assigned to you, their vehicle appears here.</p>}
@@ -70,7 +70,7 @@ export function VehicleSpotlight({ dealershipId, leads, preferredCustomerId }: {
 function SpotDetails({ sel, veh, dealershipId }: { sel: Lead; veh: { id: string } | null; dealershipId: string }) {
   const t = useT();
   return (
-    <div className="shrink-0 space-y-3 sm:max-w-xs">
+    <div className="min-w-0 space-y-2 sm:max-w-xs">
       <div>
         <p className="text-xs text-muted-foreground">{t("home.customer")}</p>
         <p className="text-base font-bold">{customerName(sel)}</p>

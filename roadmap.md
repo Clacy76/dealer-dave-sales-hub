@@ -1,5 +1,10 @@
 # DealerIQ Platform Roadmap
 
+## Compact spotlight for AI team balance
+- [x] Inspected sample-inventory.csv read-only: 10 rows, unique VIN/stock, no images/availability/dealer column; no import performed.
+- [x] Reduced photo height exactly one third (348px → 232px at test desktop), tightened details spacing/headline; full spotlight 586px → 458px with accessible controls preserved.
+- [x] Loaded desktop/mobile Day/Night and AI portrait access checked; fixed mobile min-content overflow, ten tests and build OK. Workforce artwork remains reference, no unbuilt agents enabled.
+
 ## Visible dashboard AI portraits
 - [x] Replaced dashboard text grid with always-visible full-width portrait row immediately after spotlight, fictional illustrated identities, larger Dave first, direct tool links and mobile horizontal scroll.
 - [x] Verified all five owner portrait actions, three correct assistant selections, Dave Studio, marketing workspace, loaded Day/Night/mobile screenshots, anonymous denial, no overflow/runtime errors; 13 tests and build OK, no publish.
