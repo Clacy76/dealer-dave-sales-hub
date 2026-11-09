@@ -1,4 +1,3 @@
--- Rolled-back fixture test for renquest_apply_access. Run inside a transaction; raises on any failure.
 BEGIN;
 DO $$
 DECLARE u1 uuid := gen_random_uuid(); u2 uuid := gen_random_uuid(); d uuid; r jsonb; owner_id uuid;
