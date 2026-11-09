@@ -132,7 +132,7 @@ export function Denied({ message }: { message: string }) {
       <div className="max-w-md text-center">
         <h1 className="text-2xl font-bold">No access</h1>
         <p className="mt-2 text-muted-foreground">{message}</p>
-        <Link to="/app" className="mt-4 inline-block text-primary hover:underline">Back to your workspaces</Link>
+        <Link to="/app" search={{ switch: true }} className="mt-4 inline-block text-primary hover:underline">Back to your workspaces</Link>
       </div>
     </div>
   );

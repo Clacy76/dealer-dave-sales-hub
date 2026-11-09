@@ -13,7 +13,7 @@ import { Label } from "@/components/ui/label";
 import { useDashboardPath } from "@/lib/use-dashboard-path";
 
 export const Route = createFileRoute("/_authenticated/app")({
-  validateSearch: (search: Record<string, unknown>) => ({ switch: search.switch === true || search.switch === "true" }),
+  validateSearch: (search: Record<string, unknown>): { switch?: boolean } => ({ switch: search['switch'] === true || search['switch'] === "true" }),
   head: () => ({
     meta: [
       { property: "og:type", content: "website" },
