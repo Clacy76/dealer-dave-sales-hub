@@ -24,6 +24,7 @@ function ConsultantLayout() {
   const base = `/c/${dealershipId}`;
   const nav = [
     { to: base, label: "Dashboard" },
+    { to: `${base}/ai-team`, label: "AI Team" },
     { to: `/d/${dealershipId}/leads`, label: "Leads" },
     { to: `/d/${dealershipId}/conversations`, label: "Conversations" },
     { to: `/d/${dealershipId}/deals`, label: "Deal Desk" },
