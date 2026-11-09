@@ -31,6 +31,7 @@ import { Route as AuthenticatedAdminInviteTokenRouteImport } from './routes/_aut
 import { Route as AuthenticatedCDealershipIdRouteImport } from './routes/_authenticated/c.$dealershipId'
 import { Route as AuthenticatedDDealershipIdRouteImport } from './routes/_authenticated/d.$dealershipId'
 import { Route as AuthenticatedSuperAdminAdminsRouteImport } from './routes/_authenticated/super-admin_.admins'
+import { Route as AuthenticatedSuperAdminRenquestRouteImport } from './routes/_authenticated/super-admin_.renquest'
 import { Route as AuthenticatedCDealershipIdIndexRouteImport } from './routes/_authenticated/c.$dealershipId.index'
 import { Route as AuthenticatedCDealershipIdAiTeamRouteImport } from './routes/_authenticated/c.$dealershipId.ai-team'
 import { Route as AuthenticatedCDealershipIdCalendarRouteImport } from './routes/_authenticated/c.$dealershipId.calendar'
@@ -192,6 +193,12 @@ const AuthenticatedSuperAdminAdminsRoute =
   AuthenticatedSuperAdminAdminsRouteImport.update({
     id: '/super-admin_/admins',
     path: '/super-admin/admins',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedSuperAdminRenquestRoute =
+  AuthenticatedSuperAdminRenquestRouteImport.update({
+    id: '/super-admin_/renquest',
+    path: '/super-admin/renquest',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
 const AuthenticatedCDealershipIdIndexRoute =
@@ -506,6 +513,7 @@ export interface FileRoutesByFullPath {
   '/c/$dealershipId': typeof AuthenticatedCDealershipIdRouteWithChildren
   '/d/$dealershipId': typeof AuthenticatedDDealershipIdRouteWithChildren
   '/super-admin/admins': typeof AuthenticatedSuperAdminAdminsRoute
+  '/super-admin/renquest': typeof AuthenticatedSuperAdminRenquestRoute
   '/c/$dealershipId/ai-team': typeof AuthenticatedCDealershipIdAiTeamRoute
   '/c/$dealershipId/calendar': typeof AuthenticatedCDealershipIdCalendarRoute
   '/c/$dealershipId/handoffs': typeof AuthenticatedCDealershipIdHandoffsRoute
@@ -576,6 +584,7 @@ export interface FileRoutesByTo {
   '/v/$token': typeof VTokenRoute
   '/admin-invite/$token': typeof AuthenticatedAdminInviteTokenRoute
   '/super-admin/admins': typeof AuthenticatedSuperAdminAdminsRoute
+  '/super-admin/renquest': typeof AuthenticatedSuperAdminRenquestRoute
   '/c/$dealershipId/ai-team': typeof AuthenticatedCDealershipIdAiTeamRoute
   '/c/$dealershipId/calendar': typeof AuthenticatedCDealershipIdCalendarRoute
   '/c/$dealershipId/handoffs': typeof AuthenticatedCDealershipIdHandoffsRoute
@@ -650,6 +659,7 @@ export interface FileRoutesById {
   '/_authenticated/c/$dealershipId': typeof AuthenticatedCDealershipIdRouteWithChildren
   '/_authenticated/d/$dealershipId': typeof AuthenticatedDDealershipIdRouteWithChildren
   '/_authenticated/super-admin_/admins': typeof AuthenticatedSuperAdminAdminsRoute
+  '/_authenticated/super-admin_/renquest': typeof AuthenticatedSuperAdminRenquestRoute
   '/_authenticated/c/$dealershipId/ai-team': typeof AuthenticatedCDealershipIdAiTeamRoute
   '/_authenticated/c/$dealershipId/calendar': typeof AuthenticatedCDealershipIdCalendarRoute
   '/_authenticated/c/$dealershipId/handoffs': typeof AuthenticatedCDealershipIdHandoffsRoute
@@ -724,6 +734,7 @@ export interface FileRouteTypes {
     | '/c/$dealershipId'
     | '/d/$dealershipId'
     | '/super-admin/admins'
+    | '/super-admin/renquest'
     | '/c/$dealershipId/ai-team'
     | '/c/$dealershipId/calendar'
     | '/c/$dealershipId/handoffs'
@@ -794,6 +805,7 @@ export interface FileRouteTypes {
     | '/v/$token'
     | '/admin-invite/$token'
     | '/super-admin/admins'
+    | '/super-admin/renquest'
     | '/c/$dealershipId/ai-team'
     | '/c/$dealershipId/calendar'
     | '/c/$dealershipId/handoffs'
@@ -867,6 +879,7 @@ export interface FileRouteTypes {
     | '/_authenticated/c/$dealershipId'
     | '/_authenticated/d/$dealershipId'
     | '/_authenticated/super-admin_/admins'
+    | '/_authenticated/super-admin_/renquest'
     | '/_authenticated/c/$dealershipId/ai-team'
     | '/_authenticated/c/$dealershipId/calendar'
     | '/_authenticated/c/$dealershipId/handoffs'
@@ -1096,6 +1109,13 @@ declare module '@tanstack/react-router' {
       path: '/super-admin/admins'
       fullPath: '/super-admin/admins'
       preLoaderRoute: typeof AuthenticatedSuperAdminAdminsRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/super-admin_/renquest': {
+      id: '/_authenticated/super-admin_/renquest'
+      path: '/super-admin/renquest'
+      fullPath: '/super-admin/renquest'
+      preLoaderRoute: typeof AuthenticatedSuperAdminRenquestRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/c/$dealershipId/': {
@@ -1594,6 +1614,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedCDealershipIdRoute: typeof AuthenticatedCDealershipIdRouteWithChildren
   AuthenticatedDDealershipIdRoute: typeof AuthenticatedDDealershipIdRouteWithChildren
   AuthenticatedSuperAdminAdminsRoute: typeof AuthenticatedSuperAdminAdminsRoute
+  AuthenticatedSuperAdminRenquestRoute: typeof AuthenticatedSuperAdminRenquestRoute
 }
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
@@ -1605,6 +1626,7 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedCDealershipIdRoute: AuthenticatedCDealershipIdRouteWithChildren,
   AuthenticatedDDealershipIdRoute: AuthenticatedDDealershipIdRouteWithChildren,
   AuthenticatedSuperAdminAdminsRoute: AuthenticatedSuperAdminAdminsRoute,
+  AuthenticatedSuperAdminRenquestRoute: AuthenticatedSuperAdminRenquestRoute,
 }
 
 const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(
