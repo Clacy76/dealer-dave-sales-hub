@@ -7,6 +7,8 @@ import { AssistantDock } from "@/components/assistant/AssistantDock";
 export const Route = createFileRoute("/_authenticated/c/$dealershipId")({
   head: () => ({
     meta: [
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { title: "My Day — DealerIQ Platform" },
       { name: "description", content: "Your leads, conversations, appointments, deals, and digital card." },
       { property: "og:title", content: "My Day — DealerIQ Platform" },
