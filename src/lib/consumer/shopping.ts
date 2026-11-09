@@ -14,7 +14,8 @@ export function validVin(value:string) { return /^[A-HJ-NPR-Z0-9]{17}$/.test(val
 export function scanInput(value:string): {kind:'vin'|'url';value:string} {
   const clean=value.trim(); const vin=clean.replace(/^VIN[:\s]*/i,'').toUpperCase();
   if(validVin(vin))return {kind:'vin',value:vin};
-  const url=new URL(clean);
+  let url: URL;
+  try { url=new URL(clean); } catch { throw new Error('Enter a 17-character VIN or a public http(s) vehicle listing URL.'); }
   if(!['http:','https:'].includes(url.protocol)||url.username||url.password)throw new Error('Use a vehicle VIN or a public http(s) listing URL.');
   const host=url.hostname.toLowerCase();
   if(!host.includes('.')||host==='localhost'||host.endsWith('.local')||host.endsWith('.internal')||host.endsWith('.localhost')||host.includes(':')||/^\d+(\.\d+){3}$/.test(host))throw new Error('Private and internal addresses are not supported.');
