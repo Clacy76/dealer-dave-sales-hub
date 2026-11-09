@@ -83,7 +83,7 @@
   --kpi-purple: oklch(0.52 0.19 295);
   --font-display: "Archivo", ui-sans-serif, system-ui, sans-serif;
   --font-sans: "Barlow", ui-sans-serif, system-ui, sans-serif;
-  --background: oklch(0.98 0.003 85);
+  --background: oklch(0.98 0.002 250);
   --foreground: oklch(0.25 0.009 260);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.21 0.012 260);
@@ -129,13 +129,21 @@
 
 /* Editorial showroom: one photographic story, quiet data, no repeated card grid. */
 :root { --editorial-scrim: oklch(0.16 0.008 250 / 0.76); --editorial-on-image: oklch(0.99 0 0); --editorial-image-muted: oklch(0.88 0.005 250); }
-.editorial-kpis { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 20px; border-block: 1px solid var(--border); padding-block: 8px; }
-.editorial-kpis > * + * { border-inline-start: 1px solid var(--border); padding-inline-start: 20px; }
-.editorial-home .group\/panel { border: 0; border-radius: 0; box-shadow: none; background: transparent; }
+.editorial-kpis { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; padding-block: 4px; }
+.editorial-kpis > * { border-radius: 6px; padding: 10px 16px; background: color-mix(in oklab, var(--kpi-blue) 10%, var(--card)); color: var(--foreground); border-inline-start: 3px solid var(--kpi-blue); }
+.editorial-kpis > :nth-child(2) { background: color-mix(in oklab, var(--kpi-teal) 12%, var(--card)); border-color: var(--kpi-teal); }
+.editorial-kpis > :nth-child(3) { background: color-mix(in oklab, var(--kpi-purple) 9%, var(--card)); border-color: var(--kpi-purple); }
+.editorial-home .group\/panel { border: 0; border-radius: 6px; box-shadow: none; background: var(--section-tint); }
 .editorial-home .group\/panel > span { display: none; }
-.editorial-home .group\/panel > div:first-of-type { padding-inline: 0; }
+.editorial-home .group\/panel > div:first-of-type { padding-inline: 16px; border-bottom-color: transparent; }
 .editorial-home .group\/panel button > span:first-child { background: transparent; color: var(--muted-foreground); width: 24px; }
-.editorial-secondary > * { border-top: 1px solid var(--border); min-width: 0; }
+.editorial-secondary { gap: 10px; }
+.editorial-secondary > * { min-width: 0; }
+.editorial-secondary > :nth-child(3n+2) { --section-tint: color-mix(in oklab, var(--kpi-teal) 9%, var(--card)); }
+.editorial-secondary > :nth-child(3n) { --section-tint: color-mix(in oklab, var(--kpi-purple) 7%, var(--card)); }
+.editorial-next { border-radius: 6px; background: var(--section-tint); }
+.editorial-spotlight > div:first-child { background: var(--section-tint); padding: 8px 12px; border-radius: 6px; }
+.editorial-quick-actions { border-radius: 6px; background: color-mix(in oklab, var(--kpi-purple) 7%, var(--card)); padding: 16px; }
 .editorial-vehicle-image { aspect-ratio: 16 / 9; }
 .editorial-public-hero { position: relative; isolation: isolate; min-height: 600px; display: flex; align-items: center; color: var(--editorial-on-image); }
 .editorial-public-hero > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; }
@@ -246,17 +254,9 @@
   --sidebar-ring: var(--sidebar-primary);
 }
 
-/* Day is a separate material palette, not a dark shell over pale content. */
+/* Light content never strips branding from the navigation shell. */
 :root:not([data-theme="dark"]) {
   color-scheme: light;
-  --sidebar: oklch(1 0 0);
-  --sidebar-foreground: oklch(0.43 0.012 260);
-  --sidebar-accent: oklch(0.95 0.008 var(--brand-h));
-  --sidebar-accent-foreground: oklch(0.25 0.009 260);
-  --sidebar-border: oklch(0.91 0.005 250);
-  --sidebar-primary: var(--primary);
-  --sidebar-primary-foreground: var(--primary-foreground);
-  --workspace-boundary: color-mix(in oklch, var(--primary) 50%, var(--border));
 }
 
 /* ---- Night mode. Text pairs keep >= 4.5:1 contrast. ---- */
@@ -287,6 +287,48 @@
   --sidebar-border: oklch(0.26 calc(var(--side-c) * 1.2) var(--side-h));
   --shadow-card: 0 1px 2px oklch(0 0 0 / 0.4), 0 10px 28px -14px oklch(0 0 0 / 0.6);
 }
+
+/* Storm Buddy-style shell: full-width solid toolbar, image-backed tinted navigation.
+   Navigation pairs are independent of day/night content and follow every user palette. */
+:root {
+  --shell-header: oklch(0.34 calc(var(--brand-c) * 0.7) var(--brand-h));
+  --shell-on-color: oklch(0.99 0 0);
+  --shell-hover: oklch(0.43 calc(var(--brand-c) * 0.7) var(--brand-h));
+  --shell-sidebar: oklch(0.27 calc(var(--brand-c) * 0.5) var(--brand-h));
+  --shell-active: oklch(0.49 calc(var(--brand-c) * 0.85) var(--brand-h));
+  --shell-edge: oklch(0.5 calc(var(--brand-c) * 0.6) var(--brand-h));
+  --section-tint: color-mix(in oklab, var(--primary) 7%, var(--card));
+  --shell-shadow: 0 2px 8px oklch(0.15 0.02 250 / 0.15);
+  --workspace-boundary: var(--shell-header);
+}
+:root[data-theme="dark"] {
+  --shell-header: oklch(0.25 calc(var(--brand-c) * 0.55) var(--brand-h));
+  --shell-sidebar: oklch(0.2 calc(var(--brand-c) * 0.4) var(--brand-h));
+}
+.workspace-frame {
+  --sidebar: var(--shell-sidebar);
+  --sidebar-foreground: var(--shell-on-color);
+  --sidebar-primary: var(--shell-active);
+  --sidebar-primary-foreground: var(--shell-on-color);
+  --sidebar-accent: var(--shell-hover);
+  --sidebar-accent-foreground: var(--shell-on-color);
+  --sidebar-border: color-mix(in oklch, var(--shell-on-color) 18%, var(--shell-sidebar));
+  --sidebar-ring: var(--shell-on-color);
+  border-width: 2px;
+}
+.workspace-toolbar { color: var(--shell-on-color); background: var(--shell-header); box-shadow: var(--shell-shadow); }
+.workspace-toolbar-control { color: var(--shell-on-color); }
+.workspace-toolbar-control:hover, .workspace-toolbar-control[data-state="open"] { color: var(--shell-on-color); background: var(--shell-hover); }
+.workspace-toolbar a:focus-visible, .workspace-toolbar-control:focus-visible, .workspace-sidebar a:focus-visible, .workspace-sidebar button:focus-visible { outline: 2px solid var(--shell-on-color); outline-offset: 2px; }
+.workspace-desktop-sidebar { height: calc(100dvh - 68px); }
+.workspace-sidebar-image { position: absolute; z-index: -2; inset: 0; height: 100%; width: 100%; object-fit: cover; object-position: 76% center; }
+.workspace-sidebar::before { content: ''; position: absolute; z-index: -1; inset: 0; background: color-mix(in oklch, var(--shell-sidebar) 89%, transparent); }
+.workspace-sidebar { background: transparent; }
+.workspace-sidebar [aria-current="page"] { box-shadow: inset 3px 0 var(--shell-on-color); }
+.followup-kpis { display: flex; flex-wrap: wrap; gap: 12px 24px; padding: 12px 0; border-block: 1px solid var(--border); }
+.followup-kpis > div { display: flex; align-items: baseline; gap: 8px; }
+.followup-kpis p:first-child { font-size: 20px; }
+@media (max-width: 639px) { .editorial-kpis > * { padding: 8px; } .editorial-home .group\/panel > div:first-of-type { padding-inline: 12px; } }
 
 /* Opportunity map area bubbles (HTML overlays on the map). */
 .diq-bubble { position: absolute; transform: translate(-50%, -50%); display: grid; place-items: center; border-radius: 9999px; font: 700 12px/1 var(--font-sans); color: var(--primary-foreground); background: var(--primary); border: 2px solid var(--card); box-shadow: var(--shadow-card); cursor: pointer; }

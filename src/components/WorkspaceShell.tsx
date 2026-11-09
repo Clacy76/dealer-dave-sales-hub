@@ -30,19 +30,20 @@ export function WorkspaceShell({ title, subtitle, nav, children }: { title: stri
   useEffect(() => { if (user && dealershipId) { try { localStorage.setItem(workspaceKey(user.id), dealershipId); } catch { /* storage unavailable */ } } }, [user, dealershipId]);
 
   const sidebar = (
-    <nav aria-label="Workspace" className="flex h-full flex-col border-e-2 border-sidebar-primary/50 bg-sidebar text-sidebar-foreground">
-      <div className="border-b border-sidebar-border px-5 py-5">
+    <nav aria-label="Workspace" className="workspace-sidebar relative isolate flex h-full flex-col border-e border-sidebar-border bg-sidebar text-sidebar-foreground">
+      <img src={showroom} alt="" aria-hidden="true" width={1920} height={640} className="workspace-sidebar-image" />
+      <div className="border-b border-sidebar-border px-5 py-4">
         <Link to={home} aria-label="DealerIQ dashboard" onClick={() => setOpen(false)} dir="ltr" translate="no" className="flex min-h-11 items-center gap-2 font-display text-lg font-extrabold text-sidebar-accent-foreground">
           <span className="grid size-8 place-items-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground"><Car className="size-4" /></span>
-          Dealer<span className="-ml-2 text-sidebar-primary">IQ</span>
+          Dealer<span className="-ml-2 text-sidebar-accent-foreground">IQ</span>
         </Link>
         <div className="relative -mx-5 mt-4 h-32 overflow-hidden border-y border-sidebar-primary/40">
           <img src={showroom} alt="" aria-hidden="true" width={1920} height={640} className="size-full object-cover object-[80%_center]" />
           <div className="absolute inset-x-0 bottom-0 h-1 bg-sidebar-primary" aria-hidden="true" />
         </div>
-        <div className="mt-4 rounded-lg bg-sidebar-accent/60 px-3 py-2">
+        <div className="mt-4 px-1 py-2">
           <p className="truncate text-sm font-semibold text-sidebar-accent-foreground">{title}</p>
-          <p className="text-[11px] uppercase tracking-wider text-sidebar-primary">{subtitle}</p>
+          <p className="text-[11px] uppercase tracking-wider text-sidebar-foreground">{subtitle}</p>
         </div>
       </div>
       <ul className="flex-1 space-y-0.5 overflow-y-auto p-3">
@@ -81,28 +82,31 @@ export function WorkspaceShell({ title, subtitle, nav, children }: { title: stri
   );
 
   return (
-    <div className="workspace-frame flex min-h-screen">
-      <aside className="sticky top-0 hidden h-screen w-60 shrink-0 md:block">{sidebar}</aside>
+    <div className="workspace-frame min-h-screen">
+      <header dir="ltr" className="workspace-toolbar sticky top-0 z-30 flex min-h-16 items-center gap-2 px-3 sm:px-5">
+        <Button variant="ghost" size="icon" className="workspace-toolbar-control size-11 shrink-0 md:hidden" aria-label={open ? t("nav.closeMenu") : t("nav.openMenu")} onClick={() => setOpen(!open)}>
+          {open ? <X /> : <Menu />}
+        </Button>
+        <Link to={home} aria-label="DealerIQ home" className="hidden w-[216px] shrink-0 items-center gap-2 font-display text-xl font-extrabold md:flex" translate="no"><Car className="size-6" />DealerIQ</Link>
+        <Link to={home} aria-label="Dashboard shortcut" className="min-w-0 flex-1 truncate py-3 text-sm font-semibold">{title}</Link>
+        <div role="toolbar" aria-label={t("prefs.title")} className="flex shrink-0 items-center gap-0.5">
+          {dealershipId && <AlertBell dealershipId={dealershipId} />}
+          <PreferencesMenu className="workspace-toolbar-control" section="language" />
+          <PreferencesMenu className="workspace-toolbar-control" section="colors" />
+          <PreferencesMenu className="workspace-toolbar-control" section="mode" />
+        </div>
+      </header>
+      <div className="flex min-w-0">
+      <aside className="workspace-desktop-sidebar sticky top-16 hidden w-60 shrink-0 md:block">{sidebar}</aside>
       {open && (
-        <div className="fixed inset-0 z-40 md:hidden">
+        <div className="fixed inset-x-0 bottom-0 top-16 z-40 md:hidden">
           <div className="absolute inset-0 bg-foreground/40" onClick={() => setOpen(false)} />
           <div className="absolute inset-y-0 start-0 w-64">{sidebar}</div>
         </div>
       )}
       <div className="min-w-0 flex-1">
-        <header dir="ltr" className="sticky top-0 z-30 flex min-h-16 items-center gap-2 border-b border-border bg-card px-3 text-foreground sm:px-5">
-          <Button variant="ghost" size="icon" className="size-11 shrink-0 md:hidden" aria-label={open ? t("nav.closeMenu") : t("nav.openMenu")} onClick={() => setOpen(!open)}>
-            {open ? <X /> : <Menu />}
-          </Button>
-          <Link to={home} aria-label="Dashboard shortcut" className="min-w-0 flex-1 truncate py-3 text-sm font-semibold hover:text-primary">{title}</Link>
-          <div role="toolbar" aria-label={t("prefs.title")} className="flex shrink-0 items-center gap-0.5">
-            {dealershipId && <AlertBell dealershipId={dealershipId} />}
-            <PreferencesMenu section="language" />
-            <PreferencesMenu section="colors" />
-            <PreferencesMenu section="mode" />
-          </div>
-        </header>
-        <main className="mx-auto max-w-7xl p-4 pb-28 md:p-8 md:pb-28">{children}</main>
+        <main className="workspace-content mx-auto max-w-7xl p-4 pb-28 md:px-7 md:py-6 md:pb-28">{children}</main>
+      </div>
       </div>
     </div>
   );

@@ -39,3 +39,4 @@
 - Dashboard photography is resolved from the selected customer's vehicle; illustrative showroom fallbacks are explicitly labeled and never presented as inventory, preventing mismatched-car claims.
 - Opportunity map: city/ZIP only; `getAreaCentroids` geocodes keys from RLS-visible rows, cached in `geo_cache`.
 - UI prefs: `src/lib/ui-prefs.ts` + `src/lib/i18n`; saved in localStorage + `profiles.ui_prefs`; user choice beats `dealerships.brand_palette`.
+- WorkspaceShell owns full-width branded navigation; dedicated shell tokens derive from palette independently of content light/dark tokens, keeping every workspace route consistent.
