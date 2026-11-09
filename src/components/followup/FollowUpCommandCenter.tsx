@@ -16,7 +16,7 @@ import { followupOverview, seedFollowupPresets, saveFollowupSettings, saveCadenc
 import { MERGE_FIELDS, REASON_LABEL, formatOffset, planSchedule, renderTemplate, validateTemplate, type Channel, type Step } from "@/lib/followup/engine";
 import { cn } from "@/lib/utils";
 
-const when = (s: string | Date) => new Date(s).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+const when = (s: string | Date, tz?: string) => new Date(s).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: tz, timeZoneName: tz ? "short" : undefined });
 const name = (c: any) => [c?.first_name, c?.last_name].filter(Boolean).join(" ") || "Customer";
 const OFFSETS = [{ m: 0, l: "Immediately" }, { m: 60, l: "1 hour" }, { m: 1440, l: "Day 1" }, { m: 4320, l: "Day 3" }, { m: 10080, l: "Day 7" }, { m: 20160, l: "Day 14" }, { m: 43200, l: "Day 30" }, { m: 86400, l: "Day 60" }, { m: 129600, l: "Day 90" }];
 
@@ -135,7 +135,7 @@ function Queue({ d, dealershipId, mgr, act }: any) {
         <ul className="divide-y text-sm">{rows.map((t: any) => { const Icon = CH_ICON[t.channel as Channel]; return (
           <li key={t.id} className="flex flex-wrap items-center gap-2 py-2">
             <Icon className="size-4 text-muted-foreground" aria-label={t.channel} />
-            <span className="w-36 shrink-0 font-medium">{when(t.scheduled_for)}</span>
+            <span className="w-44 shrink-0 font-medium">{when(t.scheduled_for, d.dealer?.timezone)}</span>
             <span className="min-w-28 flex-1">{name(t.customers)}</span>
             <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-semibold", STATUS_STYLE[t.status])}>{STATUS_LABEL[t.status]}</span>
             {t.reason && <span className="text-xs text-muted-foreground">{REASON_LABEL[t.reason] ?? t.reason}</span>}
@@ -199,7 +199,7 @@ function CadenceEditor({ cad, d, dealershipId, mgr, act }: any) {
               <option value="sms">Text{d.providers.sms ? "" : " (not connected)"}</option><option value="email">Email{d.providers.email ? "" : " (not connected)"}</option><option value="phone">Call task for salesperson</option></select>
             <select aria-label="Template" disabled={!mgr} className="h-8 min-w-40 flex-1 rounded-md border bg-background px-2" value={s.templateId ?? ""} onChange={(e) => upd(i, { templateId: e.target.value || null })}>
               <option value="">No template (will be skipped)</option>{tpls(s.channel).map((t: any) => <option key={t.id} value={t.id}>{t.name}{t.status === "approved" ? "" : " — draft"}</option>)}</select>
-            {preview[i] && <span className="text-xs text-muted-foreground">if started now → {when(preview[i].scheduledFor)}</span>}
+            {preview[i] && <span className="text-xs text-muted-foreground">if started now → {when(preview[i].scheduledFor, tz)}</span>}
             {mgr && steps.length > 1 && <Button size="icon" variant="ghost" aria-label="Remove step" onClick={() => setSteps(steps.filter((_, j) => j !== i))}><Trash2 className="size-4" /></Button>}
           </li>))}</ol>
         {mgr && <div className="flex gap-2">
