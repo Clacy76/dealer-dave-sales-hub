@@ -43,8 +43,8 @@ export function CollapsiblePanel({ id, title, icon, tone = "blue", summary, acti
   const toggle = () => { if (urgent) return; ctx ? ctx.set(id, !open) : setLocal(!open); };
   return (
     <section aria-label={title} className={cn("group/panel relative overflow-hidden rounded-2xl border shadow-card transition-shadow motion-reduce:transition-none hover:shadow-lift", dark ? "border-sidebar-border bg-sidebar text-sidebar-accent-foreground" : "bg-card", urgent && "ring-2 ring-destructive/40")}>
-      <span className={cn("absolute inset-y-0 left-0 w-1", urgent ? TONE.red.bar : TONE[tone].bar)} aria-hidden />
-      <div className="flex items-center gap-3 py-3 pl-5 pr-3">
+      <span data-paint-tone={urgent ? "red" : tone} className={cn("paint-accent absolute inset-y-0 left-0 w-1", urgent ? TONE.red.bar : TONE[tone].bar)} aria-hidden />
+      <div className="paint-panel-header flex items-center gap-3 py-3 pl-5 pr-3">
         <button type="button" onClick={toggle} aria-expanded={open} aria-controls={bodyId} aria-disabled={urgent || undefined}
           className="flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
           <span className={cn("grid size-9 shrink-0 place-items-center rounded-xl", urgent ? TONE.red.chip : TONE[tone].chip)}>{icon}</span>
