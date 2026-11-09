@@ -11,7 +11,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { CollapsiblePanel, PanelPrefsProvider } from "@/components/dashboard/CollapsiblePanel";
-import { studioOverview, saveDaveDraft, publishDaveVersion, previewVoice, startDaveSession, daveSessionView, daveTurn } from "@/lib/dave/agent.functions";
+import { studioOverview, saveDaveDraft, publishDaveVersion, previewVoice, startDaveSession, daveSessionView, daveTurn, setDaveLanguage } from "@/lib/dave/agent.functions";
+import { LANGS, langOf, speechAvailable, type LangCode } from "@/lib/dave/languages";
 import { REQUIRED, STAGE_LABEL, validateConfig, type AgentConfig, type StageKey } from "@/lib/dave/road";
 import { cn } from "@/lib/utils";
 
@@ -51,14 +52,15 @@ function Studio({ d, dealershipId }: { d: any; dealershipId: string }) {
           <div key={l as string} className="rounded-xl border border-sidebar-border px-3 py-2"><p className={cn("font-display text-2xl font-bold", t as string)}>{v as any}</p><p className="text-[11px] text-sidebar-foreground">{l as string}</p></div>))}
       </div>
 
-      <CollapsiblePanel id="dave-persona" title="Persona & greeting" icon={<UserRound className="size-5" />} tone="blue" summary={`${cfg.displayName} · ${cfg.tone} · ${cfg.length} replies · ${cfg.bilingual ? "English + Spanish" : cfg.language === "es" ? "Spanish" : "English"}`}>
+      <CollapsiblePanel id="dave-persona" title="Persona & greeting" icon={<UserRound className="size-5" />} tone="blue" summary={`${cfg.displayName} · ${cfg.tone} · ${cfg.length} replies · ${(cfg.languages?.length ? cfg.languages : ["en", "es"]).length} languages${cfg.bilingual ? " · auto-detect" : ""}`}>
         <div className="grid gap-3 md:grid-cols-2">
           <label className="text-xs font-medium">Display name<Input value={cfg.displayName} maxLength={40} onChange={(e) => set({ displayName: e.target.value })} /></label>
           <label className="text-xs font-medium">Greeting<Input value={cfg.greeting} maxLength={300} onChange={(e) => set({ greeting: e.target.value })} /></label>
           <label className="text-xs font-medium">Tone<select className={cn(sel, "w-full")} value={cfg.tone} onChange={(e) => set({ tone: e.target.value as any })}><option value="friendly">Friendly</option><option value="professional">Professional</option><option value="energetic">Energetic</option><option value="calm">Calm</option></select></label>
           <label className="text-xs font-medium">Reply length<select className={cn(sel, "w-full")} value={cfg.length} onChange={(e) => set({ length: e.target.value as any })}><option value="short">Short</option><option value="medium">Medium</option><option value="detailed">Detailed</option></select></label>
-          <label className="text-xs font-medium">Main language<select className={cn(sel, "w-full")} value={cfg.language} onChange={(e) => set({ language: e.target.value as any })}><option value="en">English</option><option value="es">Spanish</option></select></label>
-          <div className="flex items-center gap-2 pt-5"><Switch id="bi" checked={cfg.bilingual} onCheckedChange={(v) => set({ bilingual: v })} /><Label htmlFor="bi">Bilingual — answer in Spanish when the customer writes Spanish</Label></div>
+          <label className="text-xs font-medium">Default language<select className={cn(sel, "w-full")} value={cfg.language} onChange={(e) => { const l = e.target.value as LangCode; const en = cfg.languages?.length ? cfg.languages : (["en", "es"] as LangCode[]); set({ language: l, languages: en.includes(l) ? en : [...en, l] }); }}>{LANGS.map((l) => <option key={l.code} value={l.code}>{l.english}</option>)}</select></label>
+          <div className="flex items-center gap-2 pt-5"><Switch id="bi" checked={cfg.bilingual} onCheckedChange={(v) => set({ bilingual: v })} /><Label htmlFor="bi">Auto-detect the customer's language and reply in it</Label></div>
+          <LanguagesEditor cfg={cfg} set={set} />
           <label className="text-xs font-medium md:col-span-2">AI disclosure (shown first in every chat — required)<Textarea rows={2} value={cfg.disclosure} maxLength={300} onChange={(e) => set({ disclosure: e.target.value })} /></label>
         </div>
       </CollapsiblePanel>
@@ -110,7 +112,7 @@ function VoicePanel({ d, cfg, set, dealershipId }: any) {
   if (!d.voice.configured) return (
     <div className="space-y-2 text-sm"><p className="flex items-center gap-2 font-semibold"><Lock className="size-4" />No voice service connected</p>
       <p className="text-muted-foreground">Dave is text only. To add speech, connect ElevenLabs (add the ELEVENLABS_API_KEY secret). Approved voices and a preview button will appear here then. Nothing plays until it's connected.</p>
-      <Button size="sm" variant="outline" disabled>Preview voice (not connected)</Button></div>);
+      <Button size="sm" variant="outline" disabled>Preview voice (not connected)</Button><SpeechTable connected={false} /></div>);
   return (
     <div className="flex flex-wrap items-center gap-2">
       <select aria-label="Voice" className={sel} value={cfg.voiceId ?? ""} onChange={(e) => set({ voiceId: e.target.value || null })}><option value="">No voice</option>{d.voice.voices.map((v: any) => <option key={v.id} value={v.id}>{v.name}</option>)}</select>
@@ -150,8 +152,33 @@ function Workflow({ cfg, set, followup, dealershipId }: { cfg: AgentConfig; set:
   );
 }
 
+function SpeechTable({ connected }: { connected: boolean }) {
+  return (<div className="mt-2 rounded-lg border p-2 text-xs"><p className="mb-1 font-semibold">Speech by language</p>
+    <ul className="grid grid-cols-2 gap-1 sm:grid-cols-3">{LANGS.map((l) => <li key={l.code}>{l.english}: <b>{speechAvailable(l.code, connected) ? "voice available" : "text only"}</b></li>)}</ul>
+    <p className="mt-1 text-muted-foreground">{connected ? "Urdu, Punjabi and Cantonese aren't on the voice provider's supported list, so they stay text only." : "No speech service is connected, so every language is text only. After connecting, Urdu, Punjabi and Cantonese would still be text only on the current provider."}</p></div>);
+}
+
+function LanguagesEditor({ cfg, set }: { cfg: AgentConfig; set: (p: Partial<AgentConfig>) => void }) {
+  const on = cfg.languages?.length ? cfg.languages : (["en", "es"] as LangCode[]);
+  const toggle = (c: LangCode, v: boolean) => { if (c === cfg.language && !v) return; set({ languages: v ? [...on, c] : on.filter((x) => x !== c) }); };
+  return (
+    <fieldset className="space-y-2 md:col-span-2">
+      <legend className="text-xs font-medium">Languages customers can use</legend>
+      <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:grid-cols-4">{LANGS.map((l) => (
+        <label key={l.code} className="flex items-center gap-2 rounded-lg border px-2 py-1.5 text-xs"><input type="checkbox" checked={on.includes(l.code)} disabled={l.code === cfg.language} onChange={(e) => toggle(l.code, e.target.checked)} />
+          <span><span lang={l.code} dir={l.dir}>{l.native}</span> <span className="text-muted-foreground">· {l.english}</span>{!l.reviewedTemplates && <span className="block text-[10px] text-kpi-amber">AI-translated replies</span>}</span></label>))}</div>
+      <p className="text-[11px] text-muted-foreground">English and Spanish use your reviewed wording. Other languages are translated by AI from the English wording and checked so prices, VIN, stock numbers and names stay exact; if a check fails Dave replies in English. "Pakistani" isn't a language — use Urdu or Punjabi.</p>
+      <details className="rounded-lg border p-2"><summary className="cursor-pointer text-xs font-medium">Greeting per language (optional)</summary>
+        <div className="mt-2 grid gap-2 md:grid-cols-2">{on.filter((c) => c !== "en").map((c) => { const l = langOf(c); return (
+          <label key={c} className="text-xs">{l.english}<Input lang={c} dir={l.dir} value={cfg.greetings?.[c] ?? ""} maxLength={300} placeholder={c === "es" ? "¡Hola! Gracias por visitarnos." : "Leave blank to translate the main greeting"} onChange={(e) => set({ greetings: { ...cfg.greetings, [c]: e.target.value } })} /></label>); })}</div>
+        <p className="mt-1 text-[11px] text-muted-foreground">Have a fluent speaker review custom greetings.</p></details>
+    </fieldset>
+  );
+}
+
 function Simulator({ d, dealershipId, onDone }: { d: any; dealershipId: string; onDone: () => void }) {
-  const start = useServerFn(startDaveSession); const view = useServerFn(daveSessionView); const turn = useServerFn(daveTurn);
+  const start = useServerFn(startDaveSession); const view = useServerFn(daveSessionView); const turn = useServerFn(daveTurn); const setLang = useServerFn(setDaveLanguage);
+  const [lang, setLangPick] = useState<LangCode | "">("");
   const [vehicleId, setVehicleId] = useState(""); const [useDraft, setUseDraft] = useState(true);
   const [sid, setSid] = useState<string | null>(null); const [msg, setMsg] = useState(""); const [busy, setBusy] = useState(false); const [last, setLast] = useState<any>(null);
   const s = useQuery({ queryKey: ["dave-session", sid], queryFn: () => view({ data: { sessionId: sid! } }), enabled: !!sid });
@@ -166,18 +193,25 @@ function Simulator({ d, dealershipId, onDone }: { d: any; dealershipId: string; 
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
         <select aria-label="Vehicle (simulated QR scan)" className={cn(sel, "min-w-56 flex-1")} value={vehicleId} onChange={(e) => setVehicleId(e.target.value)}><option value="">Simulated QR scan: choose a vehicle…</option>{d.vehicles.map((v: any) => <option key={v.id} value={v.id}>{title(v)}</option>)}</select>
+        <select aria-label="Start language" className={sel} value={lang} onChange={(e) => setLangPick(e.target.value as LangCode | "")}><option value="">Start in default language</option>{LANGS.map((l) => <option key={l.code} value={l.code}>{l.native} · {l.english}</option>)}</select>
         <div className="flex items-center gap-2"><Switch id="usedraft" checked={useDraft} onCheckedChange={setUseDraft} /><Label htmlFor="usedraft" className="text-xs">Use draft</Label></div>
-        <Button size="sm" disabled={busy} onClick={async () => { setBusy(true); try { const r = await start({ data: { dealershipId, vehicleId: vehicleId || null, versionId } }); setSid(r.sessionId); setLast(null); } catch (e) { toast.error((e as Error).message); } setBusy(false); }}><Sparkles className="size-4" />Start test chat</Button>
+        <Button size="sm" disabled={busy} onClick={async () => { setBusy(true); try { const r = await start({ data: { dealershipId, vehicleId: vehicleId || null, versionId, ...(lang ? { language: lang } : {}) } }); setSid(r.sessionId); setLast(null); } catch (e) { toast.error((e as Error).message); } setBusy(false); }}><Sparkles className="size-4" />Start test chat</Button>
       </div>
       {!versionId && <p className="text-xs text-muted-foreground">No saved version yet — the test uses default settings.</p>}
       {sid && sess && <div className="grid gap-3 lg:grid-cols-[1fr_280px]">
         <div className="flex min-h-80 flex-col rounded-xl border">
           <div className="flex-1 space-y-2 overflow-y-auto p-3" style={{ maxHeight: 420 }}>
-            {s.data!.messages.map((m: any) => <div key={m.id} className={cn("max-w-[85%] rounded-2xl px-3 py-2 text-sm", m.role === "dave" ? "bg-primary/10" : "ml-auto bg-sidebar text-sidebar-accent-foreground")}>{m.role === "dave" && <Bot className="mb-0.5 inline size-3.5 text-primary" />} {m.body}</div>)}
+            {s.data!.messages.map((m: any) => <div key={m.id} lang={m.language ?? undefined} dir="auto" className={cn("max-w-[85%] rounded-2xl px-3 py-2 text-sm", m.role === "dave" ? "bg-primary/10" : "ml-auto bg-sidebar text-sidebar-accent-foreground")}>{m.role === "dave" && <Bot className="mb-0.5 inline size-3.5 text-primary" />} <bdi>{m.body}</bdi>{m.ai_translated && <span className="mt-1 block text-[10px] font-semibold uppercase tracking-wide text-muted-foreground" dir="ltr">AI-translated</span>}</div>)}
             <div ref={end} />
           </div>
-          <form onSubmit={send} className="flex gap-2 border-t p-2">
-            <Input aria-label="Customer message" value={msg} onChange={(e) => setMsg(e.target.value)} placeholder={sess.handed_off_at ? "Handed off — start a new test" : "Type as the customer…"} disabled={!!sess.handed_off_at || busy} />
+          <div className="flex flex-wrap items-center gap-2 border-t px-2 pt-2 text-xs">
+            <label className="flex items-center gap-1">Customer's language
+              <select aria-label="Customer's language" className={sel} value={sess.language} disabled={!!sess.handed_off_at || busy} onChange={async (e) => { try { await setLang({ data: { sessionId: sid!, language: e.target.value as LangCode } }); await s.refetch(); } catch (er) { toast.error((er as Error).message); } }}>{LANGS.map((l) => <option key={l.code} value={l.code}>{l.native} · {l.english}</option>)}</select></label>
+            <span className="text-muted-foreground">{sess.language_source === "customer" ? "Chosen by customer" : sess.language_source === "auto" ? "Detected from messages" : "Dealer default"}</span>
+            {last?.fellBackToEnglish && <span className="text-kpi-amber">Translation check failed — Dave replied in English.</span>}
+          </div>
+          <form onSubmit={send} className="flex gap-2 p-2">
+            <Input aria-label="Customer message" dir="auto" value={msg} onChange={(e) => setMsg(e.target.value)} placeholder={sess.handed_off_at ? "Handed off — start a new test" : "Type as the customer…"} disabled={!!sess.handed_off_at || busy} />
             <Button type="submit" size="sm" disabled={!!sess.handed_off_at || busy}><Send className="size-4" /></Button>
           </form>
         </div>
