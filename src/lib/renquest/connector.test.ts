@@ -22,7 +22,7 @@ const fakeHub: typeof fetch = async (url, init) => {
   let out: Record<string, unknown>;
   if (!state.hubActive) return new Response("{}", { status: 401 });
   if (body.type === "selfcheck") out = { active: true, key_id: KEY };
-  else out = state.introOverride ?? { active: true, ...lastAccess, target_email: lastAccess.email };
+  else out = state.introOverride ?? { active: true, ...lastAccess, target_email: lastAccess['email'] };
   const raw = JSON.stringify(out);
   const sig = state.hubBadSig ? "0".repeat(64) : await signResponse(SECRET, nonce, raw);
   expect(String(url).startsWith(HUB)).toBe(true);

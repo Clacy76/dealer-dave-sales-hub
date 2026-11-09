@@ -89,9 +89,11 @@ export function mapRole(role: string, tenant: string): RoleTarget {
 }
 
 /** Exact-match check of the hub's access introspection reply against the received request. */
-export function introspectionMatches(req: AccessRequest, reply: Record<string, unknown>): boolean {
+type IntroReply = { active?: unknown; actor?: { email?: unknown; user_id?: unknown } | string; request_id?: unknown; action?: unknown; target_email?: unknown; role?: unknown; tenant?: unknown };
+export function introspectionMatches(req: AccessRequest, replyIn: Record<string, unknown>): boolean {
+  const reply = replyIn as IntroReply;
   if (reply.active !== true) return false;
-  const actor = reply.actor as Record<string, unknown> | string | undefined;
+  const actor = reply.actor;
   const actorOk = typeof actor === "string" ? actor === req.actor.email || actor === req.actor.user_id
     : !!actor && actor.email === req.actor.email && actor.user_id === req.actor.user_id;
   return reply.request_id === req.request_id && reply.action === req.action
