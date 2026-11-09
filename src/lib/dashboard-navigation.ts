@@ -1,10 +1,12 @@
 import type { DealershipRole } from "./modules";
+import { inventoryOnly } from "./workspace-access";
 
 type Membership = { dealership_id: string; role: DealershipRole };
 export function dashboardPath(memberships: Membership[], preferredId?: string | null, platformAdmin = false): string {
   const ids = [...new Set(memberships.map((m) => m.dealership_id))].sort();
   const id = preferredId && ids.includes(preferredId) ? preferredId : ids[0];
   if (!id) return platformAdmin ? "/admin" : "/app";
+  if (inventoryOnly(memberships.filter(m => m.dealership_id === id).map(m => m.role))) return `/d/${id}/inventory-manager`;
   const staff = memberships.some((m) => m.dealership_id === id && m.role !== "consultant");
   return `/${staff ? "d" : "c"}/${id}`;
 }

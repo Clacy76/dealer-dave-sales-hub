@@ -16,6 +16,7 @@ export const assistantChat = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const sb = context.supabase; const uid = context.userId;
     if (!await canUseAgent(sb, uid, data.dealershipId, data.agent)) return { error: "Not allowed. Desk Manager requires owner or sales manager access." };
+    if (data.focus.type === "deal" && !await canUseAgent(sb, uid, data.dealershipId, "desk")) return { error: "Deal worksheets are available to verified dealership management only." };
     // Thread: reuse (continuity) or create. RLS limits to the caller's own threads.
     let threadId = data.threadId;
     if (threadId) {

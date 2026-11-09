@@ -18,23 +18,27 @@ import { customerName, label } from "@/lib/crm/queries";
 import { nextAction } from "@/lib/crm/next-action";
 import { copilot } from "@/lib/agents/copilot.functions";
 import { latestInquiryVehicle } from "@/lib/crm/inquiry-context";
+import { useWorkspace } from "@/lib/use-workspace";
+import { canDeskDeals } from "@/lib/workspace-access";
 
 const fmt = (s: string) => new Date(s).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 
 /** Bottom panel: the selected customer, their real interested vehicle and what to do next. All reads run under RLS as the signed-in user. */
 export function Spotlight({ dealershipId, customerId, me, embedded = false }: { dealershipId: string; customerId: string; me: string; embedded?: boolean }) {
+  const { roles } = useWorkspace(dealershipId);
+  const desk = canDeskDeals(roles);
   const qc = useQueryClient();
   const run = useServerFn(copilot);
   const [summary, setSummary] = useState<string | null>(null);
   const [summarizing, setSummarizing] = useState(false);
   const [when, setWhen] = useState("");
   const q = useQuery({
-    queryKey: ["spotlight", customerId, dealershipId],
+    queryKey: ["spotlight", customerId, dealershipId, desk],
     queryFn: async () => {
       const { data: c, error } = await supabase.from("customers").select("id, first_name, last_name, email, phone, status, source, assigned_to, vehicle_id, created_at").eq("id", customerId).maybeSingle();
       if (error) throw error;
       if (!c) return null;
-      const dealRes = await supabase.from("deals").select("id, status, vehicle_id, deal_trades(description, allowance, payoff, acv)").eq("customer_id", c.id).order("updated_at", { ascending: false }).limit(1);
+      const dealRes = desk ? await supabase.from("deals").select("id, status, vehicle_id, deal_trades(description, allowance, payoff, acv)").eq("customer_id", c.id).order("updated_at", { ascending: false }).limit(1) : { data: [] };
       const vehicleId = await latestInquiryVehicle(dealershipId, c.id, c.vehicle_id ?? dealRes.data?.[0]?.vehicle_id ?? null);
       const [veh, conv, tasks, appts, dealer] = await Promise.all([
         vehicleId ? supabase.from("vehicles").select("id, year, make, model, trim_level, vin, stock_number, price, mileage, status, vehicle_photos(storage_path, position, caption, approved)").eq("dealership_id", dealershipId).eq("id", vehicleId).maybeSingle() : Promise.resolve({ data: null }),

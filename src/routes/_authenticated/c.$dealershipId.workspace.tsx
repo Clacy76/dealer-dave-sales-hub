@@ -70,7 +70,7 @@ function MyDay() {
         supabase.from("conversation_reads").select("conversation_id, last_read_at").eq("user_id", me),
         own(supabase.from("sales_tasks").select("*, customer:customers(first_name, last_name)").eq("dealership_id", dealershipId).eq("status", "open")).order("due_at"),
         own(supabase.from("appointments").select("*, customer:customers(first_name, last_name), vehicle:vehicles(year, make, model, trim_level)").eq("dealership_id", dealershipId).eq("status", "scheduled")).order("starts_at"),
-        own(supabase.from("deals").select("id, status, updated_at, created_by, customer:customers(first_name, last_name), vehicle:vehicles(year, make, model, trim_level), pencils:deal_pencils(results, created_at)").eq("dealership_id", dealershipId), "created_by").order("updated_at", { ascending: false }),
+        manager ? own(supabase.from("deals").select("id, status, updated_at, created_by, customer:customers(first_name, last_name), vehicle:vehicles(year, make, model, trim_level), pencils:deal_pencils(results, created_at)").eq("dealership_id", dealershipId), "created_by").order("updated_at", { ascending: false }) : { data: [], error: null },
       ]);
       for (const r of [queue, customers, convs, reads, tasks, appts, deals]) if (r.error) throw r.error;
       return { queue: queue.data ?? [], customers: customers.data ?? [], convs: convs.data ?? [], reads: reads.data ?? [], tasks: tasks.data ?? [], appts: appts.data ?? [], deals: deals.data ?? [] };
