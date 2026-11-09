@@ -80,6 +80,8 @@ function LeadDetail() {
     nextAppointmentAt: upcoming?.starts_at ?? null, hadAppointment: appts.some((a) => a.status === "completed" || new Date(a.starts_at).getTime() < now), dealStatus: deal?.status ?? null, paperworkSigned: docs.some((d) => d.status === "signed" && !d.sandbox) };
   const ms = milestones(facts); const pct = progress(ms); const next = nextStep(facts, now);
   const title = veh ? [veh.year, veh.make, veh.model, veh.trim_level].filter(Boolean).join(" ") : "No vehicle selected";
+  const tr = ((dave?.facts ?? {}) as Record<string, unknown>)["trade"] as Record<string, unknown> | undefined;
+  const daveTrade = tr ? [tr["year"], tr["make"], tr["model"]].filter(Boolean).join(" ") + (tr["mileage"] ? ` · ${String(tr["mileage"])} mi` : "") : "";
   const daveFacts = Object.entries((dave?.facts ?? {}) as Record<string, unknown>).filter(([, v]) => v !== null && v !== "" && typeof v !== "object");
 
   return (
@@ -152,7 +154,7 @@ function LeadDetail() {
               <div className="space-y-2 p-3">
                 <Box k="Salesperson">{nameOf(c.assigned_to)}</Box>
                 <Box k="Next appointment">{upcoming ? `${label(upcoming.kind)} · ${new Date(upcoming.starts_at).toLocaleString([], { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}` : "None booked"}</Box>
-                <Box k="Trade-in">{trades.length ? trades.map((t) => `${t.description}${t.mileage ? ` · ${t.mileage.toLocaleString()} mi` : ""}`).join("; ") : typeof (dave?.facts as Record<string, unknown> | null)?.trade_vehicle === "string" ? `${String((dave!.facts as Record<string, unknown>).trade_vehicle)} (told Dave, unverified)` : "None recorded"}</Box>
+                <Box k="Trade-in">{trades.length ? trades.map((t) => `${t.description}${t.mileage ? ` · ${t.mileage.toLocaleString()} mi` : ""}`).join("; ") : daveTrade ? `${daveTrade} (told Dave, unverified)` : "None recorded"}</Box>
                 <Box k="Deal">{deal ? <Link to="/d/$dealershipId/deals/$dealId" params={{ dealershipId, dealId: deal.id }} className="font-semibold text-primary hover:underline">{label(deal.status)} · open deal</Link> : "No deal yet"}</Box>
                 <Box k="Paperwork">{docs.length ? docs.map((d) => `${d.title}: ${label(d.status)}${d.sandbox ? " (TEST)" : ""}`).join(" · ") : "None started"}</Box>
               </div>
