@@ -33,11 +33,11 @@ export function useAssistantFocus(f: Focus | null) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
 }
-export function AskAssistantButton({ focus }: { focus: Focus }) {
+export function AskAssistantButton({ focus, label }: { focus: Focus; label?: string }) {
   const c = useContext(FocusCtx);
   const name = useAssistantName();
   if (!c) return null;
-  return <Button size="sm" variant="outline" onClick={() => c.open(focus)}><Bot className="mr-1 h-4 w-4" />Ask {name}</Button>;
+  return <Button size="sm" variant="outline" onClick={() => c.open(focus)}><Bot className="mr-1 h-4 w-4" />{label ?? `Ask ${name}`}</Button>;
 }
 
 const LABEL: Record<FocusType, string> = { general: "General", lead: "Lead", conversation: "Conversation", vehicle: "Vehicle", appointment: "Appointment", deal: "Deal" };

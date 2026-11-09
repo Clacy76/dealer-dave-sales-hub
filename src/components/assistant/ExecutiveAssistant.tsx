@@ -16,6 +16,8 @@ import portrait from "@/assets/ai-portrait-closer.jpg";
 import { useDictation } from "./useDictation";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { assistantChat } from "@/lib/agents/assistant.functions";
+import { useAttention } from "./useAttention";
+import { AttentionList } from "./AttentionList";
 
 type Result = Awaited<ReturnType<typeof executiveRead>>;
 export function ExecutiveAssistant({ dealershipId }: { dealershipId: string; roles: string[] }) {
@@ -36,6 +38,11 @@ export function ExecutiveAssistant({ dealershipId }: { dealershipId: string; rol
   const [error, setError] = useState("");
   const [lead, setLead] = useState({ first: "", last: "", email: "", phone: "" });
   const [reviewLead, setReviewLead] = useState(false);
+  const attention = useAttention(dealershipId);
+  const priorities = attention.data?.items ?? [];
+  const [showAttention, setShowAttention] = useState(false);
+  const tier = priorities[0]?.tier;
+  const showPriorities = () => { setShowAttention(true); setExpanded(true); };
   const waiting = useQuery({
     queryKey: ["executive-waiting", dealershipId], refetchInterval: 30000,
     queryFn: async () => {
@@ -46,7 +53,7 @@ export function ExecutiveAssistant({ dealershipId }: { dealershipId: string; rol
   });
   async function send(text = message) {
     if (!text.trim() || busyRef.current) return;
-    dictation.stop(); setExpanded(true); setReply("");
+    dictation.stop(); setShowAttention(false); setExpanded(true); setReply("");
     busyRef.current = true; setBusy(true); setError(""); setRequest(text); setPicked(null); setReviewLead(false); setResult(null);
     const start = new Date(); start.setHours(0, 0, 0, 0); const end = new Date(start); end.setDate(end.getDate() + 1);
     try {
@@ -83,21 +90,25 @@ export function ExecutiveAssistant({ dealershipId }: { dealershipId: string; rol
     {dictation.error && <p role="alert" className="text-destructive">{dictation.error}</p>}
     {!dictation.supported && <p>Dictation unavailable in this browser · Type to chat.</p>}
   </div>;
-  return <section aria-label="DealerIQ Executive Assistant" className="ai-team-section min-w-0 overflow-hidden rounded-lg border border-border">
+  return <section aria-label="DealerIQ Executive Assistant" data-attention={tier ?? "none"} className="assistant-attention ai-team-section min-w-0 rounded-lg border border-border">
     <header className="ai-team-heading flex items-center gap-3 px-3 py-2">
-      <img src={portrait} width={48} height={48} alt="Illustrated Executive Assistant identity" className="size-12 shrink-0 rounded-full object-cover ring-2 ring-current"/>
+      <Button variant="ghost" aria-label={`Open ${name} priorities: ${priorities.length}${attention.data?.limited ? " or more" : ""} unresolved${tier ? `, highest priority ${tier}` : ""}`} onClick={showPriorities} className="assistant-attention-portrait relative size-12 shrink-0 rounded-full p-0">
+        <img src={portrait} width={48} height={48} alt="Illustrated Executive Assistant identity" className="size-12 rounded-full object-cover"/>
+        {priorities.length > 0 && <span className="assistant-attention-count absolute -right-2 -top-1 grid min-h-5 min-w-5 place-items-center rounded-full px-1 text-[11px] font-bold">{priorities.length}{attention.data?.limited ? "+" : ""}</span>}
+      </Button>
       <div className="min-w-0 flex-1"><h2 className="font-display text-lg font-bold">{name}</h2><p className="text-xs">Your internal assistant</p></div>
       <Button variant="ghost" size="icon" aria-label="Expand assistant" onClick={() => open?.()}><Expand className="size-4"/></Button>
     </header>
     <div className="space-y-2 px-3 py-3">
       <p className="text-sm">Hello! What can I help you with today?</p>
-      {waiting.data?.[0] && <Button asChild variant="outline" className="h-auto min-h-11 w-full justify-start whitespace-normal"><Link to="/d/$dealershipId/conversations" params={{ dealershipId }} search={{ conversation: waiting.data[0].id }}><Bell className="size-4 shrink-0"/>Dave: customer waiting · Open</Link></Button>}
-      {waiting.isError && <p className="text-xs text-muted-foreground">Dave activity unavailable. <Button variant="ghost" size="sm" onClick={() => void waiting.refetch()}>Retry</Button></p>}
+      {priorities.length > 0 && <Button variant="outline" onClick={showPriorities} className="h-auto min-h-11 w-full justify-start whitespace-normal"><Bell className="size-4 shrink-0"/>{priorities.length}{attention.data?.limited ? "+" : ""} unresolved · {tier === "critical" ? "Customer needs a person" : tier === "overdue" ? "Overdue work" : "Upcoming work"}</Button>}
+      {attention.isError && <p role="alert" className="text-xs text-destructive">Priority updates unavailable. <Button variant="ghost" size="sm" onClick={() => void attention.refetch()}>Retry</Button></p>}
       {composer}{micState}
       <div className="flex flex-wrap gap-2">{(["inventory", "activity", "marketing", "lead"] as const).map(tool => <Button key={tool} variant="outline" size="sm" disabled={busy} onClick={() => void send(EXECUTIVE_TOOLS[tool].label)}>{EXECUTIVE_TOOLS[tool].label}</Button>)}</div>
       <p className="text-xs text-muted-foreground">Dictation only · Full voice conversation not yet available.</p>
     </div>
     <Sheet open={expanded} onOpenChange={setExpanded}><SheetContent className="w-full overflow-y-auto sm:max-w-xl"><SheetHeader><SheetTitle>{name}</SheetTitle><SheetDescription>Authorized workspace results · Dave remains customer-facing.</SheetDescription></SheetHeader><div className="space-y-4 py-4">
+      {showAttention && <AttentionList items={priorities} dealershipId={dealershipId} manager={attention.data?.manager ?? false} limited={attention.data?.limited ?? false} failed={attention.isError} refresh={() => void attention.refetch()} close={() => setExpanded(false)}/>}
       <div aria-live="polite" className="space-y-3">
         {request && <p className="text-sm font-semibold">{request}</p>}
         {busy && <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground"><RefreshCw className="size-4 motion-safe:animate-spin"/>Checking your authorized workspace…</p>}
