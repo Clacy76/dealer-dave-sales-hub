@@ -13,6 +13,9 @@ import { assistantChat, assistantAct } from "@/lib/agents/assistant.functions";
 type Focus = { type: FocusType; id?: string; label?: string };
 const FocusCtx = createContext<{ focus: Focus; setFocus: (f: Focus) => void; open: (f?: Focus) => void } | null>(null);
 
+const AgentOpenCtx = createContext<((agent: AgentId) => void) | null>(null);
+export const useOpenTeamAgent = () => useContext(AgentOpenCtx);
+
 /** Pages call this to tell the assistant what the user is looking at. Only ids are passed; the server re-reads under RLS. */
 export function useAssistantFocus(f: Focus | null) {
   const c = useContext(FocusCtx);
@@ -35,25 +38,32 @@ const LABEL: Record<FocusType, string> = { general: "General", lead: "Lead", con
 export function AssistantDock({ dealershipId, roles, children }: { dealershipId: string; roles: string[]; children: ReactNode }) {
   const [focus, setFocus] = useState<Focus>({ type: "general" });
   const [isOpen, setOpen] = useState(false);
+  const [selectedAgent, setSelectedAgent] = useState<AgentId>("sales");
+  const openAgent = (agent: AgentId) => {
+    if (!agentsForRoles(roles).some(a => a.id === agent)) return;
+    setSelectedAgent(agent); setFocus({ type: "general" }); setOpen(true);
+  };
   const ctx = useMemo(() => ({ focus, setFocus, open: (f?: Focus) => { if (f) setFocus(f); setOpen(true); } }), [focus]);
   return (
     <FocusCtx.Provider value={ctx}>
+      <AgentOpenCtx.Provider value={openAgent}>
       {children}
       <Button onClick={() => setOpen(true)} className="fixed bottom-4 right-4 z-40 size-12 rounded-full p-0 shadow-lg md:bottom-5 md:right-5 md:h-10 md:w-auto md:rounded-md md:px-4" aria-label="Ask Dave"><Bot className="h-5 w-5 md:mr-2 md:h-4 md:w-4" /><span className="hidden md:inline">Ask Dave</span></Button>
       <Sheet open={isOpen} onOpenChange={setOpen}>
         <SheetContent className="flex w-full flex-col gap-3 sm:max-w-lg">
-          <AssistantPanel dealershipId={dealershipId} roles={roles} focus={focus} />
+          <AssistantPanel key={selectedAgent} initialAgent={selectedAgent} dealershipId={dealershipId} roles={roles} focus={focus} />
         </SheetContent>
       </Sheet>
+      </AgentOpenCtx.Provider>
     </FocusCtx.Provider>
   );
 }
 
 type Msg = { id: string; role: string; body: string; proposals: (Proposal & { status?: string; result?: string })[] };
 
-function AssistantPanel({ dealershipId, roles, focus }: { dealershipId: string; roles: string[]; focus: Focus }) {
+function AssistantPanel({ dealershipId, roles, focus, initialAgent }: { dealershipId: string; roles: string[]; focus: Focus; initialAgent: AgentId }) {
   const agents = agentsForRoles(roles);
-  const [agent, setAgent] = useState<AgentId>(agents[0]?.id ?? "sales");
+  const [agent, setAgent] = useState<AgentId>(agents.some(a => a.id === initialAgent) ? initialAgent : agents[0]?.id ?? "sales");
   const [threadId, setThreadId] = useState<string | undefined>();
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
@@ -73,7 +83,10 @@ function AssistantPanel({ dealershipId, roles, focus }: { dealershipId: string; 
   useEffect(() => { setThreadId(threads.data?.[0]?.id); }, [threads.data]);
   const msgs = useQuery({
     queryKey: ["assistant-msgs", threadId], enabled: !!threadId,
-    queryFn: async () => ((await supabase.from("assistant_messages").select("id, role, body, proposals").eq("thread_id", threadId!).order("created_at")).data ?? []) as unknown as Msg[],
+    queryFn: async () => {
+      if (!threadId) return [];
+      return ((await supabase.from("assistant_messages").select("id, role, body, proposals").eq("thread_id", threadId).order("created_at")).data ?? []) as unknown as Msg[];
+    },
   });
 
   async function send() {
@@ -92,7 +105,8 @@ function AssistantPanel({ dealershipId, roles, focus }: { dealershipId: string; 
     await qc.invalidateQueries({ queryKey: ["assistant-msgs", threadId] });
     qc.invalidateQueries();
   }
-  const current = agents.find((a) => a.id === agent)!;
+  const current = agents.find((a) => a.id === agent);
+  if (!current) return null;
   return (
     <>
       <SheetHeader>
