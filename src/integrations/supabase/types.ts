@@ -4845,6 +4845,14 @@ export type Database = {
         }
         Returns: string
       }
+      update_team_member: {
+        Args: {
+          _active: boolean
+          _membership_id: string
+          _role: Database["public"]["Enums"]["dealership_role"]
+        }
+        Returns: undefined
+      }
     }
     Enums: {
       app_role: "platform_admin"
