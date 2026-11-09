@@ -7,9 +7,9 @@ export async function renderSign(s:SignDesign,target:string,test:boolean,dpi=90)
   const css=getComputedStyle(document.documentElement);const paper=css.getPropertyValue('--print-paper').trim();const ink=css.getPropertyValue('--print-ink').trim();const accent=css.getPropertyValue(`--print-${s.accent}`).trim();
   ctx.fillStyle=paper;ctx.fillRect(0,0,w,h);ctx.fillStyle=accent;ctx.fillRect(0,0,w,2);ctx.fillRect(0,h-2,w,2);
   if(s.logo){const im=await image(s.logo);const scale=Math.min(24/im.width,10/im.height);ctx.drawImage(im,(100-im.width*scale)/2,5,im.width*scale,im.height*scale);}
-  ctx.fillStyle=ink;fitted(ctx,s.dealer,6,17,88,8,4.2);fitted(ctx,s.headline,6,28,88,19,7.5);
-  if(s.background){const im=await image(s.background);const bh=h*.13,by=49;const r=Math.max(88/im.width,bh/im.height);ctx.save();ctx.beginPath();ctx.rect(6,by,88,bh);ctx.clip();ctx.drawImage(im,50-im.width*r/2,by+bh/2-im.height*r/2,im.width*r,im.height*r);ctx.restore();}
-  fitted(ctx,s.cta,6,h*.49,88,h*.09,4.5);
+  ctx.fillStyle=ink;fitted(ctx,s.dealer,6,h*.12,88,h*.06,4.2);fitted(ctx,s.headline,6,h*.21,88,h*.14,7.5);
+  if(s.background){const im=await image(s.background);const bh=h*.12,by=h*.36;const r=Math.max(88/im.width,bh/im.height);ctx.save();ctx.beginPath();ctx.rect(6,by,88,bh);ctx.clip();ctx.drawImage(im,50-im.width*r/2,by+bh/2-im.height*r/2,im.width*r,im.height*r);ctx.restore();}
+  fitted(ctx,s.cta,6,h*.50,88,h*.09,4.5);
   const qr=await image(await QRCode.toDataURL(target,{width:2000,margin:4,errorCorrectionLevel:'M',color:{dark:'#000000',light:'#ffffff'}}));ctx.imageSmoothingEnabled=false;ctx.drawImage(qr,s.qrX,s.qrY/100*h,s.qrSize,s.qrSize);ctx.imageSmoothingEnabled=true;
   ctx.fillStyle=ink;fitted(ctx,'Powered by DealerIQ',5,h-7,90,3,1.8);
   if(test){ctx.fillStyle=paper;ctx.fillRect(0,h-12,100,4);ctx.fillStyle=ink;fitted(ctx,'TEST · NOT FOR PRODUCTION',5,h-12,90,4,2.4);}
