@@ -34,4 +34,4 @@
 - Handoffs from any screen use `HandoffControls` (request → `claim_handoff` → acknowledge), so DB triggers stay the only authority and audit source. Synthetic sample vehicle photos are captioned `SYNTHETIC SAMPLE…`, never approved, and badged in the UI.
 - Academy integration: `src/lib/academy/catalog.json` is a titles-and-deep-links index generated from Academy's module registry (Academy stays source of truth for content, quizzes, progress, certificates); AI training suggestions are filtered through `keepRealLessons` so only real Academy courses are shown, and no progress is displayed until Academy exposes an authorized interface.
 - Marketing, HarborShield gifts and deal paperwork (`deal_documents`, status only, no SSN/DOB) change state only via security-definer RPCs; real items never advance without a connected provider.
-- `/c/$id` is the calm home (`calmPick`, collapsed `home2-*` rows); dense tools live in `/c/$id/workspace`.
+- `/c/$id` is the calm home (`calmPick`, `activity-queue` merge, collapsed rows); dense tools in `/c/$id/workspace`.
