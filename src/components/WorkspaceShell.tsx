@@ -11,7 +11,7 @@ import canvasShowroom from "@/assets/dashboard-showroom-watermark.jpg";
 import { useAuth } from "@/lib/auth";
 import { workspaceKey } from "@/lib/dashboard-navigation";
 
-const ICONS: Record<string, typeof Gauge> = { "My Day": Gauge, Overview: LayoutDashboard, Dashboard: LayoutDashboard, Leads: Users, Conversations: MessagesSquare, "Deal Desk": Calculator, Deals: Calculator, Inventory: Car, "Inventory & Print": Printer, Print: Printer, "My Card & Profile": IdCard, Academy: GraduationCap, Settings, Team: UsersRound, Integrations: Plug, Lenders: Landmark, Marketing: Megaphone, "HarborShield 360": ShieldCheck, Finance: Landmark, "Alert Routing": BellRing };
+const ICONS: Record<string, typeof Gauge> = { "AI Team": UsersRound, "My Day": Gauge, Overview: LayoutDashboard, Dashboard: LayoutDashboard, Leads: Users, Conversations: MessagesSquare, "Deal Desk": Calculator, Deals: Calculator, Inventory: Car, "Inventory & Print": Printer, Print: Printer, "My Card & Profile": IdCard, Academy: GraduationCap, Settings, Team: UsersRound, Integrations: Plug, Lenders: Landmark, Marketing: Megaphone, "HarborShield 360": ShieldCheck, Finance: Landmark, "Alert Routing": BellRing };
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -58,7 +58,7 @@ export function WorkspaceShell({ title, subtitle, nav, children }: { title: stri
       </div>
       <ul className="flex-1 space-y-0.5 overflow-y-auto p-3">
         {nav.map((n) => {
-          const active = pathname === n.to || (n.to.split("/").length > 3 && pathname.startsWith(n.to + "/"));
+          const active = pathname === n.to || (n.to !== home && n.to.split("/").length > 3 && pathname.startsWith(n.to + "/"));
           return (
             <li key={n.to}>
               {n.label === "Leads" && <p className="px-3 pb-2 pt-4 text-[10px] font-semibold uppercase text-sidebar-foreground">Customers</p>}

@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { sanitizeProposals, type Proposal } from "./catalog";
+import { canUseAgent } from "./access";
 
 const Focus = z.object({ type: z.enum(["general", "lead", "conversation", "vehicle", "appointment", "deal"]), id: z.string().uuid().optional() });
 
@@ -13,17 +14,12 @@ export const assistantChat = createServerFn({ method: "POST" })
   }).parse(d))
   .handler(async ({ data, context }) => {
     const sb = context.supabase; const uid = context.userId;
-    const { data: member } = await sb.rpc("is_member", { _user_id: uid, _dealership_id: data.dealershipId });
-    if (!member) return { error: "Not allowed." as string };
-    if (data.agent === "desk") {
-      const { data: staff } = await sb.rpc("is_dealer_staff", { _u: uid, _d: data.dealershipId });
-      if (!staff) return { error: "Desk Manager is for managers and owners." };
-    }
+    if (!await canUseAgent(sb, uid, data.dealershipId, data.agent)) return { error: "Not allowed. Desk Manager requires owner or sales manager access." };
     // Thread: reuse (continuity) or create. RLS limits to the caller's own threads.
     let threadId = data.threadId;
     if (threadId) {
-      const { data: t } = await sb.from("assistant_threads").select("id, dealership_id").eq("id", threadId).maybeSingle();
-      if (!t || t.dealership_id !== data.dealershipId) return { error: "Chat not found." };
+      const { data: t } = await sb.from("assistant_threads").select("id, dealership_id, agent").eq("id", threadId).maybeSingle();
+      if (!t || t.dealership_id !== data.dealershipId || t.agent !== data.agent) return { error: "Chat not found." };
     } else {
       const { data: t, error } = await sb.from("assistant_threads").insert({ dealership_id: data.dealershipId, user_id: uid, agent: data.agent, context_type: data.focus.type, context_id: data.focus.id ?? null, title: data.message.slice(0, 60) }).select("id").single();
       if (error || !t) return { error: "Could not start chat." };
@@ -90,14 +86,23 @@ export const assistantAct = createServerFn({ method: "POST" })
     if (!m) return { error: "Not found." };
     const list = (m.proposals as unknown as (Proposal & { customer_id: string | null; conversation_id: string | null; vehicle_id: string | null })[]) ?? [];
     const p = list[data.index]; const t = m.assistant_threads as unknown as { dealership_id: string; agent: string };
+    if (!t) return { error: "Not found." };
+    if (!["sales", "bdc", "desk"].includes(t.agent)) return { error: "Not allowed." };
+    if (!await canUseAgent(sb, uid, t.dealership_id, t.agent as "sales" | "bdc" | "desk")) return { error: "Not allowed." };
     if (!p || p.status !== "pending") return { error: "This action was already handled." };
     let result = "Dismissed"; let ok = true;
     if (data.decision === "confirm") {
       // Writes run as the user; RLS decides whether they may act on this customer/conversation.
       let err: { message: string } | null = null;
       if (p.type === "task") ({ error: err } = await sb.from("sales_tasks").insert({ dealership_id: t.dealership_id, assigned_to: uid, customer_id: p.customer_id, title: p.title, due_at: p.due_at, kind: "follow_up", source: "copilot" }));
-      if (p.type === "appointment") { const s = new Date(p.starts_at); ({ error: err } = await sb.from("appointments").insert({ dealership_id: t.dealership_id, assigned_to: uid, customer_id: p.customer_id!, vehicle_id: p.vehicle_id, kind: p.kind, starts_at: s.toISOString(), ends_at: new Date(s.getTime() + p.minutes * 60000).toISOString(), notes: p.notes || null, source: "copilot" })); }
-      if (p.type === "note") ({ error: err } = await sb.from("conversation_messages").insert({ dealership_id: t.dealership_id, conversation_id: p.conversation_id!, kind: "note", body: `[AI assistant, confirmed] ${p.body}`, author_id: uid }));
+      if (p.type === "appointment") {
+        if (!p.customer_id) return { error: "Customer context required." };
+        const s = new Date(p.starts_at); ({ error: err } = await sb.from("appointments").insert({ dealership_id: t.dealership_id, assigned_to: uid, customer_id: p.customer_id, vehicle_id: p.vehicle_id, kind: p.kind, starts_at: s.toISOString(), ends_at: new Date(s.getTime() + p.minutes * 60000).toISOString(), notes: p.notes || null, source: "copilot" }));
+      }
+      if (p.type === "note") {
+        if (!p.conversation_id) return { error: "Conversation context required." };
+        ({ error: err } = await sb.from("conversation_messages").insert({ dealership_id: t.dealership_id, conversation_id: p.conversation_id, kind: "note", body: `[AI assistant, confirmed] ${p.body}`, author_id: uid }));
+      }
       ok = !err; result = err ? "Not allowed or failed" : "Done";
       if (err) console.error("assistantAct", err.message);
     }

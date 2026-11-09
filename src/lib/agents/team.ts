@@ -1,0 +1,14 @@
+import { agentsForRoles, type AgentId } from "./catalog";
+
+export type TeamTool = { id: string; name: string; role: string; detail: string; status: "Ready" | "Needs setup" | "Disabled" | "Coming soon"; agent?: AgentId; destination?: "dave" | "marketing" | "follow-up" };
+export const canManageTeam = (roles: string[]) => roles.some(r => r === "owner" || r === "sales_manager");
+export function teamForRoles(roles: string[]): TeamTool[] {
+  if (!roles.length) return [];
+  const manager = canManageTeam(roles);
+  return [
+    ...(manager ? [{ id: "dave", name: "Dave", role: "Flagship sales agent", detail: "Persona, inventory Q&A and road-to-sale test studio. Public launch remains paused.", status: "Needs setup" as const, destination: "dave" as const }] : []),
+    ...agentsForRoles(roles).map(a => ({ id: a.id, name: a.name, role: a.title, detail: a.blurb + " Human confirmation before actions.", status: "Ready" as const, agent: a.id })),
+    { id: "marketing", name: "Dealer Marketing", role: "Marketing drafts", detail: "Draft copy and approval workflow. Connected-channel publishing is not live.", status: "Ready", destination: "marketing" },
+    ...(manager ? [{ id: "follow-up", name: "Dave Follow-Up", role: "Cadences & queue", detail: "Review consent and follow-up plans. Automated dispatch is safety-disabled.", status: "Disabled" as const, destination: "follow-up" as const }] : []),
+  ];
+}
