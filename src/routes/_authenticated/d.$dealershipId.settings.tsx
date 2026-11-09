@@ -69,6 +69,7 @@ function Settings() {
   return (
     <>
       <PageHeader title="Settings" description="Branding, contact details, Dave, lead routing, and print defaults." />
+      <section className="mb-6 border-s-2 border-primary px-4 py-3"><h2 className="text-sm font-semibold">Internal assistant · Your Assistant</h2><p className="mt-1 text-xs text-muted-foreground">Dealership-wide renaming needs an approved dedicated settings field. No safe name field exists yet; renaming is unavailable here. Dave's greeting and dealership name remain separate.</p></section>
       <Link to="/d/$dealershipId/follow-up" params={{ dealershipId }} className="mb-6 block rounded-xl border bg-card p-4 text-sm shadow-card hover:border-primary"><span className="font-semibold">Dave follow-up cadence & contact rules →</span><span className="block text-muted-foreground">Business hours, quiet hours, weekly limits, templates and cadences.</span></Link>
       <form onSubmit={save} className="space-y-8">
         <fieldset disabled={!canEdit} className="grid gap-4 rounded-lg border bg-card p-6 shadow-card md:grid-cols-2">

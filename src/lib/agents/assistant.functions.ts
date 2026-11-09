@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { sanitizeProposals, type Proposal } from "./catalog";
 import { canUseAgent } from "./access";
+import { DEFAULT_ASSISTANT_NAME } from "./identity";
 
 const Focus = z.object({ type: z.enum(["general", "lead", "conversation", "vehicle", "appointment", "deal"]), id: z.string().uuid().optional() });
 
@@ -37,10 +38,11 @@ export const assistantChat = createServerFn({ method: "POST" })
       if (f.type === "vehicle") vehicleId = f.id;
     }
     if (customerId) {
-      const { data: c } = await sb.from("customers").select("first_name, status, source, created_at, dealership_id").eq("id", customerId).maybeSingle();
+      const { data: c } = await sb.from("customers").select("first_name, last_name, status, source, contact_consent_at, created_at, dealership_id").eq("id", customerId).eq("dealership_id", data.dealershipId).maybeSingle();
       if (c?.dealership_id === data.dealershipId) {
-        ctx["customer"] = { first_name: c.first_name, status: c.status, source: c.source, since: c.created_at };
-        const { data: convs } = await sb.from("conversations").select("id").eq("customer_id", customerId);
+        ctx["customer"] = { first_name: c.first_name, last_name: c.last_name, status: c.status, source: c.source, contact_consent_at: c.contact_consent_at, since: c.created_at };
+        const { data: convs } = await sb.from("conversations").select("id, handler, status, handoff_status, handoff_reason").eq("customer_id", customerId).eq("dealership_id", data.dealershipId);
+        ctx["conversations"] = convs ?? [];
         const ids = (convs ?? []).map((v) => v.id);
         if (!conversationId && ids.length === 1) conversationId = ids[0] ?? null;
         const { data: msgs } = ids.length ? await sb.from("conversation_messages").select("kind, body, created_at").in("conversation_id", ids).order("created_at", { ascending: false }).limit(25) : { data: [] };
@@ -58,7 +60,8 @@ export const assistantChat = createServerFn({ method: "POST" })
     const { buildInstructions, PERSONAS, friendlyAiError } = await import("./personas.server");
     const provider = getAgentProvider();
     const { data: dealer } = await sb.from("dealerships").select("name, dealer_type, website, default_language, timezone").eq("id", data.dealershipId).maybeSingle();
-    const system = `${buildInstructions(PERSONAS[data.agent], dealer ?? null)}
+    const role = data.agent === "sales" ? `You are "${DEFAULT_ASSISTANT_NAME}", the internal DealerIQ Executive Assistant for employees. Dave is the separate customer-facing vehicle sales agent, never your identity. Help summarize authorized leads, draft scripts and suggest next actions for human review. Never claim an unavailable action or publishing happened.` : PERSONAS[data.agent];
+    const system = `${buildInstructions(role, dealer ?? null)}
 You may PROPOSE up to 3 actions for the user to confirm (never claim they are done): {"type":"task","title","due_at" ISO}${customerId ? ', {"type":"appointment","starts_at" ISO,"minutes","kind":"test_drive|visit|delivery|phone","notes"}' : ""}${conversationId ? ', {"type":"note","body"} (internal note, never sent to customer)' : ""}.
 User timezone ${data.timezone}, now ${data.now}. Reply ONLY with JSON {"reply": markdown string, "proposals": [...]}.`;
     const input = `Context (authorized): ${JSON.stringify(ctx)}\n\nEarlier chat:\n${(history ?? []).reverse().map((m) => `${m.role}: ${m.body}`).join("\n").slice(-6000)}\n\nuser: ${data.message}`;
