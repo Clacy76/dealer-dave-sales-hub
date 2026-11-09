@@ -555,3 +555,9 @@
 .editorial-kpis > *::before { display: none; }
 .editorial-kpis > * > :is(span.text-2xl, p.text-2xl) { font-size: 1.375rem; line-height: 1.75rem; color: var(--paint-surface, var(--primary)); }
 @media (max-width: 640px) { .editorial-kpis > * { flex-direction: column; align-items: flex-start; gap: 0; padding: 6px 10px; } }
+
+/* User-arranged dashboard */
+.dashboard-home .editorial-kpis.kpis-stacked { display: flex; flex-direction: column; }
+.dashboard-home .editorial-kpis.kpis-stacked > * { border-inline-start-width: 3px; padding-inline-start: 16px; }
+.dash-block-editing { outline: 2px dashed var(--primary); outline-offset: 4px; border-radius: 8px; cursor: grab; }
+.dash-drop-target { min-height: 48px; border-radius: 8px; background: color-mix(in oklab, var(--primary) 10%, transparent); }
