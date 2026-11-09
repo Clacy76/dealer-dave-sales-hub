@@ -66,37 +66,41 @@ function Home() {
   const greet = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
 
   return (
-    <div className="mx-auto max-w-6xl space-y-5 pb-24">
+    <div className="mx-auto max-w-[1400px] space-y-4 pb-24">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="text-[11px] font-bold uppercase tracking-widest text-primary">My Day · {dealership?.name ?? "Salesperson"}</p>
-          <h1 className="mt-1 font-display text-2xl font-extrabold sm:text-3xl">{greet}{d?.name ? `, ${d.name}` : ""}!</h1>
+          <h1 className="mt-1 font-display text-2xl font-extrabold">{greet}{d?.name ? `, ${d.name}` : ""}!</h1>
+          <p className="text-xs text-muted-foreground">Here&apos;s what&apos;s happening with your customers today.</p>
         </div>
         <p className="text-sm text-muted-foreground">{new Date(now).toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" })}</p>
       </header>
 
       {q.isLoading ? <p role="status" className="text-muted-foreground">Loading…</p> : q.error ? <p className="text-destructive">Couldn't load your day.</p> : (<>
-        <section className="grid gap-3 lg:grid-cols-[1.4fr_1fr] lg:items-stretch">
-          <NextAction item={item} more={upNext.map((i) => ({ key: i.key, title: i.title, urgent: i.urgent }))} dealershipId={dealershipId} />
-          <div className="grid grid-cols-2 gap-3">
-            <Tile to="/d/$dealershipId/leads" label="Add lead" hint="New customer" icon={UserPlus} tone="bg-kpi-blue/12 text-kpi-blue" dealershipId={dealershipId} />
-            <Tile to="/c/$dealershipId/inventory" label="Inventory" hint="Find a vehicle" icon={Car} tone="bg-kpi-teal/15 text-kpi-teal" dealershipId={dealershipId} />
-            <Tile to="/d/$dealershipId/deals" label="Deal desk" hint="Work a deal" icon={Calculator} tone="bg-kpi-green/15 text-kpi-green" dealershipId={dealershipId} />
-            <Tile to="/c/$dealershipId/profile" label="My card" hint="Share your card" icon={IdCard} tone="bg-kpi-purple/12 text-kpi-purple" dealershipId={dealershipId} />
-          </div>
+        <section className="grid gap-3 sm:grid-cols-3 lg:grid-cols-5">
+          <div className="sm:col-span-3 lg:col-span-2"><NextAction item={item} more={upNext.map((i) => ({ key: i.key, title: i.title, urgent: i.urgent }))} dealershipId={dealershipId} /></div>
+          <Kpi label="Messages to reply" value={unread} icon={MessageSquare} bar="bg-kpi-blue" chip="bg-kpi-blue/12 text-kpi-blue" to="/d/$dealershipId/conversations" dealershipId={dealershipId} />
+          <Kpi label="Follow-ups due" value={due.length} icon={CalendarClock} bar="bg-kpi-amber" chip="bg-kpi-amber/20 text-kpi-amber" to="/c/$dealershipId/workspace" dealershipId={dealershipId} />
+          <Kpi label="Upcoming appts" value={d!.appts.length} icon={CalendarDays} bar="bg-kpi-purple" chip="bg-kpi-purple/12 text-kpi-purple" to="/c/$dealershipId/workspace" dealershipId={dealershipId} />
         </section>
 
-        <dl className="grid gap-3 sm:grid-cols-3">
-          <Kpi label="Messages to reply" value={unread} icon={MessageSquare} bar="bg-kpi-blue" chip="bg-kpi-blue/12 text-kpi-blue" to="/d/$dealershipId/conversations" dealershipId={dealershipId} />
-          <Kpi label="Follow-ups due today" value={due.length} icon={CalendarClock} bar="bg-kpi-amber" chip="bg-kpi-amber/20 text-kpi-amber" to="/c/$dealershipId/workspace" dealershipId={dealershipId} />
-          <Kpi label="Upcoming appointments" value={d!.appts.length} icon={CalendarDays} bar="bg-kpi-purple" chip="bg-kpi-purple/12 text-kpi-purple" to="/c/$dealershipId/workspace" dealershipId={dealershipId} />
-        </dl>
-
-        <VehicleSpotlight dealershipId={dealershipId} leads={d!.leads} preferredCustomerId={spotCustomer} />
-
         <PanelPrefsProvider userId={me}>
-          <CustomerActivity dealershipId={dealershipId} me={me} queue={d!.queue} now={now} />
-          <div className="mt-5 grid gap-3 md:grid-cols-2">
+          <section className="grid gap-4 lg:grid-cols-[1fr_360px]">
+            <VehicleSpotlight dealershipId={dealershipId} leads={d!.leads} preferredCustomerId={spotCustomer} />
+            <div className="space-y-4">
+              <CustomerActivity dealershipId={dealershipId} me={me} queue={d!.queue} now={now} />
+              <section aria-labelledby="quick-h" className="rounded-xl border bg-card p-4 shadow-sm">
+                <h2 id="quick-h" className="mb-3 text-sm font-bold">Quick actions</h2>
+                <div className="grid grid-cols-2 gap-2">
+                  <Tile to="/d/$dealershipId/leads" label="Add lead" hint="New customer" icon={UserPlus} tone="bg-kpi-blue/12 text-kpi-blue" dealershipId={dealershipId} />
+                  <Tile to="/c/$dealershipId/inventory" label="Inventory" hint="Find a vehicle" icon={Car} tone="bg-kpi-teal/15 text-kpi-teal" dealershipId={dealershipId} />
+                  <Tile to="/d/$dealershipId/deals" label="Deal desk" hint="Work a deal" icon={Calculator} tone="bg-kpi-green/15 text-kpi-green" dealershipId={dealershipId} />
+                  <Tile to="/c/$dealershipId/profile" label="My card" hint="Share your card" icon={IdCard} tone="bg-kpi-purple/12 text-kpi-purple" dealershipId={dealershipId} />
+                </div>
+              </section>
+            </div>
+          </section>
+          <div className="mt-4 grid gap-3 md:grid-cols-2">
             <CollapsiblePanel id="home2-leads" title="My Leads" icon={<Users className="size-4" />} tone="blue" defaultOpen={false} summary={`${d!.leads.length} open`}>
               <ul className="divide-y text-sm">
                 {d!.leads.slice(0, 5).map((c) => <li key={c.id} className="flex min-h-11 items-center justify-between"><span>{customerName(c)}</span><span className="text-xs capitalize text-muted-foreground">{c.status.replace(/_/g, " ")}</span></li>)}
@@ -147,7 +151,7 @@ function NextAction({ item, more, dealershipId }: { item: CalmItem; more: { key:
 type TileTo = "/d/$dealershipId/leads" | "/c/$dealershipId/inventory" | "/d/$dealershipId/deals" | "/c/$dealershipId/profile";
 function Tile({ to, label, hint, icon: Icon, tone, dealershipId }: { to: TileTo; label: string; hint: string; icon: ComponentType<{ className?: string }>; tone: string; dealershipId: string }) {
   return (
-    <Link to={to} params={{ dealershipId }} className="group flex min-h-24 flex-col gap-2 rounded-xl border bg-card p-3 shadow-sm transition hover:-translate-y-0.5 hover:shadow-lift motion-reduce:transition-none">
+    <Link to={to} params={{ dealershipId }} className="group flex min-h-20 flex-col gap-2 rounded-lg border bg-muted/20 p-3 transition hover:-translate-y-0.5 hover:shadow-lift motion-reduce:transition-none">
       <span className="flex items-start justify-between"><span className={cn("grid size-9 place-items-center rounded-lg", tone)}><Icon className="size-4" /></span><ArrowRight className="size-4 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" /></span>
       <span className="mt-auto"><span className="block text-sm font-bold">{label}</span><span className="block text-[11px] text-muted-foreground">{hint}</span></span>
     </Link>
