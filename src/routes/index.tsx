@@ -21,7 +21,7 @@ export const Route = createFileRoute("/")({
 function Index() {
   const { user } = useAuth();
   return (
-    <div className="min-h-screen bg-hero text-sidebar-accent-foreground">
+    <div className="min-h-screen bg-background text-foreground">
       <header className="mx-auto flex max-w-6xl items-center justify-between px-6 py-6">
         <span className="font-display text-xl font-extrabold tracking-tight">
           Dealer<span className="text-sidebar-primary">IQ</span> <span className="font-medium text-sidebar-foreground">Platform</span>
@@ -30,8 +30,8 @@ function Index() {
           <Link to={user ? "/app" : "/auth"}>{user ? "Open workspace" : "Sign in"}</Link>
         </Button>
       </header>
-      <main className="mx-auto max-w-6xl px-6 pb-24 pt-16">
-        <p className="mb-4 text-sm font-semibold uppercase tracking-[0.2em] text-sidebar-primary">Staging · development environment</p>
+      <main className="editorial-public-hero px-6">
+        <img src={showroom} alt="Illustrative automotive showroom" width={1920} height={1024} /><div className="mx-auto w-full max-w-6xl"><div className="editorial-public-copy"><p className="mb-4 text-sm font-semibold uppercase tracking-[0.2em] text-sidebar-primary">Staging · development environment</p>
         <h1 className="max-w-3xl text-4xl font-semibold leading-tight md:text-5xl">
           DealerIQ Platform
         </h1>
@@ -46,7 +46,9 @@ function Index() {
           </Button>
         </div>
         <p className="mt-8 text-xs">Illustrative showroom image · not live dealership inventory</p>
+        </div></div>
       </main>
+      <section className="mx-auto grid max-w-6xl gap-8 px-6 py-12 md:grid-cols-[1fr_2fr]"><h2 className="text-2xl font-semibold">From the vehicle<br />to the next conversation.</h2><div className="space-y-4 text-muted-foreground"><p>Keep inventory details, customer context and the next action together. Open your workspace to work with your dealership’s records.</p><p className="text-sm">Inventory &amp; Print / Customer conversations / Deal desk</p><p className="text-xs">Development preview. Connected-provider features require configuration; this page does not replace DealerIQ.co.</p></div></section>
     </div>
   );
 }
