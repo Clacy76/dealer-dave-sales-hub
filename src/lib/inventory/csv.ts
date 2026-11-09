@@ -64,6 +64,7 @@ export function parseCSV(text: string): string[][] {
       rows.push(row); row = [];
     } else field += c;
   }
+  if (inQuotes) throw new Error("CSV contains an unclosed quoted field. Export the file again before importing.");
   if (field !== "" || row.length) { row.push(field); rows.push(row); }
   return rows.filter((r) => r.some((v) => v.trim() !== ""));
 }

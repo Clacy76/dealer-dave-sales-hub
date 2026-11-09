@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -17,6 +17,7 @@ import { IMPORT_FIELDS } from "@/lib/inventory/csv";
 import { PROVIDERS, TRANSPORTS, type ProviderId, type Transport } from "@/lib/feeds/providers";
 import { safeFeedUrl } from "@/lib/feeds/security";
 import { saveFeedSecret, testFeed, runFeedNow } from "@/lib/feeds/feeds.functions";
+import { LIVE_FEED_INGESTION_ENABLED } from "@/lib/release-gates";
 
 export const Route = createFileRoute("/_authenticated/d/$dealershipId/integrations")({
   head: () => pageMeta("Inventory integrations — DealerIQ Platform", "Connect vAuto, CDK, Tekion or a custom inventory feed with approvals, run logs and an AI setup helper."),
@@ -45,7 +46,7 @@ function Integrations() {
     const transport = g("transport") as Transport;
     if (transport === "https_pull" && !safeFeedUrl(g("url"))) { toast.error("Enter a public https feed URL (no IP addresses or logins in the URL)."); return; }
     const { error } = await supabase.from("feed_sources").insert({
-      dealership_id: dealershipId, name: g("name"), provider: creating!, transport, url: transport === "https_pull" ? g("url") : null,
+      dealership_id: dealershipId, name: g("name"), provider: creating ?? "custom", transport, url: transport === "https_pull" ? g("url") : null,
       format: g("format") as "auto", auth_type: transport === "https_pull" ? (g("auth") as "none") : "none", auth_header_name: g("header") || null,
       schedule_minutes: Number(g("schedule")) || 360, import_mode: g("mode") as "upsert",
     } as never);
@@ -57,6 +58,12 @@ function Integrations() {
   return (
     <>
       <PageHeader title="Inventory integrations" description="Connect your inventory provider. Every new feed needs an owner's approval before it changes inventory." />
+      {!LIVE_FEED_INGESTION_ENABLED && <section className="mb-6 space-y-3 border-y py-4" aria-label="Feed readiness">
+        <h2 className="font-semibold">Automatic sync · Blocked</h2>
+        <p className="text-sm text-muted-foreground">DealerSync reports HiLineMotors / dealersync-dealeriq.csv delivery around 1:33 AM Pacific. This does not verify receipt here. The existing DealerIQ receiver is unchanged.</p>
+        <p className="text-sm text-muted-foreground">Required: an authorized read-only export URL, or legacy server address, port, file directory and scoped login. SFTP pickup, protected network access and overlapping-sync safeguards still need validation.</p>
+        <div className="flex flex-wrap gap-2"><Button asChild variant="outline"><Link to="/d/$dealershipId/inventory/import" params={{ dealershipId }}>Upload & review CSV</Link></Button><Button asChild variant="outline"><Link to="/d/$dealershipId/inventory" params={{ dealershipId }}>Inventory & vehicle QR</Link></Button><Button asChild variant="outline"><Link to="/d/$dealershipId/print" params={{ dealershipId }}>Sticker studio</Link></Button></div>
+      </section>}
       <div className="mb-6 rounded-lg border bg-muted/40 p-4 text-sm">
         <b>How it works:</b> choose a provider, add the feed details, test it, check the column mapping and the preview, then send it for approval.
         Imports update or add vehicles, never delete them, keep manual edits, and keep every vehicle's permanent QR code.
@@ -78,7 +85,7 @@ function Integrations() {
         <form onSubmit={create} className="mb-8 grid gap-4 rounded-lg border bg-card p-5 md:grid-cols-2" aria-label="New feed">
           <h2 className="text-lg font-semibold md:col-span-2">New {PROVIDERS.find(p => p.id === creating)?.name} feed</h2>
           <label className="text-sm">Name<Input name="name" required maxLength={120} defaultValue={`${PROVIDERS.find(p => p.id === creating)?.name} inventory`} /></label>
-          <label className="text-sm">How the data arrives<select name="transport" className="mt-1 block h-9 w-full rounded-md border bg-background px-2" defaultValue="https_pull">{TRANSPORTS.filter(t => t.id !== "manual_file").map(t => <option key={t.id} value={t.id} disabled={t.status === "Blocked"}>{t.label}{t.status === "Blocked" ? " (not available)" : ""}</option>)}</select></label>
+          <label className="text-sm">How the data arrives<select name="transport" className="mt-1 block h-9 w-full rounded-md border bg-background px-2" defaultValue="https_pull">{TRANSPORTS.filter(t => t.id !== "manual_file").map(t => <option key={t.id} value={t.id} disabled={t.id === "sftp"}>{t.label}{t.status === "Blocked" ? " (configuration only)" : ""}</option>)}</select></label>
           <label className="text-sm md:col-span-2">Feed URL (for HTTPS pull)<Input name="url" placeholder="https://provider.example.com/exports/inventory.csv" /></label>
           <label className="text-sm">Format<select name="format" className="mt-1 block h-9 w-full rounded-md border bg-background px-2" defaultValue="auto"><option value="auto">Detect automatically</option><option value="csv">CSV</option><option value="json">JSON</option><option value="xml">XML</option></select></label>
           <label className="text-sm">Login type<select name="auth" className="mt-1 block h-9 w-full rounded-md border bg-background px-2" defaultValue="none"><option value="none">None</option><option value="bearer">Token (Bearer)</option><option value="basic">Username and password</option><option value="header">API key header</option></select></label>
@@ -145,9 +152,9 @@ function SourceCard({ source: s, dealershipId, manager, owner, onChange }: { sou
           <Button variant="outline" onClick={() => act("test", async () => { const r = await test({ data: { sourceId: s.id, ...(sample ? { sample } : {}) } }); setPreview(r); if (r.ok && !Object.keys(mapping).length) setMapping(r.suggested as Record<string, string>); if (!r.ok) toast.error(r.error); })}>{busy === "test" ? "Testing…" : "Test & preview"}</Button>
           {headers && <Button variant="outline" onClick={() => update({ mapping } as Partial<Source>, s.status === "active" ? "Mapping saved. The feed needs owner approval again." : "Mapping saved.")}>Save mapping</Button>}
           {(s.status === "draft" || s.status === "paused" || s.status === "error") && <Button onClick={() => update({ status: "pending_approval" }, "Sent to the owner for approval.")}>Submit for approval</Button>}
-          {s.status === "pending_approval" && owner && <Button onClick={() => act("approve", async () => { const { error } = await supabase.rpc("approve_feed_source", { _source_id: s.id }); if (error) throw error; toast.success("Approved. The feed is now active."); })}>Approve and activate</Button>}
+          {s.status === "pending_approval" && owner && <Button disabled={!LIVE_FEED_INGESTION_ENABLED} onClick={() => act("approve", async () => { const { error } = await supabase.rpc("approve_feed_source", { _source_id: s.id }); if (error) throw error; toast.success("Approved. The feed is now active."); })}>Approve and activate</Button>}
           {s.status === "pending_approval" && !owner && <span className="self-center text-xs text-muted-foreground">Waiting for an owner to approve</span>}
-          {s.status === "active" && s.transport === "https_pull" && <Button variant="outline" onClick={() => act("run", async () => { const r = await run({ data: { sourceId: s.id } }); if (r.ok) toast.success(`Imported ${r.rows} vehicles (${r.errors} row problems).`); else toast.error(`${r.error}. ${r.diagnosis}`); })}>{busy === "run" ? "Running…" : "Run now"}</Button>}
+          {s.status === "active" && s.transport === "https_pull" && <Button disabled={!LIVE_FEED_INGESTION_ENABLED} variant="outline" onClick={() => act("run", async () => { const r = await run({ data: { sourceId: s.id } }); if (r.ok) toast.success(`Imported ${r.rows} vehicles (${r.errors} row problems).`); else toast.error(`${r.error}. ${r.diagnosis}`); })}>{busy === "run" ? "Running…" : "Run now"}</Button>}
           {s.status === "active" && <Button variant="ghost" onClick={() => update({ status: "paused" }, "Feed paused. Inventory stays as it is.")}>Pause</Button>}
         </div>
       </fieldset>

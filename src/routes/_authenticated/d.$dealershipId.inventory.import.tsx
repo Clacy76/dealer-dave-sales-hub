@@ -10,6 +10,7 @@ import { locationsQuery } from "@/lib/queries";
 import { canEditInventory } from "@/lib/inventory/queries";
 import { IMPORT_FIELDS, autoMap, downloadText, errorsToCSV, parseCSV, sha256, validateRows, type ImportField, type Mapping } from "@/lib/inventory/csv";
 import { inventoryAdvisories } from "@/lib/inventory/integrity";
+import { dealerScopeErrors, inventoryDiff, photoColumns } from "@/lib/inventory/review";
 
 export const Route = createFileRoute("/_authenticated/d/$dealershipId/inventory/import")({
   head: () => ({
@@ -27,7 +28,12 @@ export const Route = createFileRoute("/_authenticated/d/$dealershipId/inventory/
 
 function ImportPage() {
   const { dealershipId } = Route.useParams();
-  const { roles } = useWorkspace(dealershipId);
+  const { roles, dealership } = useWorkspace(dealershipId);
+  const { data: existing = [] } = useQuery({ queryKey: ["inventory-review", dealershipId], queryFn: async () => {
+    const { data, error } = await supabase.from("vehicles").select("vin,stock_number,price,status").eq("dealership_id", dealershipId);
+    if (error) throw error;
+    return data ?? [];
+  } });
   const { data: locations = [] } = useQuery(locationsQuery(dealershipId));
   const qc = useQueryClient();
   const nav = useNavigate();
@@ -43,6 +49,9 @@ function ImportPage() {
   const result = useMemo(() => validateRows(body, mapping), [body, mapping]);
   const advisories = useMemo(() => inventoryAdvisories(result.valid), [result.valid]);
   const mapped = mapping.vin !== undefined || mapping.stock_number !== undefined;
+  const scopeErrors = dealership?.name.toLowerCase().replace(/\s/g, "") === "hilinemotors" ? dealerScopeErrors(headers, body, "HiLineMotors") : [];
+  const diff = inventoryDiff(result.valid, existing);
+  const photos = photoColumns(headers);
 
   if (!canEditInventory(roles)) return <p>Only owners, sales managers and inventory staff can import inventory.</p>;
 
@@ -50,14 +59,17 @@ function ImportPage() {
     if (!f) return;
     if (f.size > 10 * 1024 * 1024) { toast.error("File is larger than 10 MB"); return; }
     const text = await f.text();
-    const parsed = parseCSV(text);
+    let parsed: string[][];
+    try { parsed = parseCSV(text); } catch (error) { setFile(null); toast.error(error instanceof Error ? error.message : "Invalid CSV"); return; }
+    if (parsed.length - 1 > 5000) { setFile(null); toast.error("Import is limited to 5,000 vehicle rows per file."); return; }
     setFile({ name: f.name, text });
     setMapping(autoMap(parsed[0] ?? []));
   }
 
   async function commit() {
-    if (!file) return;
+    if (!file || scopeErrors.length || result.valid.length === 0) return;
     setBusy(true);
+    try {
     const { data, error } = await supabase.rpc("commit_inventory_import", {
       _dealership_id: dealershipId,
       _location_id: (locationId || null) as string,
@@ -99,11 +111,13 @@ function ImportPage() {
     toast.success("Import finished");
     void data;
     nav({ to: "/d/$dealershipId/inventory/imports", params: { dealershipId } });
+    } catch (error) { toast.error(error instanceof Error ? error.message : "Import failed. Check import history before retrying."); }
+    finally { setBusy(false); }
   }
 
   return (
     <>
-      <PageHeader title="Import inventory CSV" description="Nothing changes until you confirm. Re-importing the same file is safe." action={<Link to="/d/$dealershipId/inventory" params={{ dealershipId }} className="text-sm text-primary hover:underline">Back to inventory</Link>} />
+      <PageHeader title="Import inventory CSV" description={`Review inventory for ${dealership?.name ?? "this dealership"} before confirming.`} action={<Link to="/d/$dealershipId/inventory" params={{ dealershipId }} className="text-sm text-primary hover:underline">Back to inventory</Link>} />
 
       <section className="space-y-6">
         <div className="rounded-lg border bg-card p-4">
@@ -135,6 +149,10 @@ function ImportPage() {
         {file && mapped && body.length > 0 && (
           <div className="rounded-lg border bg-card p-4">
             <h2 className="text-sm font-semibold">3. Review</h2>
+            <p className="mt-2 text-sm">{diff.adds} new · {diff.priceChanges} price changes · {diff.statusChanges} availability changes · {diff.conflicts} identity conflicts · {diff.notInFeed} saved vehicles absent. Missing vehicles are never marked sold.</p>
+            {scopeErrors.length > 0 && <p role="alert" className="mt-2 text-sm text-destructive">Import blocked: {scopeErrors.length} rows have another or missing DealerID; expected HiLineMotors.</p>}
+            {photos.length > 0 && <p role="alert" className="mt-2 text-sm text-muted-foreground">Photo columns detected: {photos.join(", ")}. Photo URLs are not imported or fetched; upload verified photos on each vehicle.</p>}
+            {photos.length === 0 && <p className="mt-2 text-xs text-muted-foreground">No photo URL columns in this file. Existing approved photos remain unchanged.</p>}
             <div className="mt-2 flex flex-wrap gap-6 text-sm" aria-label="Validation summary">
               <span><b>{result.valid.length}</b> ready</span>
               <span className={result.errors.length ? "text-destructive" : ""}><b>{new Set(result.errors.map((e) => e.row)).size}</b> rows with errors (skipped)</span>
@@ -173,7 +191,7 @@ function ImportPage() {
                 </select>
               </label>
             </div>
-            <Button className="mt-6" disabled={busy || result.valid.length === 0} onClick={commit}>{busy ? "Importing…" : `Import ${result.valid.length} rows`}</Button>
+            <Button className="mt-6" disabled={busy || result.valid.length === 0 || scopeErrors.length > 0} onClick={commit}>{busy ? "Importing…" : `Import ${result.valid.length} rows`}</Button>
           </div>
         )}
       </section>
