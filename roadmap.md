@@ -1,6 +1,7 @@
 # DealerIQ Platform Roadmap
 
 ## Compact spotlight for AI team balance
+- [ ] Inspect newly uploaded sample-inventory.csv read-only; do not import into shared dealership data without explicit approved isolation.
 - [ ] Reduce dashboard vehicle photo and description height by approximately one third, preserving readable customer details and exact-photo safeguards.
 - [ ] Check loaded desktop/mobile Day/Night with AI portraits; uploaded workforce artwork is reference only, no unbuilt agents enabled.
 

@@ -43,7 +43,7 @@ export function VehicleSpotlight({ dealershipId, leads, preferredCustomerId }: {
 
   const vehLine = veh ? [veh.stock_number && `Stock ${veh.stock_number}`, veh.vin && `VIN …${veh.vin.slice(-6)}`, veh.status?.replace(/_/g, " ")].filter(Boolean).join(" · ") : "";
   return (
-    <section aria-labelledby="spotlight-h" className="editorial-spotlight">
+    <section aria-labelledby="spotlight-h" className="editorial-spotlight min-w-0">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs font-semibold text-muted-foreground">{t("home.spotlight")}</p>
         {leads.length > 1 && <label className="flex min-h-11 items-center gap-2 text-xs text-muted-foreground">
