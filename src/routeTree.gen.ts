@@ -44,6 +44,7 @@ import { Route as AuthenticatedDDealershipIdLendersRouteImport } from './routes/
 import { Route as AuthenticatedDDealershipIdMarketingRouteImport } from './routes/_authenticated/d.$dealershipId.marketing'
 import { Route as AuthenticatedDDealershipIdPrintRouteImport } from './routes/_authenticated/d.$dealershipId.print'
 import { Route as AuthenticatedDDealershipIdSettingsRouteImport } from './routes/_authenticated/d.$dealershipId.settings'
+import { Route as AuthenticatedDDealershipIdSignageRouteImport } from './routes/_authenticated/d.$dealershipId.signage'
 import { Route as AuthenticatedDDealershipIdStipsRouteImport } from './routes/_authenticated/d.$dealershipId.stips'
 import { Route as AuthenticatedDDealershipIdTeamRouteImport } from './routes/_authenticated/d.$dealershipId.team'
 import { Route as ApiPublicFeedsSourceIdRouteImport } from './routes/api/public/feeds/$sourceId'
@@ -258,6 +259,12 @@ const AuthenticatedDDealershipIdSettingsRoute =
     path: '/settings',
     getParentRoute: () => AuthenticatedDDealershipIdRoute,
   } as any)
+const AuthenticatedDDealershipIdSignageRoute =
+  AuthenticatedDDealershipIdSignageRouteImport.update({
+    id: '/signage',
+    path: '/signage',
+    getParentRoute: () => AuthenticatedDDealershipIdRoute,
+  } as any)
 const AuthenticatedDDealershipIdStipsRoute =
   AuthenticatedDDealershipIdStipsRouteImport.update({
     id: '/stips',
@@ -391,6 +398,7 @@ export interface FileRoutesByFullPath {
   '/d/$dealershipId/marketing': typeof AuthenticatedDDealershipIdMarketingRoute
   '/d/$dealershipId/print': typeof AuthenticatedDDealershipIdPrintRoute
   '/d/$dealershipId/settings': typeof AuthenticatedDDealershipIdSettingsRoute
+  '/d/$dealershipId/signage': typeof AuthenticatedDDealershipIdSignageRoute
   '/d/$dealershipId/stips': typeof AuthenticatedDDealershipIdStipsRoute
   '/d/$dealershipId/team': typeof AuthenticatedDDealershipIdTeamRoute
   '/api/public/feeds/$sourceId': typeof ApiPublicFeedsSourceIdRoute
@@ -442,6 +450,7 @@ export interface FileRoutesByTo {
   '/d/$dealershipId/marketing': typeof AuthenticatedDDealershipIdMarketingRoute
   '/d/$dealershipId/print': typeof AuthenticatedDDealershipIdPrintRoute
   '/d/$dealershipId/settings': typeof AuthenticatedDDealershipIdSettingsRoute
+  '/d/$dealershipId/signage': typeof AuthenticatedDDealershipIdSignageRoute
   '/d/$dealershipId/stips': typeof AuthenticatedDDealershipIdStipsRoute
   '/d/$dealershipId/team': typeof AuthenticatedDDealershipIdTeamRoute
   '/api/public/feeds/$sourceId': typeof ApiPublicFeedsSourceIdRoute
@@ -497,6 +506,7 @@ export interface FileRoutesById {
   '/_authenticated/d/$dealershipId/marketing': typeof AuthenticatedDDealershipIdMarketingRoute
   '/_authenticated/d/$dealershipId/print': typeof AuthenticatedDDealershipIdPrintRoute
   '/_authenticated/d/$dealershipId/settings': typeof AuthenticatedDDealershipIdSettingsRoute
+  '/_authenticated/d/$dealershipId/signage': typeof AuthenticatedDDealershipIdSignageRoute
   '/_authenticated/d/$dealershipId/stips': typeof AuthenticatedDDealershipIdStipsRoute
   '/_authenticated/d/$dealershipId/team': typeof AuthenticatedDDealershipIdTeamRoute
   '/api/public/feeds/$sourceId': typeof ApiPublicFeedsSourceIdRoute
@@ -552,6 +562,7 @@ export interface FileRouteTypes {
     | '/d/$dealershipId/marketing'
     | '/d/$dealershipId/print'
     | '/d/$dealershipId/settings'
+    | '/d/$dealershipId/signage'
     | '/d/$dealershipId/stips'
     | '/d/$dealershipId/team'
     | '/api/public/feeds/$sourceId'
@@ -603,6 +614,7 @@ export interface FileRouteTypes {
     | '/d/$dealershipId/marketing'
     | '/d/$dealershipId/print'
     | '/d/$dealershipId/settings'
+    | '/d/$dealershipId/signage'
     | '/d/$dealershipId/stips'
     | '/d/$dealershipId/team'
     | '/api/public/feeds/$sourceId'
@@ -657,6 +669,7 @@ export interface FileRouteTypes {
     | '/_authenticated/d/$dealershipId/marketing'
     | '/_authenticated/d/$dealershipId/print'
     | '/_authenticated/d/$dealershipId/settings'
+    | '/_authenticated/d/$dealershipId/signage'
     | '/_authenticated/d/$dealershipId/stips'
     | '/_authenticated/d/$dealershipId/team'
     | '/api/public/feeds/$sourceId'
@@ -942,6 +955,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDDealershipIdSettingsRouteImport
       parentRoute: typeof AuthenticatedDDealershipIdRoute
     }
+    '/_authenticated/d/$dealershipId/signage': {
+      id: '/_authenticated/d/$dealershipId/signage'
+      path: '/signage'
+      fullPath: '/d/$dealershipId/signage'
+      preLoaderRoute: typeof AuthenticatedDDealershipIdSignageRouteImport
+      parentRoute: typeof AuthenticatedDDealershipIdRoute
+    }
     '/_authenticated/d/$dealershipId/stips': {
       id: '/_authenticated/d/$dealershipId/stips'
       path: '/stips'
@@ -1113,6 +1133,7 @@ interface AuthenticatedDDealershipIdRouteChildren {
   AuthenticatedDDealershipIdMarketingRoute: typeof AuthenticatedDDealershipIdMarketingRoute
   AuthenticatedDDealershipIdPrintRoute: typeof AuthenticatedDDealershipIdPrintRoute
   AuthenticatedDDealershipIdSettingsRoute: typeof AuthenticatedDDealershipIdSettingsRoute
+  AuthenticatedDDealershipIdSignageRoute: typeof AuthenticatedDDealershipIdSignageRoute
   AuthenticatedDDealershipIdStipsRoute: typeof AuthenticatedDDealershipIdStipsRoute
   AuthenticatedDDealershipIdTeamRoute: typeof AuthenticatedDDealershipIdTeamRoute
   AuthenticatedDDealershipIdIndexRoute: typeof AuthenticatedDDealershipIdIndexRoute
@@ -1150,6 +1171,8 @@ const AuthenticatedDDealershipIdRouteChildren: AuthenticatedDDealershipIdRouteCh
     AuthenticatedDDealershipIdPrintRoute: AuthenticatedDDealershipIdPrintRoute,
     AuthenticatedDDealershipIdSettingsRoute:
       AuthenticatedDDealershipIdSettingsRoute,
+    AuthenticatedDDealershipIdSignageRoute:
+      AuthenticatedDDealershipIdSignageRoute,
     AuthenticatedDDealershipIdStipsRoute: AuthenticatedDDealershipIdStipsRoute,
     AuthenticatedDDealershipIdTeamRoute: AuthenticatedDDealershipIdTeamRoute,
     AuthenticatedDDealershipIdIndexRoute: AuthenticatedDDealershipIdIndexRoute,
