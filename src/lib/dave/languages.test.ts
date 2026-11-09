@@ -29,3 +29,8 @@ describe("speech", () => {
   it("Urdu, Punjabi and Cantonese aren't offered even when connected", () => { expect(speechAvailable("ur", true)).toBe(false); expect(speechAvailable("pa", true)).toBe(false); expect(speechAvailable("yue", true)).toBe(false); });
   it("Urdu and Arabic are right-to-left", () => { expect(langOf("ur").dir).toBe("rtl"); expect(langOf("ar").dir).toBe("rtl"); });
 });
+import { extract } from "./road";
+describe("human request in other languages", () => {
+  it.each(["我想找真人", "직원과 이야기하고 싶어요", "أريد التحدث مع موظف", "مجھے انسان سے بات کرنی ہے", "Je veux parler à un vendeur"])("%s", (m) =>
+    expect(extract(m, { stage: "discovery", language: "en", facts: {}, declined: [], completed: {} }).intents.human).toBe(true));
+});

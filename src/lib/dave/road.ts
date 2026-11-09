@@ -59,7 +59,7 @@ export const isSpanish = (m: string) => /\b(hola|gracias|quiero|tengo|carro|coch
 /** Extracts only what the customer actually said. Never infers values. */
 export function extract(msg: string, st: State): { facts: Facts; declinedNow: StageKey[]; intents: { human: boolean; testDrive: boolean; objection: boolean } } {
   const m = msg.trim(); const f: Facts = {}; const declinedNow: StageKey[] = [];
-  const human = /\b(human|real person|sales ?person|salesman|representative|talk to (someone|a person)|agent|persona real|hablar con (alguien|una persona)|vendedor)\b/i.test(m);
+  const human = /(人工|真人|销售员|銷售|同事|nhân viên|người thật|इंसान|सेल्समैन|انسان|سیلز|ਇਨਸਾਨ|ਸੇਲਜ਼|شخص حقيقي|موظف|مندوب|상담원|직원|사람과|une personne|un vendeur|conseiller)/i.test(m) || /\b(human|real person|sales ?person|salesman|representative|talk to (someone|a person)|agent|persona real|hablar con (alguien|una persona)|vendedor)\b/i.test(m);
   if (human) f.humanRequested = true;
   const declineGeneric = /\b(rather not|prefer not|skip|no thanks|not now|none of your|prefiero no|no gracias)\b/i.test(m);
   // Trade
