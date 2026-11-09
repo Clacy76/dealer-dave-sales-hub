@@ -1,0 +1,2 @@
+# Inventory photo display
+- SpotlightPhoto signs only scoped approved non-sample paths, refreshes before one-hour expiry and retries a failed image once; no unrelated photo fallback. Known synthetic/test-data dealerships use placeholders rather than their fixture swatches.

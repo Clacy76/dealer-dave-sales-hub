@@ -11,7 +11,9 @@ import { Input } from "@/components/ui/input";
 import { HandoffBody } from "@/components/crm/HandoffControls";
 import { Hs36GiftButton } from "@/components/hs36/Hs36Gift";
 import { LeadFollowUpTimeline } from "@/components/followup/LeadFollowUpTimeline";
-import { signedPhotoUrls, vehicleTitle, money } from "@/lib/inventory/queries";
+import { vehicleTitle, money } from "@/lib/inventory/queries";
+import { SpotlightPhoto } from "@/components/inventory/SpotlightPhoto";
+import { spotlightPhotoCandidates } from "@/lib/inventory/spotlight-photo";
 import { customerName, label } from "@/lib/crm/queries";
 import { nextAction } from "@/lib/crm/next-action";
 import { copilot } from "@/lib/agents/copilot.functions";
@@ -27,34 +29,35 @@ export function Spotlight({ dealershipId, customerId, me, embedded = false }: { 
   const [summarizing, setSummarizing] = useState(false);
   const [when, setWhen] = useState("");
   const q = useQuery({
-    queryKey: ["spotlight", customerId],
+    queryKey: ["spotlight", customerId, dealershipId],
     queryFn: async () => {
       const { data: c, error } = await supabase.from("customers").select("id, first_name, last_name, email, phone, status, source, assigned_to, vehicle_id, created_at").eq("id", customerId).maybeSingle();
       if (error) throw error;
       if (!c) return null;
       const dealRes = await supabase.from("deals").select("id, status, vehicle_id, deal_trades(description, allowance, payoff, acv)").eq("customer_id", c.id).order("updated_at", { ascending: false }).limit(1);
       const vehicleId = await latestInquiryVehicle(dealershipId, c.id, c.vehicle_id ?? dealRes.data?.[0]?.vehicle_id ?? null);
-      const [veh, conv, tasks, appts] = await Promise.all([
-        vehicleId ? supabase.from("vehicles").select("id, year, make, model, trim_level, vin, stock_number, price, mileage, status, vehicle_photos(storage_path, position, caption)").eq("id", vehicleId).maybeSingle() : Promise.resolve({ data: null }),
+      const [veh, conv, tasks, appts, dealer] = await Promise.all([
+        vehicleId ? supabase.from("vehicles").select("id, year, make, model, trim_level, vin, stock_number, price, mileage, status, vehicle_photos(storage_path, position, caption, approved)").eq("dealership_id", dealershipId).eq("id", vehicleId).maybeSingle() : Promise.resolve({ data: null }),
         supabase.from("conversations").select("id, handler, handoff_status, handoff_claimed_by, channel").eq("customer_id", c.id).order("last_message_at", { ascending: false }).limit(1).maybeSingle(),
         supabase.from("sales_tasks").select("title, due_at").eq("customer_id", c.id).eq("status", "open").order("due_at").limit(5),
         supabase.from("appointments").select("kind, starts_at, status").eq("customer_id", c.id).eq("status", "scheduled").gte("starts_at", new Date().toISOString()).order("starts_at").limit(3),
+        supabase.from("dealerships").select("name").eq("id", dealershipId).maybeSingle(),
       ]);
       const msgs = conv.data ? (await supabase.from("conversation_messages").select("id, kind, body, created_at").eq("conversation_id", conv.data.id).order("created_at", { ascending: false }).limit(12)).data ?? [] : [];
       const v = veh.data;
-      const cover = v ? [...(v.vehicle_photos ?? [])].sort((a, b) => a.position - b.position)[0] : undefined;
-      const urls = cover ? await signedPhotoUrls([cover.storage_path]) : {};
-      return { c, v, cover, photo: cover ? urls[cover.storage_path] ?? null : null, conv: conv.data, msgs: msgs.reverse(), tasks: tasks.data ?? [], appts: appts.data ?? [], deal: dealRes.data?.[0] ?? null };
+      if (dealer.error) throw dealer.error;
+      const testInventory = /\btest data\b|\bsynthetic\b/i.test(dealer.data?.name ?? "");
+      const cover = v ? spotlightPhotoCandidates(v.vehicle_photos ?? [], dealershipId, v.id, testInventory)[0] : undefined;
+      return { c, v, cover, testInventory, conv: conv.data, msgs: msgs.reverse(), tasks: tasks.data ?? [], appts: appts.data ?? [], deal: dealRes.data?.[0] ?? null };
     },
   });
   if (q.isLoading) return <section className="rounded-xl border bg-card p-6 shadow-card" role="status">Loading spotlight…</section>;
   if (!q.data) return <section className="rounded-xl border bg-card p-6 text-muted-foreground shadow-card">This customer isn't available to you.</section>;
-  const { c, v, cover, photo, conv, msgs, tasks, appts, deal } = q.data;
+  const { c, v, cover, testInventory, conv, msgs, tasks, appts, deal } = q.data;
   const now = Date.now();
   const overdue = tasks.find((t) => new Date(t.due_at).getTime() < now);
   const trade = deal?.deal_trades?.[0];
   const next = nextAction({ handoffStatus: conv?.handoff_status ?? null, handoffClaimedByMe: conv?.handoff_claimed_by === me, hasUpcomingAppointment: appts.length > 0, overdueTask: overdue?.title ?? null, openTask: tasks[0]?.title ?? null, dealStatus: deal?.status ?? null, hasVehicle: !!v, hasContact: !!(c.phone || c.email) });
-  const sample = !!cover?.caption && /^SYNTHETIC SAMPLE/i.test(cover.caption);
 
   async function summarize() {
     setSummarizing(true);
@@ -83,10 +86,7 @@ export function Spotlight({ dealershipId, customerId, me, embedded = false }: { 
         {/* Vehicle */}
         <div className="min-w-0 border-b p-4 lg:border-b-0 lg:border-r">
           <div className="relative aspect-[16/10] overflow-hidden rounded-xl bg-gradient-to-br from-sidebar to-sidebar-accent text-sidebar-foreground ring-1 ring-border">
-            {photo ? <img src={photo} alt={v ? vehicleTitle(v) : "Vehicle"} className="size-full object-cover" /> : (
-              <div className="flex size-full flex-col items-center justify-center gap-1"><Car className="size-12 opacity-60" /><span className="text-xs">{v ? "No photo for this vehicle yet" : "No vehicle linked to this lead"}</span></div>
-            )}
-            {sample && <Badge variant="secondary" className="absolute left-2 top-2">Sample image · not this vehicle</Badge>}
+            <SpotlightPhoto key={`${dealershipId}/${v?.id}/${cover?.storage_path}`} path={cover?.storage_path ?? null} title={v ? vehicleTitle(v) : "No vehicle linked"} testInventory={testInventory} />
             {v && <Badge className="absolute right-2 top-2">{label(v.status)}</Badge>}
           </div>
           {v ? (

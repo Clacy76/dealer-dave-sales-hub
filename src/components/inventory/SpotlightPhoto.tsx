@@ -19,7 +19,7 @@ export function SpotlightPhoto({ path, title, testInventory, loading = false }: 
   const busy = loading || (!!path && !testInventory && (signed.isFetching || (!!url && loadedUrl !== url)));
   const missing = !url || failed;
   return <div className="relative flex aspect-video items-center justify-center overflow-hidden rounded-lg border border-border bg-muted text-foreground">
-    {url && <img src={url} alt={title} width={1600} height={900} className="absolute inset-0 size-full object-contain" onLoad={() => setLoadedUrl(url)} onError={() => {
+    {url && <img key={`${url}/${attempts}`} src={url} alt={title} width={1600} height={900} className="absolute inset-0 size-full object-contain" onLoad={() => setLoadedUrl(url)} onError={() => {
       if (photoRecovery(attempts) === "refresh") { setLoadedUrl(null); setAttempts(1); } else setFailed(true);
     }} />}
     {(missing || busy) && <div className="relative flex size-full flex-col items-center justify-center gap-3 bg-muted px-5 py-8 text-center">
