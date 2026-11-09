@@ -29,7 +29,7 @@ function DealershipLayout() {
   if (dealership && !staff && roles.includes("consultant") && consultantPage) {
     const c = `/c/${dealershipId}`;
     return (
-      <WorkspaceShell title={dealership.name} subtitle="Salesperson workspace" nav={[{ to: c, label: "My Day" }, { to: `/d/${dealershipId}/leads`, label: "Leads" }, { to: `/d/${dealershipId}/conversations`, label: "Conversations" }, { to: `/d/${dealershipId}/deals`, label: "Deal Desk" }, { to: `${c}/inventory`, label: "Inventory" }]}>
+      <WorkspaceShell title={dealership.name} subtitle="Salesperson workspace" nav={[{ to: c, label: "My Day" }, { to: `/d/${dealershipId}/leads`, label: "Leads" }, { to: `/d/${dealershipId}/conversations`, label: "Conversations" }, { to: `/d/${dealershipId}/deals`, label: "Deal Desk" }, { to: `${c}/inventory`, label: "Inventory" }, { to: `${c}/marketing`, label: "Marketing" }]}>
         <AssistantDock dealershipId={dealershipId} roles={roles}><Outlet /></AssistantDock>
       </WorkspaceShell>
     );
@@ -48,6 +48,7 @@ function DealershipLayout() {
     { to: `${base}/lenders`, label: "Lenders" },
     { to: `${base}/dave`, label: "Dave Agent Studio" },
     { to: `${base}/follow-up`, label: "Dave Follow-Up" },
+    { to: `${base}/marketing`, label: "Marketing" },
     ...["appointments"].map((s) => ({ to: `${base}/m/${s}`, label: mod(s)?.label ?? s, badge: "Deferred" })),
     { to: `${base}/team`, label: "Sales Team" },
     { to: `/c/${dealershipId}/profile`, label: "My Card & Profile" },

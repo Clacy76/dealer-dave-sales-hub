@@ -90,3 +90,11 @@ CRM/Dave rebuild phases below are deferred, not deleted. Existing DealerIQ remai
 - [x] Test-chat handoff creates [TEST] lead + transcript + summary note + handoff request; consent-gated follow-up enrollment
 - [ ] Blocked (owner approval): route customer QR scans / website embed to this Dave instead of legacy DealerIQ pages
 - [ ] Needs Configuration: voice (ELEVENLABS_API_KEY); real appointment booking calendar (Dave only requests times)
+
+## AI Marketing Studio (approved 9 Nov 2026)
+- [x] My Day collapsible card + full Marketing workspace (/c and /d), Dealer Marketing agent adapted from AI Agent Collective code (no live link)
+- [x] Drafts, approval queue, calendar, published, analytics; draft→submitted→approved/rejected→scheduled→published/failed with versions + audit
+- [x] Manager rules: brand guidelines, banned phrases, allowed channels, rep self-approval of personal posts, allowed accounts, approved promotions
+- [x] Compliance checks (prices, financing, banned phrases, non-dealer phone, real video needed); database-tested security and roles
+- [ ] Blocked: automatic publishing — needs approved Meta/TikTok/Google OAuth apps and a website/CMS connection; manual copy/export + "mark published with link" meanwhile
+- [ ] Planned: engagement analytics (needs connected accounts); video upload library for TikTok/YouTube
