@@ -169,6 +169,13 @@
       "when": 1794186323631,
       "tag": "0023_harborshield_gift_invitations",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1794186839017,
+      "tag": "0024_deal_paperwork",
+      "breakpoints": true
     }
   ]
 }
