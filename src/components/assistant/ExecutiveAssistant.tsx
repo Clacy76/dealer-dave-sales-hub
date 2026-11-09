@@ -11,13 +11,14 @@ import { SpotlightPhoto } from "@/components/inventory/SpotlightPhoto";
 import { spotlightPhotoCandidates } from "@/lib/inventory/spotlight-photo";
 import { executiveRead } from "@/lib/agents/executive.functions";
 import { EXECUTIVE_TOOLS, factualAd, resolveVehicles, type InventoryFact } from "@/lib/agents/executive";
-import { useOpenExecutiveAssistant } from "./AssistantDock";
+import { useOpenExecutiveAssistant, useAssistantName } from "./AssistantDock";
 import portrait from "@/assets/ai-portrait-closer.jpg";
 
 type Result = Awaited<ReturnType<typeof executiveRead>>;
 export function ExecutiveAssistant({ dealershipId }: { dealershipId: string; roles: string[] }) {
   const read = useServerFn(executiveRead);
   const open = useOpenExecutiveAssistant();
+  const name = useAssistantName();
   const [message, setMessage] = useState("");
   const [request, setRequest] = useState("");
   const [result, setResult] = useState<Result | null>(null);
@@ -53,10 +54,10 @@ export function ExecutiveAssistant({ dealershipId }: { dealershipId: string; rol
   return <section aria-label="DealerIQ Executive Assistant" className="ai-team-section min-w-0 overflow-hidden border-y border-border">
     <header className="ai-team-heading flex items-center gap-3 px-4 py-3">
       <img src={portrait} width={64} height={64} alt="Illustrated Executive Assistant identity" className="size-14 shrink-0 rounded-full object-cover ring-2 ring-current"/>
-      <div className="min-w-0"><h2 className="font-display text-lg font-bold">DealerIQ Executive Assistant</h2><p className="text-xs">Your internal assistant · Dave serves your customers</p></div>
+      <div className="min-w-0"><h2 className="font-display text-lg font-bold">{name}</h2><p className="text-xs">DealerIQ Executive Assistant · Dave serves your customers</p></div>
     </header>
     <div className="space-y-4 px-4 py-4">
-      {waiting.data?.[0] && <Button asChild variant="outline" className="h-auto min-h-11 w-full justify-start whitespace-normal"><Link to="/d/$dealershipId/conversations" params={{ dealershipId }} search={{ conversation: waiting.data[0].id }}><Bell className="size-4 shrink-0"/>Dave has a customer waiting · Open conversation</Link></Button>}
+      {waiting.data?.[0] && <Button asChild variant="outline" className="h-auto min-h-11 w-full justify-start whitespace-normal"><Link to="/d/$dealershipId/conversations" params={{ dealershipId }} search={{ conversation: waiting.data[0].id }}><Bell className="size-4 shrink-0"/>{name}: Dave has a customer waiting · Open conversation</Link></Button>}
       {waiting.isError && <p className="text-xs text-muted-foreground">Dave activity unavailable. <Button variant="ghost" size="sm" onClick={() => void waiting.refetch()}>Retry</Button></p>}
       <div className="flex flex-wrap gap-2">{(["inventory", "activity", "marketing", "lead"] as const).map(tool => <Button key={tool} variant="outline" size="sm" disabled={busy} onClick={() => void send(EXECUTIVE_TOOLS[tool].label)}>{EXECUTIVE_TOOLS[tool].label}</Button>)}</div>
       <div aria-live="polite" className="space-y-3">
@@ -79,10 +80,10 @@ export function ExecutiveAssistant({ dealershipId }: { dealershipId: string; rol
         {result?.tool === "unavailable" && <p className="text-sm">That action isn't enabled here. I can look up inventory, review customer activity, show appointments, summarize your pipeline or prepare an ad draft. Publishing, outbound contact, payments, deletes and credit decisions are unavailable.</p>}
       </div>
       <form className="flex items-end gap-2" onSubmit={e => { e.preventDefault(); void send(); }}>
-        <Textarea aria-label="Message Executive Assistant" placeholder="What can I help you with?" rows={2} maxLength={2000} value={message} onChange={e => setMessage(e.target.value)} onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void send(); } }} className="min-w-0 flex-1"/>
-        <Button type="submit" disabled={busy || !message.trim()} aria-label="Send to Executive Assistant" className="size-11 shrink-0 p-0"><Send className="size-4"/></Button>
+        <Textarea aria-label={`Message ${name}`} placeholder={`Ask ${name}…`} rows={2} maxLength={2000} value={message} onChange={e => setMessage(e.target.value)} onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void send(); } }} className="min-w-0 flex-1"/>
+        <Button type="submit" disabled={busy || !message.trim()} aria-label={`Send to ${name}`} className="size-11 shrink-0 p-0"><Send className="size-4"/></Button>
       </form>
-      <details className="text-xs text-muted-foreground"><summary className="cursor-pointer">Availability & limits</summary><div className="mt-2 space-y-2"><p>Read-only lookups and factual drafts are ready. No provider calls or metered AI spend are incurred by these tools. Voice, corporate quotas and enable/disable enforcement are not configured. Lead writes require isolated staging and an audited atomic action; no automatic retries of customer writes.</p><p>Illustrated identity, not real staff. No customer contact or publication occurs here.</p><Button variant="ghost" size="sm" disabled={!open} onClick={() => open?.()}><Sparkles className="size-4"/>Open existing assistant chat</Button></div></details>
+      <details className="text-xs text-muted-foreground"><summary className="cursor-pointer">Availability & limits</summary><div className="mt-2 space-y-2"><p>Read-only lookups and factual drafts are ready. No provider calls or metered AI spend are incurred by these tools. Voice, corporate quotas and enable/disable enforcement are not configured. Lead writes require isolated staging and an audited atomic action; no automatic retries of customer writes.</p><p>Illustrated identity, not real staff. No customer contact or publication occurs here.</p><Button variant="ghost" size="sm" disabled={!open} onClick={() => open?.()}><Sparkles className="size-4"/>Ask {name}</Button></div></details>
     </div>
   </section>;
 }

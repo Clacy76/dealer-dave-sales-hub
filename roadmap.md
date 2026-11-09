@@ -1,5 +1,10 @@
 # DealerIQ Platform Roadmap
 
+## Named internal assistant UX
+- [x] Inspected live columns/policies and settings: no safe dealership name storage. Centralized Your Assistant default across dashboard/lead/chat/prompts/alerts; removed chooser without removing specialists.
+- [x] Sandbox lead top-right button opens actual authorized lead summary and handoff status; real summarize reply, dashboard/mobile screenshots inspected, 20 tests passed, build OK; no customer action confirmed.
+- [ ] BLOCKED dealership rename persistence: approved dedicated field and owner/admin authorization needed; no unrelated Dave/branding/profile setting repurposed and no shared migration applied. Per-user nickname not added.
+
 ## Supplied test inventory verification
 - [x] Read-only upload/database comparison: 813-byte 10-row file not imported; QA 9 older vehicles / Lacy 0; no duplicate identities or wrong-tenant joins.
 - [x] Verified eight sample VIN checksum failures and one year-code mismatch, absent photo/condition/availability/tenant fields; added non-mutating CSV advisories + tests.

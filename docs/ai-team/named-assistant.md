@@ -1,0 +1,13 @@
+# Named internal assistant UX — staging
+
+Working: lead detail top-right now says **Ask Your Assistant**, not Ask AI. Dashboard portrait heading, composer, floating control, waiting notice and chat title use the same centralized internal identity. Dave remains explicitly customer-facing. Redundant specialist chooser removed; authorized existing tools remain available through their existing directory/backend paths.
+
+Clicking the lead button resets internal persona selection and opens the real sheet with that lead ID. A new authenticated read-only function verifies employee membership and reads the exact dealer-scoped lead and conversation/handoff summary under RLS; missing or denied data is not fabricated. Suggested prompts fill the real composer. Existing assistant chat reads customer summary, recent messages, consent marker, conversations/handoffs and tasks as the user; server instructions identify the employee assistant, not Closer/Dave. Existing audit, confirmation, consent rules and quota/provider limitations are unchanged; no claim that commercial ceilings are configured.
+
+Verification: sandbox Synthetic Buyer QA top-right control → actual Lead context/acknowledged handoff → real summary reply. Existing historical completed task was shown but no task, appointment, note or outbound action was confirmed by this test. Dashboard and mobile inspected, chooser absent, no runtime errors/overflow, 20 tests passed, latest build OK. Screenshots in `docs/ai-team/named-screenshots/`.
+
+Blocked: dealership-wide rename persistence. Live schema and source have no assistant-name or general dealer JSON settings field. Existing dealership update policy permits active owners/managers, not platform-admin-only write. Do not repurpose dealership name, Dave greeting, marketing or finance fields or one owner's profile preferences as team settings. Owner/admin rename needs an approved dedicated field and explicit safe authorization/audit boundary in isolated staging; no schema change applied. Personal nickname omitted because current preference sanitizer only supports theme/palette/language.
+
+Files: `identity.ts/test`, `lead-context.functions.ts`, `assistant.functions.ts`, shared `AssistantDock.tsx`, dashboard `ExecutiveAssistant.tsx`, dealer settings explanatory section, component architecture note and roadmap. Other routes/head metadata unchanged. Generic Ask AI removed. No publishing or legacy changes.
+
+Attachment note: earlier work accessed and hashed `sample-inventory.csv` directly from the mounted upload; this turn did not reread it, import it or assume the assistant can access conversation attachments.
