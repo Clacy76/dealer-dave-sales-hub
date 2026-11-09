@@ -46,6 +46,7 @@ function DealershipLayout() {
     { to: `${base}/conversations`, label: "Conversations" },
     { to: `${base}/deals`, label: "Deal Desk" },
     { to: `${base}/lenders`, label: "Lenders" },
+    { to: `${base}/dave`, label: "Dave Agent Studio" },
     { to: `${base}/follow-up`, label: "Dave Follow-Up" },
     ...["appointments"].map((s) => ({ to: `${base}/m/${s}`, label: mod(s)?.label ?? s, badge: "Deferred" })),
     { to: `${base}/team`, label: "Sales Team" },

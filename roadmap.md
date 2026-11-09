@@ -83,3 +83,10 @@ CRM/Dave rebuild phases below are deferred, not deleted. Existing DealerIQ remai
 - [x] UX pass: vehicle thumbnails (cards/list/detail) with fallback + labeled synthetic sample photos; sample sticker/addendum gallery; lead/deal/conversation handoff (request/accept/ack with context); lead dedupe; profile photo + digital business card with consent lead capture and attribution
 - [ ] Needs Configuration: external AI Workforce service (URL/API/auth) — only AI Agent Collective found (roofing chat, no API); copilot uses built-in provider via adapter
 - [ ] Planned: digital card/QR, Academy training, team calendar, SLA alerts/notifications outside the app, Dave customer chat creating handoffs automatically
+
+## Dave Agent Studio + Road to the Sale (9 Nov 2026)
+- [x] Agent Studio: persona, greeting, tone, length, language/bilingual, required AI disclosure, versions, publish/rollback, audit, manager-only
+- [x] Road-to-sale engine + workflow editor (toggle/reorder optional steps, EN/ES wording), test chat with real inventory, stage funnel, sample transcripts
+- [x] Test-chat handoff creates [TEST] lead + transcript + summary note + handoff request; consent-gated follow-up enrollment
+- [ ] Blocked (owner approval): route customer QR scans / website embed to this Dave instead of legacy DealerIQ pages
+- [ ] Needs Configuration: voice (ELEVENLABS_API_KEY); real appointment booking calendar (Dave only requests times)
