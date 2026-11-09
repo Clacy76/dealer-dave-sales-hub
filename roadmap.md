@@ -287,4 +287,4 @@ CRM/Dave rebuild phases below are deferred, not deleted. Existing DealerIQ remai
 
 - [ ] Custom color picker: owner chooses own palette combination beyond presets (queued after capability audit)
 
-- [ ] Assistant conversational like Stormy: clicking portrait opens chat and she replies to any message (real tools, no fake data)
+- [x] Assistant conversational like Stormy: clicking portrait opens chat and she replies to any message (real tools, no fake data)

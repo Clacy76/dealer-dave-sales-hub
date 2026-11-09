@@ -44,7 +44,7 @@ export function ExecutiveAssistant({ dealershipId }: { dealershipId: string; rol
   const priorities = attention.data?.items ?? [];
   const [showAttention, setShowAttention] = useState(false);
   const tier = priorities[0]?.tier;
-  const greet = () => setTurns(t => t.length ? t : [{ role: "assistant", text: priorities.length ? `Hi, I'm ${name === "Your Assistant" ? "your assistant" : name}. You have ${priorities.length}${attention.data?.limited ? "+" : ""} unresolved item${priorities.length === 1 ? "" : "s"}. They're listed below. What can I help you with?` : `Hi, I'm ${name === "Your Assistant" ? "your assistant" : name}. Nothing's waiting on you right now. What can I help you with?` }]);
+  const greet = () => setTurns(t => t.length ? t : [{ role: "assistant", text: priorities.length ? `Hi, I'm ${name === "Your Assistant" ? "your assistant" : name}. You have ${priorities.length}${attention.data?.limited ? "+" : ""} unresolved item${priorities.length === 1 ? "" : "s"}. Tap the priority button to see them, or ask me anything.` : `Hi, I'm ${name === "Your Assistant" ? "your assistant" : name}. Nothing's waiting on you right now. What can I help you with?` }]);
   const showPriorities = () => { setShowAttention(priorities.length > 0); setExpanded(true); greet(); };
   async function send(text = message) {
     if (!text.trim() || busyRef.current) return;
@@ -105,7 +105,7 @@ export function ExecutiveAssistant({ dealershipId }: { dealershipId: string; rol
     <Sheet open={expanded} onOpenChange={setExpanded}><SheetContent className="w-full overflow-y-auto sm:max-w-xl"><SheetHeader><SheetTitle>{name}</SheetTitle><SheetDescription>Authorized workspace results · Dave remains customer-facing.</SheetDescription></SheetHeader><div className="space-y-4 py-4">
       {showAttention && <AttentionList items={priorities} dealershipId={dealershipId} manager={attention.data?.manager ?? false} limited={attention.data?.limited ?? false} failed={attention.isError} refresh={() => void attention.refetch()} close={() => setExpanded(false)}/>}
       <div aria-live="polite" className="space-y-3">
-        {turns.length > 0 && <ol aria-label={`Conversation with ${name}`} className="space-y-2">{turns.map((t, i) => <li key={i} className={t.role === "you" ? "ml-8 rounded-lg bg-primary px-3 py-2 text-sm text-primary-foreground" : "mr-8 whitespace-pre-wrap rounded-lg border bg-muted px-3 py-2 text-sm"}><span className="sr-only">{t.role === "you" ? "You" : name}: </span>{t.text}</li>)}</ol>}
+        {turns.length > 0 && <ol aria-label={`Conversation with ${name}`} className="space-y-2">{turns.map((t, i) => <li key={i} className={t.role === "you" ? "ml-8 rounded-lg bg-primary px-3 py-2 text-sm text-primary-foreground" : "mr-8 whitespace-pre-wrap rounded-lg border bg-muted px-3 py-2 text-sm"}><span className="sr-only">{t.role === "you" ? "You" : name}: </span>{t.text.replace(/\*\*(.+?)\*\*/g, "$1")}</li>)}</ol>}
         {busy && <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground"><RefreshCw className="size-4 motion-safe:animate-spin"/>Checking your authorized workspace…</p>}
         {error && <p role="alert" className="text-sm text-destructive">{error}<Button variant="ghost" size="sm" onClick={() => void send(request)}>Retry</Button></p>}
         {reply && <><Button variant="outline" onClick={() => { setExpanded(false); open?.(); }}>Open full chat &amp; review suggestions<ArrowUpRight className="size-4"/></Button></>}
