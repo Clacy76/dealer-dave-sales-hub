@@ -1,0 +1,11 @@
+# Grounded assistant bubbles — staging
+
+Deterministic templates consume only the existing authorized priority list. They never inject customer names, employee performance comparisons, invented lead counts, daily posting obligations, or inferred Dave/test-drive facts. Handoffs take priority, then exact overdue task counts, actual scheduled review posts, upcoming work, or a cautiously scoped checked-records clear message. No optional model rewriting was added.
+
+One comic-style bubble is anchored below the portrait, clickable to real priorities, politely announced and faded after 14 seconds. Reduced motion removes animation. Five-minute cooldown and bounded seen signatures persist per user/dealership in this browser; ordinary polling/reload does not repeat the same event. Critical portrait ring and unresolved count remain independent of bubble dismissal.
+
+Personal controls: Professional, Friendly, Playfully Snarky (default), Off/Quiet; mute and one-hour bubble-only snooze, local quiet hours (default 22:00–07:00, equal hours disables). These preferences are explicitly browser-only, never authorization or dealership-wide settings. Shared schema/configuration remains untouched. A safe owner/admin dealership-wide tone field and authorization are still blocked pending isolated staging.
+
+Bubbles suppress while typing, a form input is focused, a dialog is open, assistant work is running, dictation is starting/listening, or in-app audio/video is playing. They stop rather than interrupt. External telephone calls or third-party sessions cannot be reliably observed and are not claimed as detected. No sounds, flashing, stacked popups or task state changes.
+
+Verification: 21 tests cover grounded counts, no unplanned posts, no inferred Dave/test-drive, scope-limited clear copy, order-independent meaningful signatures, quiet hours, cooldown/mute/snooze/interruption, and existing priority isolation/persistence. Signed-in QA owner saw a real customer handoff bubble; clicking opened priorities, reload did not nag, mute persisted and critical ring remained. Mobile 390×844 retained composer/mic/send above fold, no overflow and zero runtime errors. No task writes, customer mutation, publication or legacy change.

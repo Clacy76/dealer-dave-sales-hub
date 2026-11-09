@@ -1,5 +1,10 @@
 # DealerIQ Platform Roadmap
 
+## Grounded assistant bubbles
+- [x] Grounded personality templates, portrait-anchored single bubble, event signature dedupe, five-minute cooldown, 14-second readable fade and polite announcement.
+- [x] Personal browser bubble tone/quiet hours/mute/one-hour snooze; typing/dialog/dictation/media suppress bubbles without resolving work. Signed-in real handoff bubble click/reload/mute/mobile verified; 21 tests passed.
+- [ ] BLOCKED dealer-wide owner tone persistence pending approved isolated settings; browser-only preferences do not sync across devices. Optional LLM rewriting omitted. External calls cannot be detected; existing app dictation/media is suppressed.
+
 ## Persistent assistant attention
 - [x] Real authorized tasks, handoff queue and scheduled submitted review records; stable deduplicated priorities and compact persistent static ring/count.
 - [x] Owner signed-in opening/reload preserved final 12 unresolved records, actionable conversation link worked, desktop/mobile/dark inspected; 18 tests cover resolution/reassignment/isolation, preview build OK.

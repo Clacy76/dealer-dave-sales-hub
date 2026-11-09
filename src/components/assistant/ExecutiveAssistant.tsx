@@ -17,6 +17,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "
 import { assistantChat } from "@/lib/agents/assistant.functions";
 import { useAttention } from "./useAttention";
 import { AttentionList } from "./AttentionList";
+import { AssistantBubble } from "./AssistantBubble";
 
 type Result = Awaited<ReturnType<typeof executiveRead>>;
 export function ExecutiveAssistant({ dealershipId }: { dealershipId: string; roles: string[] }) {
@@ -91,7 +92,7 @@ export function ExecutiveAssistant({ dealershipId }: { dealershipId: string; rol
       <Button variant="ghost" size="icon" aria-label="Expand assistant" onClick={() => open?.()}><Expand className="size-4"/></Button>
     </header>
     <div className="space-y-2 px-3 py-3">
-      <p className="text-sm">Hello! What can I help you with today?</p>
+      <AssistantBubble items={priorities} dealershipId={dealershipId} ready={attention.isSuccess && !attention.isError && !attention.data?.limited} blocked={busy || expanded || dictation.listening || dictation.starting || Boolean(message.trim())} onOpen={showPriorities}/>
       {priorities.length > 0 && <Button variant="outline" onClick={showPriorities} className="h-auto min-h-11 w-full justify-start whitespace-normal"><Bell className="size-4 shrink-0"/>{priorities.length}{attention.data?.limited ? "+" : ""} unresolved · {tier === "critical" ? "Customer needs a person" : tier === "overdue" ? "Overdue work" : "Upcoming work"}</Button>}
       {attention.isError && <p role="alert" className="text-xs text-destructive">Priority updates unavailable. <Button variant="ghost" size="sm" onClick={() => void attention.refetch()}>Retry</Button></p>}
       {composer}{micState}
