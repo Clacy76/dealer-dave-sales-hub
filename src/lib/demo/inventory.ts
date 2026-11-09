@@ -1,4 +1,5 @@
-export type DemoVehicle = { id: string; vin: string; stock: string; year: number; make: string; model: string; trim: string; price: number; features: string[]; image: "concept" | "concept-suv" | "concept-pickup" | null };
+export type DemoImage = "honda-accord" | "toyota-camry" | "ford-f150" | "chevrolet-equinox" | "hyundai-tucson" | "kia-telluride" | "mazda-cx5" | "subaru-outback" | "volkswagen-tiguan" | "nissan-rogue" | "jeep-grand-cherokee" | "concept" | "concept-suv" | "concept-pickup";
+export type DemoVehicle = { id: string; vin: string; stock: string; year: number; make: string; model: string; trim: string; price: number; features: string[]; image: DemoImage | null };
 export type DemoJourney = { vehicleId: string; consent: boolean; lead: boolean; handoff: "none" | "requested" | "claimed"; appointment: boolean; messages: { speaker: "Guest" | "Dave"; text: string }[] };
 export type DemoState = { vehicles: DemoVehicle[]; journeys: DemoJourney[] };
 export const demoKey = (userId: string, dealershipId: string) => `diq-browser-demo-v1:${userId}:${dealershipId}`;
@@ -11,7 +12,8 @@ export function demoVehicles(): DemoVehicle[] {
     [2024,"Nissan","Rogue","SV",27900],[2023,"Jeep","Grand Cherokee","Limited",35900],[2026,"DealerIQ","Concept Coupe","Illustrative design",42000],
     [2026,"DealerIQ","Concept SUV","Illustrative design",38500],[2026,"DealerIQ","Concept Pickup","Illustrative design",45900],
   ];
-  return rows.map(([year,make,model,trim,price],i) => ({ id:`demo-${i+1}`, vin:`DEMO-NOT-A-VIN-${i+1}`, stock:`DEMO-${String(i+1).padStart(3,"0")}`,year,make,model,trim,price,features:i%2 ? ["Sample: rear camera","Sample: touchscreen"] : ["Sample: heated seats","Sample: driver assistance"], image:i===11?"concept":i===12?"concept-suv":i===13?"concept-pickup":null }));
+  const images: DemoImage[] = ["honda-accord","toyota-camry","ford-f150","chevrolet-equinox","hyundai-tucson","kia-telluride","mazda-cx5","subaru-outback","volkswagen-tiguan","nissan-rogue","jeep-grand-cherokee","concept","concept-suv","concept-pickup"];
+  return rows.map(([year,make,model,trim,price],i) => ({ id:`demo-${i+1}`, vin:`DEMO-NOT-A-VIN-${i+1}`, stock:`DEMO-${String(i+1).padStart(3,"0")}`,year,make,model,trim,price,features:i%2 ? ["Sample: rear camera","Sample: touchscreen"] : ["Sample: heated seats","Sample: driver assistance"], image:images[i]??null }));
 }
 export const demoQrUrl = (id: string) => `https://demo.invalid/dealeriq/vehicle/${encodeURIComponent(id)}?mode=DEMO`;
 export function startJourney(vehicleId: string): DemoJourney {

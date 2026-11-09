@@ -1,6 +1,7 @@
 import { monthlyPayment } from '@/lib/deals/math';
+import type { DemoImage } from '@/lib/demo/inventory';
 
-export type CustomerVehicle = { id: string; title: string; price: number | null; color: string | null; mileage: number | null; features: string[]; photo?: string; demoImage?: 'concept' | 'concept-suv' | 'concept-pickup' | null };
+export type CustomerVehicle = { id: string; title: string; price: number | null; color: string | null; mileage: number | null; features: string[]; photo?: string; demoImage?: DemoImage | null };
 export type ShoppingBudget = { monthly: number | null; down: number | null; apr: number | null; months: number | null; maxPrice: number | null; keywords: string; color: string };
 export const emptyBudget: ShoppingBudget = { monthly: null, down: null, apr: null, months: null, maxPrice: null, keywords: '', color: '' };
 export function creditReviewRequired(score: number | null): boolean {
