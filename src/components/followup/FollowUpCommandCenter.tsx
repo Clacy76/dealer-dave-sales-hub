@@ -34,7 +34,7 @@ export function FollowUpCommandCenter({ dealershipId, compact = false }: { deale
   return <PanelPrefsProvider userId={me.data}>{compact ? <Summary d={d} dealershipId={dealershipId} /> : <Full d={d} dealershipId={dealershipId} />}</PanelPrefsProvider>;
 }
 
-function counts(d: any): Record<string, number> {
+function counts(d: any): any {
   const c: Record<string, number> = {}; for (const t of d.touches) c[t.status] = (c[t.status] ?? 0) + 1;
   return { ...c, live: d.enrollments.filter((e: any) => e.status === "active").length, openReq: d.requests.filter((r: any) => r.status === "open").length };
 }

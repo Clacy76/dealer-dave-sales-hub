@@ -100,7 +100,7 @@ const BANNED = /\b(approved|pre-?approved|guarantee[ds]?|apr|0%|interest rate|pe
 /** Rejects templates with unknown merge fields or financing/payment promises. */
 export function validateTemplate(body: string): string[] {
   const errs: string[] = [];
-  for (const m of body.matchAll(/\{(\w+)\}/g)) if (!(MERGE_FIELDS as readonly string[]).includes(m[1])) errs.push(`Unknown field {${m[1]}}`);
+  for (const m of body.matchAll(/\{(\w+)\}/g)) if (!(MERGE_FIELDS as readonly string[]).includes(m[1] ?? "")) errs.push(`Unknown field {${m[1]}}`);
   if (BANNED.test(body)) errs.push("Remove financing, approval or payment claims — Dave can't promise those.");
   return errs;
 }
