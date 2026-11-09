@@ -59,7 +59,8 @@ export default function GoogleAreaMap({ bubbles, onSelect, onZoom, selected, cla
     overlays.current.forEach((o) => o.setMap(null)); overlays.current = [];
     class AreaBubble extends g.OverlayView {
       div: HTMLButtonElement | null = null;
-      constructor(private b: Bubble) { super(); }
+      b: Bubble;
+      constructor(b: Bubble) { super(); this.b = b; }
       onAdd() {
         const d = document.createElement("button");
         d.type = "button"; d.className = `diq-bubble diq-${this.b.tone}${this.b.key === selected ? " diq-selected" : ""}`;
