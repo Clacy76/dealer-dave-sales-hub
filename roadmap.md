@@ -1,9 +1,10 @@
 # DealerIQ Platform Roadmap
 
 ## Top assistant and dictation
-- [ ] Compact top card before vehicle on mobile, shorter spotlight and same real tool execution in expanded results/chat.
-- [ ] Browser speech dictation with permission/errors/interim/stop/cancel; full voice unavailable unless verified.
-- [ ] Verify viewport, real typed action, speech lifecycle tests, and document configuration blockers.
+- [x] Compact top card beside KPIs, before vehicle on mobile; shorter spotlight, existing authorized execution and full chat without navigation.
+- [x] Browser dictation with permission/errors/interim/stop/cancel, typed fallback, and explicit full voice unavailable label.
+- [x] Signed-in owner inventory lookup, desktop/mobile screenshots, controlled speech UI lifecycle and 14 tests passed; no runtime errors.
+- [ ] BLOCKED dealer name/portrait/greeting/voice persistence: no safe existing fields or approved isolated staging migration. Real microphone/audio recognition service not verifiable in headless tests; full conversational voice not connected.
 
 ## Named internal assistant UX
 - [x] Inspected live columns/policies and settings: no safe dealership name storage. Centralized Your Assistant default across dashboard/lead/chat/prompts/alerts; removed chooser without removing specialists.

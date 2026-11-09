@@ -84,14 +84,14 @@ export function ExecutiveAssistant({ dealershipId }: { dealershipId: string; rol
     {!dictation.supported && <p>Dictation unavailable in this browser · Type to chat.</p>}
   </div>;
   return <section aria-label="DealerIQ Executive Assistant" className="ai-team-section min-w-0 overflow-hidden rounded-lg border border-border">
-    <header className="ai-team-heading flex items-center gap-3 px-4 py-3">
-      <img src={portrait} width={64} height={64} alt="Illustrated Executive Assistant identity" className="size-14 shrink-0 rounded-full object-cover ring-2 ring-current"/>
+    <header className="ai-team-heading flex items-center gap-3 px-3 py-2">
+      <img src={portrait} width={48} height={48} alt="Illustrated Executive Assistant identity" className="size-12 shrink-0 rounded-full object-cover ring-2 ring-current"/>
       <div className="min-w-0 flex-1"><h2 className="font-display text-lg font-bold">{name}</h2><p className="text-xs">Your internal assistant</p></div>
       <Button variant="ghost" size="icon" aria-label="Expand assistant" onClick={() => open?.()}><Expand className="size-4"/></Button>
     </header>
-    <div className="space-y-4 px-4 py-4">
+    <div className="space-y-2 px-3 py-3">
       <p className="text-sm">Hello! What can I help you with today?</p>
-      {waiting.data?.[0] && <Button asChild variant="outline" className="h-auto min-h-11 w-full justify-start whitespace-normal"><Link to="/d/$dealershipId/conversations" params={{ dealershipId }} search={{ conversation: waiting.data[0].id }}><Bell className="size-4 shrink-0"/>{name}: Dave has a customer waiting · Open conversation</Link></Button>}
+      {waiting.data?.[0] && <Button asChild variant="outline" className="h-auto min-h-11 w-full justify-start whitespace-normal"><Link to="/d/$dealershipId/conversations" params={{ dealershipId }} search={{ conversation: waiting.data[0].id }}><Bell className="size-4 shrink-0"/>Dave: customer waiting · Open</Link></Button>}
       {waiting.isError && <p className="text-xs text-muted-foreground">Dave activity unavailable. <Button variant="ghost" size="sm" onClick={() => void waiting.refetch()}>Retry</Button></p>}
       {composer}{micState}
       <div className="flex flex-wrap gap-2">{(["inventory", "activity", "marketing", "lead"] as const).map(tool => <Button key={tool} variant="outline" size="sm" disabled={busy} onClick={() => void send(EXECUTIVE_TOOLS[tool].label)}>{EXECUTIVE_TOOLS[tool].label}</Button>)}</div>
@@ -102,7 +102,7 @@ export function ExecutiveAssistant({ dealershipId }: { dealershipId: string; rol
         {request && <p className="text-sm font-semibold">{request}</p>}
         {busy && <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground"><RefreshCw className="size-4 motion-safe:animate-spin"/>Checking your authorized workspace…</p>}
         {error && <p role="alert" className="text-sm text-destructive">{error}<Button variant="ghost" size="sm" onClick={() => void send(request)}>Retry</Button></p>}
-        {reply && <p className="whitespace-pre-wrap text-sm">{reply}</p>}
+        {reply && <><p className="whitespace-pre-wrap text-sm">{reply}</p><Button variant="outline" onClick={() => { setExpanded(false); open?.(); }}>Open full chat &amp; review suggestions<ArrowUpRight className="size-4"/></Button></>}
         {result && ["inventory", "marketing", "qr"].includes(result.tool) && <>
           {result.tool === "qr" && <p className="text-sm">Select an exact vehicle, then review its existing print tools. No print job has been created.</p>}
           {!vehicle && <><p className="text-sm">{result.vehicles.length ? "Choose the exact vehicle; I won't guess a model or photo." : "No authorized inventory is available. No vehicle facts or images have been invented."}</p><div className="flex max-h-48 flex-col gap-1 overflow-y-auto">{(matches.length ? matches : result.vehicles).map(v => <Button key={v.id} variant="ghost" className="h-auto min-h-11 justify-start whitespace-normal text-left" onClick={() => setPicked(v.id)}>{[v.year, v.make, v.model, v.trim_level].filter(Boolean).join(" ")} · {v.stock_number ?? "No stock"}</Button>)}</div>{result.vehicles.length === 500 && <p className="text-xs text-muted-foreground">Showing the latest 500 vehicles; use Inventory for a full search.</p>}</>}

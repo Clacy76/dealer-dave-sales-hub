@@ -12,9 +12,9 @@ export function useDictation(setText: (s: string) => void) {
     if (!C) { setError("Dictation isn't supported in this browser. Type instead."); return; }
     const r = new C(); ref.current = r; base.current = text; cancelled.current = false; setStarting(true); setError(""); setInterim("");
     r.continuous = true; r.interimResults = true; r.lang = document.documentElement.lang || "en-US";
-    r.onstart = () => { setStarting(false); setListening(true); };
-    r.onresult = e => { if (cancelled.current) return; const t = transcription(e.results); setText([base.current, t.final].filter(Boolean).join(" ")); setInterim(t.interim); };
-    r.onerror = e => { setError(speechError(e.error)); setStarting(false); setListening(false); };
+    r.onstart = () => { if (cancelled.current) { r.abort(); return; } setStarting(false); setListening(true); };
+    r.onresult = e => { if (cancelled.current) return; const t = transcription(e.results); setText([base.current, t.final].filter(Boolean).join(" ").slice(0, 2000)); setInterim(t.interim); };
+    r.onerror = e => { if (!cancelled.current) setError(speechError(e.error)); setStarting(false); setListening(false); };
     r.onend = () => { ref.current = null; setStarting(false); setListening(false); setInterim(""); };
     try { r.start(); } catch { ref.current = null; setStarting(false); setError("Microphone couldn't start. Type instead."); }
   }
