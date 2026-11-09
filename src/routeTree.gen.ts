@@ -65,6 +65,9 @@ import { Route as AuthenticatedDDealershipIdTeamRouteImport } from './routes/_au
 import { Route as ApiPublicFeedsSourceIdRouteImport } from './routes/api/public/feeds/$sourceId'
 import { Route as ApiPublicJobsFeedSyncRouteImport } from './routes/api/public/jobs/feed-sync'
 import { Route as ApiPublicJobsStipRetentionRouteImport } from './routes/api/public/jobs/stip-retention'
+import { Route as ApiPublicRenquestAccessRouteImport } from './routes/api/public/renquest/access'
+import { Route as ApiPublicRenquestCapabilitiesRouteImport } from './routes/api/public/renquest/capabilities'
+import { Route as ApiPublicRenquestStatusRouteImport } from './routes/api/public/renquest/status'
 import { Route as ApiPublicStipsUploadRouteImport } from './routes/api/public/stips/upload'
 import { Route as AuthenticatedCDealershipIdMModuleRouteImport } from './routes/_authenticated/c.$dealershipId.m.$module'
 import { Route as AuthenticatedDDealershipIdDealsIndexRouteImport } from './routes/_authenticated/d.$dealershipId.deals.index'
@@ -393,6 +396,22 @@ const ApiPublicJobsStipRetentionRoute =
     path: '/api/public/jobs/stip-retention',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicRenquestAccessRoute = ApiPublicRenquestAccessRouteImport.update({
+  id: '/api/public/renquest/access',
+  path: '/api/public/renquest/access',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicRenquestCapabilitiesRoute =
+  ApiPublicRenquestCapabilitiesRouteImport.update({
+    id: '/api/public/renquest/capabilities',
+    path: '/api/public/renquest/capabilities',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicRenquestStatusRoute = ApiPublicRenquestStatusRouteImport.update({
+  id: '/api/public/renquest/status',
+  path: '/api/public/renquest/status',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicStipsUploadRoute = ApiPublicStipsUploadRouteImport.update({
   id: '/api/public/stips/upload',
   path: '/api/public/stips/upload',
@@ -519,6 +538,9 @@ export interface FileRoutesByFullPath {
   '/api/public/feeds/$sourceId': typeof ApiPublicFeedsSourceIdRoute
   '/api/public/jobs/feed-sync': typeof ApiPublicJobsFeedSyncRoute
   '/api/public/jobs/stip-retention': typeof ApiPublicJobsStipRetentionRoute
+  '/api/public/renquest/access': typeof ApiPublicRenquestAccessRoute
+  '/api/public/renquest/capabilities': typeof ApiPublicRenquestCapabilitiesRoute
+  '/api/public/renquest/status': typeof ApiPublicRenquestStatusRoute
   '/api/public/stips/upload': typeof ApiPublicStipsUploadRoute
   '/c/$dealershipId/': typeof AuthenticatedCDealershipIdIndexRoute
   '/d/$dealershipId/': typeof AuthenticatedDDealershipIdIndexRoute
@@ -586,6 +608,9 @@ export interface FileRoutesByTo {
   '/api/public/feeds/$sourceId': typeof ApiPublicFeedsSourceIdRoute
   '/api/public/jobs/feed-sync': typeof ApiPublicJobsFeedSyncRoute
   '/api/public/jobs/stip-retention': typeof ApiPublicJobsStipRetentionRoute
+  '/api/public/renquest/access': typeof ApiPublicRenquestAccessRoute
+  '/api/public/renquest/capabilities': typeof ApiPublicRenquestCapabilitiesRoute
+  '/api/public/renquest/status': typeof ApiPublicRenquestStatusRoute
   '/api/public/stips/upload': typeof ApiPublicStipsUploadRoute
   '/c/$dealershipId': typeof AuthenticatedCDealershipIdIndexRoute
   '/d/$dealershipId': typeof AuthenticatedDDealershipIdIndexRoute
@@ -657,6 +682,9 @@ export interface FileRoutesById {
   '/api/public/feeds/$sourceId': typeof ApiPublicFeedsSourceIdRoute
   '/api/public/jobs/feed-sync': typeof ApiPublicJobsFeedSyncRoute
   '/api/public/jobs/stip-retention': typeof ApiPublicJobsStipRetentionRoute
+  '/api/public/renquest/access': typeof ApiPublicRenquestAccessRoute
+  '/api/public/renquest/capabilities': typeof ApiPublicRenquestCapabilitiesRoute
+  '/api/public/renquest/status': typeof ApiPublicRenquestStatusRoute
   '/api/public/stips/upload': typeof ApiPublicStipsUploadRoute
   '/_authenticated/c/$dealershipId/': typeof AuthenticatedCDealershipIdIndexRoute
   '/_authenticated/d/$dealershipId/': typeof AuthenticatedDDealershipIdIndexRoute
@@ -728,6 +756,9 @@ export interface FileRouteTypes {
     | '/api/public/feeds/$sourceId'
     | '/api/public/jobs/feed-sync'
     | '/api/public/jobs/stip-retention'
+    | '/api/public/renquest/access'
+    | '/api/public/renquest/capabilities'
+    | '/api/public/renquest/status'
     | '/api/public/stips/upload'
     | '/c/$dealershipId/'
     | '/d/$dealershipId/'
@@ -795,6 +826,9 @@ export interface FileRouteTypes {
     | '/api/public/feeds/$sourceId'
     | '/api/public/jobs/feed-sync'
     | '/api/public/jobs/stip-retention'
+    | '/api/public/renquest/access'
+    | '/api/public/renquest/capabilities'
+    | '/api/public/renquest/status'
     | '/api/public/stips/upload'
     | '/c/$dealershipId'
     | '/d/$dealershipId'
@@ -865,6 +899,9 @@ export interface FileRouteTypes {
     | '/api/public/feeds/$sourceId'
     | '/api/public/jobs/feed-sync'
     | '/api/public/jobs/stip-retention'
+    | '/api/public/renquest/access'
+    | '/api/public/renquest/capabilities'
+    | '/api/public/renquest/status'
     | '/api/public/stips/upload'
     | '/_authenticated/c/$dealershipId/'
     | '/_authenticated/d/$dealershipId/'
@@ -899,6 +936,9 @@ export interface RootRouteChildren {
   ApiPublicFeedsSourceIdRoute: typeof ApiPublicFeedsSourceIdRoute
   ApiPublicJobsFeedSyncRoute: typeof ApiPublicJobsFeedSyncRoute
   ApiPublicJobsStipRetentionRoute: typeof ApiPublicJobsStipRetentionRoute
+  ApiPublicRenquestAccessRoute: typeof ApiPublicRenquestAccessRoute
+  ApiPublicRenquestCapabilitiesRoute: typeof ApiPublicRenquestCapabilitiesRoute
+  ApiPublicRenquestStatusRoute: typeof ApiPublicRenquestStatusRoute
   ApiPublicStipsUploadRoute: typeof ApiPublicStipsUploadRoute
 }
 
@@ -1296,6 +1336,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicJobsStipRetentionRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/renquest/access': {
+      id: '/api/public/renquest/access'
+      path: '/api/public/renquest/access'
+      fullPath: '/api/public/renquest/access'
+      preLoaderRoute: typeof ApiPublicRenquestAccessRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/renquest/capabilities': {
+      id: '/api/public/renquest/capabilities'
+      path: '/api/public/renquest/capabilities'
+      fullPath: '/api/public/renquest/capabilities'
+      preLoaderRoute: typeof ApiPublicRenquestCapabilitiesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/renquest/status': {
+      id: '/api/public/renquest/status'
+      path: '/api/public/renquest/status'
+      fullPath: '/api/public/renquest/status'
+      preLoaderRoute: typeof ApiPublicRenquestStatusRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/stips/upload': {
       id: '/api/public/stips/upload'
       path: '/api/public/stips/upload'
@@ -1568,6 +1629,9 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicFeedsSourceIdRoute: ApiPublicFeedsSourceIdRoute,
   ApiPublicJobsFeedSyncRoute: ApiPublicJobsFeedSyncRoute,
   ApiPublicJobsStipRetentionRoute: ApiPublicJobsStipRetentionRoute,
+  ApiPublicRenquestAccessRoute: ApiPublicRenquestAccessRoute,
+  ApiPublicRenquestCapabilitiesRoute: ApiPublicRenquestCapabilitiesRoute,
+  ApiPublicRenquestStatusRoute: ApiPublicRenquestStatusRoute,
   ApiPublicStipsUploadRoute: ApiPublicStipsUploadRoute,
 }
 export const routeTree = rootRouteImport
