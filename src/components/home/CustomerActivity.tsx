@@ -25,7 +25,7 @@ export function CustomerActivity({ dealershipId, me, queue, now, full = false }:
 
   const act = async (i: ActivityItem) => {
     const a = i.action;
-    if (a.type === "claim") { const { error } = await supabase.rpc("claim_handoff", { _conversation_id: a.conversationId }); if (error) return toast.error(error.message); toast.success("Claimed — it's yours"); refresh(); return; }
+    if (a.type === "claim") { const { error } = await supabase.rpc("claim_handoff", { _conversation_id: a.conversationId }); if (error) { toast.error(error.message); return; } toast.success("Claimed — it's yours"); refresh(); return; }
     if (a.type === "ack") { navigate({ to: "/c/$dealershipId/handoffs", params: { dealershipId } }); return; }
     const { error } = await supabase.rpc("alerts_mark_read", { _d: dealershipId, _ids: [a.alertId] }); if (error) toast.error(error.message);
     refresh(); if (a.link) navigate({ to: a.link });
