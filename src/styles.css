@@ -130,20 +130,20 @@
 /* Editorial showroom: one photographic story, quiet data, no repeated card grid. */
 :root { --editorial-scrim: oklch(0.16 0.008 250 / 0.76); --editorial-on-image: oklch(0.99 0 0); --editorial-image-muted: oklch(0.88 0.005 250); }
 .editorial-kpis { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; padding-block: 4px; }
-.editorial-kpis > * { border-radius: 6px; padding: 10px 16px; background: color-mix(in oklch, var(--kpi-blue) 10%, var(--card)); color: var(--foreground); border-inline-start: 3px solid var(--kpi-blue); }
-.editorial-kpis > :nth-child(2) { background: color-mix(in oklch, var(--kpi-teal) 12%, var(--card)); border-color: var(--kpi-teal); }
-.editorial-kpis > :nth-child(3) { background: color-mix(in oklch, var(--kpi-purple) 9%, var(--card)); border-color: var(--kpi-purple); }
+.editorial-kpis > * { border-radius: 6px; padding: 10px 16px; background: color-mix(in oklab, var(--kpi-blue) 10%, var(--card)); color: var(--foreground); border-inline-start: 3px solid var(--kpi-blue); }
+.editorial-kpis > :nth-child(2) { background: color-mix(in oklab, var(--kpi-teal) 12%, var(--card)); border-color: var(--kpi-teal); }
+.editorial-kpis > :nth-child(3) { background: color-mix(in oklab, var(--kpi-purple) 9%, var(--card)); border-color: var(--kpi-purple); }
 .editorial-home .group\/panel { border: 0; border-radius: 6px; box-shadow: none; background: var(--section-tint); }
 .editorial-home .group\/panel > span { display: none; }
 .editorial-home .group\/panel > div:first-of-type { padding-inline: 16px; border-bottom-color: transparent; }
 .editorial-home .group\/panel button > span:first-child { background: transparent; color: var(--muted-foreground); width: 24px; }
 .editorial-secondary { gap: 10px; }
 .editorial-secondary > * { min-width: 0; }
-.editorial-secondary > :nth-child(3n+2) { --section-tint: color-mix(in oklch, var(--kpi-teal) 9%, var(--card)); }
-.editorial-secondary > :nth-child(3n) { --section-tint: color-mix(in oklch, var(--kpi-purple) 7%, var(--card)); }
+.editorial-secondary > :nth-child(3n+2) { --section-tint: color-mix(in oklab, var(--kpi-teal) 9%, var(--card)); }
+.editorial-secondary > :nth-child(3n) { --section-tint: color-mix(in oklab, var(--kpi-purple) 7%, var(--card)); }
 .editorial-next { border-radius: 6px; background: var(--section-tint); }
 .editorial-spotlight > div:first-child { background: var(--section-tint); padding: 8px 12px; border-radius: 6px; }
-.editorial-quick-actions { border-radius: 6px; background: color-mix(in oklch, var(--kpi-purple) 7%, var(--card)); padding: 16px; }
+.editorial-quick-actions { border-radius: 6px; background: color-mix(in oklab, var(--kpi-purple) 7%, var(--card)); padding: 16px; }
 .editorial-vehicle-image { aspect-ratio: 16 / 9; }
 .editorial-public-hero { position: relative; isolation: isolate; min-height: 600px; display: flex; align-items: center; color: var(--editorial-on-image); }
 .editorial-public-hero > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; }
@@ -297,7 +297,7 @@
   --shell-sidebar: oklch(0.27 calc(var(--brand-c) * 0.5) var(--brand-h));
   --shell-active: oklch(0.49 calc(var(--brand-c) * 0.85) var(--brand-h));
   --shell-edge: oklch(0.5 calc(var(--brand-c) * 0.6) var(--brand-h));
-  --section-tint: color-mix(in oklch, var(--primary) 7%, var(--card));
+  --section-tint: color-mix(in oklab, var(--primary) 7%, var(--card));
   --shell-shadow: 0 2px 8px oklch(0.15 0.02 250 / 0.15);
   --workspace-boundary: var(--shell-header);
 }

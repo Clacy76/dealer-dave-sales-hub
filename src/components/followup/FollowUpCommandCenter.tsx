@@ -67,11 +67,13 @@ function ProviderBanner({ d }: { d: any }) {
 function Summary({ d, dealershipId }: { d: any; dealershipId: string }) {
   const c = counts(d); const active = d.cadences.filter((x: any) => x.active).length;
   return (
-    <CollapsiblePanel id="fu-summary" title="Dave Follow-Up Command Center" icon={<Bot className="size-5" />} tone="teal"
-      summary={`${active} of ${d.cadences.length || 6} cadences on · ${c.live} customers in follow-up · ${c.held ?? 0} not sent (no provider)${c.openReq ? ` · ${c.openReq} rep requests` : ""}`}
-      action={<Button asChild size="sm" variant="outline"><Link to="/d/$dealershipId/follow-up" params={{ dealershipId }}>Open</Link></Button>}>
-      <div className="space-y-3"><ProviderBanner d={d} /><Kpis d={d} /></div>
-    </CollapsiblePanel>
+    <div className="space-y-3">
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-sm text-muted-foreground">{active} cadences on · {c.live} customers in follow-up{c.openReq ? ` · ${c.openReq} rep requests` : ""}</p>
+        <Button asChild size="sm" variant="outline"><Link to="/d/$dealershipId/follow-up" params={{ dealershipId }}>Open</Link></Button>
+      </div>
+      <ProviderBanner d={d} /><Kpis d={d} />
+    </div>
   );
 }
 
