@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { AlertTriangle, Bell, CalendarDays, CheckCircle2, Clock, GraduationCap, MessageSquare, QrCode, Sparkles } from "lucide-react";
+import { Users, Calculator, Car, ChevronRight, AlertTriangle, Bell, CalendarDays, CheckCircle2, Clock, GraduationCap, MessageSquare, QrCode, Sparkles } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { PageHeader } from "@/components/WorkspaceShell";
 import { Button } from "@/components/ui/button";
@@ -87,7 +87,21 @@ function MyDay() {
 
   return (
     <>
-      <PageHeader title="My Day" description={`${dealership?.name ?? ""} · ${mine ? "Your customers" : "Whole team"}`} action={<MyBadge dealershipId={dealershipId} />} />
+      <PageHeader eyebrow={`Salesperson command center · ${dealership?.name ?? ""}`} title={`${new Date(now).getHours() < 12 ? "Good morning" : new Date(now).getHours() < 17 ? "Good afternoon" : "Good evening"} — here's your day`} description={`${new Date(now).toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" })} · ${mine ? "Your customers" : "Whole team"} · ${waiting.length} handoff${waiting.length === 1 ? "" : "s"} waiting`} action={<MyBadge dealershipId={dealershipId} />} />
+      <div className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-4">
+        {([
+          { to: "/d/$dealershipId/leads", label: "Leads", hint: "Add or find a customer", icon: Users, tone: "blue" },
+          { to: "/d/$dealershipId/conversations", label: "Inbox", hint: `${unread.length} unread`, icon: MessageSquare, tone: "orange" },
+          { to: "/d/$dealershipId/deals", label: "Deal desk", hint: `${activeDeals.length} working`, icon: Calculator, tone: "green" },
+          { to: "/c/$dealershipId/inventory", label: "Inventory", hint: "Photos, prices, VINs", icon: Car, tone: "purple" },
+        ] as const).map((a) => (
+          <Link key={a.label} to={a.to} params={{ dealershipId }} className="group flex items-center gap-3 rounded-xl border bg-card p-3 shadow-card transition-all hover:-translate-y-0.5 hover:border-primary/40">
+            <span className={`grid size-10 shrink-0 place-items-center rounded-lg ${TONES[a.tone]}`}><a.icon className="size-5" /></span>
+            <span className="min-w-0"><span className="block text-sm font-bold">{a.label}</span><span className="block truncate text-[11px] text-muted-foreground">{a.hint}</span></span>
+            <ChevronRight className="ml-auto size-4 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
+          </Link>
+        ))}
+      </div>
       {manager && (
         <div className="mb-4 flex gap-1" role="radiogroup" aria-label="Scope">
           <Button size="sm" variant={mine ? "default" : "outline"} onClick={() => setScope("mine")} role="radio" aria-checked={mine}>Mine</Button>
@@ -103,7 +117,7 @@ function MyDay() {
         <Tile tone="orange" icon={<CheckCircle2 className="h-4 w-4" />} label="Active deals" value={activeDeals.length} />
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-[1fr_400px]">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
         <div className="space-y-6">
           <HandoffQueue dealershipId={dealershipId} queue={d!.queue} now={now} me={me} manager={manager} people={people} nameOf={nameOf} onChange={refresh} toAck={toAck} />
           <Panel title="My lead queue" action={<Link to="/d/$dealershipId/leads" params={{ dealershipId }} className="text-sm underline">All leads</Link>}>
@@ -161,19 +175,19 @@ const TONES = { blue: "bg-kpi-blue/15 text-kpi-blue", orange: "bg-kpi-orange/15 
 const BARS = { blue: "bg-kpi-blue", orange: "bg-kpi-orange", green: "bg-kpi-green", purple: "bg-kpi-purple" } as const;
 function Tile({ icon, label: l, value, sub, alert, tone = "blue" }: { icon: React.ReactNode; label: string; value: number; sub?: string; alert?: boolean; tone?: keyof typeof TONES }) {
   return (
-    <div className={`relative overflow-hidden rounded-xl border bg-card p-4 shadow-card ${alert ? "border-destructive" : ""}`}>
+    <div className={`relative overflow-hidden rounded-xl border bg-gradient-to-br from-card to-muted/60 p-4 shadow-card ${alert ? "border-destructive ring-2 ring-destructive/20" : ""}`}>
       <span className={`absolute inset-x-0 top-0 h-1 ${BARS[tone]}`} />
       <div className="flex items-center justify-between"><p className="text-xs font-medium text-muted-foreground">{l}</p><span className={`grid size-8 place-items-center rounded-lg ${TONES[tone]}`}>{icon}</span></div>
-      <p className="mt-1 font-display text-3xl font-bold">{value}</p>
+      <p className="mt-2 font-display text-4xl font-extrabold tracking-tight">{value}</p>
       {sub && <p className={`text-xs ${alert ? "text-destructive" : "text-muted-foreground"}`}>{sub}</p>}
     </div>
   );
 }
 function Panel({ title, action, children }: { title: string; action?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <section className="rounded-lg border bg-card p-4 shadow-card">
-      <div className="mb-2 flex items-center justify-between"><h2 className="font-semibold">{title}</h2>{action}</div>
-      {children}
+    <section className="overflow-hidden rounded-xl border bg-card shadow-card">
+      <div className="flex items-center justify-between border-b bg-muted/40 px-4 py-3"><h2 className="flex items-center gap-2 font-semibold"><span className="h-4 w-1 rounded-full bg-primary" />{title}</h2>{action}</div>
+      <div className="p-4">{children}</div>
     </section>
   );
 }
