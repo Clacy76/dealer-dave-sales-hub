@@ -90,7 +90,7 @@ export const marketingChat = createServerFn({ method: "POST" })
     const agentBody = [reply, ...notes].join("\n\n");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { error: chatErr } = await supabaseAdmin.from("marketing_chat_messages").insert([
-      { dealership_id: d, user_id: c.userId, role: "user", body: data.message },
+      { dealership_id: d, user_id: c.userId, role: "user", body: data.message, proposals: [] as never },
       { dealership_id: d, user_id: c.userId, role: "agent", body: agentBody, proposals: proposals as never },
     ]);
     if (chatErr) { console.error("marketing chat save failed", chatErr); throw new Error("Couldn't save the conversation. Please try again."); }
