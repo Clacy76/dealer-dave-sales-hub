@@ -4,6 +4,8 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { autoMapFeed, mappingToNames, missingRequired } from "./parse";
 import { validateRows } from "@/lib/inventory/csv";
 import { mappingFromNames } from "./parse";
+import { inventoryDiff } from "@/lib/inventory/review";
+import { LIVE_FEED_INGESTION_ENABLED, requireReleaseGate } from "@/lib/release-gates";
 
 const id = z.string().uuid();
 type Ctx = { supabase: import("@supabase/supabase-js").SupabaseClient<import("@/integrations/supabase/types").Database>; userId: string };
@@ -46,7 +48,8 @@ export const testFeed = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { fetchFeed, loadCredential, diagnose } = await import("./ingest.server");
     const { parseFeed } = await import("./parse");
-    const { data: run } = await supabaseAdmin.from("feed_runs").insert({ source_id: source.id, dealership_id: source.dealership_id, trigger: "test" }).select("id").single();
+    const { data: run, error: runError } = await supabaseAdmin.from("feed_runs").insert({ source_id: source.id, dealership_id: source.dealership_id, trigger: "test" }).select("id").single();
+    if (runError || !run) throw new Error("Could not record the test. Nothing was fetched or imported.");
     try {
       let text: string; let contentType = "";
       if (data.sample) text = data.sample;
@@ -57,20 +60,15 @@ export const testFeed = createServerFn({ method: "POST" })
       const names = Object.keys(saved).length ? saved : suggested;
       const result = validateRows(parsed.rows, mappingFromNames(names, parsed.headers));
       // Diff preview against stored inventory (read as the user, so RLS applies).
-      const { data: existing } = await context.supabase.from("vehicles").select("vin, stock_number, price, status").eq("dealership_id", source.dealership_id);
-      const byVin = new Map((existing ?? []).filter(v => v.vin).map(v => [v.vin!, v]));
-      const byStock = new Map((existing ?? []).filter(v => v.stock_number).map(v => [v.stock_number!, v]));
-      let adds = 0, priceChanges = 0, same = 0;
-      for (const r of result.valid) {
-        const v = (r.data.vin && byVin.get(String(r.data.vin))) || (r.data.stock_number && byStock.get(String(r.data.stock_number)));
-        if (!v) adds++; else if (r.data.price !== undefined && Number(r.data.price) !== Number(v.price)) priceChanges++; else same++;
-      }
+      const { data: existing, error: inventoryError } = await context.supabase.from("vehicles").select("vin, stock_number, price, status").eq("dealership_id", source.dealership_id);
+      if (inventoryError) throw new Error("Saved inventory could not be read; no change preview is available.");
+      const diff = inventoryDiff(result.valid, existing ?? []);
       const ok = !data.sample && missingRequired(names).length === 0 && result.valid.length > 0;
-      await supabaseAdmin.from("feed_runs").update({ status: ok ? "succeeded" : data.sample ? "skipped" : "failed", detected_format: parsed.format, total_rows: parsed.rows.length, valid_rows: result.valid.length, error_rows: result.errors.length, error: ok || data.sample ? null : "Preview has no importable rows or no VIN/stock mapping", finished_at: new Date().toISOString() }).eq("id", run!.id);
-      return { ok: true as const, format: parsed.format, recordPath: parsed.recordPath ?? null, headers: parsed.headers.slice(0, 200), sample: parsed.rows.slice(0, 8).map(r => r.slice(0, 200)), totalRows: parsed.rows.length, suggested, valid: result.valid.length, errors: result.errors.slice(0, 50), duplicates: result.duplicates.length, diff: { adds, priceChanges, same, notInFeed: Math.max(0, (existing?.length ?? 0) - (result.valid.length - adds)) }, fromSample: Boolean(data.sample) };
+      await supabaseAdmin.from("feed_runs").update({ status: ok ? "succeeded" : data.sample ? "skipped" : "failed", detected_format: parsed.format, total_rows: parsed.rows.length, valid_rows: result.valid.length, error_rows: result.errors.length, error: ok || data.sample ? null : "Preview has no importable rows or no VIN/stock mapping", finished_at: new Date().toISOString() }).eq("id", run.id);
+      return { ok: true as const, format: parsed.format, recordPath: parsed.recordPath ?? null, headers: parsed.headers.slice(0, 200), sample: parsed.rows.slice(0, 8).map(r => r.slice(0, 200)), totalRows: parsed.rows.length, suggested, valid: result.valid.length, errors: result.errors.slice(0, 50), duplicates: result.duplicates.length, diff, fromSample: Boolean(data.sample) };
     } catch (e) {
       const message = (e instanceof Error ? e.message : String(e)).slice(0, 500);
-      await supabaseAdmin.from("feed_runs").update({ status: "failed", error: message, diagnosis: diagnose(message), finished_at: new Date().toISOString() }).eq("id", run!.id);
+      await supabaseAdmin.from("feed_runs").update({ status: "failed", error: message, diagnosis: diagnose(message), finished_at: new Date().toISOString() }).eq("id", run.id);
       return { ok: false as const, error: message, diagnosis: diagnose(message) };
     }
   });
@@ -80,6 +78,7 @@ export const runFeedNow = createServerFn({ method: "POST" })
   .inputValidator((d) => z.object({ sourceId: id }).parse(d))
   .handler(async ({ data, context }) => {
     const source = await requireManager(context, data.sourceId);
+    requireReleaseGate(LIVE_FEED_INGESTION_ENABLED, "Manual feed sync");
     if (source.status !== "active") throw new Error("Only approved, active feeds can run");
     if (source.transport !== "https_pull") throw new Error("Only scheduled HTTPS feeds can be run on demand");
     if (source.last_run_at && Date.now() - new Date(source.last_run_at).getTime() < 2 * 60_000) throw new Error("Please wait 2 minutes between runs");

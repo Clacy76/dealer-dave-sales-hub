@@ -144,9 +144,16 @@ function SourceCard({ source: s, dealershipId, manager, owner, onChange }: { sou
             <code className="block break-all rounded bg-muted p-2 text-xs">{webhookUrl}</code>
             <Button variant="outline" onClick={() => act("secret", async () => { const r = await saveSecret({ data: { sourceId: s.id, rotateWebhookSecret: true } }); setWebhookSecret(r.webhookSecret); })}>{s.has_webhook_secret ? "Replace signing secret" : "Create signing secret"}</Button>
             {webhookSecret && <p className="rounded border p-2 text-xs" role="status">Copy now. It won't be shown again: <code className="break-all">{webhookSecret}</code></p>}
-            <label className="block text-sm">Paste a sample delivery to preview mapping<textarea aria-label="Sample payload" className="mt-1 block h-24 w-full rounded-md border bg-background p-2 font-mono text-xs" value={sample} onChange={e => setSample(e.target.value)} /></label>
           </div>
         )}
+
+        <label className="block text-sm">Upload an authorized file for preview<input aria-label="Feed preview CSV" type="file" accept=".csv,text/csv" className="mt-2 block max-w-full text-xs" onChange={async e => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          if (file.size > 2_000_000) { toast.error("Preview files must be smaller than 2 MB. Larger files can use Import CSV."); return; }
+          setSample(await file.text()); setPreview(null);
+        }} /></label>
+        <label className="block text-sm">Or paste a sample delivery<textarea aria-label="Sample payload" className="mt-1 block h-24 w-full rounded-md border bg-background p-2 font-mono text-xs" value={sample} onChange={e => setSample(e.target.value)} /></label>
 
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" onClick={() => act("test", async () => { const r = await test({ data: { sourceId: s.id, ...(sample ? { sample } : {}) } }); setPreview(r); if (r.ok && !Object.keys(mapping).length) setMapping(r.suggested as Record<string, string>); if (!r.ok) toast.error(r.error); })}>{busy === "test" ? "Testing…" : "Test & preview"}</Button>
@@ -163,7 +170,7 @@ function SourceCard({ source: s, dealershipId, manager, owner, onChange }: { sou
       {preview?.ok && (
         <div className="mt-4 space-y-4">
           <p className="text-sm" role="status">Detected <b>{preview.format.toUpperCase()}</b>{preview.recordPath ? ` (records at “${preview.recordPath}”)` : ""}: {preview.totalRows} rows, {preview.valid} importable, {preview.errors.length} with problems, {preview.duplicates} duplicates.{preview.fromSample ? " Sample only. Nothing was fetched." : ""}</p>
-          <p className="text-sm">If imported now: <b>{preview.diff.adds}</b> new, <b>{preview.diff.priceChanges}</b> price changes, <b>{preview.diff.same}</b> unchanged{s.import_mode === "snapshot" ? `, ${preview.diff.notInFeed} would be flagged as missing for review` : ""}. Nothing is deleted or marked sold automatically.</p>
+          <p className="text-sm">If imported now: <b>{preview.diff.adds}</b> new, <b>{preview.diff.priceChanges}</b> price changes, <b>{preview.diff.statusChanges}</b> availability changes, <b>{preview.diff.conflicts}</b> identity conflicts, <b>{preview.diff.same}</b> without price/availability changes{s.import_mode === "snapshot" ? `, ${preview.diff.notInFeed} absent from this file` : ""}. Missing vehicles are never deleted or marked sold automatically.</p>
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {FIELDS.map(f => (
               <label key={f.key} className="text-xs">{f.label}{(f.key === "vin" || f.key === "stock_number") && " *"}
