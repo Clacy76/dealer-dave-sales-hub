@@ -18,9 +18,11 @@ import { assistantChat } from "@/lib/agents/assistant.functions";
 import { useAttention } from "./useAttention";
 import { AttentionList } from "./AttentionList";
 import { AssistantBubble } from "./AssistantBubble";
+import { BookAppointmentForm } from "@/components/calendar/BookAppointmentForm";
 
 type Result = Awaited<ReturnType<typeof executiveRead>>;
-export function ExecutiveAssistant({ dealershipId }: { dealershipId: string; roles: string[] }) {
+export function ExecutiveAssistant({ dealershipId, roles }: { dealershipId: string; roles: string[] }) {
+  const manager = roles.some(r => r === "owner" || r === "sales_manager");
   const read = useServerFn(executiveRead);
   const open = useOpenExecutiveAssistant();
   const name = useAssistantName();
@@ -99,7 +101,7 @@ export function ExecutiveAssistant({ dealershipId }: { dealershipId: string; rol
       {priorities.length > 0 && <Button variant="outline" onClick={showPriorities} className="h-auto min-h-11 w-full justify-start whitespace-normal"><Bell className="size-4 shrink-0"/>{priorities.length}{attention.data?.limited ? "+" : ""} unresolved · {tier === "critical" ? "Customer needs a person" : tier === "overdue" ? "Overdue work" : "Upcoming work"}</Button>}
       {attention.isError && <p role="alert" className="text-xs text-destructive">Priority updates unavailable. <Button variant="ghost" size="sm" onClick={() => void attention.refetch()}>Retry</Button></p>}
       {composer}{micState}
-      <div className="flex flex-wrap gap-2">{(["inventory", "activity", "marketing", "lead"] as const).map(tool => <Button key={tool} variant="outline" size="sm" disabled={busy} onClick={() => void send(EXECUTIVE_TOOLS[tool].label)}>{EXECUTIVE_TOOLS[tool].label}</Button>)}</div>
+      <div className="flex flex-wrap gap-2">{(["inventory", "activity", "schedule", "marketing", "lead"] as const).map(tool => <Button key={tool} variant="outline" size="sm" disabled={busy} onClick={() => void send(EXECUTIVE_TOOLS[tool].label)}>{EXECUTIVE_TOOLS[tool].label}</Button>)}</div>
       <p className="text-xs text-muted-foreground">Dictation only · Full voice conversation not yet available.</p>
     </div>
     <Sheet open={expanded} onOpenChange={setExpanded}><SheetContent className="w-full overflow-y-auto sm:max-w-xl"><SheetHeader><SheetTitle>{name}</SheetTitle><SheetDescription>Authorized workspace results · Dave remains customer-facing.</SheetDescription></SheetHeader><div className="space-y-4 py-4">
@@ -121,7 +123,8 @@ export function ExecutiveAssistant({ dealershipId }: { dealershipId: string; rol
           {(["first", "last", "email", "phone"] as const).map(field => <label key={field} className="space-y-1 text-xs font-medium">{field === "first" ? "First name" : field === "last" ? "Last name" : field === "email" ? "Email" : "Phone"}<Input type={field === "email" ? "email" : "text"} required={field === "first"} value={lead[field]} maxLength={field === "email" ? 200 : 80} onChange={e => { setLead({ ...lead, [field]: e.target.value }); setReviewLead(false); }}/></label>)}
           <Button type="submit" variant="outline" className="sm:col-span-2">Preview lead</Button></form>
           {reviewLead && <div className="border-s-2 border-primary pl-3"><p className="text-sm font-semibold">{lead.first} {lead.last}</p><p className="break-words text-sm">{lead.email} {lead.phone}</p><p className="mt-2 text-xs text-muted-foreground">Not saved · No contact consent recorded. Confirmation and atomic duplicate-safe creation are blocked until an isolated staging database is approved; this shared workspace will not receive assistant-created customers.</p><Button disabled size="sm" className="mt-2">Confirm creation · Blocked</Button></div>}</>}
-        {result && ["followup", "schedule"].includes(result.tool) && <><p className="text-sm">Choose the exact customer to review {result.tool === "schedule" ? "a test drive" : "follow-up"}; nothing has been sent or scheduled.</p>{result.customers.filter(c => request.toLowerCase().includes(c.first_name.toLowerCase())).map(c => <Button asChild key={c.id} variant="outline" size="sm"><Link to="/d/$dealershipId/leads/$customerId" params={{ dealershipId, customerId: c.id }}>{c.first_name} {c.last_name}<ArrowUpRight className="size-4"/></Link></Button>)}<Button asChild variant="outline" size="sm"><Link to="/d/$dealershipId/leads" params={{ dealershipId }}>Review customer list<ArrowUpRight className="size-4"/></Link></Button></>}
+        {result && result.tool === "schedule" && <><p className="text-sm">Pick the customer and time. I'll book it only after you confirm.</p><BookAppointmentForm key={request} dealershipId={dealershipId} manager={manager} source="assistant" defaultCustomerId={result.customers.find(c => request.toLowerCase().includes(c.first_name.toLowerCase()))?.id} /></>}
+        {result && result.tool === "followup" && <><p className="text-sm">Choose the exact customer to review follow-up; nothing has been sent.</p>{result.customers.filter(c => request.toLowerCase().includes(c.first_name.toLowerCase())).map(c => <Button asChild key={c.id} variant="outline" size="sm"><Link to="/d/$dealershipId/leads/$customerId" params={{ dealershipId, customerId: c.id }}>{c.first_name} {c.last_name}<ArrowUpRight className="size-4"/></Link></Button>)}<Button asChild variant="outline" size="sm"><Link to="/d/$dealershipId/leads" params={{ dealershipId }}>Review customer list<ArrowUpRight className="size-4"/></Link></Button></>}
         {result?.tool === "unavailable" && <p className="text-sm">That action isn't enabled here. I can look up inventory, review customer activity, show appointments, summarize your pipeline or prepare an ad draft. Publishing, outbound contact, payments, deletes and credit decisions are unavailable.</p>}
       </div>
       {composer}{micState}

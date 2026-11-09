@@ -39,7 +39,6 @@ function DealershipLayout() {
   }
   if (!dealership || !staff) return <Denied message="You don't have dealership staff access to this workspace." />;
 
-  const mod = (slug: string) => DEALERSHIP_MODULES.find((m) => m.slug === slug);
   const nav = [
     { to: base, label: "Dashboard" },
     { to: `${base}/ai-team`, label: "AI Team" },
