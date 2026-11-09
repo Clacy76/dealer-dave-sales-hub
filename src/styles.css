@@ -297,6 +297,12 @@
   --shell-sidebar: oklch(0.27 calc(var(--brand-c) * 0.5) var(--brand-h));
   --shell-active: oklch(0.49 calc(var(--brand-c) * 0.85) var(--brand-h));
   --shell-edge: oklch(0.5 calc(var(--brand-c) * 0.6) var(--brand-h));
+  /* Storm Buddy's accent → deep/glow ribbon pairing, adapted to fine internal edges. */
+  --shell-stripe-accent: oklch(0.76 var(--acc-c) var(--acc-h));
+  --shell-stripe-glow: oklch(0.88 calc(var(--acc-c) * 0.7) var(--acc-h));
+  --shell-stripe-deep: oklch(0.48 calc(var(--acc-c) * 0.9) var(--acc-h));
+  --shell-stripe-top: color-mix(in oklab, var(--shell-stripe-accent) 70%, var(--shell-stripe-glow));
+  --shell-stripe-bottom: color-mix(in oklab, var(--shell-stripe-accent) 80%, var(--shell-stripe-deep));
   --section-tint: color-mix(in oklab, var(--primary) 7%, var(--card));
   --shell-shadow: 0 2px 8px oklch(0.15 0.02 250 / 0.15);
   --workspace-boundary: var(--shell-header);
@@ -344,6 +350,19 @@
   background-image: var(--paint-specular), var(--paint-finish);
   box-shadow: inset 0 1px var(--paint-inset), inset 0 -1px color-mix(in oklab, var(--paint-shade) 20%, transparent), var(--shell-shadow);
 }
+.workspace-toolbar::before, .workspace-toolbar::after,
+.workspace-sidebar-brand::before, .workspace-sidebar-brand::after {
+  content: ''; position: absolute; inset-inline: 0; pointer-events: none;
+}
+.workspace-toolbar::before, .workspace-sidebar-brand::before {
+  inset-block-start: 0; height: 3px;
+  background: var(--shell-stripe-top);
+}
+.workspace-toolbar::after, .workspace-sidebar-brand::after {
+  inset-block-end: 0; height: 2px;
+  background: linear-gradient(90deg, var(--shell-stripe-bottom), var(--shell-stripe-accent) 45%, var(--shell-stripe-top));
+}
+.workspace-sidebar-brand { position: relative; }
 .workspace-sidebar::before {
   background: linear-gradient(to bottom, color-mix(in oklab, var(--shell-sidebar) 88%, var(--paint-light)) 0%, color-mix(in oklab, var(--shell-sidebar) 90%, transparent) 32%, color-mix(in oklab, var(--shell-sidebar) 94%, var(--paint-shade)) 100%);
   box-shadow: inset 0 1px var(--paint-inset), inset -1px 0 var(--paint-inset);
@@ -386,6 +405,7 @@
 }
 @media (forced-colors: active) {
   .workspace-toolbar, .workspace-sidebar [aria-current="page"], .paint-primary { background-image: none; box-shadow: none; }
+  .workspace-toolbar::before, .workspace-toolbar::after, .workspace-sidebar-brand::before, .workspace-sidebar-brand::after { background: CanvasText; }
 }
 
 /* Stationary decorative showroom, bounded to dashboard central canvas only.
