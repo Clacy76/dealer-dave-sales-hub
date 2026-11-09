@@ -98,3 +98,10 @@ CRM/Dave rebuild phases below are deferred, not deleted. Existing DealerIQ remai
 - [x] Compliance checks (prices, financing, banned phrases, non-dealer phone, real video needed); database-tested security and roles
 - [ ] Blocked: automatic publishing — needs approved Meta/TikTok/Google OAuth apps and a website/CMS connection; manual copy/export + "mark published with link" meanwhile
 - [ ] Planned: engagement analytics (needs connected accounts); video upload library for TikTok/YouTube
+
+## HarborShield ThreeSixty gifting (approved 9 Nov 2026)
+- [x] Owner program settings, retention counts, gift button (sold leads, spotlight, sold-deal delivery checklist), secure single-use customer page with consent/sharing/revocation, Marketplace links
+- [x] Database-tested: program/stage/role rules, dedupe, consent for email/SMS, expiry, single use, cross-dealer isolation, audit
+- [ ] Blocked (HarborShield side): register DealerIQ as a signed partner (partner row + secret bound to each dealership); then set HS36_PARTNER_BASE_URL/SECRET/TENANT here
+- [ ] Blocked: HarborShield has no partner endpoint for vehicle profiles, documents/photos or dealer-gifted complimentary months
+- [ ] Needs Configuration: email/SMS provider for invitations; commercial approval of complimentary months; Marketplace member free-listing rule (not found in Marketplace code)

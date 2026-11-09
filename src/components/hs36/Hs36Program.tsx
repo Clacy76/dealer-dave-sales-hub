@@ -49,7 +49,7 @@ export function Hs36Program({ dealershipId, me, owner }: { dealershipId: string;
             <label className="flex items-start gap-2"><Switch checked={f.approved} onCheckedChange={(v) => setF({ ...f, approved: v })} /><span>I confirm this complimentary period is commercially approved with HarborShield. Until checked, invitations carry no free months.</span></label>
             <fieldset><legend className="font-medium">Eligible deal stages</legend><div className="mt-1 flex gap-4">{STAGES.map(([k, l]) => <label key={k} className="flex items-center gap-1.5"><input type="checkbox" checked={f.stages.includes(k)} onChange={(e) => setF({ ...f, stages: toggle(f.stages, k, e.target.checked) })} />{l}</label>)}</div></fieldset>
             <fieldset><legend className="font-medium">Who can gift</legend><div className="mt-1 flex flex-wrap gap-4">{ROLES.map(([k, l]) => <label key={k} className="flex items-center gap-1.5"><input type="checkbox" checked={f.roles.includes(k)} onChange={(e) => setF({ ...f, roles: toggle(f.roles, k, e.target.checked) })} />{l}</label>)}</div></fieldset>
-            <div><Label htmlFor="hs-n">Welcome note on the customer's page</Label><Textarea id="hs-n" rows={2} value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} maxLength={500} /></div>
+            <div><Label htmlFor="hs-n">Program note (internal)</Label><Textarea id="hs-n" rows={2} value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} maxLength={500} /></div>
             <Button onClick={save} disabled={!f.stages.length || !f.roles.length}>Save program</Button>
           </fieldset>
         </CollapsiblePanel>
