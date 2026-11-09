@@ -51,6 +51,8 @@ function Dashboard() {
         <h1 className="mt-2 text-3xl font-semibold">{t("nav.dashboard")}</h1>
         <p className="mt-2 text-sm text-muted-foreground">{t("home.welcome")}</p>
       </header>
+      <div className="grid items-start gap-4 lg:grid-cols-[360px_minmax(0,1fr)]">
+      <ExecutiveAssistant dealershipId={dealershipId} roles={roles} />
       <div className="editorial-kpis">
         {stats.map((s) => (
           <div key={s.label} className="flex items-center gap-4">
@@ -59,7 +61,7 @@ function Dashboard() {
 
           </div>
         ))}
-      </div>
+      </div></div>
 
       {context.error && <p role="alert" className="text-destructive">Couldn't load customer activity. Refresh to try again.</p>}
       <section className="border-s-2 border-primary px-4 py-2">
@@ -71,7 +73,6 @@ function Dashboard() {
       <PanelPrefsProvider userId={user.id}>
         <section className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start">
           <VehicleSpotlight dealershipId={dealershipId} leads={context.data?.leads ?? []} preferredCustomerId={context.data?.conversations.find((c) => c.id === waiting[0]?.conversation_id)?.customer_id ?? null} />
-          <div className="min-w-0 lg:col-span-2 lg:row-start-2"><ExecutiveAssistant dealershipId={dealershipId} roles={roles} /></div>
           <div className="lg:col-start-2 lg:row-start-1"><CustomerActivity dealershipId={dealershipId} me={user.id} queue={context.data?.queue ?? []} now={Date.now()} /></div>
         </section>
         {isManager(roles) && <div><CollapsiblePanel id="overview-followups" title="Follow-up overview" icon={null} defaultOpen={false} summary="Queue and cadence status"><FollowUpCommandCenter dealershipId={dealershipId} compact /></CollapsiblePanel></div>}
