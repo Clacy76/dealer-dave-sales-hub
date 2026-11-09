@@ -708,6 +708,75 @@ export type Database = {
           },
         ]
       }
+      deal_documents: {
+        Row: {
+          approved_at: string | null
+          approved_by: string | null
+          created_at: string
+          created_by: string
+          deal_id: string
+          dealership_id: string
+          id: string
+          kind: string
+          provider: string
+          sandbox: boolean
+          signing_mode: string | null
+          status: string
+          title: string
+          updated_at: string
+          vault_status: string
+        }
+        Insert: {
+          approved_at?: string | null
+          approved_by?: string | null
+          created_at?: string
+          created_by: string
+          deal_id: string
+          dealership_id: string
+          id?: string
+          kind: string
+          provider?: string
+          sandbox?: boolean
+          signing_mode?: string | null
+          status: string
+          title: string
+          updated_at?: string
+          vault_status?: string
+        }
+        Update: {
+          approved_at?: string | null
+          approved_by?: string | null
+          created_at?: string
+          created_by?: string
+          deal_id?: string
+          dealership_id?: string
+          id?: string
+          kind?: string
+          provider?: string
+          sandbox?: boolean
+          signing_mode?: string | null
+          status?: string
+          title?: string
+          updated_at?: string
+          vault_status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "deal_documents_deal_id_fkey"
+            columns: ["deal_id"]
+            isOneToOne: false
+            referencedRelation: "deals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deal_documents_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       deal_pencils: {
         Row: {
           created_at: string
@@ -3172,6 +3241,19 @@ export type Database = {
           _template_id: string
           _vehicle_ids: string[]
         }
+        Returns: string
+      }
+      deal_paperwork_create: {
+        Args: {
+          _deal: string
+          _kind: string
+          _sandbox: boolean
+          _title: string
+        }
+        Returns: string
+      }
+      deal_paperwork_transition: {
+        Args: { _action: string; _doc: string; _mode?: string }
         Returns: string
       }
       find_customer_duplicate: {
