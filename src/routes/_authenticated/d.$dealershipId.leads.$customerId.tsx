@@ -20,6 +20,7 @@ import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import showroom from "@/assets/showroom-hero.jpg";
 import { STATUS_TONE } from "./d.$dealershipId.leads.index";
+import { latestInquiryVehicle } from "@/lib/crm/inquiry-context";
 
 export const Route = createFileRoute("/_authenticated/d/$dealershipId/leads/$customerId")({
   head: () => pageMeta("Lead — DealerIQ Sales Hub", "One customer's vehicle, Dave conversation, appointments, trade-in and deal status with the next action."),
@@ -39,6 +40,7 @@ function LeadDetail() {
       const c = await supabase.from("customers").select("*").eq("id", customerId).eq("dealership_id", dealershipId).maybeSingle();
       if (c.error) throw c.error;
       if (!c.data) return null;
+      const inquiryVehicle = await latestInquiryVehicle(dealershipId, customerId, c.data.vehicle_id);
       const [convs, appts, deals, dave] = await Promise.all([
         supabase.from("conversations").select("id, channel, handler, handoff_status, handoff_claimed_by, handoff_ack_at, handoff_reason, last_message_at").eq("customer_id", customerId).order("last_message_at", { ascending: false }),
         supabase.from("appointments").select("id, kind, starts_at, status").eq("customer_id", customerId).order("starts_at"),
@@ -50,8 +52,8 @@ function LeadDetail() {
         convIds.length ? supabase.from("conversation_messages").select("id, kind, body, created_at").in("conversation_id", convIds).order("created_at", { ascending: false }).limit(8) : Promise.resolve({ data: [] }),
         dealIds.length ? supabase.from("deal_trades").select("description, mileage").in("deal_id", dealIds) : Promise.resolve({ data: [] }),
         dealIds.length ? supabase.from("deal_documents").select("title, status, sandbox").in("deal_id", dealIds) : Promise.resolve({ data: [] }),
-        c.data.vehicle_id ? supabase.from("vehicles").select("id, year, make, model, trim_level, stock_number, vin, status").eq("id", c.data.vehicle_id).maybeSingle() : Promise.resolve({ data: null }),
-        c.data.vehicle_id ? supabase.from("vehicle_photos").select("storage_path, caption").eq("vehicle_id", c.data.vehicle_id).order("approved", { ascending: false }).order("position").limit(1) : Promise.resolve({ data: [] }),
+        inquiryVehicle ? supabase.from("vehicles").select("id, year, make, model, trim_level, stock_number, vin, status").eq("dealership_id", dealershipId).eq("id", inquiryVehicle).maybeSingle() : Promise.resolve({ data: null }),
+        inquiryVehicle ? supabase.from("vehicle_photos").select("storage_path, caption").eq("dealership_id", dealershipId).eq("vehicle_id", inquiryVehicle).order("approved", { ascending: false }).order("position").limit(1) : Promise.resolve({ data: [] }),
       ]);
       const p = (photo.data ?? [])[0] ?? null;
       const urls = p ? await signedPhotoUrls([p.storage_path]) : {};
@@ -79,7 +81,7 @@ function LeadDetail() {
   const upcoming = appts.find((a) => a.status === "scheduled" && new Date(a.starts_at).getTime() >= now) ?? null;
   const h = convs.find((x) => x.handoff_status === "requested") ? "requested" as const : convs.find((x) => x.handoff_status === "claimed" && x.handoff_claimed_by === user.id && !x.handoff_ack_at) ? "claimed_by_me_unacked" as const : null;
   const deal = deals[0] ?? null;
-  const facts = { status: c.status, hasContact: !!(c.phone || c.email), hasVehicle: !!c.vehicle_id, hasConversation: msgs.length > 0, handoff: h,
+  const facts = { status: c.status, hasContact: !!(c.phone || c.email), hasVehicle: !!veh, hasConversation: msgs.length > 0, handoff: h,
     nextAppointmentAt: upcoming?.starts_at ?? null, hadAppointment: appts.some((a) => a.status === "completed" || new Date(a.starts_at).getTime() < now), dealStatus: deal?.status ?? null, paperworkSigned: docs.some((d) => d.status === "signed" && !d.sandbox) };
   const ms = milestones(facts); const pct = progress(ms); const next = nextStep(facts, now);
   const title = veh ? [veh.year, veh.make, veh.model, veh.trim_level].filter(Boolean).join(" ") : "No vehicle selected";

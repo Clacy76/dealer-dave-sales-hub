@@ -1,0 +1,44 @@
+# November 9 staging remediation — prioritized results
+
+**Containment implemented; public launch remains blocked.** No publication, DNS, legacy change, shared schema/data write, customer creation, document opening or real message. The backend is explicitly shared by preview and any future published app: the owner’s stop rule was followed. SQL is saved outside migration journals and **not applied** to that backend.
+
+## PASS / FAIL / BLOCKED
+
+| Priority / issue | Result | Implemented and verified | Remaining gate |
+|---|---|---|---|
+| P0 public stip portal/upload | **PASS staging containment; BLOCKED shared RPC** | Portal performs zero customer RPC calls and shows an accessible unavailable heading for malformed and 64-character tokens. Upload returns 503/no-store before parsing any body, token or storage call. Staff link creation controls disabled. Proposed RPC returns zero rows for **every** state; tested as anonymous in disposable PostgreSQL. | `01-stip-default-deny.sql` requires isolated backend confirmation before applying through migration tool. **Shared `stip_portal_view` remains vulnerable to direct calls until this SQL is applied; UI closure is not a database security fix.** |
+| P0 repeat contact A→B | **PASS compatible read fix + local SQL; BLOCKED shared FK** | Lead detail and two vehicle spotlights use the latest RLS-visible submitted QR inquiry facts, not stale customer A. Explicit no-selection stays null. Public app submission is hard-paused to avoid creating new incorrectly linked inquiries. Proposed nullable immutable conversation vehicle FK preserves A history. Local actual RPC tests: same email/formatted phone → one customer, separate A/B conversations, requested handoffs; retry/no-selection/sold/cross-dealer cases pass. | `02-inquiry-vehicle.sql` additive column/index/trigger/function/backfill unapplied. Generated types and conversation-specific handoff/inbox/AI reads need migration deployment and full role read-back. Shared direct Dave RPC still callable and unchanged. |
+| P0 dispatcher race | **PASS containment + local SQL lease; BLOCKED live integration** | Removed unsafe attempt-counter processing path. `processDue` denies before reads/writes; provider adapter cannot activate even if live-send secret is true. Proposed atomic `FOR UPDATE SKIP LOCKED` claim, lease fencing, atomic unique touch→task completion; 8 real local PostgreSQL workers yield exactly one claimant. Stale lease, expiry reclaim, repeat task and anonymous denial pass. | `03-followup-lease.sql` unapplied; adapter contract exists but dispatch intentionally not connected. Provider send idempotency/reconciliation and full compliance must be implemented/tested before live execution. **No exactly-once provider guarantee claimed.** |
+| P0 arbitrary HTTPS SSRF | **PASS containment; BLOCKED vetted egress** | Exact hostname allowlist defaults empty; subdomain/suffix tricks rejected. Even explicitly approved hostname cannot use direct fetch. Test confirms no network request for a potential rebinding host. Literal IPv4/IPv6, metadata/private/credentials/ports tested. Manual/scheduled/webhook ingestion paused before inventory writes; webhook denies before body read. | Runtime has no verified connected-IP pinning/egress enforcement here. Choose a vetted egress service with all-address DNS validation, private/reserved/metadata rejection and rebinding-safe connected-IP enforcement; keep feeds off. No invented allowlist or DNS precheck claimed safe. |
+| P1 invalid stip state | **PASS preview** | `/stips/invalid` and format-valid test token show the same meaningful heading; no name/status/documents fetched. | Existing link rows untouched. No real token/document tested or repaired in shared records. |
+| P1 auth cache / sample leakage | **PASS cache regressions; BLOCKED data isolation** | Three cache tests pass: manager→rep identity clear, sign-out clear, same-user refresh preservation. Owner `/app` lands directly on authorized dashboard and existing lead read-back renders without errors. | Only owner role available; multi-principal browser test needs authorized role accounts. Existing `[TEST]` leads remain visible in test dealerships. **No claim that sample contamination is cleaned or production-safe**; isolate data or authorize scoped cleanup separately. |
+| P2 legal routes | **PASS staging routes; BLOCKED legal approval** | `/privacy` and `/terms` render 200, unique metadata/noindex, prominent REVIEW REQUIRED/STAGING DRAFT notice; no invented operative legal terms. Desktop and 390×844 mobile checked without overflow. | Owner/legal approval, verified operator/contact and marketing alignment required before launch. |
+
+## Tests / reproducible steps
+
+- Final `bunx vitest run`: **265 tests / 41 files passed** at 06:28 UTC, plus targeted **24 tests passed**. Latest available compilation signal: build OK at **2026-11-09 06:28:25 UTC**.
+- Disposable local PostgreSQL only, explicit `/tmp/remediation-pg`, port `55439`, no use of managed PG credentials. `python3 tests/sql/remediation_local_test.py`: 5 anonymous token inputs return zero rows, 8 parallel worker claims, stale token, task/retry uniqueness, expired lease and anonymous claim denial.
+- `python3 tests/sql/remediation_inquiry_local_test.py`: A→B same contact, prior A preserved, B conversation FK + handoff, same-chat replay, no vehicle, sold rejection, cross-dealer guard. Fixtures are minimal: **not** certification of complete application triggers/RLS/provider behavior. Scripts require a fresh disposable local cluster; never run them against managed data.
+- Browser localhost: open `/stips/invalid`, `/stips/{64-character dummy}`, `/privacy`, `/terms`; inspect headings and network: **zero `stip_portal_view` calls**. Anonymous malformed multipart POST `/api/public/stips/upload` → **503**, not parsing error or customer output.
+- Restore owner session → `/app` → direct `/d/{authorizedId}` → Leads → existing `[TEST]` lead detail. No page errors; actual saved vehicle context displays with explicit no-photo fallback. No lead edits/claims/submissions/documents opened. Lower-role verification remains blocked, not faked.
+- Screenshot evidence: `docs/remediation/screenshots/`: unavailable stip state, privacy/terms desktop, privacy mobile, owner dashboard/lead detail. Images visibly inspected; no new customer fixtures in shared backend.
+
+## Changed files
+
+**Runtime fixes:** `src/lib/release-gates.ts`, `src/routes/stips.$token.tsx`, `src/routes/api/public/stips/upload.ts`, `src/components/stips/DealStips.tsx`, `src/lib/dave/qr.functions.ts`, `src/lib/followup/followup.functions.ts`, `src/lib/followup/providers.server.ts`, `src/lib/followup/lease.ts`, `src/lib/feeds/security.ts`, `src/lib/feeds/ingest.server.ts`, `src/routes/api/public/feeds/$sourceId.ts`, `src/routes/api/public/jobs/feed-sync.ts`.
+
+**Vehicle read-back:** `src/lib/crm/inquiry-vehicle.ts`, `src/lib/crm/inquiry-context.ts`, `src/components/home/VehicleSpotlight.tsx`, `src/components/crm/Spotlight.tsx`, `src/routes/_authenticated/d.$dealershipId.leads.$customerId.tsx`.
+
+**Drafts:** `src/components/LegalReviewDraft.tsx`, `src/routes/privacy.tsx`, `src/routes/terms.tsx`, `docs/remediation/owner-review-checklist.md`.
+
+**Tests:** `src/lib/release-gates.test.ts`, `src/lib/feeds/egress.test.ts`, `src/lib/followup/lease.test.ts`, `src/lib/crm/inquiry-vehicle.test.ts`, `tests/sql/remediation_local_test.py`, `tests/sql/remediation_inquiry_local_test.py`.
+
+**Unapplied schema proposals:** `docs/remediation/01-stip-default-deny.sql`, `02-inquiry-vehicle.sql`, `03-followup-lease.sql`; no changes to generated schema/types/journals. Rules/status: root/stips/followup `AGENTS.md`, `roadmap.md`.
+
+## Owner decisions / next action
+
+1. Confirm isolated staging backend, then apply reviewed proposal SQL using the migration tool. Until then direct shared RPC exposure and inquiry identity remain unresolved. Do not distribute public QR/document links.
+2. Provide authorized manager/consultant/cross-tenant accounts and isolated synthetic fixtures for full privacy/handoff and migration integration tests; no owner role changes.
+3. Approve vetted feed egress and provider idempotency/reconciliation designs; credentials alone do not unlock processing.
+4. Review legal checklist; separately authorize marketing project coordination changes. Project `489cde3d-d4b7-4ad0-9e26-add77d713138` remains untouched; checklist prepared, no message sent or live integration claimed.
+5. Supply real authorized inventory/destinations/photos only after isolated tests pass. No real inventory or production customer edits in this sprint.

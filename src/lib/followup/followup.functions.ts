@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { decideTouch, nextAllowed, isAllowedTime, planSchedule, renderTemplate, validateTemplate, PRESET_STEPS, TRIGGERS, type Channel, type Consent, type Hours, type Step } from "./engine";
-import { createCallTask } from "./call-task";
+import { FOLLOWUP_DISPATCH_ENABLED, requireReleaseGate } from "../release-gates";
 
 type Ctx = { supabase: any; userId: string };
 const uuid = z.string().uuid();
@@ -200,7 +200,7 @@ export const resolveChangeRequest = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-/** Processes due touches for one dealership. Claims each touch with a conditional update so concurrent runs never double-process. */
+/** Paused until the exclusive lease/task RPC migration passes isolated database tests. */
 export const runDueTouches = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) => z.object({ dealershipId: uuid }).parse(d))
@@ -209,60 +209,11 @@ export const runDueTouches = createServerFn({ method: "POST" })
     return processDue(d, c.userId);
   });
 
-export async function processDue(d: string, actor: string | null) {
-  const a = await admin(); const now = new Date();
-  const { getProvider } = await import("./providers.server");
-  const [{ data: dealer }, { data: s }, { data: due }] = await Promise.all([
-    a.from("dealerships").select("name, phone, timezone").eq("id", d).single(),
-    a.from("followup_settings").select("*").eq("dealership_id", d).maybeSingle(),
-    a.from("followup_touches").select("*").eq("dealership_id", d).eq("status", "scheduled").lte("scheduled_for", now.toISOString()).order("scheduled_for").limit(50),
-  ]);
-  const h = hoursOf(s); const counts: Record<string, number> = {};
-  for (const t of due ?? []) {
-    // Claim: bump attempts only if still scheduled and unchanged.
-    const { data: claimed } = await a.from("followup_touches").update({ attempts: t.attempts + 1, last_attempt_at: now.toISOString(), updated_at: now.toISOString() }).eq("id", t.id).eq("status", "scheduled").eq("attempts", t.attempts).select("id");
-    if (!claimed?.length) continue;
-    const [{ data: cust }, { data: enr }, { data: consent }, { data: tpl }, { data: convo }, { count: sent7 }] = await Promise.all([
-      a.from("customers").select("first_name, email, phone, status, assigned_to, vehicles(year, make, model)").eq("id", t.customer_id).single(),
-      a.from("followup_enrollments").select("status").eq("id", t.enrollment_id).single(),
-      a.from("followup_consents").select("status").eq("customer_id", t.customer_id).eq("channel", t.channel).order("created_at", { ascending: false }).limit(1).maybeSingle(),
-      t.template_id ? a.from("followup_templates").select("status, body, subject").eq("id", t.template_id).maybeSingle() : Promise.resolve({ data: null }),
-      a.from("conversations").select("taken_over_by").eq("customer_id", t.customer_id).not("taken_over_by", "is", null).limit(1),
-      a.from("followup_touches").select("id", { count: "exact", head: true }).eq("customer_id", t.customer_id).eq("status", "sent").gte("last_attempt_at", new Date(now.getTime() - 7 * 864e5).toISOString()),
-    ]);
-    const { data: rep } = cust?.assigned_to ? await a.from("profiles").select("full_name").eq("id", cust.assigned_to).maybeSingle() : { data: null };
-    const v = cust?.vehicles; const facts = { first_name: cust?.first_name, vehicle: v ? [v.year, v.make, v.model].filter(Boolean).join(" ") : null, dealer_name: dealer.name, dealer_phone: dealer.phone, rep_name: rep?.full_name };
-    const provider = t.channel === "phone" ? null : getProvider(t.channel);
-    const dec = decideTouch({
-      channel: t.channel, consent: (consent?.status ?? "none") as Consent, hasContact: t.channel === "email" ? !!cust?.email : !!cust?.phone,
-      templateApproved: tpl?.status === "approved", enrollmentStatus: enr?.status, dealerPaused: !!s?.paused, customerStatus: cust?.status,
-      takenOver: !!convo?.length, allowedNow: isAllowedTime(now, dealer.timezone, h), nextAllowedAt: nextAllowed(now, dealer.timezone, h),
-      sentLast7d: sent7 ?? 0, maxPerWeek: s?.max_touches_per_week ?? 3, providerConfigured: !!provider, now,
-    });
-    const preview = tpl ? renderTemplate(tpl.body, t.channel, facts) : null;
-    let patch: { status?: string; reason?: string | null; [k: string]: unknown } = {};
-    if (dec.action === "skip") patch = { status: "skipped", reason: dec.reason };
-    else if (dec.action === "wait") patch = { reason: dec.reason, scheduled_for: new Date(now.getTime() + 3600e3).toISOString() };
-    else if (dec.action === "defer") patch = { reason: dec.reason, scheduled_for: dec.until.toISOString() };
-    else if (dec.action === "hold") patch = { status: "held", reason: dec.reason, body_preview: preview };
-    else if (dec.action === "call_task") {
-      patch = { ...await createCallTask(!!cust?.assigned_to, () => a.from("sales_tasks").insert({ dealership_id: d, customer_id: t.customer_id, assigned_to: cust.assigned_to, kind: "call", title: `Dave follow-up: call ${cust.first_name}`.slice(0, 200), due_at: now.toISOString(), source: "dave", created_by: cust.assigned_to })), body_preview: preview };
-    } else {
-      if (!provider || !preview || !cust) throw new Error("Follow-up delivery prerequisites unavailable.");
-      const to = t.channel === "email" ? cust.email : cust.phone;
-      const r = await provider.send(to, preview, tpl?.subject ? renderTemplate(tpl.subject, "phone", facts) : undefined);
-      if (r.ok) patch = { status: "sent", reason: null, provider_message_id: r.id, body_preview: preview };
-      else if (r.retryable && t.attempts + 1 < 3) patch = { reason: `retry: ${r.error}`.slice(0, 200), scheduled_for: new Date(now.getTime() + 15 * 60e3 * (t.attempts + 1)).toISOString() };
-      else patch = { status: "failed", reason: r.error.slice(0, 200), body_preview: preview };
-    }
-    await a.from("followup_touches").update({ ...patch, updated_at: new Date().toISOString() }).eq("id", t.id);
-    const key = (patch.status as string) ?? "rescheduled"; counts[key] = (counts[key] ?? 0) + 1;
-    await a.from("audit_events").insert({ dealership_id: d, actor_id: actor, action: `followup.touch_${key}`, entity: "customer", entity_id: t.customer_id, details: { touch: t.id, channel: t.channel, reason: patch.reason ?? null } });
-  }
-  // Enrollments with no remaining upcoming touches are complete.
-  const { data: live } = await a.from("followup_enrollments").select("id, followup_touches(status)").eq("dealership_id", d).eq("status", "active");
-  for (const e of live ?? []) if (!e.followup_touches.some((x: any) => x.status === "scheduled" || x.status === "held")) await a.from("followup_enrollments").update({ status: "completed", updated_at: now.toISOString() }).eq("id", e.id);
-  return { processed: (due ?? []).length, counts };
+export async function processDue(_d: string, _actor: string | null) {
+  requireReleaseGate(FOLLOWUP_DISPATCH_ENABLED, "Follow-up dispatch");
+  // No legacy read/update/insert path remains. Lease adapter + proposed SQL must be
+  // integrated only after isolated compliance and concurrency verification.
+  throw new Error("Exclusive dispatch is not configured; no tasks or messages processed.");
 }
 
 export const leadFollowup = createServerFn({ method: "POST" })

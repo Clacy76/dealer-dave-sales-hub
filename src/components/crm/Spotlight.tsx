@@ -15,6 +15,7 @@ import { signedPhotoUrls, vehicleTitle, money } from "@/lib/inventory/queries";
 import { customerName, label } from "@/lib/crm/queries";
 import { nextAction } from "@/lib/crm/next-action";
 import { copilot } from "@/lib/agents/copilot.functions";
+import { latestInquiryVehicle } from "@/lib/crm/inquiry-context";
 
 const fmt = (s: string) => new Date(s).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 
@@ -32,7 +33,7 @@ export function Spotlight({ dealershipId, customerId, me, embedded = false }: { 
       if (error) throw error;
       if (!c) return null;
       const dealRes = await supabase.from("deals").select("id, status, vehicle_id, deal_trades(description, allowance, payoff, acv)").eq("customer_id", c.id).order("updated_at", { ascending: false }).limit(1);
-      const vehicleId = c.vehicle_id ?? dealRes.data?.[0]?.vehicle_id ?? null;
+      const vehicleId = await latestInquiryVehicle(dealershipId, c.id, c.vehicle_id ?? dealRes.data?.[0]?.vehicle_id ?? null);
       const [veh, conv, tasks, appts] = await Promise.all([
         vehicleId ? supabase.from("vehicles").select("id, year, make, model, trim_level, vin, stock_number, price, mileage, status, vehicle_photos(storage_path, position, caption)").eq("id", vehicleId).maybeSingle() : Promise.resolve({ data: null }),
         supabase.from("conversations").select("id, handler, handoff_status, handoff_claimed_by, channel").eq("customer_id", c.id).order("last_message_at", { ascending: false }).limit(1).maybeSingle(),

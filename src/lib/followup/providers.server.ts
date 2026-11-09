@@ -2,10 +2,11 @@
  * Outbound provider adapter. Nothing is sent unless BOTH the provider credentials exist AND
  * FOLLOWUP_LIVE_SEND === "true" (an explicit owner-approved switch). Otherwise touches stay "held".
  */
+import { FOLLOWUP_DISPATCH_ENABLED } from "../release-gates";
 export type SendResult = { ok: true; id: string } | { ok: false; error: string; retryable: boolean };
 export type Provider = { channel: "sms" | "email"; name: string; send: (to: string, body: string, subject?: string) => Promise<SendResult> };
 
-const live = () => process.env["FOLLOWUP_LIVE_SEND"] === "true";
+const live = () => FOLLOWUP_DISPATCH_ENABLED && process.env["FOLLOWUP_LIVE_SEND"] === "true";
 
 export function providerStatus() {
   const sms = !!(process.env["TWILIO_ACCOUNT_SID"] && process.env["TWILIO_AUTH_TOKEN"] && process.env["TWILIO_FROM_NUMBER"]);

@@ -43,3 +43,7 @@
 - Clear and cancel permission-scoped queries before exposing a new auth principal and before sign-out; browser caches are outside database RLS.
 - Anonymous document bodies must be capped by received bytes before multipart parsing; Content-Length alone is not an enforceable limit.
 - Follow-up task completion requires a confirmed successful insert; a rejected task write must never be marked sent.
+- Release gates in `src/lib/release-gates.ts` hard-disable unsafe public document intake, QR submission, live feeds and dispatch until security prerequisites pass; secrets cannot bypass these locks.
+- Remediation SQL lives as unapplied proposals in `docs/remediation`, outside migration journals; shared-backend safety requires isolated validation before applying through the migration tool.
+- Repeat QR inquiry vehicle context reads RLS-visible submitted chat facts until a nullable immutable conversation vehicle FK is deployed; explicit no-selection never inherits a prior customer vehicle.
+- Feed hostname syntax is not SSRF protection; exact allowlists remain default empty and direct network fetch is blocked until a verified DNS/connected-IP enforcing egress path exists.

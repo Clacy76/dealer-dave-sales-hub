@@ -1,4 +1,4 @@
-/** Outbound feed URL policy (blocks SSRF to private/internal hosts) and webhook signature checks. */
+/** Syntax check only; this does not authorize a network request or resolve DNS. */
 export function safeFeedUrl(raw: string): URL | null {
   let u: URL;
   try { u = new URL(raw); } catch { return null; }
@@ -7,6 +7,25 @@ export function safeFeedUrl(raw: string): URL | null {
   if (h === "localhost" || h.endsWith(".localhost") || h.endsWith(".internal") || h.endsWith(".local") || !h.includes(".")) return null;
   if (/^\d{1,3}(\.\d{1,3}){3}$/.test(h) || h.startsWith("[")) return null; // IP literals not allowed
   return u;
+}
+
+/** Exact approved domains only, default deny. Subdomains require separate approval. */
+export function approvedFeedUrl(raw: string, approvedHosts: readonly string[] = []): URL | null {
+  const url = safeFeedUrl(raw);
+  if (!url) return null;
+  const approved = approvedHosts.some((host) => {
+    const entry = safeFeedUrl(`https://${host}`);
+    return entry?.host === host.toLowerCase() && url.hostname === entry.hostname;
+  });
+  return approved ? url : null;
+}
+
+/** No direct fetch even after hostname approval: runtime cannot pin/check resolved IPs.
+ * A vetted egress service must enforce DNS + connected-IP checks for every connection.
+ */
+export async function fetchApprovedFeed(raw: string, approvedHosts: readonly string[], _headers: Record<string, string>): Promise<Response> {
+  if (!approvedFeedUrl(raw, approvedHosts)) throw new Error("Feed domain is not approved; outbound request blocked");
+  throw new Error("Feed network egress is not configured; direct fetch blocked to prevent DNS rebinding");
 }
 
 export const WEBHOOK_TOLERANCE_SECONDS = 300;

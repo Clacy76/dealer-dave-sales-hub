@@ -3,7 +3,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { validateRows, sha256 } from "@/lib/inventory/csv";
 import { parseFeed, mappingFromNames, missingRequired, type ParsedFeed } from "./parse";
-import { safeFeedUrl, backoffMinutes, PAUSE_AFTER_FAILURES } from "./security";
+import { safeFeedUrl, fetchApprovedFeed, backoffMinutes, PAUSE_AFTER_FAILURES } from "./security";
+import { LIVE_FEED_INGESTION_ENABLED, requireReleaseGate } from "../release-gates";
 
 type Admin = SupabaseClient<Database>;
 export type FeedSource = Database["public"]["Tables"]["feed_sources"]["Row"];
@@ -23,6 +24,7 @@ export function diagnose(message: string): string {
 }
 
 export async function fetchFeed(source: FeedSource, credential: string | null): Promise<{ text: string; contentType: string }> {
+  requireReleaseGate(LIVE_FEED_INGESTION_ENABLED, "Live feed fetch");
   const url = source.url ? safeFeedUrl(source.url) : null;
   if (!url) throw new Error("Feed URL is missing or not an allowed public https address");
   const headers: Record<string, string> = { Accept: "text/csv, application/json, application/xml, text/xml, */*", "User-Agent": "DealerIQ-Feed/1.0" };
@@ -32,7 +34,8 @@ export async function fetchFeed(source: FeedSource, credential: string | null): 
     if (source.auth_type === "basic") headers["Authorization"] = `Basic ${btoa(credential)}`;
     if (source.auth_type === "header") headers[source.auth_header_name || "X-API-Key"] = credential;
   }
-  const res = await fetch(url, { headers, redirect: "error", signal: AbortSignal.timeout(25_000) });
+  // Empty until provider domains and a DNS/connected-IP enforcing egress service are approved.
+  const res = await fetchApprovedFeed(url.href, [], headers);
   if (!res.ok) throw new Error(`Provider responded ${res.status}`);
   const len = Number(res.headers.get("content-length") ?? 0);
   if (len > MAX_BYTES) throw new Error("Feed larger than 15 MB");
@@ -57,8 +60,10 @@ export function prepare(source: FeedSource, text: string, contentType: string) {
 }
 
 export async function ingest(admin: Admin, source: FeedSource, trigger: "manual" | "schedule" | "webhook", load: () => Promise<{ text: string; contentType: string }>) {
+  requireReleaseGate(LIVE_FEED_INGESTION_ENABLED, "Live feed ingestion");
   const { data: run } = await admin.from("feed_runs").insert({ source_id: source.id, dealership_id: source.dealership_id, trigger }).select("id").single();
   const runId = run?.id;
+  if (!runId) throw new Error("Could not record feed run; nothing imported");
   try {
     const input = await load();
     const { parsed, result } = prepare(source, input.text, input.contentType);
@@ -70,14 +75,14 @@ export async function ingest(admin: Admin, source: FeedSource, trigger: "manual"
     });
     if (error) throw new Error(error.message);
     const now = new Date();
-    await admin.from("feed_runs").update({ status: "succeeded", detected_format: parsed.format, total_rows: parsed.rows.length, valid_rows: result.valid.length, error_rows: result.errors.length, import_id: importId, content_sha256: hash, finished_at: now.toISOString() }).eq("id", runId!);
+    await admin.from("feed_runs").update({ status: "succeeded", detected_format: parsed.format, total_rows: parsed.rows.length, valid_rows: result.valid.length, error_rows: result.errors.length, import_id: importId, content_sha256: hash, finished_at: now.toISOString() }).eq("id", runId);
     await admin.from("feed_sources").update({ last_run_at: now.toISOString(), last_success_at: now.toISOString(), consecutive_failures: 0, last_error: null, next_run_at: new Date(now.getTime() + source.schedule_minutes * 60_000).toISOString() }).eq("id", source.id);
     return { ok: true as const, runId, importId, rows: result.valid.length, errors: result.errors.length };
   } catch (e) {
     const message = (e instanceof Error ? e.message : String(e)).slice(0, 500);
     const failures = source.consecutive_failures + 1;
     const now = new Date();
-    await admin.from("feed_runs").update({ status: "failed", error: message, diagnosis: diagnose(message), finished_at: now.toISOString() }).eq("id", runId!);
+    await admin.from("feed_runs").update({ status: "failed", error: message, diagnosis: diagnose(message), finished_at: now.toISOString() }).eq("id", runId);
     await admin.from("feed_sources").update({ last_run_at: now.toISOString(), consecutive_failures: failures, last_error: message, status: failures >= PAUSE_AFTER_FAILURES ? "error" : source.status, next_run_at: new Date(now.getTime() + backoffMinutes(failures, 15) * 60_000).toISOString() }).eq("id", source.id);
     // Staff alert: visible in the dealership activity log and on the Integrations page.
     await admin.from("audit_events").insert({ dealership_id: source.dealership_id, actor_id: null, action: failures >= PAUSE_AFTER_FAILURES ? "feed.stopped" : "feed.failed", entity: "feed_source", entity_id: source.id, details: { error: message, failures } });
