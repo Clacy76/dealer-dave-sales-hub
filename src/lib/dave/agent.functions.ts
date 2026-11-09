@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { advance, baseReply, defaultConfig, nextAction, openSlots, safeRewrite, validateConfig, STAGE_LABEL, type AgentConfig, type State, type StageKey, type VehicleFacts } from "./road";
 import { planSchedule, type Step } from "@/lib/followup/engine";
+import { LANG_CODES, langOf, safeTranslate, TRANSLATION_NOTICE, type LangCode } from "./languages";
 
 type Ctx = { supabase: any; userId: string };
 const uuid = z.string().uuid();
@@ -18,8 +19,9 @@ async function audit(c: Ctx, d: string, action: string, entity: string, id: stri
 const StageZ = z.object({ key: z.enum(["greet", "discovery", "vehicle", "trade", "payment", "objections", "test_drive", "contact", "handoff"]), enabled: z.boolean(), template: z.string().min(1).max(600), templateEs: z.string().max(600).optional() });
 const ConfigZ = z.object({
   displayName: z.string().min(1).max(40), greeting: z.string().max(300), tone: z.enum(["friendly", "professional", "energetic", "calm"]),
-  length: z.enum(["short", "medium", "detailed"]), language: z.enum(["en", "es"]), bilingual: z.boolean(), voiceId: z.string().max(60).nullable(),
+  length: z.enum(["short", "medium", "detailed"]), language: z.enum(LANG_CODES), bilingual: z.boolean(), voiceId: z.string().max(60).nullable(),
   disclosure: z.string().min(10).max(300), stages: z.array(StageZ).min(3).max(9),
+  languages: z.array(z.enum(LANG_CODES)).min(1).max(11).optional(), greetings: z.record(z.enum(LANG_CODES), z.string().max(300)).optional(),
 });
 
 export const studioOverview = createServerFn({ method: "POST" })
@@ -97,19 +99,35 @@ async function vehicleFacts(a: any, d: string, vehicleId: string | null): Promis
   return { title: [v.year, v.make, v.model].filter(Boolean).join(" ") || "this vehicle", trim: v.trim_level, vin: v.vin, stock: v.stock_number, mileage: v.mileage, price: v.public_visible ? v.price : null, color: v.exterior_color, engine: v.engine, drivetrain: v.drivetrain, verified: !!v.specs_verified };
 }
 
-async function polish(cfg: AgentConfig, base: string, customer: string, lang: string): Promise<string> {
+async function polish(cfg: AgentConfig, base: string, customer: string, lang: LangCode, names: string[] = []): Promise<{ text: string; translated: boolean }> {
+  const L = langOf(lang); const translate = lang !== "en" && lang !== "es";
+  const src = translate ? base : base;
   try {
     const { generateChatCompletion } = await import("@lovable.dev/ai-gateway");
     const res = await generateChatCompletion({
       model: "openai/gpt-6.1-terra",
       messages: [
-        { role: "system", content: `You rewrite a car-dealership assistant's reply in a ${cfg.tone} tone, ${cfg.length === "short" ? "1-2 sentences" : cfg.length === "medium" ? "2-3 sentences" : "up to 4 sentences"}, in ${lang === "es" ? "Spanish" : "English"}. Keep every fact and number exactly; add NO new facts, numbers, prices, rates, approvals, trade values, availability or appointment confirmations. Keep the AI disclosure sentence if present. Output only the reply.` },
-        { role: "user", content: `Customer said: ${customer}\nReply to rewrite: ${base}` },
+        { role: "system", content: translate
+          ? `Translate a car-dealership assistant's reply into ${L.english}${lang === "yue" ? " (written Cantonese, Traditional characters)" : lang === "zh-CN" ? " (Simplified Chinese)" : lang === "pa" ? " (Gurmukhi script)" : ""}, ${cfg.tone} tone. Keep every number, price, VIN, stock number, brand, model, trim and dealership name EXACTLY as written in Latin letters and Western digits. Do not add facts, numbers, rates, approvals, trade values, availability or bookings. Do not invent finance or legal terms. Keep the AI disclosure. Output only the translation.`
+          : `You rewrite a car-dealership assistant's reply in a ${cfg.tone} tone, ${cfg.length === "short" ? "1-2 sentences" : cfg.length === "medium" ? "2-3 sentences" : "up to 4 sentences"}, in ${lang === "es" ? "Spanish" : "English"}. Keep every fact and number exactly; add NO new facts, numbers, prices, rates, approvals, trade values, availability or appointment confirmations. Keep the AI disclosure sentence if present. Output only the reply.` },
+        { role: "user", content: translate ? src : `Customer said: ${customer}\nReply to rewrite: ${base}` },
       ],
     });
-    const t = res.choices?.[0]?.message?.content;
-    return safeRewrite(base, typeof t === "string" ? t : null, customer);
-  } catch { return base; }
+    const t = res.choices?.[0]?.message?.content; const out = typeof t === "string" ? t : null;
+    if (translate) { const ok = safeTranslate(base, out, names); return ok ? { text: ok, translated: true } : { text: base, translated: false }; }
+    return { text: safeRewrite(base, out, customer), translated: false };
+  } catch { return { text: base, translated: false }; }
+}
+
+/** English translation of the customer's words for the salesperson; null if it can't be produced safely. */
+async function toEnglish(text: string): Promise<string | null> {
+  try {
+    const { generateChatCompletion } = await import("@lovable.dev/ai-gateway");
+    const res = await generateChatCompletion({ model: "openai/gpt-6.1-terra", messages: [
+      { role: "system", content: "Translate this car-dealership chat transcript into English for a salesperson. Keep speaker labels, every number, name, brand and model exactly. Translate faithfully; do not summarize away details, add facts, or guess unclear words (mark them [unclear]). Output only the translation." },
+      { role: "user", content: text.slice(0, 6000) } ] });
+    const t = res.choices?.[0]?.message?.content; return typeof t === "string" && t.trim() ? t.trim() : null;
+  } catch { return null; }
 }
 
 async function loadCfg(a: any, d: string, versionId: string | null): Promise<AgentConfig> {
@@ -120,18 +138,20 @@ async function loadCfg(a: any, d: string, versionId: string | null): Promise<Age
 
 export const startDaveSession = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d) => z.object({ dealershipId: uuid, vehicleId: uuid.nullable(), versionId: uuid.nullable() }).parse(d))
+  .inputValidator((d) => z.object({ dealershipId: uuid, vehicleId: uuid.nullable(), versionId: uuid.nullable(), language: z.enum(LANG_CODES).optional() }).parse(d))
   .handler(async ({ data, context }) => {
     const c = context as Ctx; const d = data.dealershipId; await requireManager(c, d);
     const a = await admin();
     const cfg = await loadCfg(a, d, data.versionId);
     const { data: dl } = await a.from("dealerships").select("name").eq("id", d).single();
     const vf = await vehicleFacts(a, d, data.vehicleId);
-    const st: State = { stage: "greet", language: cfg.language, facts: {}, declined: [], completed: {} };
-    const reply = baseReply(cfg, st, { dealer: dl.name, vehicle: vf, slots: "" }, true);
-    const { data: s, error } = await a.from("dave_sessions").insert({ dealership_id: d, agent_version_id: data.versionId, vehicle_id: data.vehicleId, mode: "sandbox", stage: "greet", language: st.language, created_by: c.userId, next_action: "Waiting for customer" }).select("id").single();
+    const lang = data.language ?? cfg.language;
+    const st: State = { stage: "greet", language: lang, languageSource: data.language ? "customer" : "default", facts: {}, declined: [], completed: {} };
+    const base = baseReply(cfg, st, { dealer: dl.name, vehicle: vf, slots: "" }, true) + (lang === "en" ? "" : ` ${TRANSLATION_NOTICE}`);
+    const r = lang === "en" || lang === "es" ? { text: base, translated: false } : await polish(cfg, base, "", lang, protectedNames(dl.name, vf));
+    const { data: s, error } = await a.from("dave_sessions").insert({ dealership_id: d, agent_version_id: data.versionId, vehicle_id: data.vehicleId, mode: "sandbox", stage: "greet", language: lang, language_source: st.languageSource, created_by: c.userId, next_action: "Waiting for customer" }).select("id").single();
     if (error) throw new Error(error.message);
-    await a.from("dave_session_messages").insert({ session_id: s.id, dealership_id: d, role: "dave", body: reply, stage: "greet" });
+    await a.from("dave_session_messages").insert({ session_id: s.id, dealership_id: d, role: "dave", body: r.text, stage: "greet", language: r.translated || lang === "en" || lang === "es" ? lang : "en", ai_translated: r.translated });
     await audit(c, d, "dave.sandbox_started", "dave_session", s.id);
     return { sessionId: s.id };
   });
@@ -143,11 +163,30 @@ export const daveSessionView = createServerFn({ method: "POST" })
     const sb = (context as Ctx).supabase;
     const [s, m] = await Promise.all([
       sb.from("dave_sessions").select("*").eq("id", data.sessionId).maybeSingle(),
-      sb.from("dave_session_messages").select("id, role, body, stage, created_at").eq("session_id", data.sessionId).order("created_at"),
+      sb.from("dave_session_messages").select("id, role, body, stage, created_at, language, ai_translated").eq("session_id", data.sessionId).order("created_at"),
     ]);
     if (!s.data) throw new Error("Session not found.");
     return { session: s.data, messages: m.data ?? [] };
   });
+
+/** Customer's manual language choice for this conversation; it overrides auto-detection. */
+export const setDaveLanguage = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ sessionId: uuid, language: z.enum(LANG_CODES) }).parse(d))
+  .handler(async ({ data, context }) => {
+    const c = context as Ctx;
+    const { data: sess } = await c.supabase.from("dave_sessions").select("id, dealership_id").eq("id", data.sessionId).maybeSingle();
+    if (!sess) throw new Error("Session not found.");
+    await requireManager(c, sess.dealership_id);
+    const a = await admin();
+    await a.from("dave_sessions").update({ language: data.language, language_source: "customer", updated_at: new Date().toISOString() }).eq("id", sess.id);
+    await audit(c, sess.dealership_id, "dave.language_set", "dave_session", sess.id, { language: data.language });
+    return { ok: true };
+  });
+
+function protectedNames(dealer: string, vf: VehicleFacts | null): string[] {
+  return [dealer, ...(vf ? vf.title.split(" ").filter((w) => /[A-Za-z]/.test(w)) : []), ...(vf?.trim ? [vf.trim] : [])].filter(Boolean);
+}
 
 export const daveTurn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -165,11 +204,15 @@ export const daveTurn = createServerFn({ method: "POST" })
       a.from("locations").select("business_hours, timezone").eq("dealership_id", d).limit(1).maybeSingle(),
     ]);
     const vf = await vehicleFacts(a, d, sess.vehicle_id);
-    await a.from("dave_session_messages").insert({ session_id: sess.id, dealership_id: d, role: "customer", body: data.message, stage: sess.stage });
-    const prev: State = { stage: sess.stage, language: sess.language, facts: sess.facts, declined: sess.declined, completed: sess.stage_completed };
+    const prev: State = { stage: sess.stage, language: sess.language, languageSource: sess.language_source, facts: sess.facts, declined: sess.declined, completed: sess.stage_completed };
     const st = advance(cfg, prev, data.message);
+    const { detectLanguage } = await import("./languages");
+    await a.from("dave_session_messages").insert({ session_id: sess.id, dealership_id: d, role: "customer", body: data.message, stage: sess.stage, language: detectLanguage(data.message).code });
     const slots = loc ? openSlots(loc.business_hours, new Date(), loc.timezone ?? dl.timezone) : "";
-    let reply = await polish(cfg, baseReply(cfg, st, { dealer: dl.name, vehicle: vf, slots }, false), data.message, st.language);
+    const switched = st.language !== prev.language;
+    const base = baseReply(cfg, st, { dealer: dl.name, vehicle: vf, slots }, false) + (switched && st.language !== "en" ? ` ${TRANSLATION_NOTICE}` : "");
+    const pol = await polish(cfg, base, data.message, st.language, protectedNames(dl.name, vf));
+    let reply = pol.text;
     let handoff: null | { customerId: string | null; conversationId: string | null; enrolled: boolean } = null;
     if (st.stage === "handoff") {
       st.completed.handoff = new Date().toISOString();
@@ -177,11 +220,11 @@ export const daveTurn = createServerFn({ method: "POST" })
       if (!handoff.customerId && data.createTestLead) reply += st.language === "es" ? " (Un vendedor puede atenderle en el concesionario.)" : "";
     }
     const action = nextAction(st);
-    await a.from("dave_session_messages").insert({ session_id: sess.id, dealership_id: d, role: "dave", body: reply, stage: st.stage });
-    await a.from("dave_sessions").update({ stage: st.stage, language: st.language, facts: st.facts, declined: st.declined, stage_completed: st.completed, next_action: action, updated_at: new Date().toISOString(),
+    await a.from("dave_session_messages").insert({ session_id: sess.id, dealership_id: d, role: "dave", body: reply, stage: st.stage, language: pol.translated || st.language === "en" || st.language === "es" ? st.language : "en", ai_translated: pol.translated });
+    await a.from("dave_sessions").update({ stage: st.stage, language: st.language, language_source: st.languageSource ?? sess.language_source, facts: st.facts, declined: st.declined, stage_completed: st.completed, next_action: action, updated_at: new Date().toISOString(),
       ...(handoff ? { handed_off_at: new Date().toISOString(), customer_id: handoff.customerId, conversation_id: handoff.conversationId } : {}) }).eq("id", sess.id);
     await audit(c, d, "dave.turn", "dave_session", sess.id, { stage: st.stage, reason: st.reason });
-    return { reply, stage: st.stage, reason: st.reason, handoff };
+    return { reply, stage: st.stage, reason: st.reason, handoff, language: st.language, translated: pol.translated, fellBackToEnglish: st.language !== "en" && st.language !== "es" && !pol.translated };
   });
 
 /** Creates a clearly-labelled TEST lead + conversation with the full transcript, then requests a salesperson handoff through the normal trigger. */
@@ -190,7 +233,7 @@ async function doHandoff(a: any, c: Ctx, sess: any, st: State, vf: VehicleFacts 
   const { data: cust, error } = await a.from("customers").insert({
     dealership_id: d, first_name: `[TEST] ${f.firstName ?? "Dave sandbox"}`.slice(0, 80), phone: f.phone ?? null, email: f.email ?? null,
     source: "dave", status: f.testDrive?.wanted ? "appointment" : "new", vehicle_id: sess.vehicle_id, created_by: c.userId,
-    contact_consent_at: f.contactConsent ? new Date().toISOString() : null,
+    contact_consent_at: f.contactConsent ? new Date().toISOString() : null, preferred_language: f.contactConsent ? st.language : null,
   }).select("id").single();
   if (error) return { customerId: null, conversationId: null, enrolled: false };
   if (f.contactConsent) {
@@ -214,6 +257,13 @@ async function doHandoff(a: any, c: Ctx, sess: any, st: State, vf: VehicleFacts 
     `Skipped/declined: ${st.declined.map((k) => STAGE_LABEL[k as StageKey]).join(", ") || "none"}.`,
   ].filter(Boolean).join(" ");
   await a.from("conversation_messages").insert({ dealership_id: d, conversation_id: conv.id, kind: "note", body: summary.slice(0, 3900) });
+  const nonEnglish = st.language !== "en" || transcript.some((m: any) => /[^\x00-\x7F]/.test(m.body));
+  if (nonEnglish) {
+    const english = await toEnglish(transcript.map((m: any) => `${m.role === "dave" ? "Dave" : "Customer"}: ${m.body}`).join("\n"));
+    await a.from("conversation_messages").insert({ dealership_id: d, conversation_id: conv.id, kind: "note", body: (english
+      ? `AI-TRANSLATED to English from ${langOf(st.language).english} — may be imperfect. The original messages above are the record; confirm prices, trade details, contact info and any legal/credit terms with the customer.\n\n${english}`
+      : `Customer language: ${langOf(st.language).english}. Automatic English translation was unavailable — use the original messages above and confirm details with the customer.`).slice(0, 3900) });
+  }
   await a.from("conversations").update({ handoff_status: "requested", handoff_reason: f.humanRequested ? "Customer asked for a person" : f.testDrive?.wanted ? "Test drive request" : "Dave completed intake" }).eq("id", conv.id);
   // Manager-configured follow-up: enroll only with consent and an active cadence.
   let enrolled = false;

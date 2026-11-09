@@ -118,3 +118,8 @@ CRM/Dave rebuild phases below are deferred, not deleted. Existing DealerIQ remai
 - [ ] Blocked: phone/browser push — needs a push service (Firebase Cloud Messaging connector or VAPID keys); then device registration + service worker
 - [ ] Blocked: native iOS/Android app — no app wrapper, APNs or FCM credentials
 - [ ] Needs Configuration: always-on scheduler for overdue/escalation checks when nobody has the app open
+
+## Multilingual Dave (approved 9 Nov 2026)
+- [x] 11 languages, detection + manual picker, per-conversation language, RTL, AI-translated replies with exact-number checks, English handoff translation, Studio language/greeting settings, tests
+- [ ] Blocked: voice in any language — no speech provider connected (ElevenLabs key absent); Urdu, Punjabi, Cantonese not on that provider's list
+- [ ] Needs review: native-speaker review of AI translations and custom greetings before customers use this Dave (customer QR still routes to legacy)

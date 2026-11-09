@@ -540,6 +540,7 @@ export type Database = {
           id: string
           last_name: string | null
           phone: string | null
+          preferred_language: string | null
           source: string
           status: string
           updated_at: string
@@ -557,6 +558,7 @@ export type Database = {
           id?: string
           last_name?: string | null
           phone?: string | null
+          preferred_language?: string | null
           source?: string
           status?: string
           updated_at?: string
@@ -574,6 +576,7 @@ export type Database = {
           id?: string
           last_name?: string | null
           phone?: string | null
+          preferred_language?: string | null
           source?: string
           status?: string
           updated_at?: string
@@ -645,28 +648,34 @@ export type Database = {
       }
       dave_session_messages: {
         Row: {
+          ai_translated: boolean
           body: string
           created_at: string
           dealership_id: string
           id: string
+          language: string | null
           role: string
           session_id: string
           stage: string | null
         }
         Insert: {
+          ai_translated?: boolean
           body: string
           created_at?: string
           dealership_id: string
           id?: string
+          language?: string | null
           role: string
           session_id: string
           stage?: string | null
         }
         Update: {
+          ai_translated?: boolean
           body?: string
           created_at?: string
           dealership_id?: string
           id?: string
+          language?: string | null
           role?: string
           session_id?: string
           stage?: string | null
@@ -701,6 +710,7 @@ export type Database = {
           handed_off_at: string | null
           id: string
           language: string
+          language_source: string
           mode: string
           next_action: string | null
           stage: string
@@ -720,6 +730,7 @@ export type Database = {
           handed_off_at?: string | null
           id?: string
           language?: string
+          language_source?: string
           mode?: string
           next_action?: string | null
           stage?: string
@@ -739,6 +750,7 @@ export type Database = {
           handed_off_at?: string | null
           id?: string
           language?: string
+          language_source?: string
           mode?: string
           next_action?: string | null
           stage?: string

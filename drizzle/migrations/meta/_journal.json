@@ -183,6 +183,13 @@
       "when": 1794187085611,
       "tag": "0025_live_alerts",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1794187790588,
+      "tag": "0026_dave_multilingual",
+      "breakpoints": true
     }
   ]
 }
