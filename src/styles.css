@@ -526,3 +526,17 @@
 .diq-ring { position: absolute; inset: -6px; border-radius: 9999px; border: 2px solid var(--warning); opacity: 0.6; animation: diq-pulse 2.8s ease-out infinite; }
 @keyframes diq-pulse { 0% { transform: scale(0.85); opacity: 0.6; } 100% { transform: scale(1.35); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .diq-ring { animation: none; opacity: 0.5; } }
+
+/* Persistent unresolved attention: static, palette-independent urgency roles. */
+.assistant-attention { --attention-color: var(--border); --attention-ink: var(--foreground); }
+.assistant-attention[data-attention="critical"] { --attention-color: var(--destructive); --attention-ink: var(--destructive-foreground); }
+.assistant-attention[data-attention="overdue"] { --attention-color: var(--warning); --attention-ink: var(--warning-foreground); }
+.assistant-attention[data-attention="routine"] { --attention-color: var(--kpi-teal); --attention-ink: var(--primary-foreground); }
+.assistant-attention:not([data-attention="none"]) { border-color: var(--attention-color); box-shadow: 0 0 0 2px color-mix(in oklab, var(--attention-color) 70%, transparent), 0 0 12px color-mix(in oklab, var(--attention-color) 24%, transparent); }
+.assistant-attention-portrait { outline: 2px solid var(--primary-foreground); outline-offset: 1px; }
+.assistant-attention:not([data-attention="none"]) .assistant-attention-portrait { outline: 3px solid var(--attention-color); outline-offset: 2px; box-shadow: 0 0 10px color-mix(in oklab, var(--attention-color) 45%, transparent); }
+.assistant-attention-count { background: var(--attention-color); color: var(--attention-ink); border: 1px solid var(--primary-foreground); }
+.assistant-priority { border-inline-start: 3px solid var(--kpi-teal); }
+.assistant-priority[data-tier="critical"] { border-inline-start-color: var(--destructive); }
+.assistant-priority[data-tier="overdue"] { border-inline-start-color: var(--warning); }
+@media (forced-colors: active) { .assistant-attention:not([data-attention="none"]) { outline: 2px solid Highlight; } }
