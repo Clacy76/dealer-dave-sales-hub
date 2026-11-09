@@ -124,7 +124,7 @@ export function advance(cfg: AgentConfig, st: State, msg: string, now = new Date
   let stage: StageKey; let reason: string;
   if (x.intents.human) { stage = "handoff"; reason = "Customer asked for a person"; }
   else if (x.intents.objection && open("objections")) { stage = "objections"; reason = "Customer raised a concern"; }
-  else if (x.intents.testDrive && enabled.includes("test_drive") && !st.completed.test_drive) { stage = "test_drive"; reason = "Customer wants a test drive"; }
+  else if (x.intents.testDrive && enabled.includes("test_drive") && !st.completed.test_drive && st.stage !== "test_drive") { stage = "test_drive"; reason = "Customer wants a test drive"; }
   else if (x.intents.testDrive && open("contact")) { stage = "contact"; reason = "Test drive requested — need contact to confirm"; }
   else { stage = enabled.find((k) => k !== "objections" && open(k)) ?? "handoff"; reason = stage === "handoff" ? "All steps done" : "Next open step"; }
   return { stage, language, facts, declined, completed, reason };
