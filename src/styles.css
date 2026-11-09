@@ -326,6 +326,46 @@
 .workspace-sidebar { background: transparent; }
 .workspace-sidebar [aria-current="page"] { box-shadow: inset 3px 0 var(--shell-on-color); }
 
+/* Static automotive paint finish. Hue follows the user's palette; no moving glare. */
+:root {
+  --paint-light: oklch(1 0 0);
+  --paint-shade: oklch(0.12 0.01 250);
+  --paint-edge: color-mix(in oklab, var(--paint-light) 18%, transparent);
+  --paint-inset: color-mix(in oklab, var(--paint-light) 8%, transparent);
+  --paint-shadow: 0 3px 9px -4px color-mix(in oklab, var(--paint-shade) 32%, transparent);
+  --paint-surface: var(--primary);
+  --paint-finish: linear-gradient(to bottom, color-mix(in oklab, var(--paint-surface) 94%, var(--paint-light)) 0%, var(--paint-surface) 43%, color-mix(in oklab, var(--paint-surface) 87%, var(--paint-shade)) 100%);
+  --paint-specular: linear-gradient(to bottom, var(--paint-edge) 0, transparent 2px);
+}
+.workspace-toolbar {
+  --paint-surface: var(--shell-header);
+  background-image: var(--paint-specular), var(--paint-finish);
+  box-shadow: inset 0 1px var(--paint-inset), inset 0 -1px color-mix(in oklab, var(--paint-shade) 20%, transparent), var(--shell-shadow);
+}
+.workspace-sidebar::before {
+  background: linear-gradient(to bottom, color-mix(in oklab, var(--shell-sidebar) 88%, var(--paint-light)) 0%, color-mix(in oklab, var(--shell-sidebar) 90%, transparent) 32%, color-mix(in oklab, var(--shell-sidebar) 94%, var(--paint-shade)) 100%);
+  box-shadow: inset 0 1px var(--paint-inset), inset -1px 0 var(--paint-inset);
+}
+.workspace-sidebar > div:first-of-type {
+  --paint-surface: var(--shell-sidebar);
+  background-image: var(--paint-specular), linear-gradient(to bottom, color-mix(in oklab, var(--paint-light) 4%, transparent), transparent 70%);
+}
+.workspace-sidebar [aria-current="page"] {
+  --paint-surface: var(--shell-active);
+  background-image: var(--paint-specular), var(--paint-finish);
+  box-shadow: inset 3px 0 var(--shell-on-color), inset 0 1px var(--paint-inset), var(--paint-shadow);
+}
+.paint-primary {
+  --paint-surface: var(--primary);
+  background-image: var(--paint-specular), var(--paint-finish);
+  box-shadow: inset 0 1px var(--paint-inset), inset 0 -1px color-mix(in oklab, var(--paint-shade) 16%, transparent), var(--paint-shadow);
+}
+.paint-primary:hover { background-image: var(--paint-specular), var(--paint-finish); }
+.paint-primary:active { box-shadow: inset 0 1px 3px color-mix(in oklab, var(--paint-shade) 24%, transparent); }
+@media (forced-colors: active) {
+  .workspace-toolbar, .workspace-sidebar [aria-current="page"], .paint-primary { background-image: none; box-shadow: none; }
+}
+
 /* Stationary decorative showroom, bounded to dashboard central canvas only.
    No scroll handlers/parallax; actual inventory photography stays in its spotlight. */
 :root {
