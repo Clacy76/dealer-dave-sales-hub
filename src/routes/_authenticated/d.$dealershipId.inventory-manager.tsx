@@ -20,6 +20,7 @@ function InventoryManager() {
       <Button asChild variant="outline" className="justify-start"><Link to="/d/$dealershipId/inventory" params={{ dealershipId }}><Car className="size-4" />Vehicle inventory</Link></Button>
       <Button asChild variant="outline" className="justify-start"><Link to="/d/$dealershipId/print" params={{ dealershipId }}><Printer className="size-4" />Sticker studio & print history</Link></Button>
       <Button asChild variant="outline" className="justify-start"><Link to="/d/$dealershipId/inventory/import" params={{ dealershipId }}><Upload className="size-4" />Import inventory</Link></Button>
+      <Button asChild variant="outline" className="justify-start"><Link to="/d/$dealershipId/inventory/scrape" params={{ dealershipId }}><Globe className="size-4" />Scrape website</Link></Button>
       <Button asChild variant="outline" className="justify-start"><Link to="/d/$dealershipId/inventory/imports" params={{ dealershipId }}><History className="size-4" />Import history</Link></Button>
     </nav>
   </>;
