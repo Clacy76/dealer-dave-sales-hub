@@ -1,3 +1,3 @@
 # Corporate staging boundary
 - Corporate reads reuse protected user_roles platform_admin verification under user RLS; no bootstrap/self-grant/admin-client bypass. Production-built corporate handlers require aal2.
-- New corporate mutations always deny until isolated lifecycle/entitlement/audit migrations and full integration tests are approved; read-only staging never implies production-wide enforcement.
+- Platform administrator grant/invite/revoke/owner changes run only through security-definer `platform_admin_*` RPCs (owner-authorized Nov 9 2026) that verify has_role, audit to platform_admin_audit, block self/owner/last-admin removal and bind invites to exact verified email; all other corporate mutations still deny.
