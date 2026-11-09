@@ -4,7 +4,10 @@ import { DEFAULT_LAYOUT, moveBlock } from "@/lib/dashboard-layout";
 import { useDashLayout } from "./useDashLayout";
 
 const store = vi.hoisted(() => ({ load: vi.fn(), save: vi.fn() }));
-vi.mock("@/lib/dashboard-settings", () => ({ loadDashboard: store.load, saveDashboard: store.save }));
+vi.mock("@/lib/dashboard-settings", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/dashboard-settings")>();
+  return { ...actual, loadDashboard: store.load, saveDashboard: store.save };
+});
 beforeEach(() => { localStorage.clear(); vi.resetAllMocks(); store.load.mockResolvedValue(null); store.save.mockResolvedValue(undefined); });
 afterEach(cleanup);
 
@@ -46,5 +49,18 @@ describe("saved dashboard settings", () => {
     await waitFor(() => expect(result.current.layout.stackKpis).toBe(true));
     rerender({ scope: "c" });
     await waitFor(() => expect(result.current.layout.stackKpis).toBe(false));
+  });
+  it("waits for an in-flight save before loading so a remount never snaps back", async () => {
+    let finishSave: () => void = () => {};
+    store.save.mockImplementation(() => new Promise<void>((res) => { finishSave = res; }));
+    const first = renderHook(() => useDashLayout("owner", "d"));
+    await waitFor(() => expect(first.result.current.status).toBe("saved"));
+    const moved = moveBlock(DEFAULT_LAYOUT, "quick", "main", 0);
+    act(() => first.result.current.update(moved));
+    first.unmount(); localStorage.clear();
+    store.load.mockImplementation(async () => DEFAULT_LAYOUT);
+    const again = renderHook(() => useDashLayout("owner", "d"));
+    finishSave();
+    await waitFor(() => expect(again.result.current.layout.main[0]).toBe("quick"));
   });
 });
