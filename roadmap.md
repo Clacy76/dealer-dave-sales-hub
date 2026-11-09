@@ -291,4 +291,4 @@ CRM/Dave rebuild phases below are deferred, not deleted. Existing DealerIQ remai
 - [x] Dealer-saved assistant name (owner sets in settings)
 - [x] Consultant dashboard: tapping a customer in activity box previews their vehicle in the spotlight before claiming
 - [x] Consolidate dashboard KPI tiles into one compact scoreboard
-- [ ] Colors: custom color picker + NFL team-inspired palettes
+- [x] Colors: custom color picker + NFL team-inspired palettes
