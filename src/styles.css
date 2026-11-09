@@ -540,3 +540,10 @@
 .assistant-priority[data-tier="critical"] { border-inline-start-color: var(--destructive); }
 .assistant-priority[data-tier="overdue"] { border-inline-start-color: var(--warning); }
 @media (forced-colors: active) { .assistant-attention:not([data-attention="none"]) { outline: 2px solid Highlight; } }
+
+.assistant-speech-slot { min-height: 70px; }
+.assistant-speech-bubble { position: relative; background: var(--card); color: var(--card-foreground); border: 2px solid var(--attention-color); border-radius: 8px; box-shadow: var(--shadow-card); }
+.assistant-speech-bubble::before { content: ""; position: absolute; top: -10px; inset-inline-start: 16px; width: 14px; height: 14px; background: var(--card); border-top: 2px solid var(--attention-color); border-inline-start: 2px solid var(--attention-color); transform: rotate(45deg); }
+.assistant-speech-bubble { animation: assistant-bubble-arrive 180ms ease-out; }
+@keyframes assistant-bubble-arrive { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .assistant-speech-bubble { animation: none; } }
