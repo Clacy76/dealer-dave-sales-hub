@@ -16,6 +16,7 @@ import { HandoffControls } from "@/components/crm/HandoffControls";
 import { AskAssistantButton } from "@/components/assistant/AssistantDock";
 import { Hs36GiftButton } from "@/components/hs36/Hs36Gift";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import showroom from "@/assets/showroom-hero.jpg";
 import { STATUS_TONE } from "./d.$dealershipId.leads.index";
@@ -202,7 +203,7 @@ function AreaEditor({ id, city, zip, onSaved }: { id: string; city: string | nul
       setBusy(false); if (error) { toast.error(error.message); return; } toast.success("Area saved."); setEdit(false); onSaved();
     }}>
       <Input name="city" aria-label="City" placeholder="City" defaultValue={city ?? ""} maxLength={80} className="h-9 w-36" />
-      <Input name="zip" aria-label="ZIP" placeholder="ZIP" defaultValue={zip ?? ""} maxLength={10} pattern="[A-Za-z0-9 \\-]{3,10}" className="h-9 w-24" />
+      <Input name="zip" aria-label="ZIP" placeholder="ZIP" defaultValue={zip ?? ""} maxLength={10} className="h-9 w-24" />
       <Button type="submit" size="sm" disabled={busy}>Save</Button><Button type="button" size="sm" variant="ghost" onClick={() => setEdit(false)}>Cancel</Button>
       <span className="w-full text-xs text-muted-foreground">Only what the customer shared. Used for the area map; no street address.</span>
     </form>

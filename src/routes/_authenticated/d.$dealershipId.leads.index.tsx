@@ -139,7 +139,7 @@ function Leads() {
             <div className="space-y-1"><Label htmlFor="phone">Phone</Label><Input id="phone" name="phone" maxLength={40} /></div>
             <div className="space-y-1"><Label htmlFor="lemail">Email</Label><Input id="lemail" name="email" type="email" maxLength={200} /></div>
             <div className="space-y-1"><Label htmlFor="lcity">City (optional)</Label><Input id="lcity" name="city" maxLength={80} /></div>
-            <div className="space-y-1"><Label htmlFor="lzip">ZIP (optional)</Label><Input id="lzip" name="postal_code" maxLength={10} pattern="[A-Za-z0-9 \-]{3,10}" inputMode="numeric" /></div>
+            <div className="space-y-1"><Label htmlFor="lzip">ZIP (optional)</Label><Input id="lzip" name="postal_code" maxLength={10} inputMode="numeric" /></div>
             <p className="text-xs text-muted-foreground sm:col-span-2">Only add a city or ZIP the customer shared. It places them on the area map; street addresses aren't stored.</p>
             <div className="space-y-1 sm:col-span-2"><Label htmlFor="source">Source</Label>
               <select id="source" name="source" className={`${sel} w-full`}>{LEAD_SOURCES.map((s) => <option key={s} value={s}>{label(s)}</option>)}</select></div>
