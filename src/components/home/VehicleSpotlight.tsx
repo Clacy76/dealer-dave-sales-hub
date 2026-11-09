@@ -19,11 +19,10 @@ export function VehicleSpotlight({ dealershipId, leads, preferredCustomerId }: {
   const v = useQuery({
     queryKey: ["spot-vehicle", sel?.vehicle_id], enabled: !!sel?.vehicle_id,
     queryFn: async () => {
-      const [veh, ph, conv] = await Promise.all([
+      const [veh, ph] = await Promise.all([
         supabase.from("vehicles").select("id, year, make, model, trim_level, stock_number, vin, status").eq("id", sel!.vehicle_id!).maybeSingle(),
         supabase.from("vehicle_photos").select("storage_path, caption, approved").eq("vehicle_id", sel!.vehicle_id!).order("approved", { ascending: false }).order("position").limit(1),
-        Promise.resolve(null),
-      ]); void conv;
+      ]);
       if (veh.error) throw veh.error;
       const photo = ph.data?.[0] ?? null;
       const urls = photo ? await signedPhotoUrls([photo.storage_path]) : {};
