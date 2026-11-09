@@ -1,5 +1,12 @@
 # DealerIQ Platform Roadmap
 
+## Signage & General QR Codes
+- [ ] Inspect verified DealerIQ signage materials and reuse authorized designs/assets.
+- [ ] Dealer-scoped sign drafts, destination approval, permanent general QR, scan counts and immutable export history.
+- [ ] Gallery/designer, four size presets, PDF and QR PNG/SVG downloads; preserve vehicle printing.
+- [ ] Verify signed-in design/export/resolver flow, size/scannability and tenant permissions.
+- [ ] Blocked: production permanent QR printing until stable published domain approval; legacy Dave/service destinations require verified dealer URLs.
+
 ## StormBuddy screen frame refinement
 - [x] Colored screen boundaries and automotive sidebar picture.
 - [x] Upper-right toolbar language, palette and day/night controls; signed-in desktop/mobile checks and settings tests passed.
