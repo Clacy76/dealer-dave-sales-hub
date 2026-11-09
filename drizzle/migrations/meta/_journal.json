@@ -232,6 +232,13 @@
       "when": 1794191426473,
       "tag": "0032_customer_area_and_geo_cache",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1794194665631,
+      "tag": "0033_general_signage_and_qr",
+      "breakpoints": true
     }
   ]
 }

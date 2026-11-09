@@ -3138,6 +3138,251 @@ export type Database = {
           },
         ]
       }
+      signage_destinations: {
+        Row: {
+          approved: boolean
+          approved_by: string | null
+          card_id: string | null
+          dealership_id: string
+          id: string
+          kind: string
+          name: string
+          provenance: string
+          updated_at: string
+          url: string | null
+        }
+        Insert: {
+          approved?: boolean
+          approved_by?: string | null
+          card_id?: string | null
+          dealership_id: string
+          id?: string
+          kind?: string
+          name: string
+          provenance?: string
+          updated_at?: string
+          url?: string | null
+        }
+        Update: {
+          approved?: boolean
+          approved_by?: string | null
+          card_id?: string | null
+          dealership_id?: string
+          id?: string
+          kind?: string
+          name?: string
+          provenance?: string
+          updated_at?: string
+          url?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "signage_destinations_card_id_fkey"
+            columns: ["card_id"]
+            isOneToOne: false
+            referencedRelation: "business_cards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "signage_destinations_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      signage_jobs: {
+        Row: {
+          action: string
+          created_at: string
+          created_by: string
+          dealership_id: string
+          id: string
+          mode: string
+          sign_id: string
+          snapshot: Json
+        }
+        Insert: {
+          action: string
+          created_at?: string
+          created_by?: string
+          dealership_id: string
+          id?: string
+          mode: string
+          sign_id: string
+          snapshot: Json
+        }
+        Update: {
+          action?: string
+          created_at?: string
+          created_by?: string
+          dealership_id?: string
+          id?: string
+          mode?: string
+          sign_id?: string
+          snapshot?: Json
+        }
+        Relationships: [
+          {
+            foreignKeyName: "signage_jobs_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "signage_jobs_sign_id_fkey"
+            columns: ["sign_id"]
+            isOneToOne: false
+            referencedRelation: "signage_signs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      signage_scans: {
+        Row: {
+          assigned_to: string | null
+          campaign: string
+          dealership_id: string
+          id: string
+          placement: string
+          scanned_at: string
+          sign_id: string
+        }
+        Insert: {
+          assigned_to?: string | null
+          campaign: string
+          dealership_id: string
+          id?: string
+          placement: string
+          scanned_at?: string
+          sign_id: string
+        }
+        Update: {
+          assigned_to?: string | null
+          campaign?: string
+          dealership_id?: string
+          id?: string
+          placement?: string
+          scanned_at?: string
+          sign_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "signage_scans_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "signage_scans_sign_id_fkey"
+            columns: ["sign_id"]
+            isOneToOne: false
+            referencedRelation: "signage_signs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      signage_settings: {
+        Row: {
+          dealership_id: string
+          origin_confirmed: boolean
+          stable_origin: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          dealership_id: string
+          origin_confirmed?: boolean
+          stable_origin?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          dealership_id?: string
+          origin_confirmed?: boolean
+          stable_origin?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "signage_settings_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: true
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      signage_signs: {
+        Row: {
+          active: boolean
+          assigned_to: string | null
+          campaign: string
+          config: Json
+          created_at: string
+          created_by: string
+          dealership_id: string
+          destination_id: string | null
+          id: string
+          name: string
+          placement: string
+          token: string
+          updated_at: string
+          version: number
+        }
+        Insert: {
+          active?: boolean
+          assigned_to?: string | null
+          campaign?: string
+          config?: Json
+          created_at?: string
+          created_by?: string
+          dealership_id: string
+          destination_id?: string | null
+          id?: string
+          name: string
+          placement?: string
+          token?: string
+          updated_at?: string
+          version?: number
+        }
+        Update: {
+          active?: boolean
+          assigned_to?: string | null
+          campaign?: string
+          config?: Json
+          created_at?: string
+          created_by?: string
+          dealership_id?: string
+          destination_id?: string | null
+          id?: string
+          name?: string
+          placement?: string
+          token?: string
+          updated_at?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "signage_signs_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "signage_signs_destination_id_fkey"
+            columns: ["destination_id"]
+            isOneToOne: false
+            referencedRelation: "signage_destinations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       stip_links: {
         Row: {
           channel: string
@@ -3895,6 +4140,14 @@ export type Database = {
         Args: { _dealership_id: string; _rows: Json }
         Returns: number
       }
+      resolve_general_qr: {
+        Args: { _token: string }
+        Returns: {
+          dealer_name: string
+          sign_name: string
+          target_url: string
+        }[]
+      }
       resolve_vehicle_qr: {
         Args: { _ref?: string; _source?: string; _token: string }
         Returns: {
@@ -3917,6 +4170,24 @@ export type Database = {
         Returns: undefined
       }
       shares_dealership: { Args: { _a: string; _b: string }; Returns: boolean }
+      signage_counts: {
+        Args: { _dealer: string }
+        Returns: {
+          scans: number
+          sign_id: string
+        }[]
+      }
+      signage_export: {
+        Args: {
+          _action: string
+          _mode: string
+          _sign: string
+          _test_origin?: string
+        }
+        Returns: string
+      }
+      signage_origin_safe: { Args: { u: string }; Returns: boolean }
+      signage_target_safe: { Args: { d: string; u: string }; Returns: boolean }
       stip_add: { Args: { _deal: string; _kinds: string[] }; Returns: number }
       stip_create_link: {
         Args: { _channel: string; _deal: string }
