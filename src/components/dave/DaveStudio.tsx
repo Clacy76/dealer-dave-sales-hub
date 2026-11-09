@@ -15,6 +15,7 @@ import { studioOverview, saveDaveDraft, publishDaveVersion, previewVoice, startD
 import { LANGS, langOf, speechAvailable, type LangCode } from "@/lib/dave/languages";
 import { REQUIRED, STAGE_LABEL, validateConfig, type AgentConfig, type StageKey } from "@/lib/dave/road";
 import { cn } from "@/lib/utils";
+import { QrCampaignSettings } from "./QrCampaignSettings";
 
 const sel = "h-9 rounded-md border bg-background px-2 text-sm";
 const EXAMPLES: { title: string; lines: [string, string][] }[] = [
@@ -45,13 +46,14 @@ function Studio({ d, dealershipId }: { d: any; dealershipId: string }) {
     <div className="space-y-4">
       <div className="flex items-start gap-3 rounded-xl border border-kpi-amber/40 bg-kpi-amber/10 p-3 text-sm">
         <AlertTriangle className="mt-0.5 size-4 shrink-0 text-kpi-amber" />
-        <p><b>Customers don't reach this Dave yet.</b> Vehicle QR codes still open your existing DealerIQ pages. Everything here runs in the test chat until you approve switching customers over. Published settings are saved and ready for that switch.</p>
+        <p><b>Vehicle QR destinations remain unchanged.</b> Dealership-wide QR campaigns have a separate consent-gated inventory chat; configure and test them below. This persona playground remains a staff test chat.</p>
       </div>
       <div className="grid grid-cols-2 gap-2 rounded-2xl bg-sidebar p-3 text-sidebar-accent-foreground shadow-card sm:grid-cols-4">
         {[["Live version", live ? `v${live.version}` : "None", "text-kpi-teal"], ["Draft", draft ? `v${draft.version}` : "—", "text-kpi-blue"], ["Test chats", d.totalSessions, "text-kpi-purple"], ["Handoffs", d.handoffs, "text-kpi-green"]].map(([l, v, t]) => (
           <div key={l as string} className="rounded-xl border border-sidebar-border px-3 py-2"><p className={cn("font-display text-2xl font-bold", t as string)}>{v as any}</p><p className="text-[11px] text-sidebar-foreground">{l as string}</p></div>))}
       </div>
 
+      <QrCampaignSettings dealer={dealershipId} manager={true}/>
       <CollapsiblePanel id="dave-persona" title="Persona & greeting" icon={<UserRound className="size-5" />} tone="blue" summary={`${cfg.displayName} · ${cfg.tone} · ${cfg.length} replies · ${(cfg.languages?.length ? cfg.languages : ["en", "es"]).length} languages${cfg.bilingual ? " · auto-detect" : ""}`}>
         <div className="grid gap-3 md:grid-cols-2">
           <label className="text-xs font-medium">Display name<Input value={cfg.displayName} maxLength={40} onChange={(e) => set({ displayName: e.target.value })} /></label>
