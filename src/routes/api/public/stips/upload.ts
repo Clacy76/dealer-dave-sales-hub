@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { MAX_BYTES, sniffMime } from "@/lib/stips/states";
+import { readBoundedBody } from "@/lib/stips/bounded-body";
 
 /** Customer stip upload. The token (not a session) authorizes; the DB re-checks link state, item and limits. Files are encrypted before storage. */
 export const Route = createFileRoute("/api/public/stips/upload")({
@@ -7,8 +8,9 @@ export const Route = createFileRoute("/api/public/stips/upload")({
     handlers: {
       POST: async ({ request }) => {
         const bad = (m: string, s = 400) => Response.json({ error: m }, { status: s });
-        if (Number(request.headers.get("content-length") ?? 0) > MAX_BYTES + 64 * 1024) return bad("File is larger than 10 MB.", 413);
-        const form = await request.formData().catch(() => null);
+        const body = await readBoundedBody(request, MAX_BYTES + 64 * 1024);
+        if (!body) return bad("File is larger than 10 MB.", 413);
+        const form = await new Response(new Blob([body as BlobPart]), { headers: { "content-type": request.headers.get("content-type") ?? "" } }).formData().catch(() => null);
         const token = String(form?.get("token") ?? ""); const stip = String(form?.get("stip") ?? ""); const file = form?.get("file");
         if (!/^[a-f0-9]{64}$/.test(token) || !/^[0-9a-f-]{36}$/.test(stip) || !(file instanceof File)) return bad("Missing file or link.");
         if (file.size === 0 || file.size > MAX_BYTES) return bad("File must be between 1 byte and 10 MB.", 413);

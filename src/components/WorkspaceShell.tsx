@@ -1,6 +1,6 @@
-import { Link, useLocation } from "@tanstack/react-router";
+import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { PreferencesMenu } from "@/components/PreferencesMenu";
 import { usePrefs } from "@/lib/i18n";
 import { dealershipQuery } from "@/lib/queries";
@@ -21,6 +21,14 @@ export function WorkspaceShell({ title, subtitle, nav, children }: { title: stri
   const [open, setOpen] = useState(false);
   const { pathname } = useLocation();
   const { user } = useAuth();
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  async function signOut() {
+    await queryClient.cancelQueries();
+    queryClient.clear();
+    const { error } = await supabase.auth.signOut();
+    if (!error) await navigate({ to: "/auth", replace: true });
+  }
   const home = nav.find((n) => n.label === "Dashboard")?.to ?? nav[0]?.to ?? "/dashboard";
   const dealershipId = /^\/(?:c|d)\/([0-9a-f-]{36})/.exec(pathname)?.[1];
   const { t, nav: navT, setDealerPalette } = usePrefs();
@@ -74,7 +82,7 @@ export function WorkspaceShell({ title, subtitle, nav, children }: { title: stri
         <Link to="/app" search={{ switch: true }} className="flex min-h-11 items-center gap-2 rounded-md px-3 py-2 hover:bg-sidebar-accent">
           <ArrowLeftRight className="size-4" /> {t("nav.switchWorkspace")}
         </Link>
-        <Button variant="ghost" onClick={() => supabase.auth.signOut()} className="flex w-full justify-start gap-2 rounded-md px-3 py-2 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground">
+        <Button variant="ghost" onClick={signOut} className="flex w-full justify-start gap-2 rounded-md px-3 py-2 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground">
           <LogOut className="size-4" /> {t("nav.signOut")}
         </Button>
       </div>
