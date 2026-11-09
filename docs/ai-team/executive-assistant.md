@@ -20,6 +20,7 @@ Open the dealer `/d/<authorized-dealer-id>` or salesperson `/c/<authorized-deale
 - Dave attribution uses current handler or stored customer source, not a new fabricated event stream. Customer pipeline summary is lead-status counts, not deal forecasting. Reads are capped at 500 vehicles/leads, 30 conversations and 50 appointments; large directories need existing full tools.
 
 ## Verification and evidence
+26 tests across five files passed; latest preview build OK. Employee-role helper uses the existing `consultant` database role for salesperson access, alongside `owner` and `sales_manager`; no new role or permission schema was created.
 Owner preview in QA Synthetic Motors: one portrait loaded; inventory candidates returned; real QA Honda stock T100 preview used its stored $22,500 price and explicit missing-image placeholder; marketing review opened; actual conversation selected; unsaved lead review stayed blocked; today's appointments/pipeline read; SMS action denied; salesperson dashboard loaded. No customer mutation requests or browser runtime errors. Anonymous dashboard redirected to sign-in.
 
 Screenshots: `docs/ai-team/executive-screenshots/` (Day/Night, mobile, ad review, lead review). Browser script/log are temporary in `/tmp/browser/executive/`. Safety tests cover action modes, prohibited outbound/publication, missing prices, exact year and ambiguous models, employee-role allowlist, cross-dealer rejection and role-query errors. No publication, legacy changes, real customer mutations or schema migration.
