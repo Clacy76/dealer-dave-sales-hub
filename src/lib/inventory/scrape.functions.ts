@@ -14,7 +14,7 @@ export const scrapeDealerInventory = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) => z.object({ dealershipId: z.string().uuid(), urls: z.array(z.string().max(500)).min(1).max(5) }).parse(d))
   .handler(async ({ data, context }) => {
-    const { data: allowed } = await context.supabase.rpc("can_edit_inventory", { _user: context.userId, _dealership: data.dealershipId } as never);
+    const { data: allowed } = await context.supabase.rpc("can_edit_inventory", { _user_id: context.userId, _dealership_id: data.dealershipId });
     if (allowed !== true) return { ok: false as const, error: "Only owners, sales managers and inventory staff can scrape inventory." };
     const urls = data.urls.map(safeDealerUrl);
     if (urls.some((u) => !u)) return { ok: false as const, error: "Use public https website addresses only." };
