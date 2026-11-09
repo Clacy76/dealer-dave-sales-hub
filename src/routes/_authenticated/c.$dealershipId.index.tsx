@@ -15,7 +15,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { useWorkspace } from "@/lib/use-workspace";
 import { isManager } from "@/lib/modules";
 import { teamQuery } from "@/lib/queries";
-import { vehicleTitle, money } from "@/lib/inventory/queries";
+import { vehicleTitle, money, signedPhotoUrls } from "@/lib/inventory/queries";
+import { CollapsiblePanel, PanelPrefsProvider, TONE, type Tone } from "@/components/dashboard/CollapsiblePanel";
 import { customerName, label } from "@/lib/crm/queries";
 import { useAssistantFocus, AskAssistantButton } from "@/components/assistant/AssistantDock";
 import { MyBadge } from "@/components/crm/MyBadge";
@@ -45,6 +46,8 @@ function MyDay() {
   const nameOf = (id: string | null) => { const p = people.find((m) => m.user_id === id)?.profile; return id === me ? "You" : id ? (p?.full_name || p?.email || "Teammate") : "Unassigned"; };
   const mine = scope === "mine";
   const [picked, setPicked] = useState<string | null>(null);
+  const [leadView, setLeadView] = useState<"all" | "handoff" | "vehicle">("all");
+  const [todayView, setTodayView] = useState<"tasks" | "appts" | "unread">("tasks");
 
   const data = useQuery({
     queryKey: ["myday", dealershipId, scope],
@@ -80,6 +83,21 @@ function MyDay() {
   const openLeads = (d?.customers ?? []).filter((c) => !["sold", "lost"].includes(c.status));
   const waitingIds = new Set(waiting.map((h) => (d?.convs ?? []).find((c) => c.id === h.conversation_id)?.customer_id).filter(Boolean));
   const queueLeads = [...openLeads].sort((a, b) => Number(waitingIds.has(b.id)) - Number(waitingIds.has(a.id)));
+  const shownLeads = leadView === "handoff" ? queueLeads.filter((c) => waitingIds.has(c.id)) : leadView === "vehicle" ? queueLeads.filter((c) => c.vehicle_id) : queueLeads;
+  const vehicleIds = [...new Set(queueLeads.map((c) => c.vehicle_id).filter((x): x is string => !!x))].sort();
+  const thumbs = useQuery({
+    queryKey: ["lead-thumbs", dealershipId, vehicleIds.join(",")],
+    enabled: vehicleIds.length > 0,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("vehicles").select("id, year, make, model, trim_level, vehicle_photos(storage_path, position, caption)").in("id", vehicleIds);
+      if (error) throw error;
+      const covers = (data ?? []).map((v) => ({ v, p: [...(v.vehicle_photos ?? [])].sort((a, b) => a.position - b.position)[0] }));
+      const urls = await signedPhotoUrls(covers.flatMap((c) => (c.p ? [c.p.storage_path] : [])));
+      return Object.fromEntries(covers.map(({ v, p }) => [v.id, { title: vehicleTitle(v), url: p ? urls[p.storage_path] ?? null : null, sample: !!p?.caption && /^SYNTHETIC SAMPLE/i.test(p.caption) }])) as Record<string, { title: string; url: string | null; sample: boolean }>;
+    },
+  });
+  const spotCust = queueLeads.find((c) => c.id === (picked ?? queueLeads[0]?.id));
+  const spotVehicle = spotCust?.vehicle_id ? thumbs.data?.[spotCust.vehicle_id]?.title : undefined;
   const spotId = picked && queueLeads.some((c) => c.id === picked) ? picked : queueLeads[0]?.id ?? null;
 
   if (data.isLoading) return <p role="status" className="text-muted-foreground">Loading your day…</p>;
@@ -88,111 +106,126 @@ function MyDay() {
   return (
     <>
       <PageHeader eyebrow={`Salesperson command center · ${dealership?.name ?? ""}`} title={`${new Date(now).getHours() < 12 ? "Good morning" : new Date(now).getHours() < 17 ? "Good afternoon" : "Good evening"} — here's your day`} description={`${new Date(now).toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" })} · ${mine ? "Your customers" : "Whole team"} · ${waiting.length} handoff${waiting.length === 1 ? "" : "s"} waiting`} action={<MyBadge dealershipId={dealershipId} />} />
-      <div className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-4">
-        {([
-          { to: "/d/$dealershipId/leads", label: "Leads", hint: "Add or find a customer", icon: Users, tone: "blue" },
-          { to: "/d/$dealershipId/conversations", label: "Inbox", hint: `${unread.length} unread`, icon: MessageSquare, tone: "orange" },
-          { to: "/d/$dealershipId/deals", label: "Deal desk", hint: `${activeDeals.length} working`, icon: Calculator, tone: "green" },
-          { to: "/c/$dealershipId/inventory", label: "Inventory", hint: "Photos, prices, VINs", icon: Car, tone: "purple" },
-        ] as const).map((a) => (
-          <Link key={a.label} to={a.to} params={{ dealershipId }} className="group flex items-center gap-3 rounded-xl border bg-card p-3 shadow-card transition-all hover:-translate-y-0.5 hover:border-primary/40">
-            <span className={`grid size-10 shrink-0 place-items-center rounded-lg ${TONES[a.tone]}`}><a.icon className="size-5" /></span>
-            <span className="min-w-0"><span className="block text-sm font-bold">{a.label}</span><span className="block truncate text-[11px] text-muted-foreground">{a.hint}</span></span>
-            <ChevronRight className="ml-auto size-4 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
-          </Link>
-        ))}
-      </div>
-      {manager && (
-        <div className="mb-4 flex gap-1" role="radiogroup" aria-label="Scope">
-          <Button size="sm" variant={mine ? "default" : "outline"} onClick={() => setScope("mine")} role="radio" aria-checked={mine}>Mine</Button>
-          <Button size="sm" variant={!mine ? "default" : "outline"} onClick={() => setScope("team")} role="radio" aria-checked={!mine}>Team</Button>
+      <div className="mb-6 overflow-hidden rounded-2xl bg-sidebar text-sidebar-accent-foreground shadow-card">
+        <div className="grid grid-cols-2 md:grid-cols-5">
+          <Kpi href="#panel-handoffs" icon={<Bell className="size-4" />} tone="amber" label="Handoffs waiting" value={waiting.length} alert={overdue.length > 0} sub={overdue.length ? `${overdue.length} past 15-min target` : "Reply target 15 min"} />
+          <Kpi href="#panel-today" icon={<MessageSquare className="size-4" />} tone="blue" label="Unread" value={unread.length} sub="Conversations" />
+          <Kpi href="#panel-today" icon={<Clock className="size-4" />} tone="violet" label="Follow-ups due" value={dueTasks.length} alert={dueTasks.some((t) => new Date(t.due_at).getTime() < now)} sub="Today or overdue" />
+          <Kpi href="#panel-today" icon={<CalendarDays className="size-4" />} tone="teal" label="Appointments" value={todayAppts.length} sub="Today" />
+          <Kpi href="#panel-deals" icon={<CheckCircle2 className="size-4" />} tone="green" label="Active deals" value={activeDeals.length} sub="Working" />
         </div>
-      )}
-
-      <div className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-5">
-        <Tile tone="orange" icon={<Bell className="h-4 w-4" />} label="Handoffs waiting" value={waiting.length} alert={overdue.length > 0} sub={overdue.length ? `${overdue.length} past 15-min target` : "Reply target 15 min"} />
-        <Tile tone="blue" icon={<MessageSquare className="h-4 w-4" />} label="Unread conversations" value={unread.length} />
-        <Tile tone="purple" icon={<Clock className="h-4 w-4" />} label="Follow-ups due" value={dueTasks.length} alert={dueTasks.some((t) => new Date(t.due_at).getTime() < now)} sub="Today or overdue" />
-        <Tile tone="green" icon={<CalendarDays className="h-4 w-4" />} label="Appointments today" value={todayAppts.length} />
-        <Tile tone="orange" icon={<CheckCircle2 className="h-4 w-4" />} label="Active deals" value={activeDeals.length} />
       </div>
 
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
-        <div className="space-y-6">
-          <HandoffQueue dealershipId={dealershipId} queue={d!.queue} now={now} me={me} manager={manager} people={people} nameOf={nameOf} onChange={refresh} toAck={toAck} />
-          <Panel title="My lead queue" action={<Link to="/d/$dealershipId/leads" params={{ dealershipId }} className="text-sm underline">All leads</Link>}>
-            <p className="mb-2 text-xs text-muted-foreground">Pick a customer to load them in the spotlight below. Waiting handoffs are listed first.</p>
-            <ul className="space-y-1.5 text-sm" role="listbox" aria-label="Lead queue">
-              {queueLeads.slice(0, 12).map((c) => (
-                <li key={c.id}>
-                  <button type="button" role="option" aria-selected={spotId === c.id} onClick={() => setPicked(c.id)} className={`flex w-full flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left transition hover:border-primary/50 hover:bg-card ${spotId === c.id ? "border-primary bg-primary/5" : "border-border/60 bg-muted/30"}`}>
-                    <span className="flex items-center gap-2 font-medium"><span className="grid size-7 place-items-center rounded-full bg-kpi-blue/15 text-[10px] font-bold text-kpi-blue">{customerName(c).split(" ").map((w) => w[0]).slice(0, 2).join("")}</span>{customerName(c)} <Badge variant="secondary">{label(c.status)}</Badge>{waitingIds.has(c.id) && <Badge variant="destructive">Handoff waiting</Badge>}</span>
-                    <span className="text-xs text-muted-foreground">{mine ? `Added ${new Date(c.created_at).toLocaleDateString()}` : nameOf(c.assigned_to)}</span>
-                  </button>
-                </li>
-              ))}
-              {!queueLeads.length && <li className="py-3 text-muted-foreground">No assigned leads yet. Claim a handoff or add a lead.</li>}
-            </ul>
-          </Panel>
-          <Panel title={`Unread conversations (${unread.length})`} action={<Link to="/d/$dealershipId/conversations" params={{ dealershipId }} className="text-sm underline">Inbox</Link>}>
-            <ul className="divide-y text-sm">
-              {unread.slice(0, 8).map((c) => (
-                <li key={c.id} className="flex justify-between py-2"><span className="font-medium">{customerName(c.customer)}</span><span className="text-xs text-muted-foreground">{fmt(c.last_message_at)}</span></li>
-              ))}
-              {!unread.length && <li className="py-3 text-muted-foreground">All caught up.</li>}
-            </ul>
-          </Panel>
-          <Tasks dealershipId={dealershipId} me={me} tasks={d!.tasks} customers={d!.customers} now={now} onChange={refresh} />
-          <Appointments dealershipId={dealershipId} me={me} appts={d!.appts} customers={d!.customers} onChange={refresh} />
-          <Panel title="Active deals" action={<Link to="/d/$dealershipId/deals" params={{ dealershipId }} className="text-sm underline">Deal desk</Link>}>
-            <ul className="divide-y text-sm">
-              {activeDeals.slice(0, 8).map((x) => {
-                const last = [...(x.pencils ?? [])].sort((a, b) => a.created_at.localeCompare(b.created_at)).at(-1)?.results as { monthlyPayment?: number } | undefined;
+      <PanelPrefsProvider userId={me}>
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
+        <div className="min-w-0 space-y-5">
+          <div id="panel-handoffs" className="scroll-mt-4"><HandoffQueue dealershipId={dealershipId} queue={d!.queue} now={now} me={me} manager={manager} people={people} nameOf={nameOf} onChange={refresh} toAck={toAck} /></div>
+          <CollapsiblePanel id="leads" title="My leads" icon={<Users className="size-4" />} tone="blue"
+            summary={`${queueLeads.length} open${waitingIds.size ? ` · ${waitingIds.size} handoff waiting` : ""} · pick one to spotlight it`}
+            action={<Link to="/d/$dealershipId/leads" params={{ dealershipId }} className="text-xs font-semibold text-primary hover:underline">All leads</Link>}>
+            <Segmented value={leadView} onChange={setLeadView} options={[["all", `All (${queueLeads.length})`], ["handoff", `Handoff (${waitingIds.size})`], ["vehicle", `With vehicle (${queueLeads.filter((c) => c.vehicle_id).length})`]]} label="Lead filter" />
+            <ul className="mt-3 grid gap-2 sm:grid-cols-2" role="listbox" aria-label="Lead queue">
+              {shownLeads.slice(0, 12).map((c) => {
+                const v = c.vehicle_id ? thumbs.data?.[c.vehicle_id] : undefined;
                 return (
-                  <li key={x.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
-                    <Link to="/d/$dealershipId/deals/$dealId" params={{ dealershipId, dealId: x.id }} className="font-medium underline-offset-2 hover:underline">{customerName(x.customer)} · {x.vehicle ? vehicleTitle(x.vehicle) : "No vehicle"}</Link>
-                    <span className="text-xs">{label(x.status)} · {x.pencils?.length ?? 0} pencils{last?.monthlyPayment ? ` · ${money(last.monthlyPayment)}/mo` : ""}</span>
+                  <li key={c.id}>
+                    <button type="button" role="option" aria-selected={spotId === c.id} onClick={() => { setPicked(c.id); document.getElementById("panel-spotlight")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}
+                      className={`flex w-full items-center gap-3 rounded-xl border p-2 text-left transition hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-card ${spotId === c.id ? "border-primary bg-primary/5 ring-1 ring-primary/30" : "bg-muted/30"}`}>
+                      <span className="relative h-14 w-20 shrink-0 overflow-hidden rounded-lg bg-sidebar">
+                        {v?.url ? <img src={v.url} alt={v.title} loading="lazy" className="size-full object-cover" /> : <span className="grid size-full place-items-center text-sidebar-foreground"><Car className="size-5 opacity-60" /></span>}
+                        {v?.sample && <span className="absolute inset-x-0 bottom-0 bg-sidebar/80 text-center text-[8px] font-bold uppercase text-sidebar-accent-foreground">Sample</span>}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="flex items-center gap-1.5"><span className="truncate text-sm font-bold">{customerName(c)}</span>{waitingIds.has(c.id) && <span className="size-2 shrink-0 animate-pulse rounded-full bg-destructive" aria-label="Handoff waiting" />}</span>
+                        <span className="block truncate text-xs text-muted-foreground">{v ? v.title : "No vehicle linked"}</span>
+                        <span className="mt-0.5 flex gap-1"><Badge variant="secondary" className="px-1.5 py-0 text-[10px]">{label(c.status)}</Badge>{!mine && <span className="truncate text-[10px] text-muted-foreground">{nameOf(c.assigned_to)}</span>}</span>
+                      </span>
+                    </button>
                   </li>
                 );
               })}
-              {!activeDeals.length && <li className="py-3 text-muted-foreground">No active deals.</li>}
+              {!shownLeads.length && <li className="py-3 text-sm text-muted-foreground">No leads in this view.</li>}
             </ul>
-          </Panel>
+          </CollapsiblePanel>
+          <div id="panel-today" className="scroll-mt-4">
+            <CollapsiblePanel id="today" title="Today's tasks & appointments" icon={<CalendarDays className="size-4" />} tone="teal"
+              summary={`${dueTasks.length} follow-up${dueTasks.length === 1 ? "" : "s"} due · ${todayAppts.length} appointment${todayAppts.length === 1 ? "" : "s"} today · ${unread.length} unread`}>
+              <Segmented value={todayView} onChange={setTodayView} options={[["tasks", `Follow-ups (${d!.tasks.length})`], ["appts", `Appointments (${d!.appts.length})`], ["unread", `Unread (${unread.length})`]]} label="Today view" />
+              <div className="mt-3">
+                {todayView === "tasks" && <Tasks dealershipId={dealershipId} me={me} tasks={d!.tasks} customers={d!.customers} now={now} onChange={refresh} />}
+                {todayView === "appts" && <Appointments dealershipId={dealershipId} me={me} appts={d!.appts} customers={d!.customers} onChange={refresh} />}
+                {todayView === "unread" && (
+                  <ul className="divide-y text-sm">
+                    {unread.slice(0, 8).map((c) => <li key={c.id} className="flex justify-between py-2"><span className="font-medium">{customerName(c.customer)}</span><span className="text-xs text-muted-foreground">{fmt(c.last_message_at)}</span></li>)}
+                    {!unread.length && <li className="py-3 text-muted-foreground">All caught up.</li>}
+                    <li className="pt-2"><Link to="/d/$dealershipId/conversations" params={{ dealershipId }} className="text-xs font-semibold text-primary hover:underline">Open inbox</Link></li>
+                  </ul>
+                )}
+              </div>
+            </CollapsiblePanel>
+          </div>
+          <div id="panel-deals" className="scroll-mt-4">
+            <CollapsiblePanel id="deals" title="Active deals" icon={<Calculator className="size-4" />} tone="green" defaultOpen={false}
+              summary={`${activeDeals.length} working`} action={<Link to="/d/$dealershipId/deals" params={{ dealershipId }} className="text-xs font-semibold text-primary hover:underline">Deal desk</Link>}>
+              <ul className="divide-y text-sm">
+                {activeDeals.slice(0, 8).map((x) => {
+                  const last = [...(x.pencils ?? [])].sort((a, b) => a.created_at.localeCompare(b.created_at)).at(-1)?.results as { monthlyPayment?: number } | undefined;
+                  return (
+                    <li key={x.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                      <Link to="/d/$dealershipId/deals/$dealId" params={{ dealershipId, dealId: x.id }} className="font-medium underline-offset-2 hover:underline">{customerName(x.customer)} · {x.vehicle ? vehicleTitle(x.vehicle) : "No vehicle"}</Link>
+                      <span className="text-xs">{label(x.status)} · {x.pencils?.length ?? 0} pencils{last?.monthlyPayment ? ` · ${money(last.monthlyPayment)}/mo` : ""}</span>
+                    </li>
+                  );
+                })}
+                {!activeDeals.length && <li className="py-3 text-muted-foreground">No active deals.</li>}
+              </ul>
+            </CollapsiblePanel>
+          </div>
         </div>
-        <div className="space-y-6">
-          <Copilot dealershipId={dealershipId} me={me} customers={d!.customers} timezone={dealership?.timezone ?? "America/Chicago"} onChange={refresh} />
-          <Performance me={me} deals={d!.deals} customers={d!.customers} queueClaimed={d!.convs} mine={mine} />
-          <Panel title="My digital card & QR"><p className="flex gap-2 text-sm text-muted-foreground"><QrCode className="h-5 w-5 shrink-0" />Your card, QR, views and contact requests live on My Card & Profile.</p></Panel>
-          <MyTraining />
+        <div className="min-w-0 space-y-5">
+          <CollapsiblePanel id="assistant" title="My AI Assistant" icon={<Sparkles className="size-4" />} tone="blue" summary="Closer · scripts, summaries, drafts, training — you confirm every action">
+            <Copilot dealershipId={dealershipId} me={me} customers={d!.customers} timezone={dealership?.timezone ?? "America/Chicago"} onChange={refresh} />
+          </CollapsiblePanel>
+          <CollapsiblePanel id="numbers" title="My numbers" icon={<CheckCircle2 className="size-4" />} tone="green" defaultOpen={false} summary="Last 30 days from real records"
+            action={<Link to="/c/$dealershipId/profile" params={{ dealershipId }} className="flex items-center gap-1 text-xs font-semibold text-primary hover:underline"><QrCode className="size-3.5" />My card</Link>}>
+            <Performance me={me} deals={d!.deals} customers={d!.customers} queueClaimed={d!.convs} mine={mine} />
+          </CollapsiblePanel>
+          <CollapsiblePanel id="training" title="My Training" icon={<GraduationCap className="size-4" />} tone="violet" summary="DealerIQ Academy courses · progress not connected yet">
+            <MyTraining embedded />
+          </CollapsiblePanel>
         </div>
       </div>
-      <div className="mt-6">{spotId ? <Spotlight key={spotId} dealershipId={dealershipId} customerId={spotId} me={me} /> : <Panel title="Customer & Vehicle Spotlight"><p className="text-sm text-muted-foreground">No leads to spotlight yet.</p></Panel>}</div>
+      <div id="panel-spotlight" className="mt-5 scroll-mt-4">
+        <CollapsiblePanel id="spotlight" title="Customer & Vehicle Spotlight" icon={<Car className="size-4" />} tone="teal"
+          summary={spotCust ? `Featured: ${customerName(spotCust)}${spotVehicle ? ` · ${spotVehicle}` : " · no vehicle linked"}` : "No leads yet"}>
+          {spotId ? <Spotlight key={spotId} dealershipId={dealershipId} customerId={spotId} me={me} embedded /> : <p className="text-sm text-muted-foreground">No leads to spotlight yet.</p>}
+        </CollapsiblePanel>
+      </div>
+      </PanelPrefsProvider>
     </>
   );
 }
 
-const TONES = { blue: "bg-kpi-blue/15 text-kpi-blue", orange: "bg-kpi-orange/15 text-kpi-orange", green: "bg-kpi-green/15 text-kpi-green", purple: "bg-kpi-purple/15 text-kpi-purple" } as const;
-const BARS = { blue: "bg-kpi-blue", orange: "bg-kpi-orange", green: "bg-kpi-green", purple: "bg-kpi-purple" } as const;
-function Tile({ icon, label: l, value, sub, alert, tone = "blue" }: { icon: React.ReactNode; label: string; value: number; sub?: string; alert?: boolean; tone?: keyof typeof TONES }) {
+function Segmented<T extends string>({ value, onChange, options, label: l }: { value: T; onChange: (v: T) => void; options: [T, string][]; label: string }) {
   return (
-    <div className={`relative overflow-hidden rounded-xl border bg-gradient-to-br from-card to-muted/60 p-4 shadow-card ${alert ? "border-destructive ring-2 ring-destructive/20" : ""}`}>
-      <span className={`absolute inset-x-0 top-0 h-1 ${BARS[tone]}`} />
-      <div className="flex items-center justify-between"><p className="text-xs font-medium text-muted-foreground">{l}</p><span className={`grid size-8 place-items-center rounded-lg ${TONES[tone]}`}>{icon}</span></div>
-      <p className="mt-2 font-display text-4xl font-extrabold tracking-tight">{value}</p>
-      {sub && <p className={`text-xs ${alert ? "text-destructive" : "text-muted-foreground"}`}>{sub}</p>}
+    <div role="tablist" aria-label={l} className="inline-flex max-w-full flex-wrap gap-1 rounded-xl bg-muted p-1">
+      {options.map(([v, t]) => (
+        <button key={v} type="button" role="tab" aria-selected={value === v} onClick={() => onChange(v)}
+          className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${value === v ? "bg-card text-foreground shadow-card" : "text-muted-foreground hover:text-foreground"}`}>{t}</button>
+      ))}
     </div>
   );
 }
-function Panel({ title, action, children }: { title: string; action?: React.ReactNode; children: React.ReactNode }) {
+
+function Kpi({ href, icon, label: l, value, sub, alert, tone }: { href: string; icon: React.ReactNode; label: string; value: number; sub?: string; alert?: boolean; tone: Tone }) {
   return (
-    <section className="overflow-hidden rounded-xl border bg-card shadow-card">
-      <div className="flex items-center justify-between border-b bg-muted/40 px-4 py-3"><h2 className="flex items-center gap-2 font-semibold"><span className="h-4 w-1 rounded-full bg-primary" />{title}</h2>{action}</div>
-      <div className="p-4">{children}</div>
-    </section>
+    <a href={href} className="group relative block border-sidebar-border p-4 transition hover:bg-sidebar-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sidebar-ring max-md:border-b max-md:odd:border-r md:border-r md:last:border-r-0">
+      <div className="flex items-center gap-2"><span className={`grid size-7 place-items-center rounded-lg ${alert ? TONE.red.chip : TONE[tone].chip}`}>{icon}</span><span className="text-xs font-medium text-sidebar-foreground">{l}</span></div>
+      <p className={`mt-2 font-display text-4xl font-extrabold tracking-tight ${alert ? "text-destructive" : ""}`}>{value}</p>
+      {sub && <p className={`text-[11px] ${alert ? "font-semibold text-destructive" : "text-sidebar-foreground"}`}>{sub}</p>}
+    </a>
   );
 }
-
-type QueueRow = { conversation_id: string; customer_first_name: string; channel: string; reason: string | null; status: string; requested_at: string | null; sla_due_at: string | null; claimed_by: string | null; claimed_at: string | null; ack_at: string | null };
 
 function HandoffQueue({ dealershipId, queue, now, me, manager, people, nameOf, onChange, toAck }: {
   dealershipId: string; queue: QueueRow[]; now: number; me: string; manager: boolean;
@@ -209,7 +242,9 @@ function HandoffQueue({ dealershipId, queue, now, me, manager, people, nameOf, o
     if (a.error || b.error) toast.error((a.error ?? b.error)!.message); else { toast.success("Reassigned. Logged in activity."); onChange(); }
   }
   return (
-    <Panel title="Dave → salesperson handoffs">
+    <CollapsiblePanel id="handoffs" title="Dave → salesperson handoffs" icon={<Bell className="size-4" />} tone="amber"
+      urgent={queue.some((h) => h.status === "requested") || toAck.length > 0}
+      summary={queue.some((h) => h.status === "requested") ? `${queue.filter((h) => h.status === "requested").length} waiting for a salesperson — claim now` : toAck.length ? `${toAck.length} claimed by you, needs acknowledgement` : "No handoffs waiting"}>
       {toAck.map((h) => <AckCard key={h.conversation_id} dealershipId={dealershipId} h={h} me={me} onChange={onChange} />)}
       <ul className="divide-y text-sm">
         {queue.filter((h) => !(h.status === "claimed" && h.claimed_by === me)).map((h) => {
@@ -238,7 +273,7 @@ function HandoffQueue({ dealershipId, queue, now, me, manager, people, nameOf, o
         {!queue.length && <li className="py-3 text-muted-foreground">No handoffs waiting.</li>}
       </ul>
       <p className="mt-2 text-xs text-muted-foreground">Dave's automatic customer chat isn't switched on yet, so handoffs come from staff using "Request salesperson" in Conversations.</p>
-    </Panel>
+    </CollapsiblePanel>
   );
 }
 
@@ -284,7 +319,7 @@ function Tasks({ dealershipId, me, tasks, customers, now, onChange }: { dealersh
     if (error) toast.error(error.message); else onChange();
   }
   return (
-    <Panel title="Follow-ups & tasks">
+    <>
       <ul className="mb-3 divide-y text-sm">
         {tasks.slice(0, 12).map((t) => {
           const late = new Date(t.due_at).getTime() < now;
@@ -305,7 +340,7 @@ function Tasks({ dealershipId, me, tasks, customers, now, onChange }: { dealersh
         <Input name="due" type="datetime-local" required aria-label="Due" />
         <Button type="submit">Add</Button>
       </form>
-    </Panel>
+    </>
   );
 }
 
@@ -321,7 +356,7 @@ function Appointments({ dealershipId, me, appts, customers, onChange }: { dealer
     if (error) toast.error(error.message); else onChange();
   }
   return (
-    <Panel title="Upcoming appointments">
+    <>
       <ul className="mb-3 divide-y text-sm">
         {appts.slice(0, 10).map((a) => (
           <li key={a.id} className="flex flex-wrap items-center gap-2 py-2">
@@ -339,7 +374,7 @@ function Appointments({ dealershipId, me, appts, customers, onChange }: { dealer
         <Input name="start" type="datetime-local" required aria-label="Appointment time" />
         <Button type="submit">Schedule</Button>
       </form>
-    </Panel>
+    </>
   );
 }
 
@@ -349,14 +384,14 @@ function Performance({ me, deals, customers, queueClaimed, mine }: { me: string;
   const newLeads = customers.filter((c) => new Date(c.created_at).getTime() > since).length;
   const working = deals.filter((x) => !["sold", "lost"].includes(x.status)).length;
   return (
-    <Panel title="Last 30 days">
+    <>
       <dl className="grid grid-cols-3 gap-2 text-center">
         <div><dt className="text-xs text-muted-foreground">New leads</dt><dd className="font-display text-2xl font-bold">{newLeads}</dd></div>
         <div><dt className="text-xs text-muted-foreground">Deals working</dt><dd className="font-display text-2xl font-bold">{working}</dd></div>
         <div><dt className="text-xs text-muted-foreground">Sold</dt><dd className="font-display text-2xl font-bold">{sold}</dd></div>
       </dl>
       <p className="mt-2 text-xs text-muted-foreground">Counted from real records only. {queueClaimed.length} open conversations in view.</p>
-    </Panel>
+    </>
   );
 }
 
@@ -410,8 +445,7 @@ function Copilot({ dealershipId, me, customers, timezone, onChange }: { dealersh
   }
 
   return (
-    <section className="rounded-lg border-2 border-primary/40 bg-card p-4 shadow-card">
-      <h2 className="mb-1 flex items-center gap-2 font-semibold"><Sparkles className="h-4 w-4" />Sales copilot <Badge variant="secondary">Closer</Badge></h2>
+    <div>
       <p className="mb-3 text-xs text-muted-foreground">Suggestions only. Nothing is sent to customers, and every action asks you first and is logged. Never promises financing.</p>
       <div className="space-y-2">
         <Label htmlFor="cp-cust" className="text-xs">Customer</Label>
@@ -454,6 +488,6 @@ function Copilot({ dealershipId, me, customers, timezone, onChange }: { dealersh
           </>) : <p>{out.text}</p>)}
         </div>
       )}
-    </section>
+    </div>
   );
 }

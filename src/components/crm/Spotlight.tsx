@@ -17,7 +17,7 @@ import { copilot } from "@/lib/agents/copilot.functions";
 const fmt = (s: string) => new Date(s).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 
 /** Bottom panel: the selected customer, their real interested vehicle and what to do next. All reads run under RLS as the signed-in user. */
-export function Spotlight({ dealershipId, customerId, me }: { dealershipId: string; customerId: string; me: string }) {
+export function Spotlight({ dealershipId, customerId, me, embedded = false }: { dealershipId: string; customerId: string; me: string; embedded?: boolean }) {
   const qc = useQueryClient();
   const run = useServerFn(copilot);
   const [summary, setSummary] = useState<string | null>(null);
@@ -66,9 +66,9 @@ export function Spotlight({ dealershipId, customerId, me }: { dealershipId: stri
   }
 
   return (
-    <section className="overflow-hidden rounded-2xl border-2 border-primary/30 bg-card shadow-card" aria-label="Customer and vehicle spotlight">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-sidebar px-4 py-3 text-sidebar-accent-foreground">
-        <h2 className="flex items-center gap-2 font-semibold"><span className="grid size-8 place-items-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground"><Car className="size-4" /></span><span><span className="block text-[10px] font-bold uppercase tracking-[0.2em] text-sidebar-primary">Featured customer</span>Customer & Vehicle Spotlight</span></h2>
+    <section className={embedded ? "-mx-5 -mb-5 -mt-4 overflow-hidden" : "overflow-hidden rounded-2xl border-2 border-primary/30 bg-card shadow-card"} aria-label="Customer and vehicle spotlight">
+      <div className={embedded ? "flex flex-wrap items-center justify-end gap-2 border-b bg-muted/40 px-4 py-2" : "flex flex-wrap items-center justify-between gap-2 border-b bg-sidebar px-4 py-3 text-sidebar-accent-foreground"}>
+        {!embedded && <h2 className="flex items-center gap-2 font-semibold"><span className="grid size-8 place-items-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground"><Car className="size-4" /></span><span><span className="block text-[10px] font-bold uppercase tracking-[0.2em] text-sidebar-primary">Featured customer</span>Customer & Vehicle Spotlight</span></h2>}
         <div className="flex flex-wrap gap-2 text-foreground">
           <Button size="sm" variant="outline" asChild><Link to="/d/$dealershipId/leads" params={{ dealershipId }}><UserRound className="mr-1 size-4" />View lead</Link></Button>
           <Button size="sm" variant="outline" asChild><Link to="/d/$dealershipId/conversations" params={{ dealershipId }}><MessageSquare className="mr-1 size-4" />Open conversation</Link></Button>

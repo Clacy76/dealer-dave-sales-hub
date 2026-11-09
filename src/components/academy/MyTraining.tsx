@@ -5,16 +5,16 @@ import { Badge } from "@/components/ui/badge";
 import { academyModules, academyUrl, searchAcademy, ACADEMY_BASE } from "@/lib/academy/catalog";
 
 /** My Training: browse/search real Academy courses and open them in Academy. Progress stays in Academy. */
-export function MyTraining({ limit = 5 }: { limit?: number }) {
+export function MyTraining({ limit = 5, embedded = false }: { limit?: number; embedded?: boolean }) {
   const [q, setQ] = useState("");
   const list = q.trim() ? searchAcademy(q) : academyModules;
   return (
-    <section className="overflow-hidden rounded-xl border bg-card shadow-card" aria-label="My training">
-      <div className="flex items-center justify-between border-b bg-kpi-purple/10 px-4 py-3">
-        <h2 className="flex items-center gap-2 font-semibold"><span className="grid size-8 place-items-center rounded-lg bg-kpi-purple/15 text-kpi-purple"><GraduationCap className="size-4" /></span>My Training</h2>
+    <section className={embedded ? "" : "overflow-hidden rounded-xl border bg-card shadow-card"} aria-label="My training">
+      <div className={embedded ? "flex justify-end" : "flex items-center justify-between border-b bg-kpi-purple/10 px-4 py-3"}>
+        {!embedded && <h2 className="flex items-center gap-2 font-semibold"><span className="grid size-8 place-items-center rounded-lg bg-kpi-purple/15 text-kpi-purple"><GraduationCap className="size-4" /></span>My Training</h2>}
         <a href={`${ACADEMY_BASE}/academy`} target="_blank" rel="noopener noreferrer" className="text-sm font-medium text-primary hover:underline">Open Academy ↗</a>
       </div>
-      <div className="space-y-3 p-4">
+      <div className={embedded ? "space-y-3 pt-2" : "space-y-3 p-4"}>
         <div className="relative"><Search className="absolute left-2.5 top-2.5 size-4 text-muted-foreground" /><Input aria-label="Search Academy courses" placeholder="Search Academy, e.g. objections, F&I, BDC" className="pl-8" value={q} onChange={(e) => setQ(e.target.value)} /></div>
         <ul className="space-y-1.5">
           {list.slice(0, limit).map((m) => (
