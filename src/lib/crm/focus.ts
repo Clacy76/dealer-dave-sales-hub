@@ -27,12 +27,12 @@ export function applyOrder(defaults: string[], saved: unknown): string[] {
 export function move(order: string[], id: string, dir: -1 | 1): string[] {
   const i = order.indexOf(id), j = i + dir;
   if (i < 0 || j < 0 || j >= order.length) return order;
-  const n = [...order]; [n[i], n[j]] = [n[j], n[i]]; return n;
+  const n = [...order]; const t = n[i]!; n[i] = n[j]!; n[j] = t; return n;
 }
 export type Layout = { landing: "focus" | "full"; main: string[]; side: string[] };
 export const layoutKey = (userId: string) => `dq:myday-layout:v1:${userId}`;
 export function readLayout(raw: string | null, mainDefaults: string[], sideDefaults: string[]): Layout {
   let v: Record<string, unknown> = {};
   try { const p = raw ? JSON.parse(raw) : {}; if (p && typeof p === "object" && !Array.isArray(p)) v = p; } catch { /* ignore */ }
-  return { landing: v.landing === "full" ? "full" : "focus", main: applyOrder(mainDefaults, v.main), side: applyOrder(sideDefaults, v.side) };
+  return { landing: v["landing"] === "full" ? "full" : "focus", main: applyOrder(mainDefaults, v["main"]), side: applyOrder(sideDefaults, v["side"]) };
 }

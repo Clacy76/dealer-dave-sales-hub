@@ -81,7 +81,7 @@ const URG: Record<Urgency, { icon: typeof Info; cls: string; label: string }> = 
 
 /** One prioritized next action, with the rest of the queue as small chips. Counts come from the page's scoped queries. */
 export function WhatNeedsMeNow({ items, onGo }: { items: FocusItem[]; onGo: (target: string) => void }) {
-  const [top, ...rest] = items; const u = URG[top.urgency]; const Icon = u.icon;
+  const top = items[0]!; const rest = items.slice(1); const u = URG[top.urgency]; const Icon = u.icon;
   return (
     <section aria-labelledby="needs-me-now" className="mb-5 rounded-2xl border bg-card p-5 shadow-card">
       <h2 id="needs-me-now" className="text-xs font-bold uppercase tracking-widest text-muted-foreground">What needs me now?</h2>
@@ -120,7 +120,7 @@ export function Hs36Mine({ dealershipId, me }: { dealershipId: string; me: strin
     <CollapsiblePanel id="hs36-mine" title="HarborShield enrollments" icon={<ShieldCheck className="size-4" />} tone="teal" defaultOpen={false}
       summary={q.isLoading ? "Loading…" : total ? `${total} invited by you · ${c("accepted")} accepted` : "No gifts sent yet — use Gift HarborShield on a sold customer"}>
       <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        {[["Invited", "invited"], ["Accepted", "accepted"], ["Declined", "declined"], ["Expired", "expired"]].map(([l, st]) => (
+        {([["Invited", "invited"], ["Accepted", "accepted"], ["Declined", "declined"], ["Expired", "expired"]] as const).map(([l, st]) => (
           <div key={st} className="rounded-lg bg-muted/50 p-3"><dt className="text-xs text-muted-foreground">{l}</dt><dd className="font-display text-2xl font-bold">{c(st)}</dd></div>
         ))}
       </dl>
