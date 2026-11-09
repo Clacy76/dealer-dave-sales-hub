@@ -126,7 +126,6 @@ export function ExecutiveAssistant({ dealershipId }: { dealershipId: string; rol
       </div>
       {composer}{micState}
       <details className="text-xs text-muted-foreground"><summary className="cursor-pointer">Availability & limits</summary><div className="mt-2 space-y-2"><p>Priorities reflect unresolved saved records, refreshed every five seconds while visible. The count is unresolved work, not unread messages. Scheduled appointments have no separate confirmation state. Full voice and per-task snooze are unavailable. Read-only lookups do not call a model; general chat uses existing AI access and limits. Lead writes remain blocked pending isolated staging.</p><p>Illustrated identity, not real staff. No customer contact or publication occurs here.</p><Button variant="ghost" size="sm" disabled={!open} onClick={() => open?.()}><Sparkles className="size-4"/>Ask {name}</Button></div></details>
-    <div className="sticky bottom-0 space-y-1 border-t bg-background pt-3">{composer}{micState}</div>
     </div></SheetContent></Sheet>
   </section>;
 }
