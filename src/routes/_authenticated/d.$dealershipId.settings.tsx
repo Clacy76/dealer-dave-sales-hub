@@ -1,5 +1,5 @@
 import { pageMeta } from "@/lib/route-meta";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -68,6 +68,7 @@ function Settings() {
   return (
     <>
       <PageHeader title="Settings" description="Branding, contact details, Dave, lead routing, and print defaults." />
+      <Link to="/d/$dealershipId/follow-up" params={{ dealershipId }} className="mb-6 block rounded-xl border bg-card p-4 text-sm shadow-card hover:border-primary"><span className="font-semibold">Dave follow-up cadence & contact rules →</span><span className="block text-muted-foreground">Business hours, quiet hours, weekly limits, templates and cadences.</span></Link>
       <form onSubmit={save} className="space-y-8">
         <fieldset disabled={!canEdit} className="grid gap-4 rounded-lg border bg-card p-6 shadow-card md:grid-cols-2">
           <legend className="px-1 font-bold">Dealership</legend>
