@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { decideTouch, nextAllowed, isAllowedTime, planSchedule, renderTemplate, validateTemplate, PRESET_STEPS, TRIGGERS, type Channel, type Consent, type Hours, type Step } from "./engine";
+import { createCallTask } from "./call-task";
 
 type Ctx = { supabase: any; userId: string };
 const uuid = z.string().uuid();
@@ -245,11 +246,11 @@ export async function processDue(d: string, actor: string | null) {
     else if (dec.action === "defer") patch = { reason: dec.reason, scheduled_for: dec.until.toISOString() };
     else if (dec.action === "hold") patch = { status: "held", reason: dec.reason, body_preview: preview };
     else if (dec.action === "call_task") {
-      if (cust?.assigned_to) await a.from("sales_tasks").insert({ dealership_id: d, customer_id: t.customer_id, assigned_to: cust.assigned_to, kind: "call", title: `Dave follow-up: call ${cust.first_name}`.slice(0, 200), due_at: now.toISOString(), source: "dave", created_by: cust.assigned_to });
-      patch = { status: cust?.assigned_to ? "sent" : "skipped", reason: cust?.assigned_to ? "call_task_created" : "no_salesperson_assigned", body_preview: preview };
+      patch = { ...await createCallTask(!!cust?.assigned_to, () => a.from("sales_tasks").insert({ dealership_id: d, customer_id: t.customer_id, assigned_to: cust.assigned_to, kind: "call", title: `Dave follow-up: call ${cust.first_name}`.slice(0, 200), due_at: now.toISOString(), source: "dave", created_by: cust.assigned_to })), body_preview: preview };
     } else {
+      if (!provider || !preview || !cust) throw new Error("Follow-up delivery prerequisites unavailable.");
       const to = t.channel === "email" ? cust.email : cust.phone;
-      const r = await provider!.send(to, preview!, tpl?.subject ? renderTemplate(tpl.subject, "phone", facts) : undefined);
+      const r = await provider.send(to, preview, tpl?.subject ? renderTemplate(tpl.subject, "phone", facts) : undefined);
       if (r.ok) patch = { status: "sent", reason: null, provider_message_id: r.id, body_preview: preview };
       else if (r.retryable && t.attempts + 1 < 3) patch = { reason: `retry: ${r.error}`.slice(0, 200), scheduled_for: new Date(now.getTime() + 15 * 60e3 * (t.attempts + 1)).toISOString() };
       else patch = { status: "failed", reason: r.error.slice(0, 200), body_preview: preview };
