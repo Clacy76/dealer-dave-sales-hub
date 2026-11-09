@@ -17,6 +17,7 @@ import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedAppRouteImport } from './routes/_authenticated/app'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as CardTokenRouteImport } from './routes/card.$token'
+import { Route as Hs36TokenRouteImport } from './routes/hs36.$token'
 import { Route as InviteTokenRouteImport } from './routes/invite.$token'
 import { Route as VTokenRouteImport } from './routes/v.$token'
 import { Route as AuthenticatedCDealershipIdRouteImport } from './routes/_authenticated/c.$dealershipId'
@@ -29,6 +30,7 @@ import { Route as AuthenticatedDDealershipIdIndexRouteImport } from './routes/_a
 import { Route as AuthenticatedDDealershipIdConversationsRouteImport } from './routes/_authenticated/d.$dealershipId.conversations'
 import { Route as AuthenticatedDDealershipIdDaveRouteImport } from './routes/_authenticated/d.$dealershipId.dave'
 import { Route as AuthenticatedDDealershipIdFollowUpRouteImport } from './routes/_authenticated/d.$dealershipId.follow-up'
+import { Route as AuthenticatedDDealershipIdHarborshieldRouteImport } from './routes/_authenticated/d.$dealershipId.harborshield'
 import { Route as AuthenticatedDDealershipIdIntegrationsRouteImport } from './routes/_authenticated/d.$dealershipId.integrations'
 import { Route as AuthenticatedDDealershipIdLeadsRouteImport } from './routes/_authenticated/d.$dealershipId.leads'
 import { Route as AuthenticatedDDealershipIdLendersRouteImport } from './routes/_authenticated/d.$dealershipId.lenders'
@@ -85,6 +87,11 @@ const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
 const CardTokenRoute = CardTokenRouteImport.update({
   id: '/card/$token',
   path: '/card/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const Hs36TokenRoute = Hs36TokenRouteImport.update({
+  id: '/hs36/$token',
+  path: '/hs36/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
 const InviteTokenRoute = InviteTokenRouteImport.update({
@@ -155,6 +162,12 @@ const AuthenticatedDDealershipIdFollowUpRoute =
   AuthenticatedDDealershipIdFollowUpRouteImport.update({
     id: '/follow-up',
     path: '/follow-up',
+    getParentRoute: () => AuthenticatedDDealershipIdRoute,
+  } as any)
+const AuthenticatedDDealershipIdHarborshieldRoute =
+  AuthenticatedDDealershipIdHarborshieldRouteImport.update({
+    id: '/harborshield',
+    path: '/harborshield',
     getParentRoute: () => AuthenticatedDDealershipIdRoute,
   } as any)
 const AuthenticatedDDealershipIdIntegrationsRoute =
@@ -272,6 +285,7 @@ export interface FileRoutesByFullPath {
   '/app': typeof AuthenticatedAppRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/card/$token': typeof CardTokenRoute
+  '/hs36/$token': typeof Hs36TokenRoute
   '/invite/$token': typeof InviteTokenRoute
   '/v/$token': typeof VTokenRoute
   '/c/$dealershipId': typeof AuthenticatedCDealershipIdRouteWithChildren
@@ -282,6 +296,7 @@ export interface FileRoutesByFullPath {
   '/d/$dealershipId/conversations': typeof AuthenticatedDDealershipIdConversationsRoute
   '/d/$dealershipId/dave': typeof AuthenticatedDDealershipIdDaveRoute
   '/d/$dealershipId/follow-up': typeof AuthenticatedDDealershipIdFollowUpRoute
+  '/d/$dealershipId/harborshield': typeof AuthenticatedDDealershipIdHarborshieldRoute
   '/d/$dealershipId/integrations': typeof AuthenticatedDDealershipIdIntegrationsRoute
   '/d/$dealershipId/leads': typeof AuthenticatedDDealershipIdLeadsRoute
   '/d/$dealershipId/lenders': typeof AuthenticatedDDealershipIdLendersRoute
@@ -311,6 +326,7 @@ export interface FileRoutesByTo {
   '/app': typeof AuthenticatedAppRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/card/$token': typeof CardTokenRoute
+  '/hs36/$token': typeof Hs36TokenRoute
   '/invite/$token': typeof InviteTokenRoute
   '/v/$token': typeof VTokenRoute
   '/c/$dealershipId/inventory': typeof AuthenticatedCDealershipIdInventoryRoute
@@ -319,6 +335,7 @@ export interface FileRoutesByTo {
   '/d/$dealershipId/conversations': typeof AuthenticatedDDealershipIdConversationsRoute
   '/d/$dealershipId/dave': typeof AuthenticatedDDealershipIdDaveRoute
   '/d/$dealershipId/follow-up': typeof AuthenticatedDDealershipIdFollowUpRoute
+  '/d/$dealershipId/harborshield': typeof AuthenticatedDDealershipIdHarborshieldRoute
   '/d/$dealershipId/integrations': typeof AuthenticatedDDealershipIdIntegrationsRoute
   '/d/$dealershipId/leads': typeof AuthenticatedDDealershipIdLeadsRoute
   '/d/$dealershipId/lenders': typeof AuthenticatedDDealershipIdLendersRoute
@@ -350,6 +367,7 @@ export interface FileRoutesById {
   '/_authenticated/app': typeof AuthenticatedAppRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/card/$token': typeof CardTokenRoute
+  '/hs36/$token': typeof Hs36TokenRoute
   '/invite/$token': typeof InviteTokenRoute
   '/v/$token': typeof VTokenRoute
   '/_authenticated/c/$dealershipId': typeof AuthenticatedCDealershipIdRouteWithChildren
@@ -360,6 +378,7 @@ export interface FileRoutesById {
   '/_authenticated/d/$dealershipId/conversations': typeof AuthenticatedDDealershipIdConversationsRoute
   '/_authenticated/d/$dealershipId/dave': typeof AuthenticatedDDealershipIdDaveRoute
   '/_authenticated/d/$dealershipId/follow-up': typeof AuthenticatedDDealershipIdFollowUpRoute
+  '/_authenticated/d/$dealershipId/harborshield': typeof AuthenticatedDDealershipIdHarborshieldRoute
   '/_authenticated/d/$dealershipId/integrations': typeof AuthenticatedDDealershipIdIntegrationsRoute
   '/_authenticated/d/$dealershipId/leads': typeof AuthenticatedDDealershipIdLeadsRoute
   '/_authenticated/d/$dealershipId/lenders': typeof AuthenticatedDDealershipIdLendersRoute
@@ -391,6 +410,7 @@ export interface FileRouteTypes {
     | '/app'
     | '/dashboard'
     | '/card/$token'
+    | '/hs36/$token'
     | '/invite/$token'
     | '/v/$token'
     | '/c/$dealershipId'
@@ -401,6 +421,7 @@ export interface FileRouteTypes {
     | '/d/$dealershipId/conversations'
     | '/d/$dealershipId/dave'
     | '/d/$dealershipId/follow-up'
+    | '/d/$dealershipId/harborshield'
     | '/d/$dealershipId/integrations'
     | '/d/$dealershipId/leads'
     | '/d/$dealershipId/lenders'
@@ -430,6 +451,7 @@ export interface FileRouteTypes {
     | '/app'
     | '/dashboard'
     | '/card/$token'
+    | '/hs36/$token'
     | '/invite/$token'
     | '/v/$token'
     | '/c/$dealershipId/inventory'
@@ -438,6 +460,7 @@ export interface FileRouteTypes {
     | '/d/$dealershipId/conversations'
     | '/d/$dealershipId/dave'
     | '/d/$dealershipId/follow-up'
+    | '/d/$dealershipId/harborshield'
     | '/d/$dealershipId/integrations'
     | '/d/$dealershipId/leads'
     | '/d/$dealershipId/lenders'
@@ -468,6 +491,7 @@ export interface FileRouteTypes {
     | '/_authenticated/app'
     | '/_authenticated/dashboard'
     | '/card/$token'
+    | '/hs36/$token'
     | '/invite/$token'
     | '/v/$token'
     | '/_authenticated/c/$dealershipId'
@@ -478,6 +502,7 @@ export interface FileRouteTypes {
     | '/_authenticated/d/$dealershipId/conversations'
     | '/_authenticated/d/$dealershipId/dave'
     | '/_authenticated/d/$dealershipId/follow-up'
+    | '/_authenticated/d/$dealershipId/harborshield'
     | '/_authenticated/d/$dealershipId/integrations'
     | '/_authenticated/d/$dealershipId/leads'
     | '/_authenticated/d/$dealershipId/lenders'
@@ -506,6 +531,7 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   CardTokenRoute: typeof CardTokenRoute
+  Hs36TokenRoute: typeof Hs36TokenRoute
   InviteTokenRoute: typeof InviteTokenRoute
   VTokenRoute: typeof VTokenRoute
   ApiPublicFeedsSourceIdRoute: typeof ApiPublicFeedsSourceIdRoute
@@ -568,6 +594,13 @@ declare module '@tanstack/react-router' {
       path: '/card/$token'
       fullPath: '/card/$token'
       preLoaderRoute: typeof CardTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/hs36/$token': {
+      id: '/hs36/$token'
+      path: '/hs36/$token'
+      fullPath: '/hs36/$token'
+      preLoaderRoute: typeof Hs36TokenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/invite/$token': {
@@ -652,6 +685,13 @@ declare module '@tanstack/react-router' {
       path: '/follow-up'
       fullPath: '/d/$dealershipId/follow-up'
       preLoaderRoute: typeof AuthenticatedDDealershipIdFollowUpRouteImport
+      parentRoute: typeof AuthenticatedDDealershipIdRoute
+    }
+    '/_authenticated/d/$dealershipId/harborshield': {
+      id: '/_authenticated/d/$dealershipId/harborshield'
+      path: '/harborshield'
+      fullPath: '/d/$dealershipId/harborshield'
+      preLoaderRoute: typeof AuthenticatedDDealershipIdHarborshieldRouteImport
       parentRoute: typeof AuthenticatedDDealershipIdRoute
     }
     '/_authenticated/d/$dealershipId/integrations': {
@@ -813,6 +853,7 @@ interface AuthenticatedDDealershipIdRouteChildren {
   AuthenticatedDDealershipIdConversationsRoute: typeof AuthenticatedDDealershipIdConversationsRoute
   AuthenticatedDDealershipIdDaveRoute: typeof AuthenticatedDDealershipIdDaveRoute
   AuthenticatedDDealershipIdFollowUpRoute: typeof AuthenticatedDDealershipIdFollowUpRoute
+  AuthenticatedDDealershipIdHarborshieldRoute: typeof AuthenticatedDDealershipIdHarborshieldRoute
   AuthenticatedDDealershipIdIntegrationsRoute: typeof AuthenticatedDDealershipIdIntegrationsRoute
   AuthenticatedDDealershipIdLeadsRoute: typeof AuthenticatedDDealershipIdLeadsRoute
   AuthenticatedDDealershipIdLendersRoute: typeof AuthenticatedDDealershipIdLendersRoute
@@ -838,6 +879,8 @@ const AuthenticatedDDealershipIdRouteChildren: AuthenticatedDDealershipIdRouteCh
     AuthenticatedDDealershipIdDaveRoute: AuthenticatedDDealershipIdDaveRoute,
     AuthenticatedDDealershipIdFollowUpRoute:
       AuthenticatedDDealershipIdFollowUpRoute,
+    AuthenticatedDDealershipIdHarborshieldRoute:
+      AuthenticatedDDealershipIdHarborshieldRoute,
     AuthenticatedDDealershipIdIntegrationsRoute:
       AuthenticatedDDealershipIdIntegrationsRoute,
     AuthenticatedDDealershipIdLeadsRoute: AuthenticatedDDealershipIdLeadsRoute,
@@ -899,6 +942,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   CardTokenRoute: CardTokenRoute,
+  Hs36TokenRoute: Hs36TokenRoute,
   InviteTokenRoute: InviteTokenRoute,
   VTokenRoute: VTokenRoute,
   ApiPublicFeedsSourceIdRoute: ApiPublicFeedsSourceIdRoute,
