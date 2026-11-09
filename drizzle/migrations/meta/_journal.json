@@ -267,6 +267,13 @@
       "when": 1794195629557,
       "tag": "0037_dave_qr_photo_permission",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1794195806150,
+      "tag": "0038_dave_qr_guard_table_narrowing",
+      "breakpoints": true
     }
   ]
 }
