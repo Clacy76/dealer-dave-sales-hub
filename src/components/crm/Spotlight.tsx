@@ -77,7 +77,7 @@ export function Spotlight({ dealershipId, customerId, me }: { dealershipId: stri
       </div>
       <div className="grid grid-cols-1 gap-0 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,1fr)]">
         {/* Vehicle */}
-        <div className="border-b p-4 lg:border-b-0 lg:border-r">
+        <div className="min-w-0 border-b p-4 lg:border-b-0 lg:border-r">
           <div className="relative aspect-[16/10] overflow-hidden rounded-xl bg-gradient-to-br from-sidebar to-sidebar-accent text-sidebar-foreground ring-1 ring-border">
             {photo ? <img src={photo} alt={v ? vehicleTitle(v) : "Vehicle"} className="size-full object-cover" /> : (
               <div className="flex size-full flex-col items-center justify-center gap-1"><Car className="size-12 opacity-60" /><span className="text-xs">{v ? "No photo for this vehicle yet" : "No vehicle linked to this lead"}</span></div>
@@ -99,7 +99,7 @@ export function Spotlight({ dealershipId, customerId, me }: { dealershipId: stri
           )}
         </div>
         {/* Customer + conversation */}
-        <div className="border-b p-4 lg:border-b-0 lg:border-r">
+        <div className="min-w-0 border-b p-4 lg:border-b-0 lg:border-r">
           <p className="font-display text-xl font-bold">{customerName(c)}</p>
           <div className="mt-1 flex flex-wrap gap-2 text-sm">
             {c.phone && <a href={`tel:${c.phone}`} className="flex items-center gap-1 text-primary hover:underline"><Phone className="size-3" />{c.phone}</a>}
@@ -120,7 +120,7 @@ export function Spotlight({ dealershipId, customerId, me }: { dealershipId: stri
           </div>
         </div>
         {/* Next steps */}
-        <div className="space-y-3 p-4">
+        <div className="min-w-0 space-y-3 p-4">
           <div className="rounded-lg border-l-4 border-primary bg-primary/5 p-3"><p className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">Next recommended action</p><p className="flex items-start gap-1 text-sm font-medium"><ArrowRight className="mt-0.5 size-4 shrink-0 text-primary" />{next.text}</p></div>
           <div className="rounded-lg border p-3"><HandoffBody dealershipId={dealershipId} customerId={c.id} /></div>
           <div className="text-xs">
@@ -129,8 +129,8 @@ export function Spotlight({ dealershipId, customerId, me }: { dealershipId: stri
             {tasks.slice(0, 3).map((t, i) => <p key={i} className={`flex items-center gap-1 ${new Date(t.due_at).getTime() < now ? "text-destructive" : ""}`}><Clock className="size-3" />{t.title} · {fmt(t.due_at)}</p>)}
             {!appts.length && !tasks.length && <p className="text-muted-foreground">Nothing scheduled.</p>}
           </div>
-          <div className="flex gap-2">
-            <Input type="datetime-local" aria-label="Test drive time" value={when} onChange={(e) => setWhen(e.target.value)} />
+          <div className="flex flex-wrap gap-2">
+            <Input className="min-w-0 flex-1" type="datetime-local" aria-label="Test drive time" value={when} onChange={(e) => setWhen(e.target.value)} />
             <Button size="sm" onClick={scheduleTestDrive}><CalendarPlus className="mr-1 size-4" />Schedule test drive</Button>
           </div>
         </div>
