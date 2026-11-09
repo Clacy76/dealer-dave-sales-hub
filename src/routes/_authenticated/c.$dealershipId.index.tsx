@@ -97,7 +97,7 @@ function Home() {
                 <div className="grid gap-1">
                   <Tile to="/d/$dealershipId/leads" label="Add lead" hint="New customer" icon={UserPlus} tone="bg-kpi-blue/12 text-kpi-blue" dealershipId={dealershipId} />
                   <Tile to="/c/$dealershipId/inventory" label="Inventory" hint="Find a vehicle" icon={Car} tone="bg-kpi-teal/15 text-kpi-teal" dealershipId={dealershipId} />
-                  <Tile to="/d/$dealershipId/deals" label="Deal desk" hint="Work a deal" icon={Calculator} tone="bg-kpi-green/15 text-kpi-green" dealershipId={dealershipId} />
+                  {isManager(roles) && <Tile to="/d/$dealershipId/deals" label="Deal desk" hint="Work a deal" icon={Calculator} tone="bg-kpi-green/15 text-kpi-green" dealershipId={dealershipId} />}
                   <Tile to="/c/$dealershipId/profile" label="My card" hint="Share your card" icon={IdCard} tone="bg-kpi-purple/12 text-kpi-purple" dealershipId={dealershipId} />
                 </div>
               </section>
@@ -127,7 +127,7 @@ function Home() {
             <RecentActivity dealershipId={dealershipId} userId={me} mine panelId="home2-activity" limit={3} />
             <CollapsiblePanel id="home2-tools" title={t("home.moreTools")} icon={<LayoutGrid className="size-4" />} tone="violet" defaultOpen={false} summary="Workspace, AI, marketing, training">
               <ul className="grid gap-1 text-sm sm:grid-cols-2">
-                {([["/c/$dealershipId/workspace", "Full workspace (tasks, deals, AI)"], ["/c/$dealershipId/handoffs", "Handoff details"], ["/c/$dealershipId/notifications", "All customer activity"],
+                {([["/c/$dealershipId/workspace", "Full workspace (tasks, appointments, AI)"], ["/c/$dealershipId/handoffs", "Handoff details"], ["/c/$dealershipId/notifications", "All customer activity"],
                   ["/c/$dealershipId/marketing", "AI Marketing Studio"], ["/d/$dealershipId/activity", "Activity history"]] as const).map(([to, l]) => (
                   <li key={to}><Link to={to} params={{ dealershipId }} className="flex min-h-11 items-center rounded-md px-2 hover:bg-muted">{l}</Link></li>))}
               </ul>

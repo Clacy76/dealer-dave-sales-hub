@@ -3,6 +3,7 @@ import { WorkspaceShell, Denied } from "@/components/WorkspaceShell";
 import { useWorkspace } from "@/lib/use-workspace";
 import { CONSULTANT_MODULES } from "@/lib/modules";
 import { AssistantDock } from "@/components/assistant/AssistantDock";
+import { canDeskDeals } from "@/lib/workspace-access";
 
 export const Route = createFileRoute("/_authenticated/c/$dealershipId")({
   head: () => ({
@@ -29,7 +30,7 @@ function ConsultantLayout() {
     { to: `${base}/ai-team`, label: "AI Team" },
     { to: `/d/${dealershipId}/leads`, label: "Leads" },
     { to: `/d/${dealershipId}/conversations`, label: "Conversations" },
-    { to: `/d/${dealershipId}/deals`, label: "Deal Desk" },
+    ...(canDeskDeals(roles) ? [{ to: `/d/${dealershipId}/deals`, label: "Deal Desk" }] : []),
     { to: `${base}/inventory`, label: "Inventory" },
     { to: `${base}/marketing`, label: "Marketing" },
     { to: `${base}/profile`, label: "My Card & Profile" },

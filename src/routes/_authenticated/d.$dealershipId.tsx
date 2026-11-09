@@ -3,6 +3,7 @@ import { AssistantDock } from "@/components/assistant/AssistantDock";
 import { WorkspaceShell, Denied } from "@/components/WorkspaceShell";
 import { useWorkspace } from "@/lib/use-workspace";
 import { DEALERSHIP_MODULES } from "@/lib/modules";
+import { canDeskDeals, canOpenDealerPath, inventoryOnly } from "@/lib/workspace-access";
 
 export const Route = createFileRoute("/_authenticated/d/$dealershipId")({
   head: () => ({
@@ -23,20 +24,21 @@ function DealershipLayout() {
   const { roles, dealership, loading } = useWorkspace(dealershipId);
   const { pathname } = useLocation();
   if (loading) return <div className="p-10 text-muted-foreground" role="status">Loading…</div>;
+  const base = `/d/${dealershipId}`;
+  if (!canOpenDealerPath(roles, pathname, base)) return <Denied message="This tool is not available for your dealership role." />;
   const staff = roles.some((r) => r !== "consultant");
   // Salespeople may use the shared customer pages; the database limits them to their own customers.
-  const consultantPage = /\/(leads|conversations|deals)(\/|$)/.test(pathname);
+  const consultantPage = /\/(leads|conversations)(\/|$)/.test(pathname);
   if (dealership && !staff && roles.includes("consultant") && consultantPage) {
     const c = `/c/${dealershipId}`;
     return (
-      <WorkspaceShell title={dealership.name} subtitle="Salesperson workspace" nav={[{ to: c, label: "Dashboard" }, { to: `${c}/ai-team`, label: "AI Team" }, { to: `/d/${dealershipId}/leads`, label: "Leads" }, { to: `/d/${dealershipId}/conversations`, label: "Conversations" }, { to: `/d/${dealershipId}/deals`, label: "Deal Desk" }, { to: `${c}/inventory`, label: "Inventory" }, { to: `${c}/marketing`, label: "Marketing" }]}>
+      <WorkspaceShell title={dealership.name} subtitle="Salesperson workspace" nav={[{ to: c, label: "Dashboard" }, { to: `${c}/ai-team`, label: "AI Team" }, { to: `/d/${dealershipId}/leads`, label: "Leads" }, { to: `/d/${dealershipId}/conversations`, label: "Conversations" }, { to: `${c}/inventory`, label: "Inventory" }, { to: `${c}/marketing`, label: "Marketing" }]}>
         <AssistantDock dealershipId={dealershipId} roles={roles}><Outlet /></AssistantDock>
       </WorkspaceShell>
     );
   }
   if (!dealership || !staff) return <Denied message="You don't have dealership staff access to this workspace." />;
 
-  const base = `/d/${dealershipId}`;
   const mod = (slug: string) => DEALERSHIP_MODULES.find((m) => m.slug === slug);
   const nav = [
     { to: base, label: "Dashboard" },
@@ -45,6 +47,7 @@ function DealershipLayout() {
     { to: `${base}/conversations`, label: "Conversations" },
     { to: `${base}/deals`, label: "Deal Desk" },
     { to: `${base}/inventory`, label: "Inventory" },
+    { to: `${base}/inventory-manager`, label: "Inventory Manager" },
     { to: `${base}/print`, label: "Inventory & Print" },
     { to: `${base}/stips`, label: "Stipulations" },
     { to: `${base}/lenders`, label: "Lenders" },
@@ -62,7 +65,7 @@ function DealershipLayout() {
     ...(roles.some(r=>r==="owner"||r==="sales_manager")?[{to:`${base}/admin`,label:roles.includes("owner")?"Owner Admin":"Manager Admin"}]:[]),
   ];
   return (
-    <WorkspaceShell title={dealership.name} subtitle="Dealership workspace" nav={nav}>
+    <WorkspaceShell title={dealership.name} subtitle={inventoryOnly(roles) ? "Inventory manager workspace" : "Management workspace"} nav={inventoryOnly(roles) ? nav.filter(n => /\/(inventory|inventory-manager|print|signage)(\/|$)/.test(n.to)) : nav}>
       {pathname === `${base}/demo` ? <Outlet /> : <AssistantDock dealershipId={dealershipId} roles={roles}><Outlet /></AssistantDock>}
     </WorkspaceShell>
   );

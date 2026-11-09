@@ -1,0 +1,13 @@
+/** Uses verified membership roles only; does not create new database roles. */
+export const canDeskDeals = (roles: readonly string[]) => roles.some(r => r === "owner" || r === "sales_manager");
+export const canPrintInventory = (roles: readonly string[]) => roles.some(r => r === "owner" || r === "sales_manager" || r === "inventory_staff");
+export const inventoryOnly = (roles: readonly string[]) => roles.includes("inventory_staff") && !canDeskDeals(roles) && !roles.includes("consultant");
+export function canOpenDealerPath(roles: readonly string[], path: string, base: string) {
+  if (!roles.length) return false;
+  const suffix = path.slice(base.length);
+  if (/^\/deals(?:\/|$)/.test(suffix)) return canDeskDeals(roles);
+  if (/^\/(print|inventory-manager|signage)(?:\/|$)/.test(suffix)) return canPrintInventory(roles);
+  if (canDeskDeals(roles)) return true;
+  if (roles.includes("consultant") && /^\/(leads|conversations)(?:\/|$)/.test(suffix)) return true;
+  return roles.includes("inventory_staff") && /^\/(inventory|inventory-manager|print|signage)(?:\/|$)/.test(suffix);
+}
