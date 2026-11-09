@@ -9,6 +9,8 @@ import { Button } from "@/components/ui/button";
 import { RecentActivity } from "@/components/activity/RecentActivity";
 import { CollapsiblePanel, PanelPrefsProvider } from "@/components/dashboard/CollapsiblePanel";
 import { customerName } from "@/lib/crm/queries";
+import { CustomerActivity } from "@/components/home/CustomerActivity";
+import { VehicleSpotlight } from "@/components/home/VehicleSpotlight";
 import { calmPick, type CalmItem } from "@/lib/crm/calm-home";
 
 export const Route = createFileRoute("/_authenticated/c/$dealershipId/")({
@@ -27,11 +29,11 @@ function Home() {
     queryFn: async () => {
       const [queue, convs, reads, tasks, appts, leads, deals] = await Promise.all([
         supabase.rpc("handoff_queue", { _dealership_id: dealershipId }),
-        supabase.from("conversations").select("id, last_message_at").eq("dealership_id", dealershipId).eq("assigned_to", me).neq("status", "closed"),
+        supabase.from("conversations").select("id, last_message_at, customer_id").eq("dealership_id", dealershipId).eq("assigned_to", me).neq("status", "closed"),
         supabase.from("conversation_reads").select("conversation_id, last_read_at").eq("user_id", me),
         supabase.from("sales_tasks").select("id, due_at").eq("dealership_id", dealershipId).eq("assigned_to", me).eq("status", "open"),
         supabase.from("appointments").select("id, starts_at").eq("dealership_id", dealershipId).eq("assigned_to", me).eq("status", "scheduled").gte("starts_at", new Date().toISOString()),
-        supabase.from("customers").select("id, first_name, last_name, status").eq("dealership_id", dealershipId).eq("assigned_to", me).not("status", "in", "(sold,lost)").order("created_at", { ascending: false }).limit(50),
+        supabase.from("customers").select("id, first_name, last_name, status, vehicle_id, source, created_at").eq("dealership_id", dealershipId).eq("assigned_to", me).not("status", "in", "(sold,lost)").order("created_at", { ascending: false }).limit(50),
         supabase.from("deals").select("status, updated_at").eq("dealership_id", dealershipId).eq("created_by", me),
       ]);
       for (const r of [queue, convs, reads, tasks, appts, leads, deals]) if (r.error) throw r.error;
@@ -53,10 +55,13 @@ function Home() {
     unread, dueTodayTasks: due.length - overdueTasks,
   });
   const sold30 = (d?.deals ?? []).filter((x) => x.status === "sold" && new Date(x.updated_at).getTime() > now - 30 * 864e5).length;
+  // Spotlight starts on the customer behind the top handoff, if they are mine; otherwise first lead with a vehicle.
+  const topConv = waiting[0]?.conversation_id ?? null;
+  const spotCustomer = (d?.convs ?? []).find((c) => c.id === topConv)?.customer_id ?? null;
   const hour = new Date(now).getHours();
 
   return (
-    <div className="mx-auto max-w-2xl pb-24">
+    <div className="mx-auto max-w-3xl pb-24">
       <header className="flex items-start justify-between gap-4 pt-2">
         <div>
           <p className="text-sm text-muted-foreground">{new Date(now).toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" })}</p>
@@ -72,8 +77,10 @@ function Home() {
           <Metric label="Upcoming appts" value={d!.appts.length} to="/c/$dealershipId/workspace" dealershipId={dealershipId} />
         </dl>
 
+        <VehicleSpotlight dealershipId={dealershipId} leads={d!.leads} preferredCustomerId={spotCustomer} />
         <PanelPrefsProvider userId={me}>
-          <div className="mt-12 space-y-3">
+          <div className="mt-8 space-y-3">
+            <CustomerActivity dealershipId={dealershipId} me={me} queue={d!.queue} now={now} />
             <CollapsiblePanel id="home2-leads" title="My Leads" icon={<Users className="size-4" />} tone="blue" defaultOpen={false} summary={`${d!.leads.length} open`}>
               <ul className="divide-y text-sm">
                 {d!.leads.slice(0, 5).map((c) => <li key={c.id} className="flex min-h-11 items-center justify-between"><span>{customerName(c)}</span><span className="text-xs capitalize text-muted-foreground">{c.status.replace(/_/g, " ")}</span></li>)}
@@ -89,9 +96,9 @@ function Home() {
               </dl>
             </CollapsiblePanel>
             <RecentActivity dealershipId={dealershipId} userId={me} mine panelId="home2-activity" limit={3} />
-            <CollapsiblePanel id="home2-tools" title="More Tools" icon={<LayoutGrid className="size-4" />} tone="blue" defaultOpen={false} summary="Workspace, handoffs, marketing, training, card">
+            <CollapsiblePanel id="home2-tools" title="More Tools" icon={<LayoutGrid className="size-4" />} tone="blue" defaultOpen={false} summary="Workspace, AI, marketing, training, card">
               <ul className="grid gap-1 text-sm sm:grid-cols-2">
-                {([["/c/$dealershipId/workspace", "Full workspace (spotlight, tasks, deals, AI)"], ["/c/$dealershipId/handoffs", "Dave handoffs"], ["/c/$dealershipId/notifications", "Notifications"],
+                {([["/c/$dealershipId/workspace", "Full workspace (spotlight, tasks, deals, AI)"], ["/c/$dealershipId/handoffs", "Handoff details"], ["/c/$dealershipId/notifications", "All customer activity"],
                   ["/c/$dealershipId/marketing", "AI Marketing Studio"], ["/c/$dealershipId/inventory", "Inventory"], ["/c/$dealershipId/profile", "My card & profile"], ["/d/$dealershipId/deals", "Deal desk"], ["/d/$dealershipId/activity", "Activity history"]] as const).map(([to, l]) => (
                   <li key={to}><Link to={to} params={{ dealershipId }} className="flex min-h-11 items-center rounded-md px-2 hover:bg-muted">{l}</Link></li>))}
               </ul>
