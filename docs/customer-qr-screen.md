@@ -16,3 +16,6 @@ Verified legacy redirects are unchanged. Fallback now shows the exact resolver t
 - Rate catalogs and protection products remain dealer staff-only; no privileged anonymous reads were added.
 
 No shared database change, publication, domain change or production customer write was performed.
+
+## Verification
+30 targeted tests passed, including exact 599/600 referral boundary and explicit down/term/APR payment matching. Signed-in owner browser check loaded fictional inventory, completed fictional contact consent, searched $450/month with $3,000 down at a stated 0% assumption for 60 months, selected a Volkswagen alternative, and displayed the 599 review notice. Desktop and 390px phone had no runtime errors or horizontal overflow. This verifies the isolated proof only, not live capture, lender eligibility or email delivery.
