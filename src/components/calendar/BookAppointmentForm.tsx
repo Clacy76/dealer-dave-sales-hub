@@ -15,7 +15,7 @@ export function BookAppointmentForm({ dealershipId, manager, defaultCustomerId, 
 }) {
   const { user } = useAuth();
   const qc = useQueryClient();
-  const today = new Date();
+  const today = new Date(Date.now() + 86400000);
   const pad = (n: number) => String(n).padStart(2, "0");
   const [f, setF] = useState({ customer: defaultCustomerId ?? "", kind: "test_drive" as AppointmentKind, date: `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`, time: "10:00", minutes: 45, assigned: user?.id ?? "", notes: "" });
   const [review, setReview] = useState(false);
