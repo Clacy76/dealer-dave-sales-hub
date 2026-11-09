@@ -1,7 +1,7 @@
 # AI Team presentation
 - AI Team uses the shared AssistantDock and existing studios; directory status never implies provider activation or enforced commercial entitlement.
 - Assistant opening selects only an authorized existing persona; no duplicate chat implementation or local permission toggles.
-- Internal display identity is centralized, never borrowed from Dave; lead opening re-reads authorized summary/handoff context. Dealer-wide renaming stays unavailable until a dedicated safe field exists, rather than repurposing unrelated settings.
+- Internal display identity is centralized, never borrowed from Dave; lead opening re-reads authorized summary/handoff context. Dealer name lives in `dealerships.assistant_name`, written only via owner-checked audited `set_assistant_name` RPC.
 - Dashboard uses one compact top Executive Assistant with a persistent composer; recognized tasks use executiveRead under RLS, other discussion uses existing assistantChat and authorized saved threads. Dictation fills that same composer, never auto-sends or implies an audio call; specialists stay secondary and Dave customer-facing.
 - Executive customer writes remain blocked pending isolated staging and an atomic audited idempotent action; marketing previews use exact inventory facts and approved scoped photos, never unverified publication.
 - Assistant attention derives from existing unresolved records and the authorized handoff queue; stable kind/id deduplication and refetches provide persistence, never read/dismiss flags or new event writes. Opening is read-only; existing workflow guards remain authoritative. No snooze or confirmation state is invented.
