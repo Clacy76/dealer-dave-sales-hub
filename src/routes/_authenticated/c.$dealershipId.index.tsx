@@ -11,6 +11,7 @@ import { CollapsiblePanel, PanelPrefsProvider } from "@/components/dashboard/Col
 import { customerName } from "@/lib/crm/queries";
 import { CustomerActivity } from "@/components/home/CustomerActivity";
 import { VehicleSpotlight } from "@/components/home/VehicleSpotlight";
+import { FloatingCarHero } from "@/components/home/FloatingCarHero";
 import { calmPick, type CalmItem } from "@/lib/crm/calm-home";
 import { cn } from "@/lib/utils";
 import { OpportunityMap } from "@/components/map/OpportunityMap";
@@ -67,18 +68,18 @@ function Home() {
   const greet = hour < 12 ? t("home.morning") : hour < 17 ? t("home.afternoon") : t("home.evening");
 
   return (
-    <div className="mx-auto max-w-[1400px] space-y-4 pb-24">
-      <header className="flex flex-wrap items-end justify-between gap-3">
+    <div className="dashboard-home mx-auto max-w-[1400px] space-y-4 pb-24">
+      <FloatingCarHero><header className="flex flex-col gap-3">
         <div>
-          <p className="text-[11px] font-bold uppercase tracking-widest text-primary">My Day · {dealership?.name ?? "Salesperson"}</p>
+          <p className="text-[11px] font-bold uppercase tracking-widest text-primary">DealerIQ 2.0 · {dealership?.name ?? "Salesperson"}</p>
           <h1 className="mt-1 font-display text-2xl font-extrabold">{greet}{d?.name ? `, ${d.name}` : ""}!</h1>
           <p className="text-xs text-muted-foreground">Here&apos;s what&apos;s happening with your customers today.</p>
         </div>
         <p className="text-sm text-muted-foreground">{new Date(now).toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" })}</p>
-      </header>
+      </header></FloatingCarHero>
 
       {q.isLoading ? <p role="status" className="text-muted-foreground">Loading…</p> : q.error ? <p className="text-destructive">Couldn't load your day.</p> : (<>
-        <section className="grid grid-cols-3 gap-3 lg:grid-cols-5">
+        <section className="dashboard-glass-metrics grid grid-cols-3 gap-3 lg:grid-cols-5">
           <div className="col-span-3 lg:col-span-2"><NextAction item={item} dealershipId={dealershipId} /></div>
           <Kpi label="Messages to reply" value={unread} icon={MessageSquare} bar="bg-kpi-blue" chip="bg-kpi-blue/12 text-kpi-blue" to="/d/$dealershipId/conversations" dealershipId={dealershipId} />
           <Kpi label="Follow-ups due" value={due.length} icon={CalendarClock} bar="bg-kpi-amber" chip="bg-kpi-amber/20 text-kpi-amber" to="/c/$dealershipId/workspace" dealershipId={dealershipId} />
