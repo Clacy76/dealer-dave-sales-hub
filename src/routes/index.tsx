@@ -1,7 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, QrCode, MessageSquareText, Gauge } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth";
+import showroom from "@/assets/editorial-showroom.jpg";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -31,11 +32,11 @@ function Index() {
       </header>
       <main className="mx-auto max-w-6xl px-6 pb-24 pt-16">
         <p className="mb-4 text-sm font-semibold uppercase tracking-[0.2em] text-sidebar-primary">Staging · development environment</p>
-        <h1 className="max-w-3xl text-5xl font-extrabold leading-[1.05] md:text-6xl">
-          Scan the vehicle. Talk with Dave. Close the deal.
+        <h1 className="max-w-3xl text-4xl font-semibold leading-tight md:text-5xl">
+          DealerIQ Platform
         </h1>
         <p className="mt-6 max-w-2xl text-lg text-sidebar-foreground">
-          The operational DealerIQ application: inventory, permanent QR codes, consultant workspaces, and Dave, your bilingual AI sales agent.
+          Your showroom. Your customers. One connected working day.
         </p>
         <div className="mt-10 flex gap-3">
           <Button asChild size="lg">
@@ -44,19 +45,7 @@ function Index() {
             </Link>
           </Button>
         </div>
-        <div className="mt-20 grid gap-4 md:grid-cols-3">
-          {[
-            { icon: Gauge, t: "Dealership workspace", d: "Inventory, leads, appointments, deals, and your team." },
-            { icon: QrCode, t: "Permanent QR codes", d: "Every vehicle keeps its code through price and photo changes." },
-            { icon: MessageSquareText, t: "Dave", d: "Vehicle-aware answers in English and Spanish, with staff handoff." },
-          ].map(({ icon: Icon, t, d }) => (
-            <div key={t} className="rounded-lg border border-sidebar-border bg-sidebar-accent/60 p-6">
-              <Icon className="mb-4 size-6 text-sidebar-primary" />
-              <h3 className="text-lg font-bold">{t}</h3>
-              <p className="mt-1 text-sm text-sidebar-foreground">{d}</p>
-            </div>
-          ))}
-        </div>
+        <p className="mt-8 text-xs">Illustrative showroom image · not live dealership inventory</p>
       </main>
     </div>
   );

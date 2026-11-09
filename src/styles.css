@@ -127,6 +127,31 @@
 
 .workspace-frame { border: 3px solid var(--workspace-boundary); }
 
+/* Editorial showroom: one photographic story, quiet data, no repeated card grid. */
+:root { --editorial-scrim: oklch(0.16 0.008 250 / 0.76); --editorial-on-image: oklch(0.99 0 0); --editorial-image-muted: oklch(0.88 0.005 250); }
+.editorial-kpis { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 20px; border-block: 1px solid var(--border); padding-block: 8px; }
+.editorial-kpis > * + * { border-inline-start: 1px solid var(--border); padding-inline-start: 20px; }
+.editorial-home .group\/panel { border: 0; border-radius: 0; box-shadow: none; background: transparent; }
+.editorial-home .group\/panel > span { display: none; }
+.editorial-home .group\/panel > div:first-of-type { padding-inline: 0; }
+.editorial-home .group\/panel button > span:first-child { background: transparent; color: var(--muted-foreground); width: 24px; }
+.editorial-secondary > * { border-top: 1px solid var(--border); min-width: 0; }
+.editorial-vehicle-image { aspect-ratio: 16 / 10; }
+.editorial-public-hero { position: relative; isolation: isolate; min-height: 600px; display: flex; align-items: center; color: var(--editorial-on-image); }
+.editorial-public-hero > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; }
+.editorial-public-hero::before { content: ''; position: absolute; inset: 0; background: var(--editorial-scrim); z-index: -1; width: 49%; }
+.editorial-public-copy { width: 45%; padding-block: 60px; }
+.editorial-public-copy p { color: var(--editorial-image-muted); }
+@media (max-width: 639px) {
+  .editorial-kpis { gap: 10px; }
+  .editorial-kpis > * { flex-direction: column; align-items: flex-start; gap: 4px; }
+  .editorial-kpis > * + * { padding-inline-start: 10px; }
+  .editorial-public-hero { min-height: 560px; align-items: flex-end; }
+  .editorial-public-hero > img { object-position: 65% center; }
+  .editorial-public-hero::before { width: 100%; top: auto; height: 55%; }
+  .editorial-public-copy { width: 100%; padding-block: 30px; }
+}
+
 /* Automotive depth stays isolated from customer imagery and interactive data. */
 :root {
   --dashboard-glass: color-mix(in oklch, var(--card) 86%, transparent);

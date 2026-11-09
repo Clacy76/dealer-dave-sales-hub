@@ -35,18 +35,18 @@ export function CustomerActivity({ dealershipId, me, queue, now, full = false }:
 
   const list = (
     <>
-      {(full || items.length > 3) && (
+      {full && (
         <div role="group" aria-label="Filter activity" className="mb-3 flex flex-wrap gap-1">
           {FILTERS.map(([k, l]) => <button key={k} type="button" aria-pressed={filter === k} onClick={() => setFilter(k)} className={cn("min-h-9 rounded-full px-3 text-xs font-medium", filter === k ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground")}>{l}</button>)}
         </div>
       )}
       <ul className="space-y-2">
         {(full ? shown : shown.slice(0, 3)).map((i) => (
-          <li key={i.key} className={cn("flex items-center gap-3 rounded-xl p-3", i.unread ? "bg-primary/5" : "bg-muted/30")}>
+          <li key={i.key} className="flex items-center gap-3 border-b py-3">
             <span aria-hidden className={cn("size-2 shrink-0 rounded-full", i.urgent ? "bg-destructive" : i.unread ? "bg-primary" : "bg-muted-foreground/30")} />
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium">{i.title}{i.urgent && <span className="sr-only"> (overdue)</span>}</p>
-              <p className="truncate text-xs text-muted-foreground">{i.detail ? `${i.detail} · ` : ""}{ago(i.at, now)}</p>
+              <p className="text-sm font-medium">{i.title}{i.urgent && <span className="sr-only"> (overdue)</span>}</p>
+              <p className="mt-1 text-xs text-muted-foreground">{i.detail ? `${i.detail} · ` : ""}{ago(i.at, now)}</p>
             </div>
             <Button size="sm" variant={i.action.type === "claim" ? "default" : "ghost"} className="min-h-11 shrink-0" onClick={() => act(i)}>
               {i.action.type === "claim" ? "Claim" : i.action.type === "ack" ? "Acknowledge" : "Open"}
