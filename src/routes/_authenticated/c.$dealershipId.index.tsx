@@ -220,7 +220,7 @@ function Segmented<T extends string>({ value, onChange, options, label: l }: { v
 
 function Kpi({ href, icon, label: l, value, sub, alert, tone }: { href: string; icon: React.ReactNode; label: string; value: number; sub?: string; alert?: boolean; tone: Tone }) {
   return (
-    <a href={href} className="group relative block border-sidebar-border p-4 transition hover:bg-sidebar-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sidebar-ring max-md:border-b max-md:odd:border-r md:border-r md:last:border-r-0">
+    <a href={href} className="group relative block border-sidebar-border p-4 transition hover:bg-sidebar-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sidebar-ring max-md:border-b max-md:odd:border-r max-md:last:col-span-2 max-md:last:border-r-0 md:border-r md:last:border-r-0">
       <div className="flex items-center gap-2"><span className={`grid size-7 place-items-center rounded-lg ${alert ? TONE.red.chip : TONE[tone].chip}`}>{icon}</span><span className="text-xs font-medium text-sidebar-foreground">{l}</span></div>
       <p className={`mt-2 font-display text-4xl font-extrabold tracking-tight ${alert ? "text-destructive" : ""}`}>{value}</p>
       {sub && <p className={`text-[11px] ${alert ? "font-semibold text-destructive" : "text-sidebar-foreground"}`}>{sub}</p>}
@@ -337,7 +337,7 @@ function Tasks({ dealershipId, me, tasks, customers, now, onChange }: { dealersh
         })}
         {!tasks.length && <li className="py-3 text-muted-foreground">No open follow-ups.</li>}
       </ul>
-      <form onSubmit={add} className="grid gap-2 sm:grid-cols-[1fr_auto_auto_auto_auto]">
+      <form onSubmit={add} className="grid gap-2 sm:grid-cols-2 2xl:grid-cols-[1fr_auto_auto_auto_auto]">
         <Input name="title" required maxLength={200} placeholder="Call back about trade value" aria-label="Task" />
         <select name="kind" className={sel} aria-label="Task type">{["follow_up", "call", "email", "task", "deal_handoff"].map((k) => <option key={k} value={k}>{label(k)}</option>)}</select>
         <select name="cust" className={sel} aria-label="Task customer"><option value="">No customer</option>{customers.map((c) => <option key={c.id} value={c.id}>{customerName(c)}</option>)}</select>
@@ -372,7 +372,7 @@ function Appointments({ dealershipId, me, appts, customers, onChange }: { dealer
         ))}
         {!appts.length && <li className="py-3 text-muted-foreground">Nothing scheduled.</li>}
       </ul>
-      <form onSubmit={add} className="grid gap-2 sm:grid-cols-[1fr_auto_auto_auto]">
+      <form onSubmit={add} className="grid gap-2 sm:grid-cols-2 2xl:grid-cols-[1fr_auto_auto_auto]">
         <select name="cust" required className={sel} aria-label="Appointment customer"><option value="">Customer…</option>{customers.map((c) => <option key={c.id} value={c.id}>{customerName(c)}</option>)}</select>
         <select name="kind" className={sel} aria-label="Appointment type">{["test_drive", "visit", "delivery", "phone"].map((k) => <option key={k} value={k}>{label(k)}</option>)}</select>
         <Input name="start" type="datetime-local" required aria-label="Appointment time" />
