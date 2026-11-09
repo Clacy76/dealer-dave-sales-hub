@@ -21,6 +21,30 @@ export const Route = createFileRoute("/_authenticated/d/$dealershipId/settings")
 
 const sel = "h-9 w-full rounded-md border border-input bg-background px-3 text-sm";
 
+function AssistantNameSetting({ dealershipId, owner }: { dealershipId: string; owner: boolean }) {
+  const qc = useQueryClient();
+  const cur = useQuery({ queryKey: ["assistant-name", dealershipId], queryFn: async () => (await supabase.from("dealerships").select("assistant_name").eq("id", dealershipId).maybeSingle()).data?.assistant_name ?? null });
+  const [val, setVal] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const save = async (name: string) => {
+    setSaving(true);
+    const { error } = await supabase.rpc("set_assistant_name", { _dealership_id: dealershipId, _name: name });
+    setSaving(false);
+    if (error) { toast.error(/check/i.test(error.message) ? "Use 1–40 letters, not \"Dave\"." : error.message); return; }
+    toast.success(name.trim() ? `Your assistant is now ${name.trim()}` : "Name reset to Your Assistant"); setVal(null);
+    qc.invalidateQueries({ queryKey: ["assistant-name", dealershipId] });
+  };
+  return <section className="mb-6 border-s-2 border-primary px-4 py-3">
+    <h2 className="text-sm font-semibold">Assistant name</h2>
+    <p className="mt-1 text-xs text-muted-foreground">What everyone at this dealership sees on the dashboard and "Ask …" buttons. Dave stays the customer-facing name.</p>
+    {owner ? <form className="mt-3 flex max-w-md gap-2" onSubmit={e => { e.preventDefault(); void save(val ?? cur.data ?? ""); }}>
+      <Input aria-label="Assistant name" placeholder="Your Assistant" maxLength={40} value={val ?? cur.data ?? ""} onChange={e => setVal(e.target.value)} />
+      <Button type="submit" disabled={saving}>Save</Button>
+      {cur.data && <Button type="button" variant="ghost" disabled={saving} onClick={() => void save("")}>Reset</Button>}
+    </form> : <p className="mt-2 text-sm">{cur.data ?? "Your Assistant"} <span className="text-xs text-muted-foreground">· only the owner can change this</span></p>}
+  </section>;
+}
+
 function Settings() {
   const { dealershipId } = Route.useParams();
   const { dealership, roles, user } = useWorkspace(dealershipId);
@@ -69,7 +93,7 @@ function Settings() {
   return (
     <>
       <PageHeader title="Settings" description="Branding, contact details, Dave, lead routing, and print defaults." />
-      <section className="mb-6 border-s-2 border-primary px-4 py-3"><h2 className="text-sm font-semibold">Internal assistant · Your Assistant</h2><p className="mt-1 text-xs text-muted-foreground">Dealership-wide renaming needs an approved dedicated settings field. No safe name field exists yet; renaming is unavailable here. Dave's greeting and dealership name remain separate.</p></section>
+      <AssistantNameSetting dealershipId={dealershipId} owner={roles.includes("owner")} />
       <Link to="/d/$dealershipId/follow-up" params={{ dealershipId }} className="mb-6 block rounded-xl border bg-card p-4 text-sm shadow-card hover:border-primary"><span className="font-semibold">Dave follow-up cadence & contact rules →</span><span className="block text-muted-foreground">Business hours, quiet hours, weekly limits, templates and cadences.</span></Link>
       <form onSubmit={save} className="space-y-8">
         <fieldset disabled={!canEdit} className="grid gap-4 rounded-lg border bg-card p-6 shadow-card md:grid-cols-2">

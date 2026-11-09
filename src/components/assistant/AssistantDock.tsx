@@ -46,7 +46,8 @@ export function AssistantDock({ dealershipId, roles, children }: { dealershipId:
   const [focus, setFocus] = useState<Focus>({ type: "general" });
   const [isOpen, setOpen] = useState(false);
   const [selectedAgent, setSelectedAgent] = useState<AgentId>("sales");
-  const name = assistantDisplayName(undefined); // No safe dealership name field exists yet.
+  const saved = useQuery({ queryKey: ["assistant-name", dealershipId], queryFn: async () => (await supabase.from("dealerships").select("assistant_name").eq("id", dealershipId).maybeSingle()).data?.assistant_name ?? null });
+  const name = assistantDisplayName(saved.data);
   const openAgent = (agent: AgentId) => {
     if (!agentsForRoles(roles).some(a => a.id === agent)) return;
     setSelectedAgent(agent); setFocus({ type: "general" }); setOpen(true);
