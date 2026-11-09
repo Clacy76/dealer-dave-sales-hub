@@ -11,7 +11,6 @@ import { CollapsiblePanel, PanelPrefsProvider } from "@/components/dashboard/Col
 import { customerName } from "@/lib/crm/queries";
 import { CustomerActivity } from "@/components/home/CustomerActivity";
 import { VehicleSpotlight } from "@/components/home/VehicleSpotlight";
-import { FloatingCarHero } from "@/components/home/FloatingCarHero";
 import { calmPick, type CalmItem } from "@/lib/crm/calm-home";
 import { cn } from "@/lib/utils";
 import { OpportunityMap } from "@/components/map/OpportunityMap";
@@ -68,32 +67,32 @@ function Home() {
   const greet = hour < 12 ? t("home.morning") : hour < 17 ? t("home.afternoon") : t("home.evening");
 
   return (
-    <div className="dashboard-home mx-auto max-w-[1400px] space-y-4 pb-24">
-      <FloatingCarHero><header className="flex flex-col gap-3">
+    <div className="dashboard-home editorial-home mx-auto max-w-[1400px] space-y-6 pb-24">
+      <header className="flex flex-wrap items-end justify-between gap-4 pt-3">
         <div>
-          <p className="text-[11px] font-bold uppercase tracking-widest text-primary">DealerIQ 2.0 · {dealership?.name ?? "Salesperson"}</p>
-          <h1 className="mt-1 font-display text-2xl font-extrabold">{greet}{d?.name ? `, ${d.name}` : ""}!</h1>
-          <p className="text-xs text-muted-foreground">Here&apos;s what&apos;s happening with your customers today.</p>
+          <p className="text-xs font-medium text-muted-foreground">DealerIQ 2.0 · {dealership?.name ?? "Salesperson"}</p>
+          <h1 className="mt-2 font-display text-3xl font-semibold">{greet}{d?.name ? `, ${d.name}` : ""}!</h1>
+          <p className="mt-2 text-sm text-muted-foreground">{t("home.welcome")}</p>
         </div>
         <p className="text-sm text-muted-foreground">{new Date(now).toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" })}</p>
-      </header></FloatingCarHero>
+      </header>
 
       {q.isLoading ? <p role="status" className="text-muted-foreground">Loading…</p> : q.error ? <p className="text-destructive">Couldn't load your day.</p> : (<>
-        <section className="dashboard-glass-metrics grid grid-cols-3 gap-3 lg:grid-cols-5">
-          <div className="col-span-3 lg:col-span-2"><NextAction item={item} dealershipId={dealershipId} /></div>
-          <Kpi label="Messages to reply" value={unread} icon={MessageSquare} bar="bg-kpi-blue" chip="bg-kpi-blue/12 text-kpi-blue" to="/d/$dealershipId/conversations" dealershipId={dealershipId} />
-          <Kpi label="Follow-ups due" value={due.length} icon={CalendarClock} bar="bg-kpi-amber" chip="bg-kpi-amber/20 text-kpi-amber" to="/c/$dealershipId/workspace" dealershipId={dealershipId} />
-          <Kpi label="Upcoming appts" value={d!.appts.length} icon={CalendarDays} bar="bg-kpi-purple" chip="bg-kpi-purple/12 text-kpi-purple" to="/c/$dealershipId/workspace" dealershipId={dealershipId} />
+        <section className="editorial-kpis">
+          <Kpi label={t("home.messages")} value={unread} icon={MessageSquare} to="/d/$dealershipId/conversations" dealershipId={dealershipId} />
+          <Kpi label={t("home.followups")} value={due.length} icon={CalendarClock} to="/c/$dealershipId/workspace" dealershipId={dealershipId} />
+          <Kpi label={t("home.appointments")} value={d?.appts.length ?? 0} icon={CalendarDays} to="/c/$dealershipId/workspace" dealershipId={dealershipId} />
         </section>
+        <NextAction item={item} dealershipId={dealershipId} />
 
         <PanelPrefsProvider userId={me}>
-          <section className="grid gap-4 lg:grid-cols-[1fr_360px] lg:items-start">
+          <section className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start">
             <VehicleSpotlight dealershipId={dealershipId} leads={d!.leads} preferredCustomerId={spotCustomer} />
             <div className="space-y-4">
               <CustomerActivity dealershipId={dealershipId} me={me} queue={d!.queue} now={now} />
-              <section aria-labelledby="quick-h" className="rounded-xl border bg-card p-4 shadow-sm">
+              <section aria-labelledby="quick-h" className="border-t pt-5">
                 <h2 id="quick-h" className="mb-3 text-sm font-bold">{t("home.quickActions")}</h2>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid gap-1">
                   <Tile to="/d/$dealershipId/leads" label="Add lead" hint="New customer" icon={UserPlus} tone="bg-kpi-blue/12 text-kpi-blue" dealershipId={dealershipId} />
                   <Tile to="/c/$dealershipId/inventory" label="Inventory" hint="Find a vehicle" icon={Car} tone="bg-kpi-teal/15 text-kpi-teal" dealershipId={dealershipId} />
                   <Tile to="/d/$dealershipId/deals" label="Deal desk" hint="Work a deal" icon={Calculator} tone="bg-kpi-green/15 text-kpi-green" dealershipId={dealershipId} />
@@ -102,7 +101,7 @@ function Home() {
               </section>
             </div>
           </section>
-          <div className="mt-4 grid gap-3 md:grid-cols-2">
+          <div className="editorial-secondary mt-6 grid gap-0">
             <CollapsiblePanel id="home2-leads" title={t("home.myLeads")} icon={<Users className="size-4" />} tone="blue" defaultOpen={false} summary={`${d!.leads.length} open`}>
               <ul className="divide-y text-sm">
                 {d!.leads.slice(0, 5).map((c) => <li key={c.id} className="flex min-h-11 items-center justify-between"><span>{customerName(c)}</span><span className="text-xs capitalize text-muted-foreground">{c.status.replace(/_/g, " ")}</span></li>)}
@@ -141,9 +140,9 @@ function Home() {
 
 function NextAction({ item, dealershipId }: { item: CalmItem; dealershipId: string }) {
   const urgent = item.tone === "urgent";
-  const body = <><div className="min-w-0"><p className="text-xl font-extrabold">{item.title}</p><p className="text-sm text-muted-foreground">{item.detail}</p></div><ChevronRight className={cn("size-6 shrink-0", urgent ? "text-destructive" : "text-primary")} /></>;
+  const body = <><div className="min-w-0"><p className="text-base font-semibold">{item.title}</p><p className="text-sm text-muted-foreground">{item.detail}</p></div><ChevronRight className={cn("size-5 shrink-0 rtl:rotate-180", urgent ? "text-destructive" : "text-primary")} /></>;
   return (
-    <section aria-labelledby="next-action" className={cn("h-full rounded-xl border-2 bg-card p-4 shadow-sm", urgent ? "border-destructive/60" : "border-primary")}>
+    <section aria-labelledby="next-action" className={cn("editorial-next border-s-2 px-4 py-2", urgent ? "border-destructive" : "border-primary")}>
       <h2 id="next-action" className={cn("flex items-center gap-1 text-[11px] font-bold uppercase tracking-widest", urgent ? "text-destructive" : "text-primary")}><Zap className="size-3.5" />{urgent ? "Needs you now" : item.tone === "done" ? "All clear" : "Your next action"}</h2>
       {item.cta ? <Link to={item.cta.to} params={{ dealershipId }} className="mt-2 flex min-h-11 items-center justify-between gap-3">{body}</Link> : <div className="mt-2 flex items-center justify-between gap-3">{body}</div>}
     </section>
@@ -153,20 +152,19 @@ function NextAction({ item, dealershipId }: { item: CalmItem; dealershipId: stri
 type TileTo = "/d/$dealershipId/leads" | "/c/$dealershipId/inventory" | "/d/$dealershipId/deals" | "/c/$dealershipId/profile";
 function Tile({ to, label, hint, icon: Icon, tone, dealershipId }: { to: TileTo; label: string; hint: string; icon: ComponentType<{ className?: string }>; tone: string; dealershipId: string }) {
   return (
-    <Link to={to} params={{ dealershipId }} className="flex min-h-14 items-center gap-2 rounded-lg border bg-muted/20 p-2 transition hover:bg-card hover:shadow-sm motion-reduce:transition-none">
-      <span className={cn("grid size-9 shrink-0 place-items-center rounded-lg", tone)}><Icon className="size-4" /></span>
+    <Link to={to} params={{ dealershipId }} className="flex min-h-11 items-center gap-3 rounded-md py-2 transition hover:text-primary motion-reduce:transition-none">
+      <Icon className="size-4 shrink-0 text-muted-foreground" />
       <span className="min-w-0"><span className="block truncate text-sm font-bold">{label}</span><span className="block truncate text-[11px] text-muted-foreground">{hint}</span></span>
     </Link>
   );
 }
 
-function Kpi({ label, value, icon: Icon, bar, chip, to, dealershipId }: { label: string; value: number; icon: ComponentType<{ className?: string }>; bar: string; chip: string; to: "/d/$dealershipId/conversations" | "/c/$dealershipId/workspace"; dealershipId: string }) {
+function Kpi({ label, value, icon: Icon, to, dealershipId }: { label: string; value: number; icon: ComponentType<{ className?: string }>; to: "/d/$dealershipId/conversations" | "/c/$dealershipId/workspace"; dealershipId: string }) {
   return (
-    <Link to={to} params={{ dealershipId }} className="group relative flex h-full flex-col items-start gap-2 overflow-hidden rounded-xl border bg-card p-3 pt-4 shadow-sm sm:flex-row sm:items-center sm:gap-3 sm:p-4 sm:pt-5 transition hover:-translate-y-0.5 hover:shadow-lift motion-reduce:transition-none">
-      <span className={cn("absolute inset-x-0 top-0 h-1", bar)} aria-hidden />
-      <span className={cn("hidden size-11 shrink-0 place-items-center rounded-xl sm:grid", chip)}><Icon className="size-5" /></span>
-      <div className="min-w-0 flex-1"><dt className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">{label}</dt><dd className="text-xl font-extrabold">{value}</dd></div>
-      <ArrowRight className="size-4 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
+    <Link to={to} params={{ dealershipId }} className="flex min-h-11 min-w-0 items-center gap-3 py-2 hover:text-primary">
+      <Icon className="hidden size-4 shrink-0 text-muted-foreground sm:block" />
+      <span className="text-2xl font-semibold tabular-nums">{value}</span>
+      <span className="text-xs text-muted-foreground sm:text-sm">{label}</span>
     </Link>
   );
 }
