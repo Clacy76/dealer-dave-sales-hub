@@ -1,5 +1,10 @@
 # DealerIQ Platform Roadmap
 
+## Single Executive Assistant MVP
+- [ ] Replace dashboard avatar row with one employee-facing portrait/composer and real role-authorized action previews; keep Dave customer-facing.
+- [ ] Typed action registry: inventory/activity/appointments/pipeline reads, reviewed marketing copy, confirmed lead creation only through safe existing flow; unavailable tools explicit.
+- [ ] Verify real dashboard actions, authorization, Day/Night/mobile and tests; no publish or shared schema changes.
+
 ## Compact spotlight for AI team balance
 - [x] Inspected sample-inventory.csv read-only: 10 rows, unique VIN/stock, no images/availability/dealer column; no import performed.
 - [x] Reduced photo height exactly one third (348px → 232px at test desktop), tightened details spacing/headline; full spotlight 586px → 458px with accessible controls preserved.
