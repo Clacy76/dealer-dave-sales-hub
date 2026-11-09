@@ -16,3 +16,5 @@
 - [ ] Credit application email and score-based payment quotes — blocked pending compliant provider, verified rate sheets and isolated staging
 - [x] Appointment calendar (manager + salesperson), assistant booking with confirm, new-appointment alerts to managers and assigned rep
 - [ ] Customer-facing Dave booking appointments — blocked with other public QR submissions (release gate)
+
+- [ ] Hiline Motors account: import inventory + QR stickers (blocked: no Hiline Motors dealership exists yet)
