@@ -41,7 +41,7 @@ export function nudge(l: DashLayout, id: BlockId, dir: -1 | 1): DashLayout {
   const at = locate(l, id); if (!at) return l;
   const [c, i] = at; const j = i + dir;
   if (j < 0 || j >= l[c].length) return l;
-  const arr = [...l[c]]; [arr[i], arr[j]] = [arr[j], arr[i]];
+  const arr = [...l[c]]; const tmp = arr[i]!; arr[i] = arr[j]!; arr[j] = tmp;
   return { ...l, [c]: arr };
 }
 
