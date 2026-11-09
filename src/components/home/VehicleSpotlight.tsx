@@ -34,44 +34,68 @@ export function VehicleSpotlight({ dealershipId, leads, preferredCustomerId }: {
   const synthetic = !!v.data?.photo?.caption?.startsWith("SYNTHETIC SAMPLE");
   const title = veh ? [veh.year, veh.make, veh.model, veh.trim_level].filter(Boolean).join(" ") : sel ? "No vehicle selected" : "No leads yet";
 
+  const vehLine = veh ? [veh.stock_number && `Stock ${veh.stock_number}`, veh.vin && `VIN …${veh.vin.slice(-6)}`, veh.status?.replace(/_/g, " ")].filter(Boolean).join(" · ") : "";
   return (
-    <section aria-labelledby="spotlight-h" className="mt-8 overflow-hidden rounded-3xl border bg-card shadow-card">
-      <div className="relative aspect-[16/9] bg-muted">
+    <section aria-labelledby="spotlight-h" className="overflow-hidden rounded-xl border bg-card shadow-sm">
+      <div className="relative aspect-[4/3] bg-muted sm:aspect-[16/10] lg:aspect-auto lg:h-[540px]">
         {url ? <img src={url} alt={title} className="size-full object-cover" /> : <img src={showroom} alt="" className="size-full object-cover opacity-60 grayscale-[40%]" />}
-        <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-background/95 via-background/60 to-transparent" />
-        {!url && <span className="absolute left-4 top-4 inline-flex items-center gap-1 rounded-full bg-background/80 px-3 py-1 text-xs font-medium"><ImageOff className="size-3.5" />{veh ? "No photo yet — showroom image" : "No vehicle selected — showroom image"}</span>}
-        {synthetic && <span className="absolute right-4 top-4 rounded-full bg-background/80 px-3 py-1 text-xs font-medium">Synthetic sample photo</span>}
-        <div className="absolute inset-x-0 bottom-0 p-5 sm:p-6">
-          <p className="text-xs font-semibold uppercase tracking-widest text-primary">Customer &amp; Vehicle Spotlight</p>
-          <h2 id="spotlight-h" className="mt-1 font-display text-2xl font-bold sm:text-3xl">{title}</h2>
-          {veh && <p className="mt-1 text-sm text-muted-foreground">{veh.stock_number ? `Stock ${veh.stock_number}` : ""}{veh.vin ? `${veh.stock_number ? " · " : ""}VIN …${veh.vin.slice(-6)}` : ""}{veh.status ? ` · ${veh.status.replace(/_/g, " ")}` : ""}</p>}
+        <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-card/90 via-card/50 to-transparent" aria-hidden />
+        <div className="absolute left-4 top-4 right-4 flex flex-wrap items-start justify-between gap-2">
+          <div className="min-w-0">
+            <p className="text-[11px] font-bold uppercase tracking-widest text-primary">Customer &amp; Vehicle Spotlight</p>
+            <h2 id="spotlight-h" className="font-display text-xl font-extrabold sm:text-2xl">{title}</h2>
+            {vehLine && <p className="text-xs font-semibold text-foreground/80">{vehLine}</p>}
+          </div>
+          {!url && <span className="inline-flex items-center gap-1 rounded-full border bg-card/85 px-3 py-1 text-[11px] font-medium text-muted-foreground shadow-sm backdrop-blur-sm"><ImageOff className="size-3.5" />{veh ? "No photo yet · showroom image" : "No vehicle selected · showroom image"}</span>}
+          {synthetic && <span className="rounded-full border bg-card/85 px-3 py-1 text-[11px] font-medium shadow-sm backdrop-blur-sm">Synthetic sample photo</span>}
         </div>
+        {sel && (
+          <div className="absolute bottom-4 left-4 hidden w-72 rounded-lg border bg-card/92 p-4 shadow-lift backdrop-blur-sm sm:block">
+            <SpotDetails sel={sel} veh={veh ?? null} dealershipId={dealershipId} />
+          </div>
+        )}
+        {leads.length > 1 && (
+          <div role="radiogroup" aria-label="Choose customer" className="absolute bottom-4 right-4 hidden max-w-[calc(100%-20rem)] flex-wrap justify-end gap-1 rounded-full border bg-card/90 p-1 shadow-sm backdrop-blur-sm lg:flex">
+            {ordered.slice(0, 5).map((l) => (
+              <button key={l.id} type="button" role="radio" aria-checked={l.id === sel?.id} onClick={() => setPicked(l.id)}
+                className={cn("min-h-9 rounded-full px-3 text-xs font-semibold", l.id === sel?.id ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground")}>
+                {l.first_name}{l.last_name ? ` ${l.last_name[0]}.` : ""}{!l.vehicle_id && <span className="sr-only"> (no vehicle)</span>}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
-      {sel && (
-        <div className="space-y-4 p-5 sm:p-6">
-          <div>
-            <p className="font-semibold">{customerName(sel)}</p>
-            <p className="text-sm capitalize text-muted-foreground">{sel.status.replace(/_/g, " ")} · from {sel.source.replace(/_/g, " ")} · since {new Date(sel.created_at).toLocaleDateString([], { month: "short", day: "numeric" })}</p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Button asChild className="min-h-11"><Link to="/d/$dealershipId/conversations" params={{ dealershipId }}><MessageSquare className="size-4" /> View conversation</Link></Button>
-            {veh && <Button asChild variant="outline" className="min-h-11"><Link to="/d/$dealershipId/inventory/$vehicleId" params={{ dealershipId, vehicleId: veh.id }}><Car className="size-4" /> View vehicle</Link></Button>}
-          </div>
+      {!sel ? <p className="p-5 text-sm text-muted-foreground">When a customer is assigned to you, their vehicle appears here.</p> : (
+        <div className="space-y-4 p-4 lg:hidden">
+          <div className="sm:hidden"><SpotDetails sel={sel} veh={veh ?? null} dealershipId={dealershipId} /></div>
           {leads.length > 1 && (
-            <div>
-              <p className="mb-2 text-xs text-muted-foreground">Spotlight another customer</p>
-              <div role="radiogroup" aria-label="Choose customer" className="flex flex-wrap gap-2">
-                {ordered.slice(0, 8).map((l) => (
-                  <button key={l.id} type="button" role="radio" aria-checked={l.id === sel.id} onClick={() => setPicked(l.id)}
-                    className={cn("min-h-11 shrink-0 rounded-full border px-4 text-sm", l.id === sel.id ? "border-primary bg-primary/10 font-semibold" : "hover:bg-muted")}>
-                    {customerName(l)}{!l.vehicle_id && <span className="sr-only"> (no vehicle)</span>}
-                  </button>
-                ))}
-              </div>
+            <div role="radiogroup" aria-label="Choose customer" className="flex flex-wrap gap-2">
+              {ordered.slice(0, 6).map((l) => (
+                <button key={l.id} type="button" role="radio" aria-checked={l.id === sel.id} onClick={() => setPicked(l.id)}
+                  className={cn("min-h-11 rounded-full border px-4 text-sm", l.id === sel.id ? "border-primary bg-primary/10 font-semibold" : "hover:bg-muted")}>
+                  {customerName(l)}{!l.vehicle_id && <span className="sr-only"> (no vehicle)</span>}
+                </button>
+              ))}
             </div>
           )}
         </div>
       )}
     </section>
+  );
+}
+
+function SpotDetails({ sel, veh, dealershipId }: { sel: Lead; veh: { id: string } | null; dealershipId: string }) {
+  return (
+    <div className="space-y-3">
+      <div>
+        <p className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">Customer</p>
+        <p className="text-base font-bold">{customerName(sel)}</p>
+        <p className="text-xs capitalize text-muted-foreground">{sel.status.replace(/_/g, " ")} · {sel.source.replace(/_/g, " ")} · since {new Date(sel.created_at).toLocaleDateString([], { month: "short", day: "numeric" })}</p>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Button asChild size="sm" className="min-h-11 flex-1"><Link to="/d/$dealershipId/conversations" params={{ dealershipId }}><MessageSquare className="size-4" /> Conversation</Link></Button>
+        {veh && <Button asChild size="sm" variant="outline" className="min-h-11 flex-1"><Link to="/d/$dealershipId/inventory/$vehicleId" params={{ dealershipId, vehicleId: veh.id }}><Car className="size-4" /> Vehicle</Link></Button>}
+      </div>
+    </div>
   );
 }
