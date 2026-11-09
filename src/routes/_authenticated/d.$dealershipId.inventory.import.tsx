@@ -148,9 +148,9 @@ function ImportPage() {
             )}
             <div className="mt-4 overflow-x-auto">
               <table className="w-full text-xs">
-                <thead className="bg-muted text-left"><tr><th className="px-2 py-1">Row</th>{["vin", "stock_number", "year", "make", "model", "price", "status"].map((k) => <th key={k} className="px-2 py-1">{k}</th>)}</tr></thead>
+                <thead className="bg-muted text-left"><tr><th className="px-2 py-1">Row</th>{["vin", "stock_number", "year", "make", "model", "price", "condition", "status"].map((k) => <th key={k} className="px-2 py-1">{k}</th>)}</tr></thead>
                 <tbody>{result.valid.slice(0, 10).map((r) => (
-                  <tr key={r.row_number} className="border-t"><td className="px-2 py-1">{r.row_number}</td>{(["vin", "stock_number", "year", "make", "model", "price", "status"] as const).map((k) => <td key={k} className="px-2 py-1">{r.data[k] ?? ""}</td>)}</tr>
+                  <tr key={r.row_number} className="border-t"><td className="px-2 py-1">{r.row_number}</td>{(["vin", "stock_number", "year", "make", "model", "price", "condition", "status"] as const).map((k) => <td key={k} className="px-2 py-1">{r.data[k] ?? ""}</td>)}</tr>
                 ))}</tbody>
               </table>
               {result.valid.length > 10 && <p className="mt-1 text-xs text-muted-foreground">Showing first 10 of {result.valid.length}</p>}
