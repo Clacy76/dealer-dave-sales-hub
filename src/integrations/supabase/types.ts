@@ -1949,6 +1949,357 @@ export type Database = {
           },
         ]
       }
+      marketing_accounts: {
+        Row: {
+          allowed: boolean
+          channel: string
+          connection_status: string
+          created_at: string
+          created_by: string
+          dealership_id: string
+          display_name: string
+          handle_or_url: string | null
+          id: string
+          owner_user_id: string | null
+          scope: string
+        }
+        Insert: {
+          allowed?: boolean
+          channel: string
+          connection_status?: string
+          created_at?: string
+          created_by: string
+          dealership_id: string
+          display_name: string
+          handle_or_url?: string | null
+          id?: string
+          owner_user_id?: string | null
+          scope: string
+        }
+        Update: {
+          allowed?: boolean
+          channel?: string
+          connection_status?: string
+          created_at?: string
+          created_by?: string
+          dealership_id?: string
+          display_name?: string
+          handle_or_url?: string | null
+          id?: string
+          owner_user_id?: string | null
+          scope?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "marketing_accounts_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      marketing_chat_messages: {
+        Row: {
+          body: string
+          created_at: string
+          dealership_id: string
+          id: string
+          proposals: Json
+          role: string
+          user_id: string
+        }
+        Insert: {
+          body: string
+          created_at?: string
+          dealership_id: string
+          id?: string
+          proposals?: Json
+          role: string
+          user_id: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          dealership_id?: string
+          id?: string
+          proposals?: Json
+          role?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "marketing_chat_messages_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      marketing_post_versions: {
+        Row: {
+          changed_by: string | null
+          created_at: string
+          dealership_id: string
+          id: string
+          note: string | null
+          post_id: string
+          snapshot: Json
+          status: string
+          version: number
+        }
+        Insert: {
+          changed_by?: string | null
+          created_at?: string
+          dealership_id: string
+          id?: string
+          note?: string | null
+          post_id: string
+          snapshot: Json
+          status: string
+          version: number
+        }
+        Update: {
+          changed_by?: string | null
+          created_at?: string
+          dealership_id?: string
+          id?: string
+          note?: string | null
+          post_id?: string
+          snapshot?: Json
+          status?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "marketing_post_versions_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "marketing_post_versions_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "marketing_posts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      marketing_posts: {
+        Row: {
+          account_id: string | null
+          ai_generated: boolean
+          author_id: string
+          body: string
+          channel: string
+          created_at: string
+          dealership_id: string
+          decided_at: string | null
+          decided_by: string | null
+          failure_reason: string | null
+          guard_flags: Json
+          hashtags: string[]
+          id: string
+          media_concept: string
+          photo_ids: string[]
+          promotion_id: string | null
+          publish_method: string | null
+          published_at: string | null
+          published_by: string | null
+          published_url: string | null
+          rejection_reason: string | null
+          scheduled_for: string | null
+          scope: string
+          status: string
+          submitted_at: string | null
+          title: string
+          updated_at: string
+          vehicle_ids: string[]
+          version: number
+        }
+        Insert: {
+          account_id?: string | null
+          ai_generated?: boolean
+          author_id: string
+          body: string
+          channel: string
+          created_at?: string
+          dealership_id: string
+          decided_at?: string | null
+          decided_by?: string | null
+          failure_reason?: string | null
+          guard_flags?: Json
+          hashtags?: string[]
+          id?: string
+          media_concept?: string
+          photo_ids?: string[]
+          promotion_id?: string | null
+          publish_method?: string | null
+          published_at?: string | null
+          published_by?: string | null
+          published_url?: string | null
+          rejection_reason?: string | null
+          scheduled_for?: string | null
+          scope?: string
+          status?: string
+          submitted_at?: string | null
+          title?: string
+          updated_at?: string
+          vehicle_ids?: string[]
+          version?: number
+        }
+        Update: {
+          account_id?: string | null
+          ai_generated?: boolean
+          author_id?: string
+          body?: string
+          channel?: string
+          created_at?: string
+          dealership_id?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          failure_reason?: string | null
+          guard_flags?: Json
+          hashtags?: string[]
+          id?: string
+          media_concept?: string
+          photo_ids?: string[]
+          promotion_id?: string | null
+          publish_method?: string | null
+          published_at?: string | null
+          published_by?: string | null
+          published_url?: string | null
+          rejection_reason?: string | null
+          scheduled_for?: string | null
+          scope?: string
+          status?: string
+          submitted_at?: string | null
+          title?: string
+          updated_at?: string
+          vehicle_ids?: string[]
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "marketing_posts_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "marketing_accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "marketing_posts_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "marketing_posts_promotion_id_fkey"
+            columns: ["promotion_id"]
+            isOneToOne: false
+            referencedRelation: "marketing_promotions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      marketing_promotions: {
+        Row: {
+          approved: boolean
+          created_at: string
+          created_by: string
+          dealership_id: string
+          details: string
+          disclaimer: string
+          ends_on: string | null
+          id: string
+          starts_on: string | null
+          title: string
+        }
+        Insert: {
+          approved?: boolean
+          created_at?: string
+          created_by: string
+          dealership_id: string
+          details?: string
+          disclaimer?: string
+          ends_on?: string | null
+          id?: string
+          starts_on?: string | null
+          title: string
+        }
+        Update: {
+          approved?: boolean
+          created_at?: string
+          created_by?: string
+          dealership_id?: string
+          details?: string
+          disclaimer?: string
+          ends_on?: string | null
+          id?: string
+          starts_on?: string | null
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "marketing_promotions_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      marketing_settings: {
+        Row: {
+          allowed_channels: string[]
+          banned_phrases: string[]
+          brand_guidelines: string
+          dealership_id: string
+          official_requires_manager: boolean
+          posting_end: string
+          posting_start: string
+          rep_self_approve_personal: boolean
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          allowed_channels?: string[]
+          banned_phrases?: string[]
+          brand_guidelines?: string
+          dealership_id: string
+          official_requires_manager?: boolean
+          posting_end?: string
+          posting_start?: string
+          rep_self_approve_personal?: boolean
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          allowed_channels?: string[]
+          banned_phrases?: string[]
+          brand_guidelines?: string
+          dealership_id?: string
+          official_requires_manager?: boolean
+          posting_end?: string
+          posting_start?: string
+          rep_self_approve_personal?: boolean
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "marketing_settings_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: true
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       memberships: {
         Row: {
           active: boolean
@@ -2726,6 +3077,16 @@ export type Database = {
       is_member: {
         Args: { _dealership_id: string; _user_id: string }
         Returns: boolean
+      }
+      marketing_transition: {
+        Args: {
+          _action: string
+          _post: string
+          _reason?: string
+          _url?: string
+          _when?: string
+        }
+        Returns: string
       }
       print_mapping_safe: {
         Args: { _dealer: string; _external_id: string; _url: string }
