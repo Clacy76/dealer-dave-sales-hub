@@ -26,6 +26,9 @@ import { Spotlight } from "@/components/crm/Spotlight";
 import { MyTraining } from "@/components/academy/MyTraining";
 import { MarketingStudioPanel } from "@/components/marketing/MarketingStudio";
 import { AlertInbox } from "@/components/alerts/AlertInbox";
+import { RecentActivity } from "@/components/activity/RecentActivity";
+import { focusQueue } from "@/lib/crm/focus";
+import { DashboardToolbar, WhatNeedsMeNow, Hs36Mine, useMyDayLayout, CARD_LABELS } from "@/components/dashboard/FocusCommandCenter";
 
 export const Route = createFileRoute("/_authenticated/c/$dealershipId/")({
   head: () => pageMeta("My Day — DealerIQ Salesperson", "Your leads, handoffs, follow-ups, appointments, deals and AI copilot."),
@@ -51,6 +54,7 @@ function MyDay() {
   const [picked, setPicked] = useState<string | null>(null);
   const [leadView, setLeadView] = useState<"all" | "handoff" | "vehicle">("all");
   const [todayView, setTodayView] = useState<"tasks" | "appts" | "unread">("tasks");
+  const { layout, saveLayout, focus, setFocus } = useMyDayLayout(me);
 
   const data = useQuery({
     queryKey: ["myday", dealershipId, scope],
@@ -103,28 +107,18 @@ function MyDay() {
   const spotVehicle = spotCust?.vehicle_id ? thumbs.data?.[spotCust.vehicle_id]?.title : undefined;
   const spotId = picked && queueLeads.some((c) => c.id === picked) ? picked : queueLeads[0]?.id ?? null;
 
+  const soon = now + 2 * 3600_000;
+  const focusItems = focusQueue({
+    overdueHandoffs: overdue.length, waitingHandoffs: waiting.length, toAcknowledge: toAck.length,
+    overdueTasks: (d?.tasks ?? []).filter((t) => new Date(t.due_at).getTime() < now).length,
+    apptsNext2h: (d?.appts ?? []).filter((a) => { const t = new Date(a.starts_at).getTime(); return t >= now && t <= soon; }).length,
+    unread: unread.length, dueTodayTasks: dueTasks.filter((t) => new Date(t.due_at).getTime() >= now).length,
+  });
   if (data.isLoading) return <p role="status" className="text-muted-foreground">Loading your day…</p>;
   if (data.error) return <p className="text-destructive">Couldn't load your day: {(data.error as Error).message}</p>;
 
-  return (
-    <>
-      <PageHeader eyebrow={`Salesperson command center · ${dealership?.name ?? ""}`} title={`${new Date(now).getHours() < 12 ? "Good morning" : new Date(now).getHours() < 17 ? "Good afternoon" : "Good evening"} — here's your day`} description={`${new Date(now).toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" })} · ${mine ? "Your customers" : "Whole team"} · ${waiting.length} handoff${waiting.length === 1 ? "" : "s"} waiting`} action={<MyBadge dealershipId={dealershipId} />} />
-      <div className="mb-6 overflow-hidden rounded-2xl bg-sidebar text-sidebar-accent-foreground shadow-card">
-        <div className="grid grid-cols-2 md:grid-cols-5">
-          <Kpi href="#panel-handoffs" icon={<Bell className="size-4" />} tone="amber" label="Handoffs waiting" value={waiting.length} alert={overdue.length > 0} sub={overdue.length ? `${overdue.length} past 15-min target` : "Reply target 15 min"} />
-          <Kpi href="#panel-today" icon={<MessageSquare className="size-4" />} tone="blue" label="Unread" value={unread.length} sub="Conversations" />
-          <Kpi href="#panel-today" icon={<Clock className="size-4" />} tone="violet" label="Follow-ups due" value={dueTasks.length} alert={dueTasks.some((t) => new Date(t.due_at).getTime() < now)} sub="Today or overdue" />
-          <Kpi href="#panel-today" icon={<CalendarDays className="size-4" />} tone="teal" label="Appointments" value={todayAppts.length} sub="Today" />
-          <Kpi href="#panel-deals" icon={<CheckCircle2 className="size-4" />} tone="green" label="Active deals" value={activeDeals.length} sub="Working" />
-        </div>
-      </div>
-
-      <PanelPrefsProvider userId={me}>
-      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
-        <div className="min-w-0 space-y-5">
-          <AlertInbox dealershipId={dealershipId} userId={me} />
-          <div id="panel-handoffs" className="scroll-mt-4"><HandoffQueue dealershipId={dealershipId} queue={d!.queue} now={now} me={me} manager={manager} people={people} nameOf={nameOf} onChange={refresh} toAck={toAck} /></div>
-          <CollapsiblePanel id="leads" title="My leads" icon={<Users className="size-4" />} tone="blue"
+  const cards: Record<string, React.ReactNode> = {
+    leads: <div id="panel-leads" className="scroll-mt-4"><CollapsiblePanel id="leads" title="My leads" icon={<Users className="size-4" />} tone="blue"
             summary={`${queueLeads.length} open${waitingIds.size ? ` · ${waitingIds.size} handoff waiting` : ""} · pick one to spotlight it`}
             action={<Link to="/d/$dealershipId/leads" params={{ dealershipId }} className="text-xs font-semibold text-primary hover:underline">All leads</Link>}>
             <Segmented value={leadView} onChange={setLeadView} options={[["all", `All (${queueLeads.length})`], ["handoff", `Handoff (${waitingIds.size})`], ["vehicle", `With vehicle (${queueLeads.filter((c) => c.vehicle_id).length})`]]} label="Lead filter" />
@@ -134,13 +128,13 @@ function MyDay() {
                 return (
                   <li key={c.id}>
                     <button type="button" role="option" aria-selected={spotId === c.id} onClick={() => { setPicked(c.id); document.getElementById("panel-spotlight")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}
-                      className={`flex w-full items-center gap-3 rounded-xl border p-2 text-left transition hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-card ${spotId === c.id ? "border-primary bg-primary/5 ring-1 ring-primary/30" : "bg-muted/30"}`}>
+                      className={`flex w-full items-center gap-3 rounded-xl border p-2 text-left transition hover:border-primary/50 motion-reduce:transition-none hover:shadow-card ${spotId === c.id ? "border-primary bg-primary/5 ring-1 ring-primary/30" : "bg-muted/30"}`}>
                       <span className="relative h-14 w-20 shrink-0 overflow-hidden rounded-lg bg-sidebar">
                         {v?.url ? <img src={v.url} alt={v.title} loading="lazy" className="size-full object-cover" /> : <span className="grid size-full place-items-center text-sidebar-foreground"><Car className="size-5 opacity-60" /></span>}
                         {v?.sample && <span className="absolute inset-x-0 bottom-0 bg-sidebar/80 text-center text-[8px] font-bold uppercase text-sidebar-accent-foreground">Sample</span>}
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="flex items-center gap-1.5"><span className="truncate text-sm font-bold">{customerName(c)}</span>{waitingIds.has(c.id) && <span className="size-2 shrink-0 animate-pulse rounded-full bg-destructive" aria-label="Handoff waiting" />}</span>
+                        <span className="flex items-center gap-1.5"><span className="truncate text-sm font-bold">{customerName(c)}</span>{waitingIds.has(c.id) && <span className="size-2 shrink-0 rounded-full bg-destructive" aria-label="Handoff waiting" />}</span>
                         <span className="block truncate text-xs text-muted-foreground">{v ? v.title : "No vehicle linked"}</span>
                         <span className="mt-0.5 flex gap-1"><Badge variant="secondary" className="px-1.5 py-0 text-[10px]">{label(c.status)}</Badge>{!mine && <span className="truncate text-[10px] text-muted-foreground">{nameOf(c.assigned_to)}</span>}</span>
                       </span>
@@ -150,8 +144,8 @@ function MyDay() {
               })}
               {!shownLeads.length && <li className="py-3 text-sm text-muted-foreground">No leads in this view.</li>}
             </ul>
-          </CollapsiblePanel>
-          <div id="panel-today" className="scroll-mt-4">
+          </CollapsiblePanel></div>,
+    today: <div id="panel-today" className="scroll-mt-4">
             <CollapsiblePanel id="today" title="Today's tasks & appointments" icon={<CalendarDays className="size-4" />} tone="teal"
               summary={`${dueTasks.length} follow-up${dueTasks.length === 1 ? "" : "s"} due · ${todayAppts.length} appointment${todayAppts.length === 1 ? "" : "s"} today · ${unread.length} unread`}>
               <Segmented value={todayView} onChange={setTodayView} options={[["tasks", `Follow-ups (${d!.tasks.length})`], ["appts", `Appointments (${d!.appts.length})`], ["unread", `Unread (${unread.length})`]]} label="Today view" />
@@ -167,8 +161,8 @@ function MyDay() {
                 )}
               </div>
             </CollapsiblePanel>
-          </div>
-          <div id="panel-deals" className="scroll-mt-4">
+          </div>,
+    deals: <div id="panel-deals" className="scroll-mt-4">
             <CollapsiblePanel id="deals" title="Active deals" icon={<Calculator className="size-4" />} tone="green" defaultOpen={false}
               summary={`${activeDeals.length} working`} action={<Link to="/d/$dealershipId/deals" params={{ dealershipId }} className="text-xs font-semibold text-primary hover:underline">Deal desk</Link>}>
               <ul className="divide-y text-sm">
@@ -184,28 +178,62 @@ function MyDay() {
                 {!activeDeals.length && <li className="py-3 text-muted-foreground">No active deals.</li>}
               </ul>
             </CollapsiblePanel>
-          </div>
-        </div>
-        <div className="min-w-0 space-y-5">
-          <CollapsiblePanel id="assistant" title="My AI Assistant" icon={<Sparkles className="size-4" />} tone="blue" summary="Closer · scripts, summaries, drafts, training — you confirm every action">
-            <Copilot dealershipId={dealershipId} me={me} customers={d!.customers} timezone={dealership?.timezone ?? "America/Chicago"} onChange={refresh} />
-          </CollapsiblePanel>
-          <MarketingStudioPanel dealershipId={dealershipId} me={me} />
-          <CollapsiblePanel id="numbers" title="My numbers" icon={<CheckCircle2 className="size-4" />} tone="green" defaultOpen={false} summary="Last 30 days from real records"
-            action={<Link to="/c/$dealershipId/profile" params={{ dealershipId }} className="flex items-center gap-1 text-xs font-semibold text-primary hover:underline"><QrCode className="size-3.5" />My card</Link>}>
-            <Performance me={me} deals={d!.deals} customers={d!.customers} queueClaimed={d!.convs} mine={mine} />
-          </CollapsiblePanel>
-          <CollapsiblePanel id="training" title="My Training" icon={<GraduationCap className="size-4" />} tone="violet" summary="DealerIQ Academy courses · progress not connected yet">
-            <MyTraining embedded />
-          </CollapsiblePanel>
-        </div>
-      </div>
-      <div id="panel-spotlight" className="mt-5 scroll-mt-4">
+          </div>,
+    spotlight: <div id="panel-spotlight" className="scroll-mt-4">
         <CollapsiblePanel id="spotlight" title="Customer & Vehicle Spotlight" icon={<Car className="size-4" />} tone="teal"
           summary={spotCust ? `Featured: ${customerName(spotCust)}${spotVehicle ? ` · ${spotVehicle}` : " · no vehicle linked"}` : "No leads yet"}>
           {spotId ? <Spotlight key={spotId} dealershipId={dealershipId} customerId={spotId} me={me} embedded /> : <p className="text-sm text-muted-foreground">No leads to spotlight yet.</p>}
         </CollapsiblePanel>
+      </div>,
+    activity: <RecentActivity dealershipId={dealershipId} userId={me} mine />,
+    hs36: <Hs36Mine dealershipId={dealershipId} me={me} />,
+    assistant: <CollapsiblePanel id="assistant" title="My AI Assistant" icon={<Sparkles className="size-4" />} tone="blue" summary="Closer · scripts, summaries, drafts, training — you confirm every action">
+            <Copilot dealershipId={dealershipId} me={me} customers={d!.customers} timezone={dealership?.timezone ?? "America/Chicago"} onChange={refresh} />
+          </CollapsiblePanel>,
+    marketing: <MarketingStudioPanel dealershipId={dealershipId} me={me} />,
+    numbers: <CollapsiblePanel id="numbers" title="My numbers" icon={<CheckCircle2 className="size-4" />} tone="green" defaultOpen={false} summary="Last 30 days from real records"
+            action={<Link to="/c/$dealershipId/profile" params={{ dealershipId }} className="flex items-center gap-1 text-xs font-semibold text-primary hover:underline"><QrCode className="size-3.5" />My card</Link>}>
+            <Performance me={me} deals={d!.deals} customers={d!.customers} queueClaimed={d!.convs} mine={mine} />
+          </CollapsiblePanel>,
+    training: <CollapsiblePanel id="training" title="My Training" icon={<GraduationCap className="size-4" />} tone="violet" summary="DealerIQ Academy courses · progress not connected yet">
+            <MyTraining embedded />
+          </CollapsiblePanel>,
+  };
+
+  return (
+    <>
+      <PageHeader eyebrow={`Salesperson command center · ${dealership?.name ?? ""}`} title={`${new Date(now).getHours() < 12 ? "Good morning" : new Date(now).getHours() < 17 ? "Good afternoon" : "Good evening"} — here's your day`} description={`${new Date(now).toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" })} · ${mine ? "Your customers" : "Whole team"} · ${waiting.length} handoff${waiting.length === 1 ? "" : "s"} waiting`} action={<MyBadge dealershipId={dealershipId} />} />
+      <div className="mb-6 overflow-hidden rounded-2xl bg-sidebar text-sidebar-accent-foreground shadow-card">
+        <div className="grid grid-cols-2 md:grid-cols-5">
+          <Kpi href="#panel-handoffs" icon={<Bell className="size-4" />} tone="amber" label="Handoffs waiting" value={waiting.length} alert={overdue.length > 0} sub={overdue.length ? `${overdue.length} past 15-min target` : "Reply target 15 min"} />
+          <Kpi href="#panel-today" icon={<MessageSquare className="size-4" />} tone="blue" label="Unread" value={unread.length} sub="Conversations" />
+          <Kpi href="#panel-today" icon={<Clock className="size-4" />} tone="violet" label="Follow-ups due" value={dueTasks.length} alert={dueTasks.some((t) => new Date(t.due_at).getTime() < now)} sub="Today or overdue" />
+          <Kpi href="#panel-today" icon={<CalendarDays className="size-4" />} tone="teal" label="Appointments" value={todayAppts.length} sub="Today" />
+          <Kpi href="#panel-deals" icon={<CheckCircle2 className="size-4" />} tone="green" label="Active deals" value={activeDeals.length} sub="Working" />
+        </div>
       </div>
+
+      <PanelPrefsProvider userId={me}>
+      <DashboardToolbar focus={focus} setFocus={setFocus} layout={layout} setLayout={saveLayout} labels={CARD_LABELS} />
+      <WhatNeedsMeNow items={focusItems} onGo={(t) => { if (focus) setFocus(false); setTimeout(() => document.getElementById(t)?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" }), 50); }} />
+      {focus ? (
+        <div className="space-y-5">
+          <AlertInbox dealershipId={dealershipId} userId={me} />
+          {(waiting.length > 0 || toAck.length > 0) && <div id="panel-handoffs" className="scroll-mt-4"><HandoffQueue dealershipId={dealershipId} queue={d!.queue} now={now} me={me} manager={manager} people={people} nameOf={nameOf} onChange={refresh} toAck={toAck} /></div>}
+          <p className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground">Focus Mode hides everything that isn't urgent. <button type="button" onClick={() => setFocus(false)} className="inline-flex min-h-11 items-center font-semibold text-primary hover:underline">Show my full dashboard</button></p>
+        </div>
+      ) : (
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
+        <div className="min-w-0 space-y-5">
+          <AlertInbox dealershipId={dealershipId} userId={me} />
+          <div id="panel-handoffs" className="scroll-mt-4"><HandoffQueue dealershipId={dealershipId} queue={d!.queue} now={now} me={me} manager={manager} people={people} nameOf={nameOf} onChange={refresh} toAck={toAck} /></div>
+          {layout.main.map((id) => <div key={id}>{cards[id]}</div>)}
+        </div>
+        <div className="min-w-0 space-y-5">
+          {layout.side.map((id) => <div key={id}>{cards[id]}</div>)}
+        </div>
+      </div>
+      )}
       </PanelPrefsProvider>
     </>
   );
