@@ -367,6 +367,12 @@
 .workspace-ribbon-light { stroke: var(--shell-stripe-top); }
 .workspace-ribbon-deep { stroke: var(--shell-stripe-bottom); }
 .workspace-sidebar-brand { position: relative; padding-top: 28px; border-bottom: 0; }
+.workspace-ribbon-mobile { display: none; }
+@media (max-width: 767px) {
+  .workspace-toolbar > .workspace-ribbon-curve { display: none; }
+  .workspace-toolbar::after { inset-inline-start: 0; }
+  .workspace-ribbon-mobile { display: block; inset-block-start: 0; width: 100%; }
+}
 .workspace-sidebar::before {
   background: linear-gradient(to bottom, color-mix(in oklab, var(--shell-sidebar) 88%, var(--paint-light)) 0%, color-mix(in oklab, var(--shell-sidebar) 90%, transparent) 32%, color-mix(in oklab, var(--shell-sidebar) 94%, var(--paint-shade)) 100%);
   box-shadow: inset 0 1px var(--paint-inset), inset -1px 0 var(--paint-inset);

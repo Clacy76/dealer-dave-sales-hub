@@ -43,6 +43,11 @@ export function WorkspaceShell({ title, subtitle, nav, children }: { title: stri
     <nav aria-label="Workspace" className="workspace-sidebar relative isolate flex h-full flex-col border-e border-sidebar-border bg-sidebar text-sidebar-foreground">
       <img src={showroom} alt="" aria-hidden="true" width={1920} height={640} className="workspace-sidebar-image" />
       <div className="workspace-sidebar-brand border-b border-sidebar-border px-5 py-4">
+        <svg className="workspace-ribbon-curve workspace-ribbon-mobile" viewBox="0 0 240 26" preserveAspectRatio="none" aria-hidden="true">
+          <path className="workspace-ribbon-fill" d="M0 0 H240 C178 0 92 20 0 20 Z" />
+          <path className="workspace-ribbon-deep" d="M0 23 C92 23 178 3 240 3" />
+          <path className="workspace-ribbon-light" d="M0 21 C92 21 178 1 240 1" />
+        </svg>
         <div className="relative -mx-5 h-32 overflow-hidden">
           <img src={showroom} alt="" aria-hidden="true" width={1920} height={640} className="size-full object-cover object-[80%_center]" />
         </div>
@@ -91,8 +96,8 @@ export function WorkspaceShell({ title, subtitle, nav, children }: { title: stri
       <header dir="ltr" className="workspace-toolbar sticky top-0 z-30 flex min-h-16 items-center gap-2 px-3 sm:px-5">
         <svg className="workspace-ribbon-curve" viewBox="0 0 240 26" preserveAspectRatio="none" aria-hidden="true">
           <path className="workspace-ribbon-fill" d="M0 0 H240 C178 0 92 20 0 20 Z" />
-          <path className="workspace-ribbon-deep" d="M0 22 C92 22 178 2 240 2" />
-          <path className="workspace-ribbon-light" d="M0 20 C92 20 178 0 240 0" />
+          <path className="workspace-ribbon-deep" d="M0 23 C92 23 178 3 240 3" />
+          <path className="workspace-ribbon-light" d="M0 21 C92 21 178 1 240 1" />
         </svg>
         <Button variant="ghost" size="icon" className="workspace-toolbar-control size-11 shrink-0 md:hidden" aria-label={open ? t("nav.closeMenu") : t("nav.openMenu")} onClick={() => setOpen(!open)}>
           {open ? <X /> : <Menu />}
