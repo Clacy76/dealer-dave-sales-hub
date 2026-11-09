@@ -1,0 +1,2 @@
+# Cards
+- Digital cards: `business_cards` (one per user per dealership, permanent token) with public reads only via security-definer `public_card` and leads only via `submit_card_lead` (consent required, dedupe by email/phone, assigns to card owner, rate-limited); a scan/view never creates a lead. Staff photos live in private `staff-photos/<user_id>/…`; the public card gets a short signed URL server-side.
