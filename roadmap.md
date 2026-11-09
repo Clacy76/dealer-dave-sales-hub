@@ -1,4 +1,5 @@
 # Roadmap
+- [ ] Add labeled synthetic demo pictures to all fixtures and every customer vehicle choice; verify desktop and phone
 - [x] Dealer rates/rebates/incentives/warranty programs page + feed Dave deal tool
 - [x] Add dashboard rearranger to manager dashboard (/d)
 - [x] Build customer vehicle screen, Dave selection and budget matching with isolated preview
