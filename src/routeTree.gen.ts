@@ -17,6 +17,7 @@ import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedAppRouteImport } from './routes/_authenticated/app'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as CardTokenRouteImport } from './routes/card.$token'
+import { Route as GTokenRouteImport } from './routes/g.$token'
 import { Route as Hs36TokenRouteImport } from './routes/hs36.$token'
 import { Route as InviteTokenRouteImport } from './routes/invite.$token'
 import { Route as StipsTokenRouteImport } from './routes/stips.$token'
@@ -98,6 +99,11 @@ const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
 const CardTokenRoute = CardTokenRouteImport.update({
   id: '/card/$token',
   path: '/card/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GTokenRoute = GTokenRouteImport.update({
+  id: '/g/$token',
+  path: '/g/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
 const Hs36TokenRoute = Hs36TokenRouteImport.update({
@@ -360,6 +366,7 @@ export interface FileRoutesByFullPath {
   '/app': typeof AuthenticatedAppRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/card/$token': typeof CardTokenRoute
+  '/g/$token': typeof GTokenRoute
   '/hs36/$token': typeof Hs36TokenRoute
   '/invite/$token': typeof InviteTokenRoute
   '/stips/$token': typeof StipsTokenRoute
@@ -412,6 +419,7 @@ export interface FileRoutesByTo {
   '/app': typeof AuthenticatedAppRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/card/$token': typeof CardTokenRoute
+  '/g/$token': typeof GTokenRoute
   '/hs36/$token': typeof Hs36TokenRoute
   '/invite/$token': typeof InviteTokenRoute
   '/stips/$token': typeof StipsTokenRoute
@@ -464,6 +472,7 @@ export interface FileRoutesById {
   '/_authenticated/app': typeof AuthenticatedAppRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/card/$token': typeof CardTokenRoute
+  '/g/$token': typeof GTokenRoute
   '/hs36/$token': typeof Hs36TokenRoute
   '/invite/$token': typeof InviteTokenRoute
   '/stips/$token': typeof StipsTokenRoute
@@ -518,6 +527,7 @@ export interface FileRouteTypes {
     | '/app'
     | '/dashboard'
     | '/card/$token'
+    | '/g/$token'
     | '/hs36/$token'
     | '/invite/$token'
     | '/stips/$token'
@@ -570,6 +580,7 @@ export interface FileRouteTypes {
     | '/app'
     | '/dashboard'
     | '/card/$token'
+    | '/g/$token'
     | '/hs36/$token'
     | '/invite/$token'
     | '/stips/$token'
@@ -621,6 +632,7 @@ export interface FileRouteTypes {
     | '/_authenticated/app'
     | '/_authenticated/dashboard'
     | '/card/$token'
+    | '/g/$token'
     | '/hs36/$token'
     | '/invite/$token'
     | '/stips/$token'
@@ -672,6 +684,7 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   CardTokenRoute: typeof CardTokenRoute
+  GTokenRoute: typeof GTokenRoute
   Hs36TokenRoute: typeof Hs36TokenRoute
   InviteTokenRoute: typeof InviteTokenRoute
   StipsTokenRoute: typeof StipsTokenRoute
@@ -738,6 +751,13 @@ declare module '@tanstack/react-router' {
       path: '/card/$token'
       fullPath: '/card/$token'
       preLoaderRoute: typeof CardTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/g/$token': {
+      id: '/g/$token'
+      path: '/g/$token'
+      fullPath: '/g/$token'
+      preLoaderRoute: typeof GTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/hs36/$token': {
@@ -1186,6 +1206,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   CardTokenRoute: CardTokenRoute,
+  GTokenRoute: GTokenRoute,
   Hs36TokenRoute: Hs36TokenRoute,
   InviteTokenRoute: InviteTokenRoute,
   StipsTokenRoute: StipsTokenRoute,
