@@ -3,7 +3,7 @@ import { ArrowUpRight, UsersRound, MessageSquare, Sparkles, SlidersHorizontal } 
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useOpenTeamAgent } from "./AssistantDock";
-import { canManageTeam, teamForRoles, type TeamTool } from "@/lib/agents/team";
+import { canManageTeam, dashboardTeam, teamForRoles, type TeamTool } from "@/lib/agents/team";
 import davePortrait from "@/assets/ai-portrait-dave.jpg";
 import closerPortrait from "@/assets/ai-portrait-closer.jpg";
 import relayPortrait from "@/assets/ai-portrait-relay.jpg";
@@ -16,7 +16,7 @@ export function AiTeam({ dealershipId, roles, compact = false }: { dealershipId:
   const tools = teamForRoles(roles);
   const open = useOpenTeamAgent();
   const manager = canManageTeam(roles);
-  const visible = compact ? tools.filter(a => a.status !== "Disabled" && a.status !== "Coming soon") : tools;
+  const visible = compact ? dashboardTeam(roles) : tools;
   function command(tool: TeamTool) {
     if (tool.agent) return <Button variant="outline" size="sm" disabled={!open} onClick={() => { if (tool.agent) open?.(tool.agent); }} aria-label={`Open ${tool.name}`}><MessageSquare className="size-4"/>Open</Button>;
     const to = tool.destination === "dave" ? "/d/$dealershipId/dave" : tool.destination === "follow-up" ? "/d/$dealershipId/follow-up" : manager ? "/d/$dealershipId/marketing" : "/c/$dealershipId/marketing";
