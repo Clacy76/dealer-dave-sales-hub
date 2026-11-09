@@ -48,3 +48,4 @@
 - Feed hostname syntax is not SSRF protection; exact allowlists remain default empty and direct network fetch is blocked until a verified DNS/connected-IP enforcing egress path exists.
 - Executive dashboard tools are read-only; unsafe shared-backend writes stay blocked.
 - Dealer programs/protection products: dealer-scoped tables; Dave applies special APR only via server-checked `rateProgramFor`. Dashboard layout: `dashboard-layout.ts`, localStorage per user/dashboard.
+- Customer vehicle proofs use browser-only Demo Inventory Manager fixtures; public vehicle fallback exposes resolver fields only, with no privileged inventory bridge. Customer budget math uses pure monthlyPayment with explicit assumptions; live credit/rate/capture requires approved server contracts.

@@ -1,6 +1,7 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { z } from "zod";
 import { resolveQr } from "@/lib/qr/resolve.functions";
+import { CustomerVehicleScreen } from '@/components/dave/CustomerVehicleScreen';
 
 export const Route = createFileRoute("/v/$token")({
   validateSearch: z.object({ src: z.string().optional(), ref: z.string().optional() }),
@@ -20,6 +21,7 @@ export const Route = createFileRoute("/v/$token")({
 
 function QrFallback() {
   const r = Route.useLoaderData();
+  if(r.found)return <CustomerVehicleScreen dealer={r.dealer} scannedId="scanned" available={r.available} vehicles={[{id:'scanned',title:r.title||'Vehicle',price:null,color:null,mileage:null,features:[]}]}/>;
   return (
     <main className="flex min-h-screen items-center justify-center p-6">
       <div className="max-w-md text-center">
