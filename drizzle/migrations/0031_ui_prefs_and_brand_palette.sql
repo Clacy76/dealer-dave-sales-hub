@@ -1,0 +1,2 @@
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS ui_prefs jsonb NOT NULL DEFAULT '{}'::jsonb;
+ALTER TABLE public.dealerships ADD COLUMN IF NOT EXISTS brand_palette text CHECK (brand_palette IS NULL OR brand_palette ~ '^[a-z]{3,16}$');
