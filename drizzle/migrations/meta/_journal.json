@@ -281,6 +281,13 @@
       "when": 1794195921747,
       "tag": "0039_dave_qr_crypto_namespace",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1794196211116,
+      "tag": "0040_dave_qr_campaign_audit_and_reprint",
+      "breakpoints": true
     }
   ]
 }
