@@ -105,3 +105,10 @@ CRM/Dave rebuild phases below are deferred, not deleted. Existing DealerIQ remai
 - [ ] Blocked (HarborShield side): register DealerIQ as a signed partner (partner row + secret bound to each dealership); then set HS36_PARTNER_BASE_URL/SECRET/TENANT here
 - [ ] Blocked: HarborShield has no partner endpoint for vehicle profiles, documents/photos or dealer-gifted complimentary months
 - [ ] Needs Configuration: email/SMS provider for invitations; commercial approval of complimentary months; Marketplace member free-listing rule (not found in Marketplace code)
+
+## Digital Deal & Contracting Center (approved 9 Nov 2026)
+- [x] Deal Paperwork section on deal page: credit/contract/vault statuses, manager-only contract prep/approve/send, TEST rehearsal, audit
+- [ ] Blocked: hosted credit application provider (RouteOne/Dealertrack/partner) agreement + credentials
+- [ ] Blocked: e-sign provider connection (Scrive available, not connected) + dealer-approved contract templates and legal review per state
+- [ ] Blocked: HarborShield document deposit partner endpoint + DealerIQ partner registration
+- [ ] Needs decision: separate F&I manager role (today owner/sales manager act as F&I)
