@@ -1,0 +1,13 @@
+import {describe,it,expect} from 'vitest';
+import {PNG} from 'pngjs';import QRCode from 'qrcode';import jsQR from 'jsqr';import {PDFDocument} from 'pdf-lib';
+import {SIGN_SIZES,signPreset,signErrors,signPdf,approvedSignUrl,signPermissions} from './signage';
+describe('general signage safety',()=>{
+  for(const [key,w,h] of [['letter',8.5,11],['tabloid',11,17],['poster',18,24],['large',24,36]] as const)it(`exports exact ${key} page size`,async()=>{const png=new PNG({width:2,height:2});const doc=await PDFDocument.load(await signPdf(`data:image/png;base64,${PNG.sync.write(png).toString('base64')}`,key,'TEST'));expect(doc.getPage(0).getWidth()).toBe(w*72);expect(doc.getPage(0).getHeight()).toBe(h*72);expect(SIGN_SIZES[key].width).toBe(w);});
+  it('requires safe margins and square minimum QR size',()=>{expect(signErrors({...signPreset(),qrX:90})).toContain('Keep the square QR inside the lower safe area (3% margins).');expect(signErrors({...signPreset(),qrSize:5})).toContain('QR must be at least 25 mm wide.');expect(signErrors(signPreset())).toEqual([]);});
+  it('decodes the general resolver QR with four-module quiet zone',async()=>{const target='https://dealer.example.com/g/0123456789abcdef0123456789abcdef';const data=PNG.sync.read(await QRCode.toBuffer(target,{margin:4,width:800,errorCorrectionLevel:'M'}));expect(jsQR(new Uint8ClampedArray(data.data),data.width,data.height)?.data).toBe(target);});
+  it('permits only own dealer websites or exact configured dealer path',()=>{expect(approvedSignUrl('https://dealer.example.com/service','https://dealer.example.com')).toBe(true);expect(approvedSignUrl('https://dealeriq.co/d/abc/contact','','https://dealeriq.co','abc')).toBe(true);expect(approvedSignUrl('https://dealeriq.co/d/other/contact','','https://dealeriq.co','abc')).toBe(false);});
+  it('rejects unsafe protocols, credentials, external origins and redirect parameters',()=>{for(const u of ['javascript:alert(1)','https://evil.example.com/','https://dealer.example.com/?url=https://evil.com','https://user@dealer.example.com/','https://dealer.example.com/%2e%2e/'])expect(approvedSignUrl(u,'https://dealer.example.com')).toBe(false);});
+  it('consultants cannot design, approve or set production domains',()=>expect(signPermissions(['consultant'])).toEqual({edit:false,approve:false,origin:false}));
+  it('inventory staff can design but cannot approve destinations',()=>expect(signPermissions(['inventory_staff'])).toEqual({edit:true,approve:false,origin:false}));
+  it('only owner can configure production origin',()=>{expect(signPermissions(['sales_manager']).origin).toBe(false);expect(signPermissions(['owner']).origin).toBe(true);});
+});

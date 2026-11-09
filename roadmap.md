@@ -1,5 +1,14 @@
 # DealerIQ Platform Roadmap
 
+## Signage & General QR Codes
+- [x] Inspected DealerIQ marketing source; imported verified banner/A-frame mockups and logo, adapted branding/placements without importing claims or pricing.
+- [x] Dealer-scoped drafts, manager-approved destinations, /g/{token}, anonymous scan counts, permanent identity, audited immutable export/reprint snapshots.
+- [x] Six template previews, dealer/logo/photo/color/headline/CTA/QR controls, Letter/11x17/18x24/24x36, 300-DPI PDF and QR PNG/SVG; vehicle-print regression tests passed.
+- [x] Owner-account browser checks: save/edit/reload/duplicate, PDF/PNG/SVG download, original reprint, card same-dealer guard, unsafe URL/invalid geometry/token mutation blocking, scan-count UI and mobile no overflow. 39 print/QR tests passed.
+- [ ] Needs Configuration: dedicated consultant/inventory/cross-tenant account fixtures for full RLS end-to-end checks; owner-only browser verification is not lower-role verification.
+- [ ] Needs Configuration: physical printer/phone checks and native-language review; signage controls currently English. External destination lead capture/handoff requires authorized integration.
+- [ ] Blocked: production permanent QR printing until stable published domain approval; legacy Dave/service destinations require verified dealer URLs.
+
 ## StormBuddy screen frame refinement
 - [x] Colored screen boundaries and automotive sidebar picture.
 - [x] Upper-right toolbar language, palette and day/night controls; signed-in desktop/mobile checks and settings tests passed.

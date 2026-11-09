@@ -17,6 +17,7 @@ import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedAppRouteImport } from './routes/_authenticated/app'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as CardTokenRouteImport } from './routes/card.$token'
+import { Route as GTokenRouteImport } from './routes/g.$token'
 import { Route as Hs36TokenRouteImport } from './routes/hs36.$token'
 import { Route as InviteTokenRouteImport } from './routes/invite.$token'
 import { Route as StipsTokenRouteImport } from './routes/stips.$token'
@@ -43,6 +44,7 @@ import { Route as AuthenticatedDDealershipIdLendersRouteImport } from './routes/
 import { Route as AuthenticatedDDealershipIdMarketingRouteImport } from './routes/_authenticated/d.$dealershipId.marketing'
 import { Route as AuthenticatedDDealershipIdPrintRouteImport } from './routes/_authenticated/d.$dealershipId.print'
 import { Route as AuthenticatedDDealershipIdSettingsRouteImport } from './routes/_authenticated/d.$dealershipId.settings'
+import { Route as AuthenticatedDDealershipIdSignageRouteImport } from './routes/_authenticated/d.$dealershipId.signage'
 import { Route as AuthenticatedDDealershipIdStipsRouteImport } from './routes/_authenticated/d.$dealershipId.stips'
 import { Route as AuthenticatedDDealershipIdTeamRouteImport } from './routes/_authenticated/d.$dealershipId.team'
 import { Route as ApiPublicFeedsSourceIdRouteImport } from './routes/api/public/feeds/$sourceId'
@@ -98,6 +100,11 @@ const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
 const CardTokenRoute = CardTokenRouteImport.update({
   id: '/card/$token',
   path: '/card/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GTokenRoute = GTokenRouteImport.update({
+  id: '/g/$token',
+  path: '/g/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
 const Hs36TokenRoute = Hs36TokenRouteImport.update({
@@ -252,6 +259,12 @@ const AuthenticatedDDealershipIdSettingsRoute =
     path: '/settings',
     getParentRoute: () => AuthenticatedDDealershipIdRoute,
   } as any)
+const AuthenticatedDDealershipIdSignageRoute =
+  AuthenticatedDDealershipIdSignageRouteImport.update({
+    id: '/signage',
+    path: '/signage',
+    getParentRoute: () => AuthenticatedDDealershipIdRoute,
+  } as any)
 const AuthenticatedDDealershipIdStipsRoute =
   AuthenticatedDDealershipIdStipsRouteImport.update({
     id: '/stips',
@@ -360,6 +373,7 @@ export interface FileRoutesByFullPath {
   '/app': typeof AuthenticatedAppRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/card/$token': typeof CardTokenRoute
+  '/g/$token': typeof GTokenRoute
   '/hs36/$token': typeof Hs36TokenRoute
   '/invite/$token': typeof InviteTokenRoute
   '/stips/$token': typeof StipsTokenRoute
@@ -384,6 +398,7 @@ export interface FileRoutesByFullPath {
   '/d/$dealershipId/marketing': typeof AuthenticatedDDealershipIdMarketingRoute
   '/d/$dealershipId/print': typeof AuthenticatedDDealershipIdPrintRoute
   '/d/$dealershipId/settings': typeof AuthenticatedDDealershipIdSettingsRoute
+  '/d/$dealershipId/signage': typeof AuthenticatedDDealershipIdSignageRoute
   '/d/$dealershipId/stips': typeof AuthenticatedDDealershipIdStipsRoute
   '/d/$dealershipId/team': typeof AuthenticatedDDealershipIdTeamRoute
   '/api/public/feeds/$sourceId': typeof ApiPublicFeedsSourceIdRoute
@@ -412,6 +427,7 @@ export interface FileRoutesByTo {
   '/app': typeof AuthenticatedAppRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/card/$token': typeof CardTokenRoute
+  '/g/$token': typeof GTokenRoute
   '/hs36/$token': typeof Hs36TokenRoute
   '/invite/$token': typeof InviteTokenRoute
   '/stips/$token': typeof StipsTokenRoute
@@ -434,6 +450,7 @@ export interface FileRoutesByTo {
   '/d/$dealershipId/marketing': typeof AuthenticatedDDealershipIdMarketingRoute
   '/d/$dealershipId/print': typeof AuthenticatedDDealershipIdPrintRoute
   '/d/$dealershipId/settings': typeof AuthenticatedDDealershipIdSettingsRoute
+  '/d/$dealershipId/signage': typeof AuthenticatedDDealershipIdSignageRoute
   '/d/$dealershipId/stips': typeof AuthenticatedDDealershipIdStipsRoute
   '/d/$dealershipId/team': typeof AuthenticatedDDealershipIdTeamRoute
   '/api/public/feeds/$sourceId': typeof ApiPublicFeedsSourceIdRoute
@@ -464,6 +481,7 @@ export interface FileRoutesById {
   '/_authenticated/app': typeof AuthenticatedAppRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/card/$token': typeof CardTokenRoute
+  '/g/$token': typeof GTokenRoute
   '/hs36/$token': typeof Hs36TokenRoute
   '/invite/$token': typeof InviteTokenRoute
   '/stips/$token': typeof StipsTokenRoute
@@ -488,6 +506,7 @@ export interface FileRoutesById {
   '/_authenticated/d/$dealershipId/marketing': typeof AuthenticatedDDealershipIdMarketingRoute
   '/_authenticated/d/$dealershipId/print': typeof AuthenticatedDDealershipIdPrintRoute
   '/_authenticated/d/$dealershipId/settings': typeof AuthenticatedDDealershipIdSettingsRoute
+  '/_authenticated/d/$dealershipId/signage': typeof AuthenticatedDDealershipIdSignageRoute
   '/_authenticated/d/$dealershipId/stips': typeof AuthenticatedDDealershipIdStipsRoute
   '/_authenticated/d/$dealershipId/team': typeof AuthenticatedDDealershipIdTeamRoute
   '/api/public/feeds/$sourceId': typeof ApiPublicFeedsSourceIdRoute
@@ -518,6 +537,7 @@ export interface FileRouteTypes {
     | '/app'
     | '/dashboard'
     | '/card/$token'
+    | '/g/$token'
     | '/hs36/$token'
     | '/invite/$token'
     | '/stips/$token'
@@ -542,6 +562,7 @@ export interface FileRouteTypes {
     | '/d/$dealershipId/marketing'
     | '/d/$dealershipId/print'
     | '/d/$dealershipId/settings'
+    | '/d/$dealershipId/signage'
     | '/d/$dealershipId/stips'
     | '/d/$dealershipId/team'
     | '/api/public/feeds/$sourceId'
@@ -570,6 +591,7 @@ export interface FileRouteTypes {
     | '/app'
     | '/dashboard'
     | '/card/$token'
+    | '/g/$token'
     | '/hs36/$token'
     | '/invite/$token'
     | '/stips/$token'
@@ -592,6 +614,7 @@ export interface FileRouteTypes {
     | '/d/$dealershipId/marketing'
     | '/d/$dealershipId/print'
     | '/d/$dealershipId/settings'
+    | '/d/$dealershipId/signage'
     | '/d/$dealershipId/stips'
     | '/d/$dealershipId/team'
     | '/api/public/feeds/$sourceId'
@@ -621,6 +644,7 @@ export interface FileRouteTypes {
     | '/_authenticated/app'
     | '/_authenticated/dashboard'
     | '/card/$token'
+    | '/g/$token'
     | '/hs36/$token'
     | '/invite/$token'
     | '/stips/$token'
@@ -645,6 +669,7 @@ export interface FileRouteTypes {
     | '/_authenticated/d/$dealershipId/marketing'
     | '/_authenticated/d/$dealershipId/print'
     | '/_authenticated/d/$dealershipId/settings'
+    | '/_authenticated/d/$dealershipId/signage'
     | '/_authenticated/d/$dealershipId/stips'
     | '/_authenticated/d/$dealershipId/team'
     | '/api/public/feeds/$sourceId'
@@ -672,6 +697,7 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   CardTokenRoute: typeof CardTokenRoute
+  GTokenRoute: typeof GTokenRoute
   Hs36TokenRoute: typeof Hs36TokenRoute
   InviteTokenRoute: typeof InviteTokenRoute
   StipsTokenRoute: typeof StipsTokenRoute
@@ -738,6 +764,13 @@ declare module '@tanstack/react-router' {
       path: '/card/$token'
       fullPath: '/card/$token'
       preLoaderRoute: typeof CardTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/g/$token': {
+      id: '/g/$token'
+      path: '/g/$token'
+      fullPath: '/g/$token'
+      preLoaderRoute: typeof GTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/hs36/$token': {
@@ -922,6 +955,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDDealershipIdSettingsRouteImport
       parentRoute: typeof AuthenticatedDDealershipIdRoute
     }
+    '/_authenticated/d/$dealershipId/signage': {
+      id: '/_authenticated/d/$dealershipId/signage'
+      path: '/signage'
+      fullPath: '/d/$dealershipId/signage'
+      preLoaderRoute: typeof AuthenticatedDDealershipIdSignageRouteImport
+      parentRoute: typeof AuthenticatedDDealershipIdRoute
+    }
     '/_authenticated/d/$dealershipId/stips': {
       id: '/_authenticated/d/$dealershipId/stips'
       path: '/stips'
@@ -1093,6 +1133,7 @@ interface AuthenticatedDDealershipIdRouteChildren {
   AuthenticatedDDealershipIdMarketingRoute: typeof AuthenticatedDDealershipIdMarketingRoute
   AuthenticatedDDealershipIdPrintRoute: typeof AuthenticatedDDealershipIdPrintRoute
   AuthenticatedDDealershipIdSettingsRoute: typeof AuthenticatedDDealershipIdSettingsRoute
+  AuthenticatedDDealershipIdSignageRoute: typeof AuthenticatedDDealershipIdSignageRoute
   AuthenticatedDDealershipIdStipsRoute: typeof AuthenticatedDDealershipIdStipsRoute
   AuthenticatedDDealershipIdTeamRoute: typeof AuthenticatedDDealershipIdTeamRoute
   AuthenticatedDDealershipIdIndexRoute: typeof AuthenticatedDDealershipIdIndexRoute
@@ -1130,6 +1171,8 @@ const AuthenticatedDDealershipIdRouteChildren: AuthenticatedDDealershipIdRouteCh
     AuthenticatedDDealershipIdPrintRoute: AuthenticatedDDealershipIdPrintRoute,
     AuthenticatedDDealershipIdSettingsRoute:
       AuthenticatedDDealershipIdSettingsRoute,
+    AuthenticatedDDealershipIdSignageRoute:
+      AuthenticatedDDealershipIdSignageRoute,
     AuthenticatedDDealershipIdStipsRoute: AuthenticatedDDealershipIdStipsRoute,
     AuthenticatedDDealershipIdTeamRoute: AuthenticatedDDealershipIdTeamRoute,
     AuthenticatedDDealershipIdIndexRoute: AuthenticatedDDealershipIdIndexRoute,
@@ -1186,6 +1229,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   CardTokenRoute: CardTokenRoute,
+  GTokenRoute: GTokenRoute,
   Hs36TokenRoute: Hs36TokenRoute,
   InviteTokenRoute: InviteTokenRoute,
   StipsTokenRoute: StipsTokenRoute,
