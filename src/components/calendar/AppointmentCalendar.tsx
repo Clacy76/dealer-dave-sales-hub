@@ -38,7 +38,7 @@ export function AppointmentCalendar({ dealershipId, manager }: { dealershipId: s
         <Button variant="outline" size="icon" aria-label="Previous week" onClick={() => shift(-7)}><ChevronLeft className="size-4" /></Button>
         <Button variant="outline" size="sm" onClick={() => setWeek(startOfWeek(new Date()))}>This week</Button>
         <Button variant="outline" size="icon" aria-label="Next week" onClick={() => shift(7)}><ChevronRight className="size-4" /></Button>
-        <p className="font-semibold">{days[0].toLocaleDateString([], { month: "short", day: "numeric" })} – {days[6].toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" })}</p>
+        <p className="font-semibold">{days[0]!.toLocaleDateString([], { month: "short", day: "numeric" })} – {days[6]!.toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" })}</p>
         <Button className="ms-auto" onClick={() => setBooking(true)}><Plus className="size-4" />Book appointment</Button>
       </div>
       {appts.isError && <p role="alert" className="text-sm text-destructive">Couldn't load appointments. <Button variant="ghost" size="sm" onClick={() => void appts.refetch()}>Retry</Button></p>}

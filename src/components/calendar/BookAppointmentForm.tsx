@@ -11,7 +11,7 @@ const sel = "h-10 w-full rounded-md border border-input bg-background px-3 text-
 
 /** Books one appointment under the signed-in user's permissions; requires an explicit confirm step. */
 export function BookAppointmentForm({ dealershipId, manager, defaultCustomerId, source = "manual", onBooked }: {
-  dealershipId: string; manager: boolean; defaultCustomerId?: string; source?: "manual" | "assistant"; onBooked?: () => void;
+  dealershipId: string; manager: boolean; defaultCustomerId?: string | undefined; source?: "manual" | "assistant"; onBooked?: () => void;
 }) {
   const { user } = useAuth();
   const qc = useQueryClient();
