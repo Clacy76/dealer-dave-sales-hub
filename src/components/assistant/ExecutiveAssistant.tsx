@@ -28,6 +28,8 @@ export function ExecutiveAssistant({ dealershipId }: { dealershipId: string; rol
   const dictation = useDictation(setMessage);
   const [expanded, setExpanded] = useState(false);
   const [reply, setReply] = useState("");
+  const [turns, setTurns] = useState<{ role: "you" | "assistant"; text: string }[]>([]);
+  const say = (role: "you" | "assistant", text: string) => setTurns(t => [...t, { role, text }].slice(-40));
   const [threadId, setThreadId] = useState<string>();
   const chat = useServerFn(assistantChat);
   const [request, setRequest] = useState("");
@@ -42,24 +44,25 @@ export function ExecutiveAssistant({ dealershipId }: { dealershipId: string; rol
   const priorities = attention.data?.items ?? [];
   const [showAttention, setShowAttention] = useState(false);
   const tier = priorities[0]?.tier;
-  const showPriorities = () => { setShowAttention(true); setExpanded(true); };
+  const greet = () => setTurns(t => t.length ? t : [{ role: "assistant", text: priorities.length ? `Hi, I'm ${name}. You have ${priorities.length}${attention.data?.limited ? "+" : ""} unresolved item${priorities.length === 1 ? "" : "s"}. They're listed below. What can I help you with?` : `Hi, I'm ${name}. Nothing's waiting on you right now. What can I help you with?` }]);
+  const showPriorities = () => { setShowAttention(priorities.length > 0); setExpanded(true); greet(); };
   async function send(text = message) {
     if (!text.trim() || busyRef.current) return;
-    dictation.stop(); setShowAttention(false); setExpanded(true); setReply("");
+    dictation.stop(); setShowAttention(false); setExpanded(true); setReply(""); greet(); say("you", text.trim());
     busyRef.current = true; setBusy(true); setError(""); setRequest(text); setPicked(null); setReviewLead(false); setResult(null);
     const start = new Date(); start.setHours(0, 0, 0, 0); const end = new Date(start); end.setDate(end.getDate() + 1);
     try {
       const r = await read({ data: { dealershipId, message: text, dayStart: start.toISOString(), dayEnd: end.toISOString() } });
       if (r.tool === "unavailable") {
         const response = await chat({ data: { dealershipId, agent: "sales", threadId, focus: { type: "general" }, message: text.trim(), timezone: Intl.DateTimeFormat().resolvedOptions().timeZone, now: new Date().toString() } });
-        if ("error" in response && response.error) setError(response.error);
+        if ("error" in response && response.error) { setError(response.error); say("assistant", "Sorry, I couldn't answer that just now. Try again."); }
         else if ("threadId" in response) {
           setThreadId(response.threadId);
           const saved = await supabase.from("assistant_messages").select("body").eq("thread_id", response.threadId).eq("role", "assistant").order("created_at", { ascending: false }).limit(1);
           if (saved.error) throw saved.error;
-          setReply(saved.data?.[0]?.body ?? "Open full chat to review this response.");
+          const body = saved.data?.[0]?.body ?? "Open full chat to review this response."; setReply(body); say("assistant", body);
         }
-      } else setResult(r);
+      } else { setResult(r); say("assistant", "Here's what I found in your workspace:"); }
       setMessage("");
     }
     catch { setError("Couldn't read your workspace. Retry without changing any customer data."); }
@@ -102,10 +105,10 @@ export function ExecutiveAssistant({ dealershipId }: { dealershipId: string; rol
     <Sheet open={expanded} onOpenChange={setExpanded}><SheetContent className="w-full overflow-y-auto sm:max-w-xl"><SheetHeader><SheetTitle>{name}</SheetTitle><SheetDescription>Authorized workspace results · Dave remains customer-facing.</SheetDescription></SheetHeader><div className="space-y-4 py-4">
       {showAttention && <AttentionList items={priorities} dealershipId={dealershipId} manager={attention.data?.manager ?? false} limited={attention.data?.limited ?? false} failed={attention.isError} refresh={() => void attention.refetch()} close={() => setExpanded(false)}/>}
       <div aria-live="polite" className="space-y-3">
-        {request && <p className="text-sm font-semibold">{request}</p>}
+        {turns.length > 0 && <ol aria-label={`Conversation with ${name}`} className="space-y-2">{turns.map((t, i) => <li key={i} className={t.role === "you" ? "ml-8 rounded-lg bg-primary px-3 py-2 text-sm text-primary-foreground" : "mr-8 whitespace-pre-wrap rounded-lg border bg-muted px-3 py-2 text-sm"}><span className="sr-only">{t.role === "you" ? "You" : name}: </span>{t.text}</li>)}</ol>}
         {busy && <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground"><RefreshCw className="size-4 motion-safe:animate-spin"/>Checking your authorized workspace…</p>}
         {error && <p role="alert" className="text-sm text-destructive">{error}<Button variant="ghost" size="sm" onClick={() => void send(request)}>Retry</Button></p>}
-        {reply && <><p className="whitespace-pre-wrap text-sm">{reply}</p><Button variant="outline" onClick={() => { setExpanded(false); open?.(); }}>Open full chat &amp; review suggestions<ArrowUpRight className="size-4"/></Button></>}
+        {reply && <><Button variant="outline" onClick={() => { setExpanded(false); open?.(); }}>Open full chat &amp; review suggestions<ArrowUpRight className="size-4"/></Button></>}
         {result && ["inventory", "marketing", "qr"].includes(result.tool) && <>
           {result.tool === "qr" && <p className="text-sm">Select an exact vehicle, then review its existing print tools. No print job has been created.</p>}
           {!vehicle && <><p className="text-sm">{result.vehicles.length ? "Choose the exact vehicle; I won't guess a model or photo." : "No authorized inventory is available. No vehicle facts or images have been invented."}</p><div className="flex max-h-48 flex-col gap-1 overflow-y-auto">{(matches.length ? matches : result.vehicles).map(v => <Button key={v.id} variant="ghost" className="h-auto min-h-11 justify-start whitespace-normal text-left" onClick={() => setPicked(v.id)}>{[v.year, v.make, v.model, v.trim_level].filter(Boolean).join(" ")} · {v.stock_number ?? "No stock"}</Button>)}</div>{result.vehicles.length === 500 && <p className="text-xs text-muted-foreground">Showing the latest 500 vehicles; use Inventory for a full search.</p>}</>}
@@ -123,6 +126,7 @@ export function ExecutiveAssistant({ dealershipId }: { dealershipId: string; rol
       </div>
       {composer}{micState}
       <details className="text-xs text-muted-foreground"><summary className="cursor-pointer">Availability & limits</summary><div className="mt-2 space-y-2"><p>Priorities reflect unresolved saved records, refreshed every five seconds while visible. The count is unresolved work, not unread messages. Scheduled appointments have no separate confirmation state. Full voice and per-task snooze are unavailable. Read-only lookups do not call a model; general chat uses existing AI access and limits. Lead writes remain blocked pending isolated staging.</p><p>Illustrated identity, not real staff. No customer contact or publication occurs here.</p><Button variant="ghost" size="sm" disabled={!open} onClick={() => open?.()}><Sparkles className="size-4"/>Ask {name}</Button></div></details>
+    <div className="sticky bottom-0 space-y-1 border-t bg-background pt-3">{composer}{micState}</div>
     </div></SheetContent></Sheet>
   </section>;
 }
