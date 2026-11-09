@@ -32,6 +32,8 @@ export const daveCreateScenarios = createServerFn({ method: "POST" })
     // RLS: the caller must be able to see this deal.
     const { data: deal } = await sb.from("deals").select("id, dealership_id, status").eq("id", data.dealId).maybeSingle();
     if (!deal) return { reply: "I can't find that deal for your account.", created: [] as { label: string; monthlyPayment: number }[] };
+    const management = await sb.rpc("is_dealer_manager", { _u: context.userId, _d: deal.dealership_id });
+    if (management.error || management.data !== true) return { reply: "Deal desking is available to verified dealership management only.", created: [] as { label: string; monthlyPayment: number }[] };
     if (deal.status !== "working" && deal.status !== "declined")
       return { reply: "This deal is waiting for approval or already decided, so I won't add or change pencils. Approved terms stay exactly as the manager approved them.", created: [] };
     const { data: last } = await sb.from("deal_pencils").select("inputs").eq("deal_id", deal.id).order("created_at", { ascending: false }).limit(1).maybeSingle();

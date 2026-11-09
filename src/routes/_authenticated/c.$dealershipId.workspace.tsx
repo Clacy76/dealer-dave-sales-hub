@@ -70,7 +70,7 @@ function MyDay() {
         supabase.from("conversation_reads").select("conversation_id, last_read_at").eq("user_id", me),
         own(supabase.from("sales_tasks").select("*, customer:customers(first_name, last_name)").eq("dealership_id", dealershipId).eq("status", "open")).order("due_at"),
         own(supabase.from("appointments").select("*, customer:customers(first_name, last_name), vehicle:vehicles(year, make, model, trim_level)").eq("dealership_id", dealershipId).eq("status", "scheduled")).order("starts_at"),
-        own(supabase.from("deals").select("id, status, updated_at, created_by, customer:customers(first_name, last_name), vehicle:vehicles(year, make, model, trim_level), pencils:deal_pencils(results, created_at)").eq("dealership_id", dealershipId), "created_by").order("updated_at", { ascending: false }),
+        manager ? own(supabase.from("deals").select("id, status, updated_at, created_by, customer:customers(first_name, last_name), vehicle:vehicles(year, make, model, trim_level), pencils:deal_pencils(results, created_at)").eq("dealership_id", dealershipId), "created_by").order("updated_at", { ascending: false }) : { data: [], error: null },
       ]);
       for (const r of [queue, customers, convs, reads, tasks, appts, deals]) if (r.error) throw r.error;
       return { queue: queue.data ?? [], customers: customers.data ?? [], convs: convs.data ?? [], reads: reads.data ?? [], tasks: tasks.data ?? [], appts: appts.data ?? [], deals: deals.data ?? [] };
@@ -164,7 +164,7 @@ function MyDay() {
               </div>
             </CollapsiblePanel>
           </div>,
-    deals: <div id="panel-deals" className="scroll-mt-4">
+    deals: manager ? <div id="panel-deals" className="scroll-mt-4">
             <CollapsiblePanel id="deals" title="Active deals" icon={<Calculator className="size-4" />} tone="green" defaultOpen={false}
               summary={`${activeDeals.length} working`} action={<Link to="/d/$dealershipId/deals" params={{ dealershipId }} className="text-xs font-semibold text-primary hover:underline">Deal desk</Link>}>
               <ul className="divide-y text-sm">
@@ -180,7 +180,7 @@ function MyDay() {
                 {!activeDeals.length && <li className="py-3 text-muted-foreground">No active deals.</li>}
               </ul>
             </CollapsiblePanel>
-          </div>,
+          </div> : null,
     spotlight: <div id="panel-spotlight" className="scroll-mt-4">
         <CollapsiblePanel id="spotlight" title="Customer & Vehicle Spotlight" icon={<Car className="size-4" />} tone="teal"
           summary={spotCust ? `Featured: ${customerName(spotCust)}${spotVehicle ? ` · ${spotVehicle}` : " · no vehicle linked"}` : "No leads yet"}>
@@ -211,7 +211,7 @@ function MyDay() {
           <Kpi href="#panel-today" icon={<MessageSquare className="size-4" />} tone="blue" label="Unread" value={unread.length} sub="Conversations" />
           <Kpi href="#panel-today" icon={<Clock className="size-4" />} tone="violet" label="Follow-ups due" value={dueTasks.length} alert={dueTasks.some((t) => new Date(t.due_at).getTime() < now)} sub="Today or overdue" />
           <Kpi href="#panel-today" icon={<CalendarDays className="size-4" />} tone="teal" label="Appointments" value={todayAppts.length} sub="Today" />
-          <Kpi href="#panel-deals" icon={<CheckCircle2 className="size-4" />} tone="green" label="Active deals" value={activeDeals.length} sub="Working" />
+          {manager && <Kpi href="#panel-deals" icon={<CheckCircle2 className="size-4" />} tone="green" label="Active deals" value={activeDeals.length} sub="Working" />}
         </div>
       </div>
 

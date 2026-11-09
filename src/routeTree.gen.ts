@@ -49,6 +49,7 @@ import { Route as AuthenticatedDDealershipIdDemoRouteImport } from './routes/_au
 import { Route as AuthenticatedDDealershipIdFollowUpRouteImport } from './routes/_authenticated/d.$dealershipId.follow-up'
 import { Route as AuthenticatedDDealershipIdHarborshieldRouteImport } from './routes/_authenticated/d.$dealershipId.harborshield'
 import { Route as AuthenticatedDDealershipIdIntegrationsRouteImport } from './routes/_authenticated/d.$dealershipId.integrations'
+import { Route as AuthenticatedDDealershipIdInventoryManagerRouteImport } from './routes/_authenticated/d.$dealershipId.inventory-manager'
 import { Route as AuthenticatedDDealershipIdLendersRouteImport } from './routes/_authenticated/d.$dealershipId.lenders'
 import { Route as AuthenticatedDDealershipIdMarketingRouteImport } from './routes/_authenticated/d.$dealershipId.marketing'
 import { Route as AuthenticatedDDealershipIdOffersRouteImport } from './routes/_authenticated/d.$dealershipId.offers'
@@ -294,6 +295,12 @@ const AuthenticatedDDealershipIdIntegrationsRoute =
     path: '/integrations',
     getParentRoute: () => AuthenticatedDDealershipIdRoute,
   } as any)
+const AuthenticatedDDealershipIdInventoryManagerRoute =
+  AuthenticatedDDealershipIdInventoryManagerRouteImport.update({
+    id: '/inventory-manager',
+    path: '/inventory-manager',
+    getParentRoute: () => AuthenticatedDDealershipIdRoute,
+  } as any)
 const AuthenticatedDDealershipIdLendersRoute =
   AuthenticatedDDealershipIdLendersRouteImport.update({
     id: '/lenders',
@@ -468,6 +475,7 @@ export interface FileRoutesByFullPath {
   '/d/$dealershipId/follow-up': typeof AuthenticatedDDealershipIdFollowUpRoute
   '/d/$dealershipId/harborshield': typeof AuthenticatedDDealershipIdHarborshieldRoute
   '/d/$dealershipId/integrations': typeof AuthenticatedDDealershipIdIntegrationsRoute
+  '/d/$dealershipId/inventory-manager': typeof AuthenticatedDDealershipIdInventoryManagerRoute
   '/d/$dealershipId/lenders': typeof AuthenticatedDDealershipIdLendersRoute
   '/d/$dealershipId/marketing': typeof AuthenticatedDDealershipIdMarketingRoute
   '/d/$dealershipId/offers': typeof AuthenticatedDDealershipIdOffersRoute
@@ -530,6 +538,7 @@ export interface FileRoutesByTo {
   '/d/$dealershipId/follow-up': typeof AuthenticatedDDealershipIdFollowUpRoute
   '/d/$dealershipId/harborshield': typeof AuthenticatedDDealershipIdHarborshieldRoute
   '/d/$dealershipId/integrations': typeof AuthenticatedDDealershipIdIntegrationsRoute
+  '/d/$dealershipId/inventory-manager': typeof AuthenticatedDDealershipIdInventoryManagerRoute
   '/d/$dealershipId/lenders': typeof AuthenticatedDDealershipIdLendersRoute
   '/d/$dealershipId/marketing': typeof AuthenticatedDDealershipIdMarketingRoute
   '/d/$dealershipId/offers': typeof AuthenticatedDDealershipIdOffersRoute
@@ -596,6 +605,7 @@ export interface FileRoutesById {
   '/_authenticated/d/$dealershipId/follow-up': typeof AuthenticatedDDealershipIdFollowUpRoute
   '/_authenticated/d/$dealershipId/harborshield': typeof AuthenticatedDDealershipIdHarborshieldRoute
   '/_authenticated/d/$dealershipId/integrations': typeof AuthenticatedDDealershipIdIntegrationsRoute
+  '/_authenticated/d/$dealershipId/inventory-manager': typeof AuthenticatedDDealershipIdInventoryManagerRoute
   '/_authenticated/d/$dealershipId/lenders': typeof AuthenticatedDDealershipIdLendersRoute
   '/_authenticated/d/$dealershipId/marketing': typeof AuthenticatedDDealershipIdMarketingRoute
   '/_authenticated/d/$dealershipId/offers': typeof AuthenticatedDDealershipIdOffersRoute
@@ -662,6 +672,7 @@ export interface FileRouteTypes {
     | '/d/$dealershipId/follow-up'
     | '/d/$dealershipId/harborshield'
     | '/d/$dealershipId/integrations'
+    | '/d/$dealershipId/inventory-manager'
     | '/d/$dealershipId/lenders'
     | '/d/$dealershipId/marketing'
     | '/d/$dealershipId/offers'
@@ -724,6 +735,7 @@ export interface FileRouteTypes {
     | '/d/$dealershipId/follow-up'
     | '/d/$dealershipId/harborshield'
     | '/d/$dealershipId/integrations'
+    | '/d/$dealershipId/inventory-manager'
     | '/d/$dealershipId/lenders'
     | '/d/$dealershipId/marketing'
     | '/d/$dealershipId/offers'
@@ -789,6 +801,7 @@ export interface FileRouteTypes {
     | '/_authenticated/d/$dealershipId/follow-up'
     | '/_authenticated/d/$dealershipId/harborshield'
     | '/_authenticated/d/$dealershipId/integrations'
+    | '/_authenticated/d/$dealershipId/inventory-manager'
     | '/_authenticated/d/$dealershipId/lenders'
     | '/_authenticated/d/$dealershipId/marketing'
     | '/_authenticated/d/$dealershipId/offers'
@@ -1119,6 +1132,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDDealershipIdIntegrationsRouteImport
       parentRoute: typeof AuthenticatedDDealershipIdRoute
     }
+    '/_authenticated/d/$dealershipId/inventory-manager': {
+      id: '/_authenticated/d/$dealershipId/inventory-manager'
+      path: '/inventory-manager'
+      fullPath: '/d/$dealershipId/inventory-manager'
+      preLoaderRoute: typeof AuthenticatedDDealershipIdInventoryManagerRouteImport
+      parentRoute: typeof AuthenticatedDDealershipIdRoute
+    }
     '/_authenticated/d/$dealershipId/lenders': {
       id: '/_authenticated/d/$dealershipId/lenders'
       path: '/lenders'
@@ -1334,6 +1354,7 @@ interface AuthenticatedDDealershipIdRouteChildren {
   AuthenticatedDDealershipIdFollowUpRoute: typeof AuthenticatedDDealershipIdFollowUpRoute
   AuthenticatedDDealershipIdHarborshieldRoute: typeof AuthenticatedDDealershipIdHarborshieldRoute
   AuthenticatedDDealershipIdIntegrationsRoute: typeof AuthenticatedDDealershipIdIntegrationsRoute
+  AuthenticatedDDealershipIdInventoryManagerRoute: typeof AuthenticatedDDealershipIdInventoryManagerRoute
   AuthenticatedDDealershipIdLendersRoute: typeof AuthenticatedDDealershipIdLendersRoute
   AuthenticatedDDealershipIdMarketingRoute: typeof AuthenticatedDDealershipIdMarketingRoute
   AuthenticatedDDealershipIdOffersRoute: typeof AuthenticatedDDealershipIdOffersRoute
@@ -1374,6 +1395,8 @@ const AuthenticatedDDealershipIdRouteChildren: AuthenticatedDDealershipIdRouteCh
       AuthenticatedDDealershipIdHarborshieldRoute,
     AuthenticatedDDealershipIdIntegrationsRoute:
       AuthenticatedDDealershipIdIntegrationsRoute,
+    AuthenticatedDDealershipIdInventoryManagerRoute:
+      AuthenticatedDDealershipIdInventoryManagerRoute,
     AuthenticatedDDealershipIdLendersRoute:
       AuthenticatedDDealershipIdLendersRoute,
     AuthenticatedDDealershipIdMarketingRoute:

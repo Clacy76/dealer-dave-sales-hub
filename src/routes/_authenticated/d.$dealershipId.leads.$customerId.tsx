@@ -21,6 +21,7 @@ import { cn } from "@/lib/utils";
 import showroom from "@/assets/showroom-hero.jpg";
 import { STATUS_TONE } from "./d.$dealershipId.leads.index";
 import { latestInquiryVehicle } from "@/lib/crm/inquiry-context";
+import { canDeskDeals } from "@/lib/workspace-access";
 
 export const Route = createFileRoute("/_authenticated/d/$dealershipId/leads/$customerId")({
   head: () => pageMeta("Lead — DealerIQ Sales Hub", "One customer's vehicle, Dave conversation, appointments, trade-in and deal status with the next action."),
@@ -31,11 +32,12 @@ const sel = "h-10 rounded-md border border-input bg-background px-2 text-sm";
 
 function LeadDetail() {
   const { dealershipId, customerId } = Route.useParams();
-  const { user } = useWorkspace(dealershipId);
+  const { user, roles } = useWorkspace(dealershipId);
+  const desk = canDeskDeals(roles);
   const qc = useQueryClient();
   const team = useQuery(teamQuery(dealershipId));
   const q = useQuery({
-    queryKey: ["lead-detail", customerId],
+    queryKey: ["lead-detail", customerId, desk],
     queryFn: async () => {
       const c = await supabase.from("customers").select("*").eq("id", customerId).eq("dealership_id", dealershipId).maybeSingle();
       if (c.error) throw c.error;
@@ -44,7 +46,7 @@ function LeadDetail() {
       const [convs, appts, deals, dave] = await Promise.all([
         supabase.from("conversations").select("id, channel, handler, handoff_status, handoff_claimed_by, handoff_ack_at, handoff_reason, last_message_at").eq("customer_id", customerId).order("last_message_at", { ascending: false }),
         supabase.from("appointments").select("id, kind, starts_at, status").eq("customer_id", customerId).order("starts_at"),
-        supabase.from("deals").select("id, status, updated_at").eq("customer_id", customerId).order("updated_at", { ascending: false }),
+        desk ? supabase.from("deals").select("id, status, updated_at").eq("customer_id", customerId).order("updated_at", { ascending: false }) : { data: [], error: null },
         supabase.from("dave_sessions").select("stage, facts, next_action, language, updated_at").eq("customer_id", customerId).order("updated_at", { ascending: false }).limit(1),
       ]);
       const convIds = (convs.data ?? []).map((x) => x.id); const dealIds = (deals.data ?? []).map((x) => x.id);
@@ -161,8 +163,8 @@ function LeadDetail() {
                 <Box k="Salesperson">{nameOf(c.assigned_to)}</Box>
                 <Box k="Next appointment">{upcoming ? `${label(upcoming.kind)} · ${new Date(upcoming.starts_at).toLocaleString([], { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}` : "None booked"}</Box>
                 <Box k="Trade-in">{trades.length ? trades.map((t) => `${t.description}${t.mileage ? ` · ${t.mileage.toLocaleString()} mi` : ""}`).join("; ") : daveTrade ? `${daveTrade} (told Dave, unverified)` : "None recorded"}</Box>
-                <Box k="Deal">{deal ? <Link to="/d/$dealershipId/deals/$dealId" params={{ dealershipId, dealId: deal.id }} className="font-semibold text-primary hover:underline">{label(deal.status)} · open deal</Link> : "No deal yet"}</Box>
-                <Box k="Paperwork">{docs.length ? docs.map((d) => `${d.title}: ${label(d.status)}${d.sandbox ? " (TEST)" : ""}`).join(" · ") : "None started"}</Box>
+                {desk && <Box k="Deal">{deal ? <Link to="/d/$dealershipId/deals/$dealId" params={{ dealershipId, dealId: deal.id }} className="font-semibold text-primary hover:underline">{label(deal.status)} · open deal</Link> : "No deal yet"}</Box>}
+                {desk && <Box k="Paperwork">{docs.length ? docs.map((d) => `${d.title}: ${label(d.status)}${d.sandbox ? " (TEST)" : ""}`).join(" · ") : "None started"}</Box>}
               </div>
             </section>
             <CollapsiblePanel id="lead-dave" title={t("leads.facts")} icon={<Bot className="size-4" />} tone="teal" defaultOpen={false} summary={dave ? `Stage: ${label(dave.stage)}` : "No Dave chat for this customer"}>

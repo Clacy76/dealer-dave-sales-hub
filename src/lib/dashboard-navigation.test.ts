@@ -3,6 +3,7 @@ import { dashboardPath, safeDashboardNext } from "./dashboard-navigation";
 describe("direct dashboard navigation", () => {
   it("salesperson lands directly on their dashboard", () => expect(dashboardPath([{ dealership_id: "a", role: "consultant" }])).toBe("/c/a"));
   it("manager lands directly on dealership dashboard", () => expect(dashboardPath([{ dealership_id: "a", role: "sales_manager" }])).toBe("/d/a"));
+  it("inventory manager lands directly in sticker operations", () => expect(dashboardPath([{ dealership_id: "a", role: "inventory_staff" }])).toBe("/d/a/inventory-manager"));
   it("owner with platform administration still lands at their dealership", () => expect(dashboardPath([{ dealership_id: "a", role: "owner" }], null, true)).toBe("/d/a"));
   it("remembers an authorized dealership but rejects stale membership", () => { const m = [{ dealership_id: "a", role: "consultant" as const }, { dealership_id: "b", role: "owner" as const }]; expect(dashboardPath(m, "b")).toBe("/d/b"); expect(dashboardPath(m, "unauthorized")).toBe("/c/a"); });
   it("preserves lead deep links", () => expect(safeDashboardNext("/d/a/leads/b?tab=notes")).toBe("/d/a/leads/b?tab=notes"));
