@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useLiveVoice } from "./use-live-voice";
 import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { Mic, MicOff, Send, Volume2, VolumeX, UserRound, MessageCircle } from "lucide-react";
@@ -38,6 +39,19 @@ export function PublicVehicleChat({ token }: { token: string }) {
   const silence = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [showForm, setShowForm] = useState(false), [sent, setSent] = useState(false), [email, setEmail] = useState("");
   const mic = useDictation(setText);
+  // Live voice call — same GPT Live WebRTC architecture as Scout in DealerIQ Academy (streaming audio, server turn detection, barge-in).
+  const live = useLiveVoice({
+    prepareStart: async () => ({ accessToken: secret ?? "" }),
+    onEvent: (e) => {
+      const d = e["delta"], txt = e["text"];
+      if (e.type === "session.input_transcript.delta" && typeof d === "string" && d.trim()) {
+        setMsgs((x) => { const last = x[x.length - 1]; return last?.role === "customer" ? [...x.slice(0, -1), { role: "customer", body: (last.body + d).slice(0, 1000) }] : [...x, { role: "customer", body: d }]; });
+      } else if (e.type === "app.dave.answer" && typeof txt === "string") {
+        setMsgs((x) => [...x, { role: "dave", body: txt }]);
+      }
+    },
+  });
+  const liveOn = live.status === "connecting" || live.status === "connected" || live.status === "stopping";
   const endRef = useRef<HTMLDivElement>(null);
   const t = T[lang];
   useEffect(() => { setVoice(loadDaveVoice()); if (navigator.language?.toLowerCase().startsWith("es")) setLang("es"); }, []);
@@ -85,6 +99,15 @@ export function PublicVehicleChat({ token }: { token: string }) {
       {mic.supported && <Button type="button" variant={handsFree ? "default" : "outline"} size="sm" aria-pressed={handsFree} onClick={() => { const on = !handsFree; setHandsFree(on); speaker.unlock(); if (on && secret && !speaker.speaking) mic.start(text, LOCALE[lang]); if (!on) mic.stop(); }}><Mic className="size-4" />{handsFree ? (lang === "es" ? "Manos libres activado" : "Hands-free on") : (lang === "es" ? "Manos libres" : "Hands-free")}</Button>}
       {speaker.speaking && <Button type="button" variant="ghost" size="sm" onClick={speaker.stop}>{lang === "es" ? "Detener" : "Stop talking"}</Button>}
     </div>
+    <audio ref={live.audioRef} autoPlay playsInline hidden />
+    {secret && <div className="flex flex-wrap items-center gap-2 rounded-md border bg-muted/40 p-2">
+      {!liveOn ? <Button type="button" size="sm" onClick={() => { mic.stop(); speaker.stop(); setHandsFree(false); live.start(); }}><Mic className="size-4" />{lang === "es" ? "Llamada de voz en vivo" : "Live voice call"}</Button>
+        : <Button type="button" size="sm" variant="destructive" onClick={live.stop}>{live.status === "connecting" ? (lang === "es" ? "Conectando… cancelar" : "Connecting… cancel") : (lang === "es" ? "Terminar llamada" : "End call")}</Button>}
+      {live.status === "connected" && <Button type="button" size="sm" variant="outline" onClick={() => live.setMuted(!live.muted)}>{live.muted ? <MicOff className="size-4" /> : <Mic className="size-4" />}{live.muted ? "Unmute" : "Mute"}</Button>}
+      {live.playbackBlocked && <Button type="button" size="sm" variant="outline" onClick={live.resumePlayback}><Volume2 className="size-4" />Tap to hear Dave</Button>}
+      <span className="text-xs text-muted-foreground">{live.status === "connected" ? (lang === "es" ? "En vivo — habla cuando quieras; puedes interrumpir." : "Live — just talk; you can interrupt Dave anytime.") : (lang === "es" ? "Conversación natural de ida y vuelta (requiere micrófono)." : "Natural back-and-forth conversation (needs microphone).")}</span>
+      {live.error && <p role="alert" className="w-full text-xs text-destructive">{live.error}</p>}
+    </div>}
     {!secret ? <Button size="lg" className="w-full" disabled={busy} onClick={begin}><MessageCircle className="size-5" />{busy ? t.starting : t.start}</Button> : <>
       <div aria-live="polite" className="max-h-[28rem] space-y-3 overflow-y-auto">
         {msgs.map((m, i) => <div key={i} className={`rounded-md p-3 text-sm ${m.role === "dave" ? "border border-border bg-card" : "ml-6 bg-primary/10"}`}><p className="mb-1 text-xs font-bold text-primary">{m.role === "dave" ? "Dave" : t.you}</p><p>{m.body}</p></div>)}
