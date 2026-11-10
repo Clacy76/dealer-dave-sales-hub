@@ -18,6 +18,13 @@ export const scrapeDealerInventory = createServerFn({ method: "POST" })
     if (allowed !== true) return { ok: false as const, error: "Only owners, sales managers and inventory staff can scrape inventory." };
     const urls = data.urls.map(safeDealerUrl);
     if (urls.some((u) => !u)) return { ok: false as const, error: "Use public https website addresses only." };
+    // Server-selected allowlist: only the dealership's own saved website host (and its subdomains).
+    const { data: dl } = await context.supabase.from("dealerships").select("website").eq("id", data.dealershipId).maybeSingle();
+    let siteHost: string | null = null;
+    try { siteHost = dl?.website ? new URL(/^https?:\/\//i.test(dl.website) ? dl.website : `https://${dl.website}`).hostname.toLowerCase().replace(/^www\./, "") : null; } catch { siteHost = null; }
+    if (!siteHost) return { ok: false as const, error: "Save the dealership website in settings before scraping." };
+    const onSite = (u: string) => { const h = new URL(u).hostname.toLowerCase(); return h === siteHost || h.endsWith(`.${siteHost}`); };
+    if (!(urls as string[]).every(onSite)) return { ok: false as const, error: `Only pages on ${siteHost} can be scraped for this dealership.` };
     const lovKey = process.env["LOVABLE_API_KEY"], fcKey = process.env["FIRECRAWL_API_KEY"];
     if (!lovKey || !fcKey) return { ok: false as const, error: "Website scraping isn't connected yet." };
     const all: ScrapedVehicle[] = []; const pages: { url: string; found: number; error?: string }[] = []; let credits = 0;

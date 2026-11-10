@@ -22,9 +22,9 @@ export const getPublicCard = createServerFn({ method: "GET" })
     if (!card) return null;
     let photo: string | null = null;
     if (card.avatar_path) {
-      // Only the avatar of an active card is signed, for 1 hour; the bucket stays private.
+      // Only the avatar of an active card is signed, for 60 seconds so deactivation takes effect quickly; the bucket stays private.
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-      const s = await supabaseAdmin.storage.from("staff-photos").createSignedUrl(card.avatar_path, 3600);
+      const s = await supabaseAdmin.storage.from("staff-photos").createSignedUrl(card.avatar_path, 60);
       photo = s.data?.signedUrl ?? null;
     }
     const { avatar_path: _a, ...rest } = card;
