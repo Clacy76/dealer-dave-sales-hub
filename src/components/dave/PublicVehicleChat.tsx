@@ -43,11 +43,11 @@ export function PublicVehicleChat({ token }: { token: string }) {
   const live = useLiveVoice({
     prepareStart: async () => ({ accessToken: secret ?? "" }),
     onEvent: (e) => {
-      if (e.type === "session.input_transcript.delta" && typeof e.delta === "string" && e.delta.trim()) {
-        const d = e.delta as string;
-        setMsgs((x) => (x.length && x[x.length - 1].role === "customer" ? [...x.slice(0, -1), { role: "customer", body: (x[x.length - 1].body + d).slice(0, 1000) }] : [...x, { role: "customer", body: d }]));
-      } else if (e.type === "app.dave.answer" && typeof e.text === "string") {
-        setMsgs((x) => [...x, { role: "dave", body: e.text as string }]);
+      const d = e["delta"], txt = e["text"];
+      if (e.type === "session.input_transcript.delta" && typeof d === "string" && d.trim()) {
+        setMsgs((x) => { const last = x[x.length - 1]; return last?.role === "customer" ? [...x.slice(0, -1), { role: "customer", body: (last.body + d).slice(0, 1000) }] : [...x, { role: "customer", body: d }]; });
+      } else if (e.type === "app.dave.answer" && typeof txt === "string") {
+        setMsgs((x) => [...x, { role: "dave", body: txt }]);
       }
     },
   });
