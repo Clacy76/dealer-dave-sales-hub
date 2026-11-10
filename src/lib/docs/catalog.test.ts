@@ -10,6 +10,10 @@ describe("docs hub catalog", () => {
   it("salesperson sees salesperson and customer guides only", () => {
     expect(visibleFor(GUIDES, audiencesFor(["consultant"], false)).map((g) => g.id).sort()).toEqual(["customer", "sales"]);
   });
+  it("deal desk guide is for managers only", () => {
+    expect(visibleFor(GUIDES, audiencesFor(["consultant"], false)).map((g) => g.id)).not.toContain("deal");
+    expect(visibleFor(GUIDES, audiencesFor(["sales_manager"], false)).map((g) => g.id)).toContain("deal");
+  });
   it("inventory staff do not see manager-only topics", () => {
     const ids = visibleFor(TOPICS, audiencesFor(["inventory_staff"], false)).map((t) => t.id);
     expect(ids).toContain("print"); expect(ids).not.toContain("deals"); expect(ids).not.toContain("team");

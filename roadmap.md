@@ -28,3 +28,4 @@
 - [x] Imported vehicles_export_2026-11-09.csv (20 cars) into Hiline Motors
 - [x] Redesign role manuals as polished real user guides (cover, contents, chapters, framed screenshots)
 - [x] DealerIQ 2.0 documentation hub (/manuals, role-filtered) and five rebuilt PDF guides
+- [x] Verified screenshot catalog + Deal Desk & Finance Guide; website asset swap pending in website project

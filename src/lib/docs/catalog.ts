@@ -5,6 +5,14 @@ import ownerPdf from "@/assets/manuals/2-Owner-Manager-Guide.pdf.asset.json";
 import invPdf from "@/assets/manuals/3-Inventory-Print-Guide.pdf.asset.json";
 import custPdf from "@/assets/manuals/4-Customer-Experience-Guide.pdf.asset.json";
 import adminPdf from "@/assets/manuals/5-Platform-Admin-Guide.pdf.asset.json";
+import dealPdf from "@/assets/manuals/6-Deal-Desk-Finance-Guide.pdf.asset.json";
+import dDesk from "@/assets/docs-shots/dealeriq-2-deal-desk.webp.asset.json";
+import dPencil from "@/assets/docs-shots/dealeriq-2-pencil-worksheet.webp.asset.json";
+import dLenders from "@/assets/docs-shots/dealeriq-2-lenders-main.webp.asset.json";
+import dPaper from "@/assets/docs-shots/dealeriq-2-deal-paperwork.webp.asset.json";
+import dStips from "@/assets/docs-shots/dealeriq-2-deal-stipulations.webp.asset.json";
+import dDave from "@/assets/docs-shots/dealeriq-2-dave-deal-assistant.webp.asset.json";
+import dActions from "@/assets/docs-shots/dealeriq-2-deal-actions.webp.asset.json";
 import shotsZip from "@/assets/manuals/DealerIQ-2.0-Screenshots.zip.asset.json";
 import sHome from "@/assets/docs-shots/consultant-home.webp.asset.json";
 import sHandoffs from "@/assets/docs-shots/sales-handoffs.webp.asset.json";
@@ -17,7 +25,6 @@ import sSettings from "@/assets/docs-shots/settings.webp.asset.json";
 import sStudio from "@/assets/docs-shots/dave-studio.webp.asset.json";
 import sTest from "@/assets/docs-shots/test-dave.webp.asset.json";
 import sOffers from "@/assets/docs-shots/offers.webp.asset.json";
-import sDeals from "@/assets/docs-shots/deals.webp.asset.json";
 import sFollow from "@/assets/docs-shots/follow-up.webp.asset.json";
 import sImport from "@/assets/docs-shots/inventory-import.webp.asset.json";
 import sDetail from "@/assets/docs-shots/inventory-detail.webp.asset.json";
@@ -33,7 +40,7 @@ export type Audience = "sales" | "manager" | "inventory" | "everyone" | "platfor
 export type DocStatus = "Working" | "Beta" | "Test mode" | "Needs setup" | "Not enabled";
 export type ToolPath =
   | "/d/$dealershipId" | "/d/$dealershipId/team" | "/d/$dealershipId/settings" | "/d/$dealershipId/dave" | "/d/$dealershipId/test-dave"
-  | "/d/$dealershipId/offers" | "/d/$dealershipId/deals" | "/d/$dealershipId/follow-up" | "/d/$dealershipId/leads" | "/d/$dealershipId/calendar"
+  | "/d/$dealershipId/offers" | "/d/$dealershipId/deals" | "/d/$dealershipId/lenders" | "/d/$dealershipId/stips" | "/d/$dealershipId/follow-up" | "/d/$dealershipId/leads" | "/d/$dealershipId/calendar"
   | "/d/$dealershipId/inventory" | "/d/$dealershipId/inventory/import" | "/d/$dealershipId/print" | "/d/$dealershipId/signage"
   | "/d/$dealershipId/integrations" | "/d/$dealershipId/ai-team" | "/d/$dealershipId/inventory-manager"
   | "/c/$dealershipId" | "/c/$dealershipId/handoffs" | "/c/$dealershipId/calendar" | "/c/$dealershipId/inventory" | "/c/$dealershipId/profile" | "/c/$dealershipId/ai-team";
@@ -44,6 +51,7 @@ export const GUIDES: Guide[] = [
   { id: "owner", title: "Owner & Manager Guide", summary: "Admin setup, team access, Dave, Test Dave, offers, follow-up and Deal Desk.", audience: ["manager"], url: ownerPdf.url, pages: 26 },
   { id: "inventory", title: "Inventory & Print Guide", summary: "Adding and importing vehicles, feeds, photos, stickers, vehicle QR and signage.", audience: ["inventory", "manager"], url: invPdf.url, pages: 20 },
   { id: "customer", title: "Customer Experience Guide", summary: "What shoppers see: vehicle QR, Dave by text or voice, signage, digital cards.", audience: ["everyone"], url: custPdf.url, pages: 12 },
+  { id: "deal", title: "Deal Desk & Finance Guide", summary: "Pencils, payment matrix, Dave deal assistant, lenders, paperwork, stips — with lender and compliance limits.", audience: ["manager"], url: dealPdf.url, pages: 22 },
   { id: "platform", title: "Platform Admin Guide", summary: "Platform administration and administrator access.", audience: ["platform"], url: adminPdf.url, pages: 11 },
 ];
 export const SCREENSHOTS_ZIP = shotsZip.url;
@@ -71,7 +79,13 @@ export const TOPICS: Topic[] = [
   { id: "home", title: "Salesperson home", category: "Daily work", status: "Working", audience: ["sales"], summary: "Who needs you now, the customer's vehicle and quick actions.", steps: ["Check What needs me now.", "Use quick actions."], tool: "/c/$dealershipId", image: sHome.url, keywords: "home dashboard daily" },
   { id: "inventory-view", title: "Inventory (salesperson view)", category: "Daily work", status: "Working", audience: ["sales"], summary: "Search every vehicle; salespeople cannot edit, reprice or print.", steps: ["Search by year, make, model or stock."], tool: "/c/$dealershipId/inventory", image: sInv.url, keywords: "inventory search vehicles" },
   { id: "offers", title: "Rates, incentives and protection", category: "Deals", status: "Working", audience: ["manager"], summary: "Keep offers current. Special APR programs are checked by the system; customer Dave does not quote financing from these lists.", steps: ["Open Rates & incentives.", "Add or update programs and products."], tool: "/d/$dealershipId/offers", image: sOffers.url, keywords: "rebate incentive apr rate warranty protection special" },
-  { id: "deals", title: "Deal Desk", category: "Deals", status: "Beta", audience: ["manager"], summary: "Pencils, paperwork and stipulations for owners and sales managers. Lender credit submission is not enabled.", steps: ["Open Deal Desk.", "Open a deal to review pencils and paperwork."], tool: "/d/$dealershipId/deals", image: sDeals.url, keywords: "deal desk pencil lender credit stips paperwork" },
+  { id: "deals", title: "Deal Desk and deal defaults", category: "Deals", status: "Working", audience: ["manager"], summary: "Owners and sales managers start deals and set tax jurisdiction, doc/title fees, fee rules and the pencil disclosure. All figures are estimates.", steps: ["Open Deal Desk.", "Fill Deal defaults (managers) and Save defaults.", "Press Start deal and pick the lead and vehicle."], tool: "/d/$dealershipId/deals", image: dDesk.url, keywords: "deal desk defaults tax doc fee title disclosure start" },
+  { id: "pencil", title: "Pencil a deal and use the payment matrix", category: "Deals", status: "Working", audience: ["manager"], summary: "Finance, cash or lease pencils with trade equity, products, fees and terms. Matrix APRs are what-ifs, not lender rates. Lease needs a verified residual, money factor and source.", steps: ["Choose Finance, Cash or Lease.", "Enter price, trade, products, fees and terms.", "Tap a matrix cell to try a term/APR.", "Save deal — every saved pencil is kept."], tool: "/d/$dealershipId/deals", image: dPencil.url, keywords: "pencil worksheet payment matrix calculator apr term trade equity lease finance cash" },
+  { id: "deal-dave", title: "Dave · Deal Assistant (staff)", category: "Deals", status: "Beta", audience: ["manager"], summary: "Ask for alternative pencils. Dave changes only term, down payment and a stated APR, saves new pencils and never claims lender approval.", steps: ["Type a request such as “84 months with $5,000 down”.", "Press Ask.", "Review the new saved pencil."], image: dDave.url, keywords: "dave deal assistant ai pencil" },
+  { id: "deal-actions", title: "Manager approval, F&I handoff, sold", category: "Deals", status: "Working", audience: ["manager"], summary: "Print pencil (marked not a contract), request manager approval, record F&I handoff, mark sold or lost. F&I is a status only — no F&I menu exists.", steps: ["Print pencil.", "Manager approval.", "F&I handoff.", "Mark sold or lost."], image: dActions.url, keywords: "approval f&i fi handoff sold lost print" },
+  { id: "lenders", title: "Lenders (records only)", category: "Deals", status: "Needs setup", audience: ["manager", "sales"], summary: "Record lender partners, reps and program notes. No RouteOne, Dealertrack or lender connection is live; every lender shows “Not connected”. Only owners and sales managers can edit.", steps: ["Open Lenders.", "Enter name, type, reps and notes.", "Press Add lender."], tool: "/d/$dealershipId/lenders", image: dLenders.url, keywords: "lender bank credit union routeone dealertrack connection finance" },
+  { id: "paperwork", title: "Credit applications and contracts", category: "Deals", status: "Not enabled", audience: ["manager"], summary: "Status tracking only. Credit, e-signature and vault providers are not connected; nothing is submitted or signed and no SSN/DOB is collected.", steps: [], image: dPaper.url, keywords: "credit application contract e-signature contracting paperwork f&i" },
+  { id: "stips", title: "Stipulations", category: "Deals", status: "Working", audience: ["manager"], summary: "Accept, reject or expire stips on file. The customer upload link is disabled pending security and legal review; reminders are not sent.", steps: ["Open the deal's Stipulations.", "Review each item and Accept or Reject."], tool: "/d/$dealershipId/stips", image: dStips.url, keywords: "stips stipulations documents proof income insurance" },
   { id: "academy", title: "DealerIQ Academy", category: "Academy", status: "Not enabled", audience: ["sales", "manager"], summary: "Academy is a separate product. The menu item is a placeholder and does not share data with DealerIQ 2.0.", steps: [], keywords: "academy training course" },
   { id: "privacy", title: "Privacy and permissions", category: "Privacy & permissions", status: "Working", audience: ["everyone"], summary: "Each dealership's data is separate and enforced by the system. Customers give consent before details are shared; no credit pulls; disclosures are drafts awaiting legal review.", steps: [], keywords: "privacy permissions consent data role security legal terms" },
 ];
