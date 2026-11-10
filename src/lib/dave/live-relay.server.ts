@@ -5,6 +5,9 @@ import type { Database } from "@/integrations/supabase/types";
 import { guardReply } from "./vehicle-chat-guard";
 import { qrVehicleFacts } from "@/lib/qr/vehicle-facts.server";
 import { CUSTOMER_QR_SUBMISSION_ENABLED } from "@/lib/release-gates";
+import { daveSalesPrompt } from "./sales-brain";
+import { vehicleSpecSheet } from "./vehicle-specs.server";
+import type { SpecSheet } from "./vehicle-specs";
 
 type ModelMessage = { role: "user" | "assistant"; content: string };
 type CurriculumResult = never;
@@ -203,6 +206,7 @@ export function bindLiveConnection(
   let chatSecret: string | undefined;
   let chatClient: ReturnType<typeof createClient<Database>> | undefined;
   let vehicle: { facts: VehicleFacts; dealer: string } | undefined;
+  let vehicleSheet: SpecSheet | null = null;
   let accessTimer: ReturnType<typeof setInterval> | undefined;
   let starting = false;
   let closing = false;
