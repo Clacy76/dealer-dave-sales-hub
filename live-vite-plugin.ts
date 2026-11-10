@@ -5,7 +5,7 @@ import type { Plugin } from "vite";
 
 import WebSocket, { WebSocketServer } from "ws";
 
-import type { LiveConnector, LiveSocket } from "./src/lib/live-relay.server";
+import type { LiveConnector, LiveSocket } from "./src/lib/dave/live-relay.server";
 
 function liveSocket(socket: WebSocket): LiveSocket {
   return {
@@ -120,8 +120,8 @@ export function liveVoiceDev(): Plugin {
         void (async () => {
           try {
             const relay = (await server.ssrLoadModule(
-              "/src/lib/live-relay.server.ts",
-            )) as typeof import("./src/lib/live-relay.server");
+              "/src/lib/dave/live-relay.server.ts",
+            )) as typeof import("./src/lib/dave/live-relay.server");
             const config = relay.getLiveConfig();
             const rejection = relay.validateLiveUpgrade(upgradeRequest(request), { allowMissingOrigin: true });
             if (rejection) return rejectUpgrade(socket, rejection.status);
