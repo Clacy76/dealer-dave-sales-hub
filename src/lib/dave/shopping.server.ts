@@ -1,0 +1,101 @@
+import { createClient } from '@supabase/supabase-js';
+import type { Database } from '@/integrations/supabase/types';
+import { filterShoppingInventory, type ShoppingEntry, type ShoppingFilters, type ShoppingVehicle, type ScopedVehicle } from './shopping';
+
+function publicClient() {
+  const url = process.env['SUPABASE_URL'], key = process.env['SUPABASE_PUBLISHABLE_KEY'];
+  if (!url || !key) throw new Error('Dave is unavailable');
+  return createClient<Database>(url, key, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: (input, init) => { const h = new Headers(init?.headers); if (key.startsWith('sb_') && h.get('Authorization') === `Bearer ${key}`) h.delete('Authorization'); h.set('apikey', key); return fetch(input, { ...init, headers: h }); } } });
+}
+async function hash(secret: string) {
+  return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(secret))), b => b.toString(16).padStart(2, '0')).join('');
+}
+
+/** Public entry authorization must succeed before any privileged inventory query. */
+export async function authorizeShopping(entry: ShoppingEntry) {
+  const sb = publicClient();
+  if (entry.kind === 'vehicle') {
+    const r = await sb.rpc('vehicle_chat_get', { _secret: entry.access });
+    if (r.error || !r.data) throw new Error('Chat expired. Please scan again');
+    const chat = r.data as unknown as { token: string; dealer: string; transcript: { role: string; body: string }[]; turns: number };
+    const { supabaseAdmin: a } = await import('@/integrations/supabase/client.server');
+    const v = await a.from('vehicles').select('dealership_id,id').eq('public_token', chat.token).eq('status', 'available').is('missing_since', null).maybeSingle();
+    if (!v.data) throw new Error('This vehicle is no longer available');
+    return { dealerId: v.data.dealership_id, dealer: chat.dealer, originalToken: chat.token, transcript: chat.transcript, salesperson: null, maxAge: 48, test: false, signChatId: null };
+  }
+  if (entry.kind === 'sign') {
+    // This existing public RPC validates expiry/revocation, sign enablement and dealer inventory scope.
+    const r = await sb.rpc('dave_qr_inventory', { _secret: entry.access, _criteria: {}, _page: 0 });
+    if (r.error || !r.data) throw new Error('Dave is not enabled for this sign');
+    const { supabaseAdmin: a } = await import('@/integrations/supabase/client.server');
+    const c = await a.from('dave_qr_chats').select('id,dealership_id,transcript,test').eq('secret_hash', await hash(entry.access)).gt('expires_at', new Date().toISOString()).is('revoked_at', null).maybeSingle();
+    if (!c.data) throw new Error('Chat expired');
+    const d = await a.from('dealerships').select('name').eq('id', c.data.dealership_id).maybeSingle();
+    const inv = r.data as unknown as { freshnessHours: number; test: boolean };
+    return { dealerId: c.data.dealership_id, dealer: d.data?.name ?? '', originalToken: null, transcript: c.data.transcript as unknown as { role: string; body: string }[], salesperson: null, maxAge: inv.freshnessHours, test: inv.test, signChatId: c.data.id };
+  }
+  const r = await sb.rpc('public_card', { _token: entry.access });
+  if (r.error || !Array.isArray(r.data) || !r.data.length) throw new Error('This card is unavailable');
+  const { supabaseAdmin: a } = await import('@/integrations/supabase/client.server');
+  const c = await a.from('business_cards').select('dealership_id,user_id,display_name').eq('token', entry.access).eq('active', true).maybeSingle();
+  if (!c.data) throw new Error('This card is unavailable');
+  const member = await a.from('memberships').select('id').eq('dealership_id', c.data.dealership_id).eq('user_id', c.data.user_id).eq('active', true).limit(1);
+  if (!member.data?.length) throw new Error('This salesperson is unavailable');
+  const d = await a.from('dealerships').select('name').eq('id', c.data.dealership_id).maybeSingle();
+  return { dealerId: c.data.dealership_id, dealer: d.data?.name ?? '', originalToken: null, transcript: [], salesperson: c.data.display_name, maxAge: 48, test: false, signChatId: null };
+}
+
+export async function shoppingInventory(entry: ShoppingEntry, filters: ShoppingFilters, selected?: string | null) {
+  const ctx = await authorizeShopping(entry);
+  const { supabaseAdmin: a } = await import('@/integrations/supabase/client.server');
+  const cols = 'id,dealership_id,public_token,year,make,model,trim_level,vin,stock_number,price,mileage,body_style,last_seen_at,status,missing_since,public_visible';
+  const query = a.from('vehicles').select(cols).eq('dealership_id', ctx.dealerId).eq('status', 'available').is('missing_since', null).eq('public_visible', true);
+  // Paginate rather than claiming the first database page is the whole dealership.
+  const rows: ScopedVehicle[] = [];
+  let complete = true;
+  for (let page = 0; page < 10; page++) {
+    const r = await query.order('id').range(page * 500, page * 500 + 499);
+    if (r.error) throw new Error('Inventory could not be refreshed');
+    const batch = r.data ?? [];
+    const ids = batch.map(v => v.id);
+    const specs = ids.length ? await a.from('vehicle_spec_sheets').select('vehicle_id,vin,specs').in('vehicle_id', ids) : { data: [] };
+    const seatMap = new Map((specs.data ?? []).map(s => [s.vehicle_id, s]));
+    for (const v of batch) {
+      const s = seatMap.get(v.id);
+      const verified = s?.specs as { verified?: Record<string, unknown> } | undefined;
+      const count = s?.vin === v.vin ? Number(verified?.verified?.['seats']) : NaN;
+      rows.push({ dealerId: v.dealership_id, token: v.public_token, title: [v.year,v.make,v.model,v.trim_level].filter(Boolean).join(' '), vin: v.vin, stock: v.stock_number, price: v.price, mileage: v.mileage, seats: Number.isInteger(count) && count > 0 ? count : null, body: v.body_style, photo: null, lastSeen: v.last_seen_at, status: v.status, missing: v.missing_since, publicVisible: v.public_visible });
+    }
+    if (batch.length < 500) break;
+    if (page === 9) complete = false;
+  }
+  // Saved available records are useful, but are never claimed to be a live feed.
+  const match = filterShoppingInventory(rows, ctx.dealerId, filters);
+  const choices = match.slice(0, 12);
+  const activeToken = selected ?? ctx.originalToken;
+  let active: ShoppingVehicle | null = activeToken ? rows.find(v => v.token === activeToken) ?? null : null;
+  if (activeToken && !active) {
+    if (activeToken !== ctx.originalToken) throw new Error('Choose an available vehicle from this dealership');
+    // Original vehicle QR can disclose facts, but not private prices/photos.
+    const { qrVehicleFacts } = await import('@/lib/qr/vehicle-facts.server');
+    const f = await qrVehicleFacts(activeToken);
+    if (f) active = { token: activeToken, title: [f.title,f.trim].filter(Boolean).join(' '), vin: f.vin, stock: f.stock, price: f.price, mileage: f.mileage, body: null, seats: null, photo: null, lastSeen: null };
+  }
+  const tokens = [...new Set([...choices.map(v => v.token), ...(active ? [active.token] : [])])];
+  for (let i = 0; i < tokens.length; i++) {
+    const token = tokens[i];
+    const v = await a.from('vehicles').select('id').eq('public_token', token).eq('dealership_id', ctx.dealerId).eq('public_visible', true).maybeSingle();
+    if (!v.data) continue;
+    const p = await a.from('vehicle_photos').select('storage_path').eq('dealership_id', ctx.dealerId).eq('vehicle_id', v.data.id).eq('approved', true).order('position').limit(1).maybeSingle();
+    if (!p.data?.storage_path || !p.data.storage_path.startsWith(`${ctx.dealerId}/${v.data.id}/`)) continue;
+    const signed = await a.storage.from('vehicle-photos').createSignedUrl(p.data.storage_path, 300);
+    const choice = choices.find(v => v.token === token);
+    if (choice) choice.photo = signed.data?.signedUrl ?? null;
+    if (active?.token === token) active.photo = signed.data?.signedUrl ?? null;
+  }
+  const feed = await a.from('feed_sources').select('last_success_at').eq('dealership_id', ctx.dealerId).eq('status', 'active').order('last_success_at', { ascending: false, nullsFirst: false }).limit(1).maybeSingle();
+  const success = feed.data?.last_success_at ?? null;
+  const freshFeed = success !== null && Date.parse(success) > Date.now() - ctx.maxAge * 3600000;
+  const freshRows = choices.every(v => v.lastSeen !== null && Date.parse(v.lastSeen) > Date.now() - ctx.maxAge * 3600000);
+  return { ctx, vehicles: choices.map(({ dealerId: _d, status: _s, missing: _m, publicVisible: _p, ...v }) => v), active, total: match.length, complete, liveVerified: !ctx.test && freshFeed && freshRows, feedSuccess: success };
+}
