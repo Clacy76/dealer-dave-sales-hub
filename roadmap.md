@@ -1,4 +1,5 @@
 # Roadmap
+- [ ] Dave multi-entry shopping: scoped inventory, active-car switching, comparison, service discovery and explicit payment scenarios; preserve original QR attribution and blocked credit/dispatch.
 - [x] Verify DealerSync receiving transport, harden disabled HTTPS push (40 tests) and prepare exact dual-delivery instructions; docs/onboarding/dealersync-delivery-instructions-2026-11-10.md
 - [ ] Provision/activate DealerSync receiving service — blocked by isolated staging, encrypted scoped credentials/private quarantine, atomic receipts, DealerID validation and owner-approved deployment; SFTP additionally needs an external host
 - [x] Implement Take Dave With You; 32 consumer tests and desktop/mobile VIN/save/privacy flow passed; automatic build OK. Verification limits: docs/take-dave-verification.md
