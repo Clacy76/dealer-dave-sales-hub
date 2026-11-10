@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { MAX_PUSH_BYTES, pushHeaderProblem, readPushBody } from "./push-body";
 import { webhookSignature, verifyWebhook } from "./security";
