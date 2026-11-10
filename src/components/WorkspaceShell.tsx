@@ -20,6 +20,8 @@ export type NavItem = { to: string; label: string; badge?: string | undefined };
 
 export function WorkspaceShell({ title, subtitle, nav, children }: { title: string; subtitle: string; nav: NavItem[]; children: ReactNode }) {
   const [open, setOpen] = useState(false);
+  const manualsDealer = /^\/[dc]\/([0-9a-f-]{36})/.exec(nav[0]?.to ?? "")?.[1];
+  const manualsSearch = manualsDealer ? { d: manualsDealer } : {};
   const { pathname } = useLocation();
   const { user } = useAuth();
   const queryClient = useQueryClient();
@@ -81,7 +83,7 @@ export function WorkspaceShell({ title, subtitle, nav, children }: { title: stri
         })}
       </ul>
       <div className="space-y-1 border-t border-sidebar-border p-3 text-sm">
-        <Link to="/manuals" className="flex min-h-11 items-center gap-2 rounded-md px-3 py-2 hover:bg-sidebar-accent">
+        <Link to="/manuals" search={manualsSearch} className="flex min-h-11 items-center gap-2 rounded-md px-3 py-2 hover:bg-sidebar-accent">
           <BookOpen className="size-4" /> Tools &amp; Manuals
         </Link>
         <Link to="/app" search={{ switch: true }} className="flex min-h-11 items-center gap-2 rounded-md px-3 py-2 hover:bg-sidebar-accent">

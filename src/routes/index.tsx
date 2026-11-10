@@ -26,7 +26,7 @@ function Index() {
         <span className="font-display text-xl font-extrabold tracking-tight">
           Dealer<span className="text-sidebar-primary">IQ</span> <span className="font-medium text-sidebar-foreground">Platform</span>
         </span>
-        <div className="flex gap-2"><Button asChild variant="outline"><Link to="/manuals">Tools &amp; Manuals</Link></Button><Button asChild variant="default">
+        <div className="flex gap-2"><Button asChild variant="outline"><Link to="/manuals" search={{}}>Tools &amp; Manuals</Link></Button><Button asChild variant="default">
           <Link to={user ? "/app" : "/auth"}>{user ? "Open workspace" : "Sign in"}</Link>
         </Button></div>
       </header>

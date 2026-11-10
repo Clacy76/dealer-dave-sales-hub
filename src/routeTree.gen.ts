@@ -12,7 +12,6 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as AuthRouteImport } from './routes/auth'
-import { Route as ManualsRouteImport } from './routes/manuals'
 import { Route as MyChatsRouteImport } from './routes/my-chats'
 import { Route as PoliciesRouteImport } from './routes/policies'
 import { Route as PrivacyRouteImport } from './routes/privacy'
@@ -22,6 +21,7 @@ import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedAppRouteImport } from './routes/_authenticated/app'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
+import { Route as AuthenticatedManualsRouteImport } from './routes/_authenticated/manuals'
 import { Route as AuthenticatedSuperAdminRouteImport } from './routes/_authenticated/super-admin'
 import { Route as CardTokenRouteImport } from './routes/card.$token'
 import { Route as GTokenRouteImport } from './routes/g.$token'
@@ -101,11 +101,6 @@ const AuthRoute = AuthRouteImport.update({
   path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ManualsRoute = ManualsRouteImport.update({
-  id: '/manuals',
-  path: '/manuals',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const MyChatsRoute = MyChatsRouteImport.update({
   id: '/my-chats',
   path: '/my-chats',
@@ -149,6 +144,11 @@ const AuthenticatedAppRoute = AuthenticatedAppRouteImport.update({
 const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedManualsRoute = AuthenticatedManualsRouteImport.update({
+  id: '/manuals',
+  path: '/manuals',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
 const AuthenticatedSuperAdminRoute = AuthenticatedSuperAdminRouteImport.update({
@@ -526,7 +526,6 @@ const AuthenticatedDDealershipIdMModuleRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
-  '/manuals': typeof ManualsRoute
   '/my-chats': typeof MyChatsRoute
   '/policies': typeof PoliciesRoute
   '/privacy': typeof PrivacyRoute
@@ -536,6 +535,7 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AuthenticatedAdminRoute
   '/app': typeof AuthenticatedAppRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
+  '/manuals': typeof AuthenticatedManualsRoute
   '/super-admin': typeof AuthenticatedSuperAdminRoute
   '/card/$token': typeof CardTokenRoute
   '/g/$token': typeof GTokenRoute
@@ -604,7 +604,6 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
-  '/manuals': typeof ManualsRoute
   '/my-chats': typeof MyChatsRoute
   '/policies': typeof PoliciesRoute
   '/privacy': typeof PrivacyRoute
@@ -614,6 +613,7 @@ export interface FileRoutesByTo {
   '/admin': typeof AuthenticatedAdminRoute
   '/app': typeof AuthenticatedAppRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
+  '/manuals': typeof AuthenticatedManualsRoute
   '/super-admin': typeof AuthenticatedSuperAdminRoute
   '/card/$token': typeof CardTokenRoute
   '/g/$token': typeof GTokenRoute
@@ -682,7 +682,6 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteWithChildren
   '/auth': typeof AuthRoute
-  '/manuals': typeof ManualsRoute
   '/my-chats': typeof MyChatsRoute
   '/policies': typeof PoliciesRoute
   '/privacy': typeof PrivacyRoute
@@ -692,6 +691,7 @@ export interface FileRoutesById {
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/app': typeof AuthenticatedAppRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
+  '/_authenticated/manuals': typeof AuthenticatedManualsRoute
   '/_authenticated/super-admin': typeof AuthenticatedSuperAdminRoute
   '/card/$token': typeof CardTokenRoute
   '/g/$token': typeof GTokenRoute
@@ -762,7 +762,6 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/auth'
-    | '/manuals'
     | '/my-chats'
     | '/policies'
     | '/privacy'
@@ -772,6 +771,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/app'
     | '/dashboard'
+    | '/manuals'
     | '/super-admin'
     | '/card/$token'
     | '/g/$token'
@@ -840,7 +840,6 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/auth'
-    | '/manuals'
     | '/my-chats'
     | '/policies'
     | '/privacy'
@@ -850,6 +849,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/app'
     | '/dashboard'
+    | '/manuals'
     | '/super-admin'
     | '/card/$token'
     | '/g/$token'
@@ -917,7 +917,6 @@ export interface FileRouteTypes {
     | '/'
     | '/_authenticated'
     | '/auth'
-    | '/manuals'
     | '/my-chats'
     | '/policies'
     | '/privacy'
@@ -927,6 +926,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin'
     | '/_authenticated/app'
     | '/_authenticated/dashboard'
+    | '/_authenticated/manuals'
     | '/_authenticated/super-admin'
     | '/card/$token'
     | '/g/$token'
@@ -997,7 +997,6 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRoute: typeof AuthenticatedRouteWithChildren
   AuthRoute: typeof AuthRoute
-  ManualsRoute: typeof ManualsRoute
   MyChatsRoute: typeof MyChatsRoute
   PoliciesRoute: typeof PoliciesRoute
   PrivacyRoute: typeof PrivacyRoute
@@ -1041,13 +1040,6 @@ declare module '@tanstack/react-router' {
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/manuals': {
-      id: '/manuals'
-      path: '/manuals'
-      fullPath: '/manuals'
-      preLoaderRoute: typeof ManualsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/my-chats': {
@@ -1111,6 +1103,13 @@ declare module '@tanstack/react-router' {
       path: '/dashboard'
       fullPath: '/dashboard'
       preLoaderRoute: typeof AuthenticatedDashboardRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/manuals': {
+      id: '/_authenticated/manuals'
+      path: '/manuals'
+      fullPath: '/manuals'
+      preLoaderRoute: typeof AuthenticatedManualsRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/super-admin': {
@@ -1715,6 +1714,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
   AuthenticatedAppRoute: typeof AuthenticatedAppRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
+  AuthenticatedManualsRoute: typeof AuthenticatedManualsRoute
   AuthenticatedSuperAdminRoute: typeof AuthenticatedSuperAdminRoute
   AuthenticatedAdminInviteTokenRoute: typeof AuthenticatedAdminInviteTokenRoute
   AuthenticatedCDealershipIdRoute: typeof AuthenticatedCDealershipIdRouteWithChildren
@@ -1727,6 +1727,7 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedAdminRoute: AuthenticatedAdminRoute,
   AuthenticatedAppRoute: AuthenticatedAppRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
+  AuthenticatedManualsRoute: AuthenticatedManualsRoute,
   AuthenticatedSuperAdminRoute: AuthenticatedSuperAdminRoute,
   AuthenticatedAdminInviteTokenRoute: AuthenticatedAdminInviteTokenRoute,
   AuthenticatedCDealershipIdRoute: AuthenticatedCDealershipIdRouteWithChildren,
@@ -1743,7 +1744,6 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRoute: AuthenticatedRouteWithChildren,
   AuthRoute: AuthRoute,
-  ManualsRoute: ManualsRoute,
   MyChatsRoute: MyChatsRoute,
   PoliciesRoute: PoliciesRoute,
   PrivacyRoute: PrivacyRoute,
