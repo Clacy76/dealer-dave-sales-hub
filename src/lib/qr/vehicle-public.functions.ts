@@ -30,6 +30,6 @@ export const qrTestAccess = createServerFn({ method: "POST" })
     if (!v) return null;
     const { data: mgr } = await sb.rpc("is_dealer_manager", { _u: context.userId, _d: v.dealership_id });
     if (!mgr) return null;
-    const { data: ver } = await sb.from("dave_agent_versions").select("id").eq("dealership_id", v.dealership_id).eq("status", "published").maybeSingle();
+    const { data: ver } = await sb.from("dave_agent_versions").select("id").eq("dealership_id", v.dealership_id).eq("state", "published").maybeSingle();
     return { vehicleId: v.id as string, dealershipId: v.dealership_id as string, versionId: (ver?.id as string | undefined) ?? null };
   });
