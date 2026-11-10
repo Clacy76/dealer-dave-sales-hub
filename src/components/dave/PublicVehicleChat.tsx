@@ -51,6 +51,7 @@ export function PublicVehicleChat({ token }: { token: string }) {
   async function onSubmit(f: FormData) {
     if (!secret) return; setBusy(true); setErr("");
     const s = (k: string) => String(f.get(k) ?? "").trim();
+    if (f.get("consent") !== "on") { setBusy(false); setErr(lang === "es" ? "Marque la casilla de consentimiento." : "Please check the consent box."); return; }
     try {
       await submit({ data: { secret, input: { name: s("name"), email: s("email"), phone: s("phone"), consent: true as const, followup: f.get("followup") === "on", appointment: (s("appointment") || "none") as "none", time: s("time"), trade: s("trade") } } });
       rememberChatSecret(secret); setEmail(s("email")); setSent(true); setShowForm(false);
