@@ -27,7 +27,7 @@ export function saveDaveVoice(s: DaveVoiceSettings) { try { localStorage.setItem
 
 /** Split a reply into speakable chunks so the first sentence plays while the rest synthesizes. */
 export function speechChunks(text: string, max = 220): string[] {
-  const parts = text.replace(/\s+/g, " ").trim().match(/[^.!?¡¿]+[.!?]+["')\]]*|[^.!?]+$/g) ?? [];
+  const parts = text.replace(/\s+/g, " ").trim().match(/[¡¿]?[^.!?¡¿]+[.!?]+["')\]]*|[¡¿]?[^.!?¡¿]+$/g) ?? [];
   const out: string[] = [];
   for (const p of parts.map((s) => s.trim()).filter(Boolean)) {
     const last = out[out.length - 1];
