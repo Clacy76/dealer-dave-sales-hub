@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { useAuth } from "@/lib/auth";
 import { useDictation } from "@/components/assistant/useDictation";
 import { qrTestAccess } from "@/lib/qr/vehicle-public.functions";
-import { startDaveSession, daveTurn, setDaveLanguage } from "@/lib/dave/agent.functions";
+import { startDaveSession, daveTurn, setDaveLanguage, daveSessionView } from "@/lib/dave/agent.functions";
 
 type Msg = { role: "dave" | "you"; body: string };
 const LOCALE = { en: "en-US", es: "es-US" } as const;
@@ -14,7 +14,7 @@ const LOCALE = { en: "en-US", es: "es-US" } as const;
 /** Staff-only TEST MODE on the real QR page. Uses the Dave sandbox: [TEST] records only, no outreach (dispatch gate stays off). */
 export function DaveTestPanel({ token }: { token: string }) {
   const { user, loading } = useAuth();
-  const access = useServerFn(qrTestAccess), start = useServerFn(startDaveSession), turn = useServerFn(daveTurn), setLang = useServerFn(setDaveLanguage);
+  const access = useServerFn(qrTestAccess), start = useServerFn(startDaveSession), turn = useServerFn(daveTurn), setLang = useServerFn(setDaveLanguage), view = useServerFn(daveSessionView);
   const [acc, setAcc] = useState<null | false | { vehicleId: string; dealershipId: string; versionId: string | null }>(null);
   const [lang, setLangState] = useState<"en" | "es">("en");
   const [session, setSession] = useState<string | null>(null), [msgs, setMsgs] = useState<Msg[]>([]), [text, setText] = useState("");
@@ -29,7 +29,7 @@ export function DaveTestPanel({ token }: { token: string }) {
   async function begin() {
     if (!acc) return; setBusy(true); setErr("");
     try { const r = await start({ data: { dealershipId: acc.dealershipId, vehicleId: acc.vehicleId, versionId: acc.versionId, language: lang } }); setSession(r.sessionId); setMsgs([]); setDone("");
-      const { daveSessionView } = await import("@/lib/dave/agent.functions"); const v = await daveSessionView({ data: { sessionId: r.sessionId } });
+      const v = await view({ data: { sessionId: r.sessionId } });
       const first = v.messages.filter((m: any) => m.role === "dave").map((m: any) => ({ role: "dave" as const, body: m.body })); setMsgs(first); if (first[0]) say(first[0].body);
     } catch (e) { setErr(e instanceof Error ? e.message : "Dave couldn't start. Try again."); } finally { setBusy(false); }
   }
