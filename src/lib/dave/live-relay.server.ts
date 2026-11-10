@@ -382,7 +382,7 @@ export function bindLiveConnection(
           transcriptCursor = transcripts.length;
           taskRevision = revision;
         },
-        vehicle,
+        { ...vehicle, sheet: vehicleSheet },
       );
       const lastUser = [...backendMessages].reverse().find((m) => m.role === "user")?.content.slice(0, 1000) || "(spoken question)";
       const logged = await chatClient.rpc("vehicle_chat_append", { _secret: chatSecret, _customer: lastUser, _dave: answer.slice(0, 3000) });
