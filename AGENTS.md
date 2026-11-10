@@ -50,4 +50,3 @@
 - Dealer programs/protection products: dealer-scoped tables; Dave applies special APR only via server-checked `rateProgramFor`. Dashboard layout uses per-user/dashboard profiles.ui_prefs with serialized saves and a local cache; appearance saves preserve layouts and save failures stay visible.
 - Customer vehicle proofs use browser-only Demo Inventory Manager fixtures; public vehicle fallback exposes resolver fields only, with no privileged inventory bridge. Customer budget math uses pure monthlyPayment with explicit assumptions; live credit/rate/capture requires approved server contracts.
 - Renquest rules: `src/lib/renquest/AGENTS.md`; consumer rules: `src/lib/consumer/AGENTS.md`.
-- Live customer voice: `src/lib/dave/AGENTS.md`.
