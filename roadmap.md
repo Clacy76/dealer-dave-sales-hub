@@ -1,5 +1,6 @@
 # Roadmap
-- [ ] Dave multi-entry shopping: scoped inventory, active-car switching, comparison, service discovery and explicit payment scenarios; preserve original QR attribution and blocked credit/dispatch.
+- [x] Dave multi-entry shopping increment: scoped public inventory, explicit active-car selection, comparison, service discovery and illustrative math; 109 tests and real/synthetic browser checks. Limits: docs/dave-shopping-workflow-2026-11-10.md
+- [ ] Dave full live shopping parity — needs authorized Hiline public inventory/photos and fresh feed; reviewed persisted APR scenario/selection-submission contracts; real-phone verification and signage/card voice support.
 - [x] Verify DealerSync receiving transport, harden disabled HTTPS push (40 tests) and prepare exact dual-delivery instructions; docs/onboarding/dealersync-delivery-instructions-2026-11-10.md
 - [ ] Provision/activate DealerSync receiving service — blocked by isolated staging, encrypted scoped credentials/private quarantine, atomic receipts, DealerID validation and owner-approved deployment; SFTP additionally needs an external host
 - [x] Implement Take Dave With You; 32 consumer tests and desktop/mobile VIN/save/privacy flow passed; automatic build OK. Verification limits: docs/take-dave-verification.md
