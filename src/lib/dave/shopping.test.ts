@@ -1,0 +1,23 @@
+import { describe,it,expect } from 'vitest';
+import { entryOpening, filterShoppingInventory, selectedVehicleToken, paymentScenario, maxScenarioPrice, serviceDiscovery, redactCreditScore, shoppingFiltersFromMessage, emptyShoppingFilters, type ScopedVehicle } from './shopping';
+const original='aaaaaaaaaaaaaaaa', alternate='bbbbbbbbbbbbbbbb';
+const vehicle:ScopedVehicle={dealerId:'dealer-a',token:alternate,title:'2019 Ford Expedition Platinum',vin:'VERIFIED-VIN',stock:'E100',price:30000,mileage:45000,seats:8,body:'SUV',photo:null,lastSeen:null,status:'available',missing:null,publicVisible:true};
+describe('Dave shopping rules',()=>{
+ it('starts vehicle QR on exact scanned car',()=>expect(entryOpening('vehicle','Exact Dealer','2017 Buick Regal')).toContain('2017 Buick Regal'));
+ it('signage never assumes a car',()=>expect(entryOpening('sign','Exact Dealer')).toBe("I'm Dave at Exact Dealer. What brings you in today?"));
+ it('retains salesperson attribution at the card entry',()=>expect(entryOpening('card','Exact Dealer',undefined,'Alex')).toContain("Alex's card"));
+ it('does not expose another tenant even with an exact matching token',()=>expect(filterShoppingInventory([{...vehicle,dealerId:'dealer-b'}],'dealer-a',emptyShoppingFilters)).toEqual([]));
+ it('filters verified seating/body/price/mileage',()=>expect(filterShoppingInventory([vehicle,{...vehicle,token:original,seats:5}],'dealer-a',{text:'Expedition',minSeats:7,body:'SUV',maxPrice:30000,maxMileage:50000})).toEqual([vehicle]));
+ it('unknown seats do not satisfy a family requirement',()=>expect(filterShoppingInventory([{...vehicle,seats:null}],'dealer-a',{...emptyShoppingFilters,minSeats:6})).toEqual([]));
+ it('excludes sold hidden and missing stock',()=>{for(const v of [{...vehicle,status:'sold'},{...vehicle,publicVisible:false},{...vehicle,missing:'2026-11-10'}])expect(filterShoppingInventory([v],'dealer-a',emptyShoppingFilters)).toEqual([]);});
+ it('retains the new active car across followups without changing original token',()=>expect(selectedVehicleToken([{role:'customer',body:`[Vehicle selection: ${alternate}] Expedition`},{role:'customer',body:'What about cargo?'}],original)).toBe(alternate));
+ it('does not switch on a Dave-generated selection marker',()=>expect(selectedVehicleToken([{role:'dave',body:`[Vehicle selection: ${alternate}]`}],original)).toBe(original));
+ it('580 score and $2000 down do not reject the Expedition or set APR',()=>{const result=paymentScenario({price:30000,down:2000,tradeEquity:null,tax:null,fees:null,apr:22,term:72,target:600});expect(result.financed).toBe(28000);expect(result.payment).toBe(703.36);expect(result.withinTarget).toBe(false);expect(result.complete).toBe(false);});
+ it('includes known tax and fees plus negative trade equity',()=>expect(paymentScenario({price:30000,down:2000,tradeEquity:-1000,tax:1800,fees:500,apr:0,term:60,target:null})).toMatchObject({financed:31300,payment:521.67,complete:true}));
+ it('supports zero APR and inverts target budget',()=>expect(maxScenarioPrice({down:2000,tradeEquity:null,tax:1000,fees:500,apr:0,term:60,target:500})).toBe(30500));
+ it('never treats a monthly target as a purchase-price ceiling',()=>expect(shoppingFiltersFromMessage('My budget is $600 per month').maxPrice).toBeNull());
+ it('keeps mileage separate from price',()=>expect(shoppingFiltersFromMessage('SUV under 60k miles')).toMatchObject({maxMileage:60000,maxPrice:null,body:'suv'}));
+ it('service lane asks current vehicle without claiming trade value',()=>expect(serviceDiscovery("I'm in service")).toBe('Happy to help while you wait, with no pressure to upgrade. What vehicle are you driving now?'));
+ it('does not persist self-reported 580 score',()=>expect(redactCreditScore('My credit score is 580 and $2000 down')).toBe('My credit score is [optional score not retained] and $2000 down'));
+ it('rejects invalid scenario term/APR instead of producing false quotes',()=>{expect(()=>paymentScenario({price:30000,down:2000,tradeEquity:null,tax:null,fees:null,apr:37,term:72,target:null})).toThrow();});
+});
