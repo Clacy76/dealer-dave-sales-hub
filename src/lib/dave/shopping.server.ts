@@ -84,6 +84,7 @@ export async function shoppingInventory(entry: ShoppingEntry, filters: ShoppingF
   const tokens = [...new Set([...choices.map(v => v.token), ...(active ? [active.token] : [])])];
   for (let i = 0; i < tokens.length; i++) {
     const token = tokens[i];
+    if(!token) continue;
     const v = await a.from('vehicles').select('id').eq('public_token', token).eq('dealership_id', ctx.dealerId).eq('public_visible', true).maybeSingle();
     if (!v.data) continue;
     const p = await a.from('vehicle_photos').select('storage_path').eq('dealership_id', ctx.dealerId).eq('vehicle_id', v.data.id).eq('approved', true).order('position').limit(1).maybeSingle();
@@ -91,7 +92,7 @@ export async function shoppingInventory(entry: ShoppingEntry, filters: ShoppingF
     const signed = await a.storage.from('vehicle-photos').createSignedUrl(p.data.storage_path, 300);
     const choice = choices.find(v => v.token === token);
     if (choice) choice.photo = signed.data?.signedUrl ?? null;
-    if (active?.token === token) active.photo = signed.data?.signedUrl ?? null;
+    if (active && active.token === token) active.photo = signed.data?.signedUrl ?? null;
   }
   const feed = await a.from('feed_sources').select('last_success_at').eq('dealership_id', ctx.dealerId).eq('status', 'active').order('last_success_at', { ascending: false, nullsFirst: false }).limit(1).maybeSingle();
   const success = feed.data?.last_success_at ?? null;
