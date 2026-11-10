@@ -26,3 +26,4 @@
 
 - [x] Hiline Motors account created; inventory imported; QR on
 - [x] Imported vehicles_export_2026-11-09.csv (20 cars) into Hiline Motors
+- [ ] Redesign role manuals as polished real user guides (cover, contents, chapters, framed screenshots)
