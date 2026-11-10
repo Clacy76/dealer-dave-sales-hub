@@ -17,8 +17,8 @@ describe("owner remediation release locks", () => {
     expect(LIVE_FEED_INGESTION_ENABLED).toBe(false);
     expect(() => requireReleaseGate(LIVE_FEED_INGESTION_ENABLED, "Feed ingestion")).toThrow(/paused/);
   });
-  it("prevents new public inquiries with known stale vehicle linkage", () => {
-    expect(CUSTOMER_QR_SUBMISSION_ENABLED).toBe(false);
-    expect(() => requireReleaseGate(CUSTOMER_QR_SUBMISSION_ENABLED, "Customer submission")).toThrow(/paused/);
+  it("opens owner-approved vehicle-QR chat now that inquiries carry their own vehicle", () => {
+    expect(CUSTOMER_QR_SUBMISSION_ENABLED).toBe(true);
+    expect(() => requireReleaseGate(CUSTOMER_QR_SUBMISSION_ENABLED, "Customer submission")).not.toThrow();
   });
 });
