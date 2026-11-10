@@ -39,10 +39,10 @@ describe("2017 Buick Regal, driver + four kids", () => {
 describe("verifyWebFacts", () => {
   const pages = [{ url: "https://x.test/regal", text: "The 2017 Regal offers rear legroom of 37.3 inches and a trunk of 14.3 cu ft." }];
   it("keeps a value quoted from the page", () => {
-    expect(verifyWebFacts([{ field: "rear legroom", value: "37.3 in", quote: "rear legroom of 37.3 inches", source_url: pages[0].url }], pages)).toHaveLength(1);
+    expect(verifyWebFacts([{ field: "rear legroom", value: "37.3 in", quote: "rear legroom of 37.3 inches", source_url: "https://x.test/regal" }], pages)).toHaveLength(1);
   });
   it("drops invented numbers and unquoted pages", () => {
-    expect(verifyWebFacts([{ field: "rear legroom", value: "39.0 in", quote: "rear legroom of 37.3 inches", source_url: pages[0].url }], pages)).toHaveLength(0);
-    expect(verifyWebFacts([{ field: "cargo", value: "20", quote: "trunk of 20 cu ft overall", source_url: pages[0].url }], pages)).toHaveLength(0);
+    expect(verifyWebFacts([{ field: "rear legroom", value: "39.0 in", quote: "rear legroom of 37.3 inches", source_url: "https://x.test/regal" }], pages)).toHaveLength(0);
+    expect(verifyWebFacts([{ field: "cargo", value: "20", quote: "trunk of 20 cu ft overall", source_url: "https://x.test/regal" }], pages)).toHaveLength(0);
   });
 });
