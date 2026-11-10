@@ -12,6 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 export const Route = createFileRoute("/_authenticated/manuals")({
+  validateSearch: (search: Record<string, unknown>): { d?: string } => (typeof search["d"] === "string" && /^[0-9a-f-]{36}$/.test(search["d"]) ? { d: search["d"] } : {}),
   head: () => ({
     meta: [
       { title: "Tools & Manuals — DealerIQ 2.0" },
@@ -42,7 +43,8 @@ function ManualsHub() {
   const memberships = useQuery(myMembershipsQuery(user?.id ?? ""));
   const admin = useQuery(isPlatformAdminQuery(user?.id ?? ""));
   const rows = memberships.data ?? [];
-  const [dealerId, setDealerId] = useState<string | null>(null);
+  const search = Route.useSearch();
+  const [dealerId, setDealerId] = useState<string | null>(search.d ?? null);
   const current = rows.find((r) => r.dealership_id === dealerId) ?? rows[0];
   const roles = current ? rows.filter((r) => r.dealership_id === current.dealership_id).map((r) => r.role as string) : [];
   const aud = audiencesFor(roles, admin.data === true);
@@ -130,7 +132,7 @@ function ManualsHub() {
                 <article key={t.id} className="overflow-hidden rounded-xl border border-border bg-card">
                   {t.image && (
                     <button type="button" onClick={() => setOpen(t)} className="block w-full border-b border-border bg-muted/40" aria-label={`View screenshot: ${t.title}`}>
-                      <img src={t.image} alt={`${t.title} screen`} loading="lazy" className={t.phone ? "mx-auto h-56 object-contain py-3" : "aspect-[16/9] w-full object-cover object-top"} />
+                      <img src={t.image} alt={`${t.title} screen`} loading="lazy" className={t.phone ? "mx-auto h-56 object-contain py-3" : "aspect-[16/9] w-full object-contain object-top"} />
                     </button>
                   )}
                   <div className="p-5">
