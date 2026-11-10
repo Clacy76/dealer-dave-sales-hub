@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { PreferencesMenu } from "@/components/PreferencesMenu";
 import { usePrefs } from "@/lib/i18n";
 import { dealershipQuery } from "@/lib/queries";
-import { ArrowLeftRight, LogOut, Menu, X, Gauge, Users, MessagesSquare, Calculator, Car, IdCard, GraduationCap, Printer, Settings, Plug, Landmark, LayoutDashboard, UsersRound, CircleDot, Megaphone, ShieldCheck, BellRing } from "lucide-react";
+import { ArrowLeftRight, BookOpen, LogOut, Menu, X, Gauge, Users, MessagesSquare, Calculator, Car, IdCard, GraduationCap, Printer, Settings, Plug, Landmark, LayoutDashboard, UsersRound, CircleDot, Megaphone, ShieldCheck, BellRing } from "lucide-react";
 import { AlertBell } from "@/components/alerts/AlertBell";
 import showroom from "@/assets/showroom-hero-blue.jpg";
 import canvasShowroom from "@/assets/dashboard-showroom-watermark.jpg";
@@ -81,6 +81,9 @@ export function WorkspaceShell({ title, subtitle, nav, children }: { title: stri
         })}
       </ul>
       <div className="space-y-1 border-t border-sidebar-border p-3 text-sm">
+        <Link to="/manuals" className="flex min-h-11 items-center gap-2 rounded-md px-3 py-2 hover:bg-sidebar-accent">
+          <BookOpen className="size-4" /> Tools &amp; Manuals
+        </Link>
         <Link to="/app" search={{ switch: true }} className="flex min-h-11 items-center gap-2 rounded-md px-3 py-2 hover:bg-sidebar-accent">
           <ArrowLeftRight className="size-4" /> {t("nav.switchWorkspace")}
         </Link>
