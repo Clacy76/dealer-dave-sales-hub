@@ -64,6 +64,7 @@ import { Route as AuthenticatedDDealershipIdSettingsRouteImport } from './routes
 import { Route as AuthenticatedDDealershipIdSignageRouteImport } from './routes/_authenticated/d.$dealershipId.signage'
 import { Route as AuthenticatedDDealershipIdStipsRouteImport } from './routes/_authenticated/d.$dealershipId.stips'
 import { Route as AuthenticatedDDealershipIdTeamRouteImport } from './routes/_authenticated/d.$dealershipId.team'
+import { Route as AuthenticatedDDealershipIdTestDaveRouteImport } from './routes/_authenticated/d.$dealershipId.test-dave'
 import { Route as ApiPublicFeedsSourceIdRouteImport } from './routes/api/public/feeds/$sourceId'
 import { Route as ApiPublicJobsFeedSyncRouteImport } from './routes/api/public/jobs/feed-sync'
 import { Route as ApiPublicJobsStipRetentionRouteImport } from './routes/api/public/jobs/stip-retention'
@@ -394,6 +395,12 @@ const AuthenticatedDDealershipIdTeamRoute =
     path: '/team',
     getParentRoute: () => AuthenticatedDDealershipIdRoute,
   } as any)
+const AuthenticatedDDealershipIdTestDaveRoute =
+  AuthenticatedDDealershipIdTestDaveRouteImport.update({
+    id: '/test-dave',
+    path: '/test-dave',
+    getParentRoute: () => AuthenticatedDDealershipIdRoute,
+  } as any)
 const ApiPublicFeedsSourceIdRoute = ApiPublicFeedsSourceIdRouteImport.update({
   id: '/api/public/feeds/$sourceId',
   path: '/api/public/feeds/$sourceId',
@@ -557,6 +564,7 @@ export interface FileRoutesByFullPath {
   '/d/$dealershipId/signage': typeof AuthenticatedDDealershipIdSignageRoute
   '/d/$dealershipId/stips': typeof AuthenticatedDDealershipIdStipsRoute
   '/d/$dealershipId/team': typeof AuthenticatedDDealershipIdTeamRoute
+  '/d/$dealershipId/test-dave': typeof AuthenticatedDDealershipIdTestDaveRoute
   '/api/public/feeds/$sourceId': typeof ApiPublicFeedsSourceIdRoute
   '/api/public/jobs/feed-sync': typeof ApiPublicJobsFeedSyncRoute
   '/api/public/jobs/stip-retention': typeof ApiPublicJobsStipRetentionRoute
@@ -630,6 +638,7 @@ export interface FileRoutesByTo {
   '/d/$dealershipId/signage': typeof AuthenticatedDDealershipIdSignageRoute
   '/d/$dealershipId/stips': typeof AuthenticatedDDealershipIdStipsRoute
   '/d/$dealershipId/team': typeof AuthenticatedDDealershipIdTeamRoute
+  '/d/$dealershipId/test-dave': typeof AuthenticatedDDealershipIdTestDaveRoute
   '/api/public/feeds/$sourceId': typeof ApiPublicFeedsSourceIdRoute
   '/api/public/jobs/feed-sync': typeof ApiPublicJobsFeedSyncRoute
   '/api/public/jobs/stip-retention': typeof ApiPublicJobsStipRetentionRoute
@@ -707,6 +716,7 @@ export interface FileRoutesById {
   '/_authenticated/d/$dealershipId/signage': typeof AuthenticatedDDealershipIdSignageRoute
   '/_authenticated/d/$dealershipId/stips': typeof AuthenticatedDDealershipIdStipsRoute
   '/_authenticated/d/$dealershipId/team': typeof AuthenticatedDDealershipIdTeamRoute
+  '/_authenticated/d/$dealershipId/test-dave': typeof AuthenticatedDDealershipIdTestDaveRoute
   '/api/public/feeds/$sourceId': typeof ApiPublicFeedsSourceIdRoute
   '/api/public/jobs/feed-sync': typeof ApiPublicJobsFeedSyncRoute
   '/api/public/jobs/stip-retention': typeof ApiPublicJobsStipRetentionRoute
@@ -784,6 +794,7 @@ export interface FileRouteTypes {
     | '/d/$dealershipId/signage'
     | '/d/$dealershipId/stips'
     | '/d/$dealershipId/team'
+    | '/d/$dealershipId/test-dave'
     | '/api/public/feeds/$sourceId'
     | '/api/public/jobs/feed-sync'
     | '/api/public/jobs/stip-retention'
@@ -857,6 +868,7 @@ export interface FileRouteTypes {
     | '/d/$dealershipId/signage'
     | '/d/$dealershipId/stips'
     | '/d/$dealershipId/team'
+    | '/d/$dealershipId/test-dave'
     | '/api/public/feeds/$sourceId'
     | '/api/public/jobs/feed-sync'
     | '/api/public/jobs/stip-retention'
@@ -933,6 +945,7 @@ export interface FileRouteTypes {
     | '/_authenticated/d/$dealershipId/signage'
     | '/_authenticated/d/$dealershipId/stips'
     | '/_authenticated/d/$dealershipId/team'
+    | '/_authenticated/d/$dealershipId/test-dave'
     | '/api/public/feeds/$sourceId'
     | '/api/public/jobs/feed-sync'
     | '/api/public/jobs/stip-retention'
@@ -1368,6 +1381,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDDealershipIdTeamRouteImport
       parentRoute: typeof AuthenticatedDDealershipIdRoute
     }
+    '/_authenticated/d/$dealershipId/test-dave': {
+      id: '/_authenticated/d/$dealershipId/test-dave'
+      path: '/test-dave'
+      fullPath: '/d/$dealershipId/test-dave'
+      preLoaderRoute: typeof AuthenticatedDDealershipIdTestDaveRouteImport
+      parentRoute: typeof AuthenticatedDDealershipIdRoute
+    }
     '/api/public/feeds/$sourceId': {
       id: '/api/public/feeds/$sourceId'
       path: '/api/public/feeds/$sourceId'
@@ -1568,6 +1588,7 @@ interface AuthenticatedDDealershipIdRouteChildren {
   AuthenticatedDDealershipIdSignageRoute: typeof AuthenticatedDDealershipIdSignageRoute
   AuthenticatedDDealershipIdStipsRoute: typeof AuthenticatedDDealershipIdStipsRoute
   AuthenticatedDDealershipIdTeamRoute: typeof AuthenticatedDDealershipIdTeamRoute
+  AuthenticatedDDealershipIdTestDaveRoute: typeof AuthenticatedDDealershipIdTestDaveRoute
   AuthenticatedDDealershipIdIndexRoute: typeof AuthenticatedDDealershipIdIndexRoute
   AuthenticatedDDealershipIdDealsDealIdRoute: typeof AuthenticatedDDealershipIdDealsDealIdRoute
   AuthenticatedDDealershipIdInventoryVehicleIdRoute: typeof AuthenticatedDDealershipIdInventoryVehicleIdRoute
@@ -1618,6 +1639,8 @@ const AuthenticatedDDealershipIdRouteChildren: AuthenticatedDDealershipIdRouteCh
       AuthenticatedDDealershipIdSignageRoute,
     AuthenticatedDDealershipIdStipsRoute: AuthenticatedDDealershipIdStipsRoute,
     AuthenticatedDDealershipIdTeamRoute: AuthenticatedDDealershipIdTeamRoute,
+    AuthenticatedDDealershipIdTestDaveRoute:
+      AuthenticatedDDealershipIdTestDaveRoute,
     AuthenticatedDDealershipIdIndexRoute: AuthenticatedDDealershipIdIndexRoute,
     AuthenticatedDDealershipIdDealsDealIdRoute:
       AuthenticatedDDealershipIdDealsDealIdRoute,

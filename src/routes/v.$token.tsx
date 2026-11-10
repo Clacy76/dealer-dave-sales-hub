@@ -1,6 +1,8 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { z } from "zod";
 import { resolveQr } from "@/lib/qr/resolve.functions";
+import { qrVehicleDetails } from "@/lib/qr/vehicle-public.functions";
+import { detailLines, PRICE_DISCLOSURE } from "@/lib/qr/vehicle-public-display";
 import { CustomerVehicleScreen } from '@/components/dave/CustomerVehicleScreen';
 
 export const Route = createFileRoute("/v/$token")({
@@ -9,7 +11,8 @@ export const Route = createFileRoute("/v/$token")({
   loader: async ({ params, deps }) => {
     const r = await resolveQr({ data: { token: params.token, src: deps.src, ref: deps.ref } });
     if (r.target) throw redirect({ href: r.target });
-    return r;
+    const details = r.found ? await qrVehicleDetails({ data: { token: params.token } }).catch(() => null) : null;
+    return { ...r, details };
   },
   head: () => ({ meta: [
     { title: "Vehicle — DealerIQ" }, { name: "description", content: "Vehicle information from your DealerIQ dealership." },
@@ -21,18 +24,16 @@ export const Route = createFileRoute("/v/$token")({
 
 function QrFallback() {
   const r = Route.useLoaderData();
-  if(r.found)return <CustomerVehicleScreen dealer={r.dealer} scannedId="scanned" available={r.available} vehicles={[{id:'scanned',title:r.title||'Vehicle',price:null,color:null,mileage:null,features:[]}]}/>;
+  const { token } = Route.useParams();
+  const d = r.details;
+  if (r.found) return <CustomerVehicleScreen dealer={r.dealer} scannedId="scanned" token={token} available={d ? d.available && r.available : r.available}
+    details={d ? { lines: detailLines(d), photos: d.photos, disclosure: PRICE_DISCLOSURE } : null}
+    vehicles={[{ id: 'scanned', title: d ? [d.title, d.trim].filter(Boolean).join(" ") : r.title || 'Vehicle', price: d?.price ?? null, color: d?.color ?? null, mileage: d?.mileage ?? null, features: d?.options ?? [], ...(d?.photos[0] ? { photo: d.photos[0] } : {}) }]} />;
   return (
     <main className="flex min-h-screen items-center justify-center p-6">
       <div className="max-w-md text-center">
         <p className="font-display text-lg font-extrabold">Dealer<span className="text-primary">IQ</span></p>
-        {!r.found ? (
-          <><h1 className="mt-6 text-2xl font-bold">This code isn’t recognised</h1><p className="mt-2 text-muted-foreground">Please ask a sales consultant for help.</p></>
-        ) : !r.available ? (
-          <><h1 className="mt-6 text-2xl font-bold">{r.title || "This vehicle"} is no longer available</h1><p className="mt-2 text-muted-foreground">Ask {r.dealer} about similar vehicles.</p></>
-        ) : (
-          <><h1 className="mt-6 text-2xl font-bold">{r.title || "Vehicle"}</h1><p className="mt-2 text-muted-foreground">{r.dealer} is finishing this vehicle’s online page. A consultant can help you right now.</p></>
-        )}
+        <h1 className="mt-6 text-2xl font-bold">This code isn’t recognised</h1><p className="mt-2 text-muted-foreground">Please ask a sales consultant for help.</p>
       </div>
     </main>
   );

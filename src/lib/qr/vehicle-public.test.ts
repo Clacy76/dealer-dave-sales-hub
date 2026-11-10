@@ -1,0 +1,18 @@
+import { describe, it, expect } from "vitest";
+import { publicVehicleView, parseOptions } from "./vehicle-public";
+import { detailLines } from "./vehicle-public-display";
+const base = { id: "secret-id", dealership_id: "secret-d", year: 2021, make: "BMW", model: "X5", trim_level: "xDrive45e", stock_number: "E36545", vin: "5UXTA6C0XM9E36545", mileage: 41000, price: 38995, msrp: null, status: "available", engine: "2.0L", listed_options: "Sunroof|Nav;Sunroof" };
+describe("public vehicle view", () => {
+  it("hides price unless dealer marked vehicle public", () => {
+    expect(publicVehicleView({ ...base, public_visible: false }, []).price).toBeNull();
+    expect(publicVehicleView({ ...base, public_visible: true }, []).price).toBe(38995);
+  });
+  it("never exposes internal ids", () => { expect(JSON.stringify(publicVehicleView(base, []))).not.toContain("secret"); });
+  it("marks sold vehicles unavailable", () => { expect(publicVehicleView({ ...base, status: "sold" }, []).available).toBe(false); });
+  it("dedupes options and never estimates missing fields", () => {
+    expect(parseOptions(base.listed_options)).toEqual(["Sunroof", "Nav"]);
+    const v = publicVehicleView({ ...base, mileage: null, price: 0, public_visible: true }, []);
+    expect(v.mileage).toBeNull(); expect(v.price).toBeNull();
+    expect(detailLines(v).map((r) => r[0])).not.toContain("MSRP");
+  });
+});

@@ -52,6 +52,7 @@ function DealershipLayout() {
     { to: `${base}/stips`, label: "Stipulations" },
     { to: `${base}/lenders`, label: "Lenders" },
     { to: `${base}/dave`, label: "Dave Agent Studio" },
+    { to: `${base}/test-dave`, label: "Test Dave" },
     { to: `${base}/follow-up`, label: "Dave Follow-Up" },
     { to: `${base}/marketing`, label: "Marketing" },
     { to: `${base}/harborshield`, label: "HarborShield 360" },
