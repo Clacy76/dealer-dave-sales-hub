@@ -351,6 +351,13 @@
       "when": 1794335844349,
       "tag": "0049_public_vehicle_qr_dave_chat",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1794338547607,
+      "tag": "0050_dave_specs_cache_and_greeting",
+      "breakpoints": true
     }
   ]
 }
