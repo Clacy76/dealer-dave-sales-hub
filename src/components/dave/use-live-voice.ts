@@ -31,7 +31,7 @@ const initialState: LiveState = {
 export function useLiveVoice(
   options: {
     url?: string;
-    prepareStart?: () => Promise<{ accessToken: string; moduleId?: string; dealershipId?: string; inventoryId?: string }>;
+    prepareStart?: () => Promise<{ accessToken: string }>;
     onEvent?: (event: LiveEvent) => void | Promise<void>;
   } = {},
 ) {
@@ -124,7 +124,7 @@ export function useLiveVoice(
 type LiveOptions = {
   url: string;
   audio: HTMLAudioElement;
-  prepareStart: () => Promise<{ accessToken: string; moduleId?: string; dealershipId?: string; inventoryId?: string }>;
+  prepareStart: () => Promise<{ accessToken: string }>;
   onEvent: (event: LiveEvent) => void;
 };
 
