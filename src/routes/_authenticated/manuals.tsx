@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { ArrowLeft, BookOpen, Download, ExternalLink, FileArchive, Printer, Search, X } from "lucide-react";
+import { ArrowLeft, BookOpen, Download, ExternalLink, FileArchive, Printer, Search } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { myMembershipsQuery, isPlatformAdminQuery } from "@/lib/queries";
 import { ROLE_LABELS, type DealershipRole } from "@/lib/modules";
