@@ -11,16 +11,16 @@ function CustomColorPicker() {
   const cur = prefs.custom ?? { main: "#1f4fa0", second: "#f5b400" };
   const active = prefs.palette === "custom";
   const set = (k: "main" | "second", v: string) => update((c) => ({ ...c, palette: "custom", custom: { ...cur, ...c.custom, [k]: v } }));
-  return <div className={cn("rounded-md border p-2", active && "border-primary")}>
+  return <div className={cn("w-full min-w-0 overflow-hidden rounded-md border p-2", active && "border-primary")}>
     <p className="mb-2 flex items-center justify-between text-sm font-medium">Custom colors{active && <Check className="size-4" aria-hidden />}</p>
-    <div className="grid grid-cols-2 gap-2">
+    <div className="grid min-w-0 grid-cols-2 gap-2">
       {([["main", "Main color"], ["second", "Highlight"]] as const).map(([k, l]) => (
-        <label key={k} className="flex min-h-11 items-center gap-2 text-xs">
-          <input type="color" aria-label={l} value={cur[k]} onChange={(e) => set(k, e.target.value)} className="h-9 w-10 cursor-pointer rounded border border-border bg-transparent p-0.5" />{l}
+        <label key={k} className="flex min-h-11 min-w-0 items-center gap-2 rounded-md border border-border bg-muted/40 px-2 text-xs">
+          <input type="color" aria-label={l} value={cur[k]} onChange={(e) => set(k, e.target.value)} className="h-8 w-8 shrink-0 cursor-pointer rounded border border-border bg-transparent p-0.5" /><span className="truncate">{l}</span>
         </label>
       ))}
     </div>
-    {!active && <Button variant="outline" size="sm" className="mt-2 w-full" onClick={() => update((c) => ({ ...c, palette: "custom", custom: cur }))}>Use custom colors</Button>}
+    {!active && <Button variant="outline" size="sm" className="mt-2 box-border w-full min-w-0 justify-center" onClick={() => update((c) => ({ ...c, palette: "custom", custom: cur }))}>Use custom colors</Button>}
   </div>;
 }
 
