@@ -174,7 +174,7 @@ export function validateRows(rows: string[][], mapping: Mapping, startRow = 2) {
 }
 
 export function errorsToCSV(errors: RowError[]): string {
-  const esc = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
+  const esc = (v: string | number) => { let s = String(v); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return `"${s.replace(/"/g, '""')}"`; };
   return ["row,field,message", ...errors.map((e) => [e.row, e.field, e.message].map(esc).join(","))].join("\n");
 }
 

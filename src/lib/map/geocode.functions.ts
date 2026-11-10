@@ -21,8 +21,10 @@ export const getAreaCentroids = createServerFn({ method: "POST" })
     const keys = areaKeysFor(rows ?? []);
     const out: Record<string, Point | null> = {};
     if (!keys.length) return { centroids: out, pending: 0, configured: true };
+    // Keys come only from RLS-visible rows; the shared cache itself is not readable by clients.
+    const { supabaseAdmin: cacheDb } = await import("@/integrations/supabase/client.server");
     for (let i = 0; i < keys.length; i += 200) {
-      const { data: hit } = await context.supabase.from("geo_cache").select("key, lat, lng, label, status").in("key", keys.slice(i, i + 200));
+      const { data: hit } = await cacheDb.from("geo_cache").select("key, lat, lng, label, status").in("key", keys.slice(i, i + 200));
       for (const h of hit ?? []) out[h.key] = h.status === "ok" && h.lat != null && h.lng != null ? { lat: h.lat, lng: h.lng, label: h.label ?? "" } : null;
     }
     const missing = keys.filter((k) => !(k in out));

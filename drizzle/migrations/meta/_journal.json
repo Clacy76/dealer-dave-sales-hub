@@ -337,6 +337,13 @@
       "when": 1794255998157,
       "tag": "0047_team_member_controls",
       "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1794335438818,
+      "tag": "0048_harden_card_lead_and_geo_cache",
+      "breakpoints": true
     }
   ]
 }

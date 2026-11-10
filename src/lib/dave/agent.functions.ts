@@ -131,7 +131,7 @@ async function toEnglish(text: string): Promise<string | null> {
 }
 
 async function loadCfg(a: any, d: string, versionId: string | null): Promise<AgentConfig> {
-  if (versionId) { const { data } = await a.from("dave_agent_versions").select("config").eq("id", versionId).maybeSingle(); if (data) return data.config; }
+  if (versionId) { const { data } = await a.from("dave_agent_versions").select("config").eq("id", versionId).eq("dealership_id", d).maybeSingle(); if (!data) throw new Error("Agent version not found"); return data.config; }
   const { data: dl } = await a.from("dealerships").select("name").eq("id", d).single();
   return defaultConfig(dl?.name);
 }
