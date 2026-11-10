@@ -1,5 +1,6 @@
 # Roadmap
-- [ ] Verify DealerSync receiving transport, harden existing disabled HTTPS push, and prepare exact dual-delivery instructions; activation requires isolated staging, provisioned credentials/storage and owner-approved deployment
+- [x] Verify DealerSync receiving transport, harden disabled HTTPS push (40 tests) and prepare exact dual-delivery instructions; docs/onboarding/dealersync-delivery-instructions-2026-11-10.md
+- [ ] Provision/activate DealerSync receiving service — blocked by isolated staging, encrypted scoped credentials/private quarantine, atomic receipts, DealerID validation and owner-approved deployment; SFTP additionally needs an external host
 - [x] Implement Take Dave With You; 32 consumer tests and desktop/mobile VIN/save/privacy flow passed; automatic build OK. Verification limits: docs/take-dave-verification.md
 - [x] Harden Hiline CSV review, feed readiness/configuration visibility and customizable per-vehicle QR printing; verified authorized CSV and real BMW QR/print window without changing legacy
 - [ ] Activate Hiline automatic refresh and photo URL ingestion — blocked by missing authorized legacy endpoint/access, secure egress and isolated concurrency validation
