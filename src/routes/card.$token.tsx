@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
+import {CardShoppingChat} from '@/components/dave/CardShoppingChat';
 
 export const Route = createFileRoute("/card/$token")({
   loader: ({ params }) => (/^[a-z0-9]{8,32}$/.test(params.token) ? getPublicCard({ data: { token: params.token } }) : null),
@@ -25,6 +26,7 @@ function CardPage() {
   const [sent, setSent] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [transcript,setTranscript]=useState('');
   if (!card) return <main className="grid min-h-screen place-items-center p-6 text-center"><p className="text-muted-foreground">This card isn't available.</p></main>;
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -32,7 +34,7 @@ function CardPage() {
     const f = new FormData(e.currentTarget);
     if (!f.get("consent")) { setErr("Please agree to be contacted."); return; }
     setBusy(true); setErr(null);
-    const r = await submit({ data: { token, first: String(f.get("first")), last: String(f.get("last") ?? ""), email: String(f.get("email") ?? ""), phone: String(f.get("phone") ?? ""), message: String(f.get("message") ?? ""), consent: true } }).catch(() => ({ ok: false as const, error: "Please check the form and try again." }));
+    const r = await submit({ data: { token, first: String(f.get("first")), last: String(f.get("last") ?? ""), email: String(f.get("email") ?? ""), phone: String(f.get("phone") ?? ""), message: [String(f.get('message')??'').slice(0,140),transcript].filter(Boolean).join('\n').slice(0,1000), consent: true } }).catch(() => ({ ok: false as const, error: "Please check the form and try again." }));
     setBusy(false);
     if (r.ok) setSent(true); else setErr(r.error);
   }
@@ -66,13 +68,14 @@ function CardPage() {
               <div><Label htmlFor="phone">Phone</Label><Input id="phone" name="phone" type="tel" maxLength={40} /></div>
               <div><Label htmlFor="email">Email</Label><Input id="email" name="email" type="email" maxLength={200} /></div>
               <div><Label htmlFor="message">What are you looking for?</Label><Textarea id="message" name="message" maxLength={1000} rows={2} /></div>
-              <label className="flex items-start gap-2 text-xs"><input type="checkbox" name="consent" className="mt-0.5" aria-label="I agree to be contacted" />I agree that {card.dealership_name} may contact me by phone, text or email about my request. Reply STOP to opt out of texts.</label>
+              <label className="flex items-start gap-2 text-xs"><input type="checkbox" name="consent" className="mt-0.5" aria-label="I agree to be contacted" />I agree to share my request and the recent Dave conversation with {card.display_name} at {card.dealership_name} for contact about this inquiry. No unrelated marketing or automatic texts.</label>
               {err && <p role="alert" className="text-sm text-destructive">{err}</p>}
               <Button type="submit" className="w-full" disabled={busy}>{busy ? "Sending…" : "Send"}</Button>
             </form>
           )}
         </div>
       </div>
+      <CardShoppingChat token={token} dealer={card.dealership_name} salesperson={card.display_name} onTranscript={setTranscript}/>
     </main>
   );
 }
