@@ -42,8 +42,8 @@ export const vehicleChatTurn = createServerFn({ method: "POST" })
     const v = await qrVehicleFacts(chat.token);
     if (!v) throw new Error("This vehicle is no longer available");
     const facts = { title: [v.title, v.trim].filter(Boolean).join(" "), dealer: chat.dealer, available: v.available, price: v.price, msrp: v.msrp, mileage: v.mileage, condition: v.condition, exterior: v.color, interior: v.interior, vin: v.vin, stock: v.stock, specs: v.specs, options: v.options, photos: v.photos.length };
-    const { vehicleSpecSheet } = await import("./vehicle-specs.server");
-    const sheet = await vehicleSpecSheet(chat.token);
+    const { vehicleIntel } = await import("./vehicle-intel.server");
+    const intel = await vehicleIntel(chat.token);
     let reply = "";
     try {
       const { generateResponse } = await import("@lovable.dev/ai-gateway");
@@ -51,7 +51,7 @@ export const vehicleChatTurn = createServerFn({ method: "POST" })
         model: "openai/gpt-6-astra",
         reasoning: { effort: "low" },
         instructions: daveSalesPrompt(chat.dealer, data.lang),
-        input: JSON.stringify({ VEHICLE: facts, SPEC_SHEET: sheet ?? { verified: {}, unknown: ["all build specs"] }, recent: chat.transcript.slice(-12), shopper: data.message }),
+        input: JSON.stringify({ VEHICLE: facts, INTEL: intel, recent: chat.transcript.slice(-12), shopper: data.message }),
       });
       reply = r.output.flatMap((i: any) => i.type === "message" ? i.content.flatMap((c: any) => c.type === "output_text" ? [c.text] : []) : []).join("");
     } catch (e) { console.error("vehicle chat AI", e instanceof Error ? e.message : e); }

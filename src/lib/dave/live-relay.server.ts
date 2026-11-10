@@ -6,8 +6,7 @@ import { guardReply } from "./vehicle-chat-guard";
 import { qrVehicleFacts } from "@/lib/qr/vehicle-facts.server";
 import { CUSTOMER_QR_SUBMISSION_ENABLED } from "@/lib/release-gates";
 import { daveSalesPrompt } from "./sales-brain";
-import { vehicleSpecSheet } from "./vehicle-specs.server";
-import type { SpecSheet } from "./vehicle-specs";
+import { vehicleIntel, type VehicleIntel } from "./vehicle-intel.server";
 
 type ModelMessage = { role: "user" | "assistant"; content: string };
 type CurriculumResult = never;
@@ -131,7 +130,7 @@ function daveInstructions(facts: VehicleFacts, dealer: string, title: string) {
 Personality: warm, upbeat, jovial but professional adult male sales guide. Natural pacing, contractions, short spoken answers. Greet exactly once, never again. If the shopper starts talking (even just "Hey Dave"), stop speaking immediately and listen; never restart the greeting.
 Language: speak American English; if the shopper speaks Spanish, switch to natural Latin American Spanish and stay in it.
 Pronounce trims naturally (e.g. "xDrive45e" as "x-drive forty-five e").
-For ANY question about this vehicle, price, features, availability, trade-ins, test drives or financing, delegate to your backend and speak its answer faithfully, without adding numbers.
+For ANY question about this vehicle, space or seating for their family, other cars on the lot, hours, price, features, availability, trade-ins, test drives or financing, delegate to your backend and speak its answer faithfully, without adding numbers.
 Never invent prices, payments, rates, approvals, trade values, history or inspections. Never claim an appointment is booked; the team confirms test drives. Say AI assistant if asked whether you're human.
 Do not push a salesperson; only mention tapping "Talk to the team" when they ask for a person, test drive, appointment, pricing negotiation, financing or trade appraisal. Stay on car-shopping topics.`;
 }
@@ -147,7 +146,7 @@ async function answerQuestion(
   correlation: { runID: string; sessionID: string | undefined; delegationID: string },
   signal: AbortSignal,
   consumeInput: () => void,
-  ctx: { facts: VehicleFacts; dealer: string; sheet?: SpecSheet | null },
+  ctx: { facts: VehicleFacts; dealer: string; sheet?: VehicleIntel | null },
 ) {
   signal.throwIfAborted();
   consumeInput();
@@ -158,7 +157,7 @@ async function answerQuestion(
     model: "openai/gpt-6-astra",
     reasoning: { effort: "low" },
     instructions: daveSalesPrompt(ctx.dealer, "auto") + " You write exactly what Dave says next out loud.",
-    input: JSON.stringify({ VEHICLE: facts, SPEC_SHEET: ctx.sheet ?? { verified: {}, unknown: ["all build specs"] }, conversation: messages.slice(-16) }),
+    input: JSON.stringify({ VEHICLE: facts, INTEL: ctx.sheet, conversation: messages.slice(-16) }),
   }, { signal, runId: correlation.runID, metadata: { live_session_id: correlation.sessionID ?? "", delegation_id: correlation.delegationID } });
   signal.throwIfAborted();
   const text = r.output.flatMap((i: any) => i.type === "message" ? i.content.flatMap((c: any) => c.type === "output_text" ? [c.text] : []) : []).join("");
@@ -206,7 +205,7 @@ export function bindLiveConnection(
   let chatSecret: string | undefined;
   let chatClient: ReturnType<typeof createClient<Database>> | undefined;
   let vehicle: { facts: VehicleFacts; dealer: string } | undefined;
-  let vehicleSheet: SpecSheet | null = null;
+  let vehicleSheet: VehicleIntel | null = null;
   let accessTimer: ReturnType<typeof setInterval> | undefined;
   let starting = false;
   let closing = false;
@@ -519,7 +518,7 @@ export function bindLiveConnection(
     if (!facts || !facts.available) throw new Error("This vehicle is no longer available.");
     chatClient = sb; chatSecret = accessToken; vehicle = { facts, dealer: chat.dealer };
     config.openingInstructions = `Say exactly: "Hi, welcome to ${chat.dealer}. I'm Dave. How can I help you?" Say the dealership name exactly as written. Then stop and listen. Do not add anything.`.slice(0, 470);
-    vehicleSheet = await vehicleSpecSheet(chat.token);
+    vehicleSheet = await vehicleIntel(chat.token);
     // Hard cap on paid call length.
     accessTimer = setInterval(() => { emit({ type: "app.error", error: { message: "Voice calls are limited to 10 minutes. Start a new call to continue." } }); stop(); }, 10 * 60_000);
     if (closing || setupAbort.signal.aborted) return;
