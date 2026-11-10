@@ -4,6 +4,7 @@ import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { guardReply } from "./vehicle-chat-guard";
 import { qrVehicleFacts } from "@/lib/qr/vehicle-facts.server";
+import { CUSTOMER_QR_SUBMISSION_ENABLED } from "@/lib/release-gates";
 
 type ModelMessage = { role: "user" | "assistant"; content: string };
 type CurriculumResult = never;
@@ -502,6 +503,7 @@ export function bindLiveConnection(
       emit({ type: "app.error", error: { message: "Voice startup timed out" } });
       stop();
     }, 40_000);
+    if (!CUSTOMER_QR_SUBMISSION_ENABLED) throw new Error("Customer chat is not enabled.");
     if (!config.authURL || !config.authKey) throw new Error("Voice is not configured.");
     const key = config.authKey;
     const sb = createClient<Database>(config.authURL, key, { auth: { storage: undefined, persistSession: false, autoRefreshToken: false }, global: { fetch: (input, init) => { const h = new Headers(init?.headers); if (key.startsWith("sb_") && h.get("Authorization") === `Bearer ${key}`) h.delete("Authorization"); h.set("apikey", key); return fetch(input, { ...init, headers: h }); } } });
