@@ -165,7 +165,7 @@ export function PublicVehicleChat({ token }: { token: string }) {
         </> : <Button type="button" size="sm" onClick={beginVoice}><Mic className="size-4" />{lang === "es" ? "Reconectar" : "Reconnect"}</Button>}
       </div>
       {fallback && <p className="text-xs text-muted-foreground">{lang === "es" ? "Modo de voz básico: Dave escucha, responde y vuelve a escuchar solo." : "Basic voice mode: Dave listens, replies, then listens again on his own."}</p>}
-      {live.error && <p role="alert" className="text-xs text-destructive">{live.error}</p>}
+      {live.error && !fallback && <p role="alert" className="text-xs text-destructive">{live.error}</p>}
     </div>}
     {secret && <>
       <div aria-live="polite" className="max-h-[28rem] space-y-3 overflow-y-auto">
