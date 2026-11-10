@@ -155,6 +155,7 @@ async function answerQuestion(
   const conversational=messages.map(m=>({role:m.role==='user'?'customer':'dave',body:m.content}));
   const shop=await shoppingInventory({kind:'vehicle',access:ctx.secret},conversational.filter(m=>m.role==='customer').reduce((f,m)=>shoppingFiltersFromMessage(m.body,f),emptyShoppingFilters));
   const selected=selectedVehicleToken([...shop.ctx.transcript,...conversational],shop.ctx.originalToken??'');
+  if(selected)await shoppingInventory({kind:'vehicle',access:ctx.secret},emptyShoppingFilters,selected);
   const selectedFacts=selected?await qrVehicleFacts(selected):null;
   if(selectedFacts){ctx.facts=selectedFacts;ctx.sheet=await vehicleIntel(selected);}
   const lastUser = [...messages].reverse().find((m) => m.role === "user")?.content ?? "";
