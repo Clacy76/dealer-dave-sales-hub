@@ -1,0 +1,93 @@
+// Documentation hub catalog: guides, quick starts and searchable topics.
+// Audience gating is a convenience; it is not a security boundary (PDFs are static files).
+import salesPdf from "@/assets/manuals/1-Salesperson-Guide.pdf.asset.json";
+import ownerPdf from "@/assets/manuals/2-Owner-Manager-Guide.pdf.asset.json";
+import invPdf from "@/assets/manuals/3-Inventory-Print-Guide.pdf.asset.json";
+import custPdf from "@/assets/manuals/4-Customer-Experience-Guide.pdf.asset.json";
+import adminPdf from "@/assets/manuals/5-Platform-Admin-Guide.pdf.asset.json";
+import shotsZip from "@/assets/manuals/DealerIQ-2.0-Screenshots.zip.asset.json";
+import sHome from "@/assets/docs-shots/consultant-home.webp.asset.json";
+import sHandoffs from "@/assets/docs-shots/sales-handoffs.webp.asset.json";
+import sLeads from "@/assets/docs-shots/leads.webp.asset.json";
+import sCal from "@/assets/docs-shots/sales-calendar.webp.asset.json";
+import sInv from "@/assets/docs-shots/sales-inventory.webp.asset.json";
+import sCard from "@/assets/docs-shots/sales-profile-card.webp.asset.json";
+import sTeam from "@/assets/docs-shots/team.webp.asset.json";
+import sSettings from "@/assets/docs-shots/settings.webp.asset.json";
+import sStudio from "@/assets/docs-shots/dave-studio.webp.asset.json";
+import sTest from "@/assets/docs-shots/test-dave.webp.asset.json";
+import sOffers from "@/assets/docs-shots/offers.webp.asset.json";
+import sDeals from "@/assets/docs-shots/deals.webp.asset.json";
+import sFollow from "@/assets/docs-shots/follow-up.webp.asset.json";
+import sImport from "@/assets/docs-shots/inventory-import.webp.asset.json";
+import sDetail from "@/assets/docs-shots/inventory-detail.webp.asset.json";
+import sPrint from "@/assets/docs-shots/print-qr.webp.asset.json";
+import sSign from "@/assets/docs-shots/signage.webp.asset.json";
+import sFeeds from "@/assets/docs-shots/integrations.webp.asset.json";
+import sAi from "@/assets/docs-shots/ai-team.webp.asset.json";
+import mCard from "@/assets/docs-shots/m-card.webp.asset.json";
+import mSign from "@/assets/docs-shots/m-signage-dave.webp.asset.json";
+import mQr from "@/assets/docs-shots/m-customer-regal-qr.webp.asset.json";
+
+export type Audience = "sales" | "manager" | "inventory" | "everyone" | "platform";
+export type DocStatus = "Working" | "Beta" | "Test mode" | "Needs setup" | "Not enabled";
+export type ToolPath =
+  | "/d/$dealershipId" | "/d/$dealershipId/team" | "/d/$dealershipId/settings" | "/d/$dealershipId/dave" | "/d/$dealershipId/test-dave"
+  | "/d/$dealershipId/offers" | "/d/$dealershipId/deals" | "/d/$dealershipId/follow-up" | "/d/$dealershipId/leads" | "/d/$dealershipId/calendar"
+  | "/d/$dealershipId/inventory" | "/d/$dealershipId/inventory/import" | "/d/$dealershipId/print" | "/d/$dealershipId/signage"
+  | "/d/$dealershipId/integrations" | "/d/$dealershipId/ai-team" | "/d/$dealershipId/inventory-manager"
+  | "/c/$dealershipId" | "/c/$dealershipId/handoffs" | "/c/$dealershipId/calendar" | "/c/$dealershipId/inventory" | "/c/$dealershipId/profile" | "/c/$dealershipId/ai-team";
+
+export type Guide = { id: string; title: string; summary: string; audience: Audience[]; url: string; pages: number };
+export const GUIDES: Guide[] = [
+  { id: "sales", title: "Salesperson Guide", summary: "Home, Assistant, Dave handoffs, leads, appointments, inventory and your digital card.", audience: ["sales", "manager"], url: salesPdf.url, pages: 24 },
+  { id: "owner", title: "Owner & Manager Guide", summary: "Admin setup, team access, Dave, Test Dave, offers, follow-up and Deal Desk.", audience: ["manager"], url: ownerPdf.url, pages: 26 },
+  { id: "inventory", title: "Inventory & Print Guide", summary: "Adding and importing vehicles, feeds, photos, stickers, vehicle QR and signage.", audience: ["inventory", "manager"], url: invPdf.url, pages: 20 },
+  { id: "customer", title: "Customer Experience Guide", summary: "What shoppers see: vehicle QR, Dave by text or voice, signage, digital cards.", audience: ["everyone"], url: custPdf.url, pages: 12 },
+  { id: "platform", title: "Platform Admin Guide", summary: "Platform administration and administrator access.", audience: ["platform"], url: adminPdf.url, pages: 11 },
+];
+export const SCREENSHOTS_ZIP = shotsZip.url;
+
+export type Topic = { id: string; title: string; category: string; status: DocStatus; audience: Audience[]; summary: string; steps: string[]; tool?: ToolPath; image?: string; phone?: boolean; keywords: string };
+export const TOPICS: Topic[] = [
+  { id: "admin-setup", title: "Admin setup checklist", category: "Admin setup", status: "Working", audience: ["manager"], summary: "Complete once so your team, Dave and customers see accurate dealership information.", steps: ["Settings: confirm dealership name, contacts, colors and Assistant name.", "Sales Team: invite staff with the right roles.", "Rates & incentives: enter current offers.", "Agent Studio: set Dave's greeting and tone.", "Test Dave: try vehicle QR codes before printing."], tool: "/d/$dealershipId/settings", image: sSettings.url, keywords: "settings setup onboarding colors name" },
+  { id: "team", title: "Invite staff and change roles", category: "Admin setup", status: "Working", audience: ["manager"], summary: "Single-use, expiring invitations; confirmed and audited role changes. The last owner cannot be removed.", steps: ["Open Sales Team.", "Enter email, choose a role, send the invitation.", "Use the row menu to change role or deactivate, then confirm."], tool: "/d/$dealershipId/team", image: sTeam.url, keywords: "team invite role deactivate permissions users staff" },
+  { id: "inventory-import", title: "Add or import vehicles", category: "Inventory & feeds", status: "Working", audience: ["inventory", "manager"], summary: "CSV imports match by VIN then stock, record conflicts and never delete or mark cars sold.", steps: ["Open Import and choose a CSV.", "Check column matching.", "Preview, then commit."], tool: "/d/$dealershipId/inventory/import", image: sImport.url, keywords: "csv import add vehicle vin stock upload" },
+  { id: "feeds", title: "Inventory feeds", category: "Inventory & feeds", status: "Not enabled", audience: ["inventory", "manager"], summary: "Automatic provider feeds stay off until signed feed permission and security checks are complete. Use CSV import meanwhile.", steps: ["Open Integrations to review providers.", "Owner approves a feed source once permission is signed."], tool: "/d/$dealershipId/integrations", image: sFeeds.url, keywords: "feed dealersync provider sync automatic" },
+  { id: "vehicle-qr", title: "Vehicle QR codes and photos", category: "QR & printing", status: "Working", audience: ["inventory", "manager", "sales"], summary: "Each vehicle keeps a permanent QR link. Only approved photos and publicly visible prices appear to customers.", steps: ["Open a vehicle.", "Approve photos and set public visibility.", "Copy, download or print its QR."], tool: "/d/$dealershipId/inventory", image: sDetail.url, keywords: "qr code vehicle photo price permanent sticker" },
+  { id: "print", title: "Design and print stickers", category: "QR & printing", status: "Working", audience: ["inventory", "manager"], summary: "Starter designs, editable colors and photo backgrounds, versioned templates and exact print snapshots.", steps: ["Open Print and pick a starter design.", "Edit and publish the template.", "Select vehicles and print; choose label size in your printer dialog."], tool: "/d/$dealershipId/print", image: sPrint.url, keywords: "print sticker addendum label printer phomemo epson hp" },
+  { id: "signage", title: "Signage QR codes", category: "QR & printing", status: "Test mode", audience: ["inventory", "manager"], summary: "Showroom and service-lane signs open Dave without assuming a car.", steps: ["Open Signage & General QR Codes.", "Choose a design and destination.", "Print and place the sign."], tool: "/d/$dealershipId/signage", image: sSign.url, keywords: "signage sign poster service lane showroom general qr" },
+  { id: "card", title: "Salesperson digital card", category: "Digital cards", status: "Working", audience: ["sales", "manager"], summary: "Your card QR connects customers to you and keeps lead attribution. Transcripts are shared only with customer consent.", steps: ["Open My Card & Profile.", "Check your photo and contact details.", "Show or share your card QR."], tool: "/c/$dealershipId/profile", image: sCard.url, keywords: "business card digital card profile attribution" },
+  { id: "card-customer", title: "What customers see on your card", category: "Digital cards", status: "Working", audience: ["everyone"], summary: "A clean card with a consent-based contact form.", steps: ["Customer scans your card QR.", "They may chat with Dave or send a request with consent."], image: mCard.url, phone: true, keywords: "card customer view consent" },
+  { id: "dave", title: "Customer Dave: text and voice", category: "Dave", status: "Beta", audience: ["everyone"], summary: "Text chat works. Hands-free voice is beta and not verified on real phones. Payments are illustrative, with approved credit, subject to lender approval.", steps: ["Customer scans a vehicle QR.", "Chooses Text chat or Talk to Dave.", "Dave answers from verified facts and offers a person when asked."], image: mQr.url, phone: true, keywords: "dave chat voice text spanish customer payment credit" },
+  { id: "dave-studio", title: "Agent Studio (Dave settings)", category: "Dave", status: "Beta", audience: ["manager"], summary: "Set Dave's name, greeting, tone and language.", steps: ["Open Agent Studio.", "Edit greeting and tone.", "Save, then test with Test Dave."], tool: "/d/$dealershipId/dave", image: sStudio.url, keywords: "agent studio dave greeting tone language" },
+  { id: "test-dave", title: "Test Dave sandbox", category: "Dave", status: "Test mode", audience: ["manager"], summary: "Staff-only page with every vehicle's QR, direct links and voice preview. Nobody is texted or emailed automatically.", steps: ["Open Test Dave.", "Preview a voice.", "Scan a vehicle QR or press Open here and ask questions."], tool: "/d/$dealershipId/test-dave", image: sTest.url, keywords: "test dave sandbox smoke voice preview" },
+  { id: "signage-customer", title: "What customers see on a sign", category: "Dave", status: "Test mode", audience: ["everyone"], summary: "Greeting and disclosures before chat starts; no car assumed.", steps: ["Customer scans a sign.", "Reads the disclosure and taps Start chat."], image: mSign.url, phone: true, keywords: "sign customer service waiting" },
+  { id: "handoffs", title: "Claim a Dave handoff", category: "Leads & appointments", status: "Working", audience: ["sales", "manager"], summary: "The first person to claim a handoff owns it. Contact customers only for what they consented to.", steps: ["Open Handoffs and read the transcript.", "Press Claim.", "Contact the customer, then Acknowledge."], tool: "/c/$dealershipId/handoffs", image: sHandoffs.url, keywords: "handoff claim acknowledge customer request person" },
+  { id: "leads", title: "Leads and Road-to-Sale", category: "Leads & appointments", status: "Working", audience: ["sales", "manager"], summary: "Every customer has stage, vehicle of interest, conversation and next step.", steps: ["Open a lead.", "Update the stage.", "Book an appointment."], tool: "/d/$dealershipId/leads", image: sLeads.url, keywords: "lead customer stage road to sale crm" },
+  { id: "appointments", title: "Appointments calendar", category: "Leads & appointments", status: "Working", audience: ["sales", "manager"], summary: "Weekly calendar of appointments.", steps: ["Open Calendar.", "Review today's appointments."], tool: "/c/$dealershipId/calendar", image: sCal.url, keywords: "appointment calendar schedule" },
+  { id: "follow-up", title: "Follow-up queue", category: "Leads & appointments", status: "Not enabled", audience: ["manager"], summary: "Items are scheduled only. Automatic sending stays off until security and consent checks are approved.", steps: ["Open Follow-Up.", "Review scheduled items and act manually."], tool: "/d/$dealershipId/follow-up", image: sFollow.url, keywords: "follow up text email sms automatic" },
+  { id: "ai-team", title: "AI Sales Team and Assistant", category: "AI Sales Team", status: "Beta", audience: ["sales", "manager", "inventory"], summary: "Your Assistant answers lookups and proposes actions you confirm. AI Team lists each helper's status.", steps: ["Ask the Assistant on your home page.", "Review the proposal.", "Press Confirm to save."], tool: "/d/$dealershipId/ai-team", image: sAi.url, keywords: "assistant ai team agents helper" },
+  { id: "home", title: "Salesperson home", category: "Daily work", status: "Working", audience: ["sales"], summary: "Who needs you now, the customer's vehicle and quick actions.", steps: ["Check What needs me now.", "Use quick actions."], tool: "/c/$dealershipId", image: sHome.url, keywords: "home dashboard daily" },
+  { id: "inventory-view", title: "Inventory (salesperson view)", category: "Daily work", status: "Working", audience: ["sales"], summary: "Search every vehicle; salespeople cannot edit, reprice or print.", steps: ["Search by year, make, model or stock."], tool: "/c/$dealershipId/inventory", image: sInv.url, keywords: "inventory search vehicles" },
+  { id: "offers", title: "Rates, incentives and protection", category: "Deals", status: "Working", audience: ["manager"], summary: "Keep offers current. Special APR programs are checked by the system; customer Dave does not quote financing from these lists.", steps: ["Open Rates & incentives.", "Add or update programs and products."], tool: "/d/$dealershipId/offers", image: sOffers.url, keywords: "rebate incentive apr rate warranty protection special" },
+  { id: "deals", title: "Deal Desk", category: "Deals", status: "Beta", audience: ["manager"], summary: "Pencils, paperwork and stipulations for owners and sales managers. Lender credit submission is not enabled.", steps: ["Open Deal Desk.", "Open a deal to review pencils and paperwork."], tool: "/d/$dealershipId/deals", image: sDeals.url, keywords: "deal desk pencil lender credit stips paperwork" },
+  { id: "academy", title: "DealerIQ Academy", category: "Academy", status: "Not enabled", audience: ["sales", "manager"], summary: "Academy is a separate product. The menu item is a placeholder and does not share data with DealerIQ 2.0.", steps: [], keywords: "academy training course" },
+  { id: "privacy", title: "Privacy and permissions", category: "Privacy & permissions", status: "Working", audience: ["everyone"], summary: "Each dealership's data is separate and enforced by the system. Customers give consent before details are shared; no credit pulls; disclosures are drafts awaiting legal review.", steps: [], keywords: "privacy permissions consent data role security legal terms" },
+];
+
+export function audiencesFor(roles: readonly string[], isPlatformAdmin: boolean): Audience[] {
+  const a = new Set<Audience>(["everyone"]);
+  if (roles.includes("consultant")) a.add("sales");
+  if (roles.includes("owner") || roles.includes("sales_manager")) a.add("manager");
+  if (roles.includes("inventory_staff")) a.add("inventory");
+  if (isPlatformAdmin) a.add("platform");
+  return [...a];
+}
+export const visibleFor = <T extends { audience: Audience[] }>(items: T[], aud: Audience[]) => items.filter((i) => i.audience.some((x) => aud.includes(x)));
+export function searchTopics(topics: Topic[], q: string): Topic[] {
+  const terms = q.toLowerCase().split(/\s+/).filter(Boolean);
+  if (!terms.length) return topics;
+  return topics.filter((t) => { const hay = `${t.title} ${t.category} ${t.summary} ${t.keywords} ${t.steps.join(" ")}`.toLowerCase(); return terms.every((w) => hay.includes(w)); });
+}
+export const toolNeedsConsultant = (p: ToolPath) => p.startsWith("/c/");
