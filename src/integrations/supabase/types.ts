@@ -467,6 +467,7 @@ export type Database = {
           status: string
           taken_over_at: string | null
           taken_over_by: string | null
+          vehicle_id: string | null
         }
         Insert: {
           assigned_to?: string | null
@@ -488,6 +489,7 @@ export type Database = {
           status?: string
           taken_over_at?: string | null
           taken_over_by?: string | null
+          vehicle_id?: string | null
         }
         Update: {
           assigned_to?: string | null
@@ -509,6 +511,7 @@ export type Database = {
           status?: string
           taken_over_at?: string | null
           taken_over_by?: string | null
+          vehicle_id?: string | null
         }
         Relationships: [
           {
@@ -523,6 +526,13 @@ export type Database = {
             columns: ["dealership_id"]
             isOneToOne: false
             referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "conversations_vehicle_id_fkey"
+            columns: ["vehicle_id"]
+            isOneToOne: false
+            referencedRelation: "vehicles"
             referencedColumns: ["id"]
           },
         ]
@@ -4103,6 +4113,75 @@ export type Database = {
           },
         ]
       }
+      vehicle_chats: {
+        Row: {
+          consumer_user_id: string | null
+          contact_email: string | null
+          conversation_id: string | null
+          created_at: string
+          customer_id: string | null
+          dealer_name: string
+          dealership_id: string
+          expires_at: string
+          id: string
+          language: string
+          secret_hash: string
+          transcript: Json
+          turns: number
+          vehicle_id: string
+          vehicle_title: string
+        }
+        Insert: {
+          consumer_user_id?: string | null
+          contact_email?: string | null
+          conversation_id?: string | null
+          created_at?: string
+          customer_id?: string | null
+          dealer_name?: string
+          dealership_id: string
+          expires_at?: string
+          id?: string
+          language?: string
+          secret_hash: string
+          transcript?: Json
+          turns?: number
+          vehicle_id: string
+          vehicle_title?: string
+        }
+        Update: {
+          consumer_user_id?: string | null
+          contact_email?: string | null
+          conversation_id?: string | null
+          created_at?: string
+          customer_id?: string | null
+          dealer_name?: string
+          dealership_id?: string
+          expires_at?: string
+          id?: string
+          language?: string
+          secret_hash?: string
+          transcript?: Json
+          turns?: number
+          vehicle_id?: string
+          vehicle_title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vehicle_chats_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vehicle_chats_vehicle_id_fkey"
+            columns: ["vehicle_id"]
+            isOneToOne: false
+            referencedRelation: "vehicles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       vehicle_destinations: {
         Row: {
           created_at: string
@@ -4852,6 +4931,20 @@ export type Database = {
           _role: Database["public"]["Enums"]["dealership_role"]
         }
         Returns: undefined
+      }
+      vehicle_chat_append: {
+        Args: { _customer: string; _dave: string; _secret: string }
+        Returns: number
+      }
+      vehicle_chat_claim: { Args: { _secrets: string[] }; Returns: number }
+      vehicle_chat_get: { Args: { _secret: string }; Returns: Json }
+      vehicle_chat_start: {
+        Args: { _lang?: string; _token: string }
+        Returns: Json
+      }
+      vehicle_chat_submit: {
+        Args: { _input: Json; _secret: string }
+        Returns: Json
       }
     }
     Enums: {

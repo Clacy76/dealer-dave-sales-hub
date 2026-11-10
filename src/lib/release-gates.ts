@@ -2,7 +2,8 @@
 export const PUBLIC_STIP_PORTAL_ENABLED = false;
 export const FOLLOWUP_DISPATCH_ENABLED = false;
 export const LIVE_FEED_INGESTION_ENABLED = false;
-export const CUSTOMER_QR_SUBMISSION_ENABLED = false;
+/** Owner-approved Nov 10 2026: public vehicle-QR Dave chat and consented lead capture. Follow-up dispatch stays off. */
+export const CUSTOMER_QR_SUBMISSION_ENABLED = true;
 
 export function requireReleaseGate(enabled: boolean, feature: string): void {
   if (!enabled) throw new Error(`${feature} is paused pending security and owner review.`);
