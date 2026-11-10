@@ -344,6 +344,13 @@
       "when": 1794335438818,
       "tag": "0048_harden_card_lead_and_geo_cache",
       "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1794335844349,
+      "tag": "0049_public_vehicle_qr_dave_chat",
+      "breakpoints": true
     }
   ]
 }
