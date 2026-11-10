@@ -26,9 +26,9 @@ function Index() {
         <span className="font-display text-xl font-extrabold tracking-tight">
           Dealer<span className="text-sidebar-primary">IQ</span> <span className="font-medium text-sidebar-foreground">Platform</span>
         </span>
-        <Button asChild variant="default">
+        <div className="flex gap-2"><Button asChild variant="outline"><Link to="/manuals">Tools &amp; Manuals</Link></Button><Button asChild variant="default">
           <Link to={user ? "/app" : "/auth"}>{user ? "Open workspace" : "Sign in"}</Link>
-        </Button>
+        </Button></div>
       </header>
       <main className="editorial-public-hero px-6">
         <img src={showroom} alt="Illustrative automotive showroom" width={1920} height={1024} /><div className="mx-auto w-full max-w-6xl"><div className="editorial-public-copy"><p className="mb-4 text-sm font-semibold uppercase tracking-[0.2em] text-sidebar-primary">Staging · development environment</p>
