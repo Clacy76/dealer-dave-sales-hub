@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { VehicleQrDialog } from "@/components/inventory/VehicleQrDialog";
 import { vehicleQrState } from "@/lib/qr/vehicle-qr";
 import { resolveQr } from "@/lib/qr/resolve.functions";
+import { DaveVoiceSettingsPanel } from "@/components/dave/DaveVoiceSettingsPanel";
 import { qrVehicleDetails, qrTestAccess } from "@/lib/qr/vehicle-public.functions";
 import { startDaveSession, daveTurn } from "@/lib/dave/agent.functions";
 
@@ -64,8 +65,9 @@ function Page() {
     setRunning(false);
   }
   return <>
-    <PageHeader eyebrow="Dave" title="Test Dave" description="Scan these real vehicle codes with your phone while signed in as a manager to talk to Dave in test mode. Customers who aren't signed in still see the vehicle page only." />
-    <p className="mb-4 rounded-md border border-warning bg-warning/10 p-3 text-sm">Test mode: leads are labeled [TEST], follow-up sending stays switched off, and nobody is texted or emailed. Live customer chat is still paused.</p>
+    <PageHeader eyebrow="Dave" title="Test Dave" description="Scan these real vehicle codes with your phone while signed in as a manager to talk to Dave in test mode. Customers can talk to Dave by text or voice." />
+    <p className="mb-4 rounded-md border border-warning bg-warning/10 p-3 text-sm">Customer chat is on for anyone who scans (on the published site). Follow-up sending stays switched off; nobody is texted or emailed automatically.</p>
+    <DaveVoiceSettingsPanel />
     {q.isLoading ? <p role="status">Loading vehicles…</p> : !vehicles.length ? <p className="text-sm text-muted-foreground">No available vehicles with QR codes yet. Import inventory first.</p> :
     <div className="grid gap-3 md:grid-cols-2">{vehicles.map((v) => { const st = vehicleQrState(v.public_token); const url = st.kind === "ready" ? st.url : null; return <article key={v.id} className="rounded-md border border-border bg-card p-4">
       <h3 className="font-semibold">{v.year} {v.make} {v.model} {v.trim_level ?? ""}</h3><p className="text-xs text-muted-foreground">Stock {v.stock_number ?? "—"} · VIN {v.vin ?? "—"}</p>
