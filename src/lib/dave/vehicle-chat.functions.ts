@@ -6,6 +6,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { CUSTOMER_QR_SUBMISSION_ENABLED, requireReleaseGate } from "@/lib/release-gates";
 import { guardReply } from "./vehicle-chat-guard";
 import { daveSalesPrompt } from "./sales-brain";
+import { selectedVehicleToken, emptyShoppingFilters, shoppingFiltersFromMessage, redactCreditScore, serviceDiscovery } from './shopping';
 
 const secret = z.string().regex(/^[a-f0-9]{64}$/);
 const lang = z.enum(["en", "es"]).default("en");
@@ -38,27 +39,32 @@ export const vehicleChatTurn = createServerFn({ method: "POST" })
     if (g.error) throw new Error(clean(g.error.message));
     const chat = g.data as unknown as { token: string; transcript: VehicleChatMsg[]; turns: number; dealer: string; title: string };
     if (chat.turns >= 30) throw new Error("This chat reached its limit. Leave your details and the team will follow up");
+    const { shoppingInventory } = await import('./shopping.server');
+    const selected = selectedVehicleToken([...chat.transcript, {role:'customer',body:data.message}],chat.token);
+    const filters = chat.transcript.filter(m=>m.role==='customer').reduce((f,m)=>shoppingFiltersFromMessage(m.body,f),{...emptyShoppingFilters});
+    const shopping = await shoppingInventory({kind:'vehicle',access:data.secret},shoppingFiltersFromMessage(data.message,filters),selected);
     const { qrVehicleFacts } = await import("@/lib/qr/vehicle-facts.server");
-    const v = await qrVehicleFacts(chat.token);
+    const v = await qrVehicleFacts(selected);
     if (!v) throw new Error("This vehicle is no longer available");
     const facts = { title: [v.title, v.trim].filter(Boolean).join(" "), dealer: chat.dealer, available: v.available, price: v.price, msrp: v.msrp, mileage: v.mileage, condition: v.condition, exterior: v.color, interior: v.interior, vin: v.vin, stock: v.stock, specs: v.specs, options: v.options, photos: v.photos.length };
     const { vehicleIntel } = await import("./vehicle-intel.server");
-    const intel = await vehicleIntel(chat.token);
-    let reply = "";
+    const intel = await vehicleIntel(selected);
+    let reply = serviceDiscovery(data.message) ?? '';
+    const safeMessage = redactCreditScore(data.message);
     try {
       const { generateResponse } = await import("@lovable.dev/ai-gateway");
-      const r = await generateResponse({
+      const r = reply ? null : await generateResponse({
         model: "openai/gpt-6-astra",
         reasoning: { effort: "low" },
         instructions: daveSalesPrompt(chat.dealer, data.lang),
-        input: JSON.stringify({ VEHICLE: facts, INTEL: intel, recent: chat.transcript.slice(-12), shopper: data.message }),
+        input: JSON.stringify({ ENTRY:'vehicle QR', VEHICLE: facts, INTEL: intel, SHOPPING:shopping.vehicles, recent: chat.transcript.slice(-12), shopper: safeMessage }),
       });
-      reply = r.output.flatMap((i: any) => i.type === "message" ? i.content.flatMap((c: any) => c.type === "output_text" ? [c.text] : []) : []).join("");
+      if(r) reply = r.output.flatMap((i) => i.type === "message" ? i.content.flatMap((c) => c.type === "output_text" ? [c.text] : []) : []).join("");
     } catch (e) { console.error("vehicle chat AI", e instanceof Error ? e.message : e); }
     const safe = guardReply(reply, { price: v.price, msrp: v.msrp, mileage: v.mileage }, data.lang);
-    const a = await sb.rpc("vehicle_chat_append", { _secret: data.secret, _customer: data.message, _dave: safe });
+    const a = await sb.rpc("vehicle_chat_append", { _secret: data.secret, _customer: safeMessage, _dave: safe });
     if (a.error) throw new Error(clean(a.error.message));
-    return { reply: safe };
+    return { reply: safe, activeToken: selected };
   });
 
 /** Public: shopper explicitly shares contact details; creates the dealership lead with this vehicle attached. */

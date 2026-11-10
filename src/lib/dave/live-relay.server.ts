@@ -7,6 +7,8 @@ import { qrVehicleFacts } from "@/lib/qr/vehicle-facts.server";
 import { CUSTOMER_QR_SUBMISSION_ENABLED } from "@/lib/release-gates";
 import { daveSalesPrompt } from "./sales-brain";
 import { vehicleIntel, type VehicleIntel } from "./vehicle-intel.server";
+import {shoppingInventory} from './shopping.server';
+import {selectedVehicleToken,emptyShoppingFilters,shoppingFiltersFromMessage,redactCreditScore,serviceDiscovery} from './shopping';
 
 type ModelMessage = { role: "user" | "assistant"; content: string };
 type CurriculumResult = never;
@@ -146,10 +148,19 @@ async function answerQuestion(
   correlation: { runID: string; sessionID: string | undefined; delegationID: string },
   signal: AbortSignal,
   consumeInput: () => void,
-  ctx: { facts: VehicleFacts; dealer: string; sheet?: VehicleIntel | null },
+  ctx: { facts: VehicleFacts; dealer: string; sheet?: VehicleIntel | null; secret: string },
 ) {
   signal.throwIfAborted();
   consumeInput();
+  const conversational=messages.map(m=>({role:m.role==='user'?'customer':'dave',body:m.content}));
+  const shop=await shoppingInventory({kind:'vehicle',access:ctx.secret},conversational.filter(m=>m.role==='customer').reduce((f,m)=>shoppingFiltersFromMessage(m.body,f),emptyShoppingFilters));
+  const selected=selectedVehicleToken([...shop.ctx.transcript,...conversational],shop.ctx.originalToken??'');
+  if(selected)await shoppingInventory({kind:'vehicle',access:ctx.secret},emptyShoppingFilters,selected);
+  const selectedFacts=selected?await qrVehicleFacts(selected):null;
+  if(selectedFacts){ctx.facts=selectedFacts;ctx.sheet=await vehicleIntel(selected);}
+  const lastUser = [...messages].reverse().find((m) => m.role === "user")?.content ?? "";
+  const service=serviceDiscovery(lastUser);
+  if(service)return service;
   const f = ctx.facts;
   const facts = { title: [f.title, f.trim].filter(Boolean).join(" "), dealer: ctx.dealer, available: f.available, price: f.price, msrp: f.msrp, mileage: f.mileage, condition: f.condition, exterior: f.color, interior: f.interior, vin: f.vin, stock: f.stock, specs: f.specs, options: f.options };
   const { generateResponse } = await import("@lovable.dev/ai-gateway");
@@ -157,11 +168,10 @@ async function answerQuestion(
     model: "openai/gpt-6-astra",
     reasoning: { effort: "low" },
     instructions: daveSalesPrompt(ctx.dealer, "auto") + " You write exactly what Dave says next out loud.",
-    input: JSON.stringify({ VEHICLE: facts, INTEL: ctx.sheet, conversation: messages.slice(-16) }),
+    input: JSON.stringify({ ENTRY:'vehicle QR', VEHICLE: facts, INTEL: ctx.sheet, SHOPPING:shop.vehicles, conversation: messages.slice(-16).map(m=>({...m,content:redactCreditScore(m.content)})) }),
   }, { signal, runId: correlation.runID, metadata: { live_session_id: correlation.sessionID ?? "", delegation_id: correlation.delegationID } });
   signal.throwIfAborted();
   const text = r.output.flatMap((i: any) => i.type === "message" ? i.content.flatMap((c: any) => c.type === "output_text" ? [c.text] : []) : []).join("");
-  const lastUser = [...messages].reverse().find((m) => m.role === "user")?.content ?? "";
   const lang = /[¿¡ñ]|\b(hola|quiero|cuánto|precio|gracias|carro|millas)\b/i.test(lastUser) ? "es" : "en";
   return guardReply(text, { price: f.price, msrp: f.msrp, mileage: f.mileage }, lang);
 }
@@ -381,10 +391,10 @@ export function bindLiveConnection(
           transcriptCursor = transcripts.length;
           taskRevision = revision;
         },
-        { ...vehicle, sheet: vehicleSheet },
+        { ...vehicle, sheet: vehicleSheet, secret: chatSecret },
       );
       const lastUser = [...backendMessages].reverse().find((m) => m.role === "user")?.content.slice(0, 1000) || "(spoken question)";
-      const logged = await chatClient.rpc("vehicle_chat_append", { _secret: chatSecret, _customer: lastUser, _dave: answer.slice(0, 3000) });
+      const logged = await chatClient.rpc("vehicle_chat_append", { _secret: chatSecret, _customer: redactCreditScore(lastUser), _dave: answer.slice(0, 3000) });
       if (logged.error) throw Object.assign(new Error(/limit/i.test(logged.error.message) ? "This chat reached its limit. Tap Talk to the team to leave your details." : "Chat expired. Please scan again."), { safe: true });
       if (closing || controller.signal.aborted) return;
       if (taskRevision !== revision) return;
@@ -512,13 +522,16 @@ export function bindLiveConnection(
     const sb = createClient<Database>(config.authURL, key, { auth: { storage: undefined, persistSession: false, autoRefreshToken: false }, global: { fetch: (input, init) => { const h = new Headers(init?.headers); if (key.startsWith("sb_") && h.get("Authorization") === `Bearer ${key}`) h.delete("Authorization"); h.set("apikey", key); return fetch(input, { ...init, headers: h }); } } });
     const g = await sb.rpc("vehicle_chat_get", { _secret: accessToken });
     if (g.error || !g.data) throw new Error("Chat expired. Please scan the QR code again.");
-    const chat = g.data as unknown as { token: string; dealer: string; title: string; turns: number };
+    const chat = g.data as unknown as { token: string; dealer: string; title: string; turns: number; transcript:{role:string;body:string}[] };
     if (chat.turns >= 30) throw new Error("This chat reached its limit. Tap Talk to the team to leave your details.");
-    const facts = await qrVehicleFacts(chat.token);
+    const active=selectedVehicleToken(chat.transcript,chat.token);
+    await shoppingInventory({kind:'vehicle',access:accessToken},emptyShoppingFilters,active);
+    const facts = await qrVehicleFacts(active);
     if (!facts || !facts.available) throw new Error("This vehicle is no longer available.");
     chatClient = sb; chatSecret = accessToken; vehicle = { facts, dealer: chat.dealer };
     config.openingInstructions = `Say exactly: "Hi, welcome to ${chat.dealer}. I'm Dave. How can I help you?" Say the dealership name exactly as written. Then stop and listen. Do not add anything.`.slice(0, 470);
-    vehicleSheet = await vehicleIntel(chat.token);
+    vehicleSheet = await vehicleIntel(active);
+    backendMessages.push(...chat.transcript.slice(-12).map(m=>({role:m.role==='customer'?'user' as const:'assistant' as const,content:m.body})));
     // Hard cap on paid call length.
     accessTimer = setInterval(() => { emit({ type: "app.error", error: { message: "Voice calls are limited to 10 minutes. Start a new call to continue." } }); stop(); }, 10 * 60_000);
     if (closing || setupAbort.signal.aborted) return;

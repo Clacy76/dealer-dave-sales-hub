@@ -1,0 +1,15 @@
+import {useState} from 'react';
+import {useServerFn} from '@tanstack/react-start';
+import {Send} from 'lucide-react';
+import {Button} from '@/components/ui/button';
+import {Input} from '@/components/ui/input';
+import {ShoppingPanel} from './ShoppingPanel';
+import {cardShoppingTurn} from '@/lib/dave/shopping.functions';
+import {entryOpening,shoppingFiltersFromMessage,emptyShoppingFilters,redactCreditScore,type ShoppingVehicle} from '@/lib/dave/shopping';
+export function CardShoppingChat({token,dealer,salesperson,onTranscript}:{token:string;dealer:string;salesperson:string;onTranscript:(text:string)=>void}){
+ const turn=useServerFn(cardShoppingTurn);
+ const [started,setStarted]=useState(false),[messages,setMessages]=useState<{role:'dave'|'customer';body:string}[]>([]),[text,setText]=useState(''),[selected,setSelected]=useState<string|null>(null),[busy,setBusy]=useState(false),[err,setErr]=useState('');
+ async function send(message=text,tokenSelection=selected){if(!message.trim()||busy)return;setBusy(true);setErr('');try{const filters=messages.filter(m=>m.role==='customer').reduce((f,m)=>shoppingFiltersFromMessage(m.body,f),emptyShoppingFilters);const r=await turn({data:{token,selected:tokenSelection,message,history:messages.slice(-16),filters:shoppingFiltersFromMessage(message,filters)}});const next=[...messages,{role:'customer' as const,body:r.message},{role:'dave' as const,body:r.reply}];setMessages(next);setSelected(tokenSelection);setText('');onTranscript(next.map(m=>`${m.role}: ${redactCreditScore(m.body)}`).join('\n').slice(-850));}catch(e){setErr(e instanceof Error?e.message:'Dave could not answer');}finally{setBusy(false);}}
+ function choose(v:ShoppingVehicle){void send(`Let's talk about the ${v.title}.`,v.token);}
+ return <section className="mx-auto mt-6 max-w-3xl space-y-3 border-t pt-5"><h2 className="text-lg font-semibold">Shop with Dave · {salesperson}</h2>{!started?<Button onClick={()=>{setStarted(true);setMessages([{role:'dave',body:entryOpening('card',dealer,undefined,salesperson)}]);}}>Text chat with Dave</Button>:<><div aria-live="polite" className="max-h-80 space-y-2 overflow-y-auto">{messages.map((m,i)=><p key={i} className="rounded-md bg-card p-3 text-sm"><b>{m.role==='dave'?'Dave':'You'}: </b>{m.body}</p>)}</div><form className="flex gap-2" onSubmit={e=>{e.preventDefault();void send();}}><Input aria-label="Message card Dave" maxLength={1000} value={text} onChange={e=>setText(e.target.value)}/><Button type="submit" size="icon" aria-label="Send card message" disabled={busy||!text.trim()}><Send className="size-4"/></Button></form><ShoppingPanel entry={{kind:'card',access:token}} activeToken={selected} onSelect={choose} disabled={busy}/><p className="text-xs text-muted-foreground">Chat stays on this page until you choose to share it using {salesperson}'s contact form. No scan-triggered lead or automatic follow-up.</p></>}{err&&<p role="alert" className="text-sm text-destructive">{err}</p>}</section>;
+}

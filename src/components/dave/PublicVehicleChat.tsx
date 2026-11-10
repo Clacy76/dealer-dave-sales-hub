@@ -13,6 +13,8 @@ import { rememberChatSecret } from "@/lib/dave/vehicle-chat-storage";
 import { daveSpeakChat } from "@/lib/dave/voice-tts.functions";
 import { loadDaveVoice, DEFAULT_DAVE_VOICE, type DaveVoiceSettings } from "@/lib/dave/dave-voice";
 import { useDaveSpeaker } from "@/components/dave/useDaveSpeaker";
+import { ShoppingPanel } from './ShoppingPanel';
+import type { ShoppingVehicle } from '@/lib/dave/shopping';
 
 const LOCALE = { en: "en-US", es: "es-US" } as const;
 const T = {
@@ -33,6 +35,7 @@ export function PublicVehicleChat({ token }: { token: string }) {
   const start = useServerFn(vehicleChatStart), turn = useServerFn(vehicleChatTurn), submit = useServerFn(vehicleChatSubmit);
   const [lang, setLang] = useState<"en" | "es">("en");
   const [secret, setSecret] = useState<string | null>(null), [msgs, setMsgs] = useState<VehicleChatMsg[]>([]), [text, setText] = useState("");
+  const [activeToken,setActiveToken] = useState(token);
   const [busy, setBusy] = useState(false), [err, setErr] = useState(""), [speak, setSpeak] = useState(true), [handsFree, setHandsFree] = useState(false);
   const [voice, setVoice] = useState<DaveVoiceSettings>(DEFAULT_DAVE_VOICE);
   const tts = useServerFn(daveSpeakChat);
@@ -118,11 +121,15 @@ export function PublicVehicleChat({ token }: { token: string }) {
   function endVoice() {
     live.stop(); setHandsFree(false); handsFreeRef.current = false; mic.stop(); speaker.stop(); setFallback(false); setPhase("idle");
   }
-  async function send() {
-    const m = text.trim(); if (!m || !secret || busy) return; mic.stop(); speaker.stop(); speaker.unlock(); setBusy(true); setErr(""); setMsgs((x) => [...x, { role: "customer", body: m }]); setText("");
-    try { const r = await turn({ data: { secret, message: m, lang } }); setMsgs((x) => [...x, { role: "dave", body: r.reply }]); say(r.reply);
+  async function send(explicit?: string) {
+    const m = (explicit??text).trim(); if (!m || !secret || busy) return; mic.stop(); speaker.stop(); speaker.unlock(); setBusy(true); setErr(""); setMsgs((x) => [...x, { role: "customer", body: m }]); setText("");
+    try { const r = await turn({ data: { secret, message: m, lang } }); setActiveToken(r.activeToken); setMsgs((x) => [...x, { role: "dave", body: r.reply }]); say(r.reply);
       if (/test drive|prueba de manejo|appointment|cita|person|persona|salesperson|vendedor|buy|comprar/i.test(m)) setShowForm(true); }
     catch (e) { setErr(e instanceof Error ? e.message : "Dave couldn't answer. Try again."); setMsgs((x) => x.slice(0, -1)); setText(m); } finally { setBusy(false); }
+  }
+  function selectCar(v:ShoppingVehicle) {
+    // End the current call before a text selection; the next call restores the same transcript/active car.
+    endVoice();setMode('text');void send(`[Vehicle selection: ${v.token}] Let's talk about the ${v.title}.`);
   }
   async function onSubmit(f: FormData) {
     if (!secret) return; setBusy(true); setErr("");
@@ -178,6 +185,7 @@ export function PublicVehicleChat({ token }: { token: string }) {
         <Button type="submit" size="icon" aria-label="Send message" disabled={busy || !text.trim()}><Send className="size-4" /></Button>
       </form>}
       {!sent && !showForm && <Button variant="outline" className="w-full" onClick={() => setShowForm(true)}><UserRound className="size-4" />{t.team}</Button>}
+      <ShoppingPanel entry={{kind:'vehicle',access:secret}} activeToken={activeToken} onSelect={selectCar} disabled={busy||liveOn}/>
       {showForm && !sent && <form className="space-y-3 rounded-md border border-border bg-card p-4" onSubmit={(e) => { e.preventDefault(); onSubmit(new FormData(e.currentTarget)); }}>
         <h3 className="font-semibold">{t.formTitle}</h3>
         <label className="block text-sm">{t.name}<Input name="name" required maxLength={80} autoComplete="name" /></label>

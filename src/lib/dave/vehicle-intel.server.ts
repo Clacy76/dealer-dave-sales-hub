@@ -63,11 +63,14 @@ export async function vehicleIntel(token: string): Promise<VehicleIntel> {
   const { data: v } = await a.from("vehicles").select(cols).eq("public_token", token).maybeSingle();
   if (!v) return { sheet: null, web: [], seats: null, alternatives: [], dealerLocalTime: null };
   const [{ data: others }, { data: dl }] = await Promise.all([
-    a.from("vehicles").select(cols).eq("dealership_id", v.dealership_id).eq("status", "available").is("missing_since", null).neq("id", v.id).limit(60),
+    a.from("vehicles").select(cols).eq("dealership_id", v.dealership_id).eq("public_visible",true).eq("status", "available").is("missing_since", null).neq("id", v.id).limit(60),
     a.from("dealerships").select("timezone").eq("id", v.dealership_id).maybeSingle(),
   ]);
   const sheet = await decode(v);
-  const [web, otherSheets] = await Promise.all([webSpecs(v, sheet), Promise.all(((others ?? []) as Veh[]).map(async (o) => ({ o, s: await decode(o) })))]);
+  const web=await webSpecs(v,sheet);
+  const otherSheets:{o:Veh;s:SpecSheet|null}[]=[];
+  const otherRows=(others??[]) as Veh[];
+  for(let i=0;i<otherRows.length;i+=6)otherSheets.push(...await Promise.all(otherRows.slice(i,i+6).map(async o=>({o,s:await decode(o)}))));
   const options: InventoryOption[] = otherSheets.map(({ o, s }) => ({ title: [o.year, o.make, o.model, o.trim_level].filter(Boolean).join(" "), body: s?.verified["body"] ?? o.body_style, seats: seatsOf(s), rows: rowsOf(s), link: `/v/${o.public_token}` }));
   let dealerLocalTime: string | null = null;
   try { dealerLocalTime = new Intl.DateTimeFormat("en-US", { timeZone: dl?.timezone || "America/Chicago", weekday: "long", hour: "numeric", minute: "2-digit" }).format(new Date()); } catch { /* ignore */ }
