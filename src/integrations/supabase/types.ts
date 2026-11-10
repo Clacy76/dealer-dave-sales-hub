@@ -4290,6 +4290,38 @@ export type Database = {
           },
         ]
       }
+      vehicle_spec_sheets: {
+        Row: {
+          fetched_at: string
+          source: string
+          specs: Json
+          vehicle_id: string
+          vin: string
+        }
+        Insert: {
+          fetched_at?: string
+          source: string
+          specs: Json
+          vehicle_id: string
+          vin: string
+        }
+        Update: {
+          fetched_at?: string
+          source?: string
+          specs?: Json
+          vehicle_id?: string
+          vin?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vehicle_spec_sheets_vehicle_id_fkey"
+            columns: ["vehicle_id"]
+            isOneToOne: true
+            referencedRelation: "vehicles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       vehicles: {
         Row: {
           body_style: string | null
