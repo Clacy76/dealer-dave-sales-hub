@@ -31,3 +31,34 @@ export function parseVpic(row: Record<string, unknown>): SpecSheet {
     unknown: ["torque", "MPG/electric range", "cargo volume", "towing capacity", "warranty remaining", "installed packages not listed by the dealer", "airbag count"],
   };
 }
+
+/** A model-year spec found on the web; kept only if its value appears verbatim in the quoted source text. */
+export type WebFact = { field: string; value: string; quote: string; source_url: string };
+
+const norm = (s: string) => s.toLowerCase().replace(/\s+/g, " ").trim();
+/** Pure: drop any web fact whose quote isn't in the fetched page or whose value isn't in its quote. */
+export function verifyWebFacts(facts: WebFact[], pages: { url: string; text: string }[]): WebFact[] {
+  return facts.filter((f) => {
+    const page = pages.find((p) => p.url === f.source_url);
+    if (!page || !f.quote || !f.value) return false;
+    const q = norm(f.quote);
+    if (q.length < 8 || !norm(page.text).includes(q)) return false;
+    const digits = f.value.match(/\d+(\.\d+)?/g) ?? [];
+    return digits.length > 0 ? digits.every((d) => q.includes(d)) : q.includes(norm(f.value));
+  }).slice(0, 25);
+}
+
+export type InventoryOption = { title: string; body: string | null; seats: number | null; rows: number | null; link: string };
+/** Pure: same-dealer vehicles that seat more people / have a third row than the scanned car, verified seats only. */
+export function roomierAlternatives(currentSeats: number | null, options: InventoryOption[], max = 3): InventoryOption[] {
+  return options
+    .filter((o) => o.seats != null && (currentSeats == null ? (o.rows ?? 0) >= 3 : o.seats > currentSeats))
+    .sort((a, b) => (b.seats ?? 0) - (a.seats ?? 0))
+    .slice(0, max);
+}
+
+/** Pure: do the stated riders fit the verified seat count? Driver counts as one seat. */
+export function seatFit(seats: number, riders: { drivers?: number; adults?: number; kids?: number }) {
+  const needed = (riders.drivers ?? 1) + (riders.adults ?? 0) + (riders.kids ?? 0);
+  return { needed, seats, fits: needed <= seats, spare: seats - needed };
+}
