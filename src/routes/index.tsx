@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { BrandLogo } from "@/components/BrandLogo";
 import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth";
@@ -23,9 +24,7 @@ function Index() {
   return (
     <div className="min-h-screen bg-background text-foreground">
       <header className="mx-auto flex max-w-6xl items-center justify-between px-6 py-6">
-        <span className="font-display text-xl font-extrabold tracking-tight">
-          Dealer<span className="text-sidebar-primary">IQ</span> <span className="font-medium text-sidebar-foreground">Platform</span>
-        </span>
+        <BrandLogo plate className="[&_img]:h-7 sm:[&_img]:h-9" />
         <div className="flex gap-2"><Button asChild variant="outline"><Link to="/manuals" search={{}}>Tools &amp; Manuals</Link></Button><Button asChild variant="default">
           <Link to={user ? "/app" : "/auth"}>{user ? "Open workspace" : "Sign in"}</Link>
         </Button></div>
