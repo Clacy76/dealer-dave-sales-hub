@@ -365,6 +365,13 @@
       "when": 1794366524143,
       "tag": "0051_bind_avatar_path_to_owner",
       "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1794414692029,
+      "tag": "0052_vehicle_chat_voice_budget",
+      "breakpoints": true
     }
   ]
 }

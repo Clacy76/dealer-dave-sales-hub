@@ -4125,11 +4125,13 @@ export type Database = {
           expires_at: string
           id: string
           language: string
+          live_sessions: number
           secret_hash: string
           transcript: Json
           turns: number
           vehicle_id: string
           vehicle_title: string
+          voice_tts_count: number
         }
         Insert: {
           consumer_user_id?: string | null
@@ -4142,11 +4144,13 @@ export type Database = {
           expires_at?: string
           id?: string
           language?: string
+          live_sessions?: number
           secret_hash: string
           transcript?: Json
           turns?: number
           vehicle_id: string
           vehicle_title?: string
+          voice_tts_count?: number
         }
         Update: {
           consumer_user_id?: string | null
@@ -4159,11 +4163,13 @@ export type Database = {
           expires_at?: string
           id?: string
           language?: string
+          live_sessions?: number
           secret_hash?: string
           transcript?: Json
           turns?: number
           vehicle_id?: string
           vehicle_title?: string
+          voice_tts_count?: number
         }
         Relationships: [
           {
@@ -4977,6 +4983,10 @@ export type Database = {
       vehicle_chat_submit: {
         Args: { _input: Json; _secret: string }
         Returns: Json
+      }
+      vehicle_chat_voice_use: {
+        Args: { _kind: string; _secret: string }
+        Returns: boolean
       }
     }
     Enums: {
