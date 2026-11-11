@@ -42,4 +42,22 @@ No schema changes applied; current backend serves preview and production. Existi
 6. Verify initial/recurring imports, exact photos/prices/sold behavior, signed evidence, cancellation/revocation, reminders and server-enforced Dave/QR readiness before enabling automatic activation.
 
 ## Verification
-See final verification notes below; no real customer lead, external message or real inventory mutation is permitted during QA.
+- **79 tests passed** across onboarding, feeds and inventory (10 test files). New tests cover mandatory provider and authorized URL paths, ownership, verified-email binding, unsafe/credential URL rejection, existing provider storage mapping, valid-import readiness, exact HiLineMotors DealerID and generic JSON/XML previews. Existing egress, signature/body-size, Hiline shadow and inventory regression tests passed.
+- Playwright restored the requesting owner's session and opened QA Synthetic Motors (test data) at `/d/077a4da7-9852-494c-963e-b9d923346e0d/onboarding`. Verified provider selection, authorized URL entry, local JSON review (1 valid row), desktop 1280×1800 and mobile 390×844; no horizontal page overflow or runtime errors. Screenshots visually inspected.
+- Saved exactly one conspicuous `[TEST]` setup acknowledgement in QA tenant, downloaded its authorization PDF and confirmed history survives reload. No real dealer changes, customer leads, messages, network feed fetches or inventory commits.
+- Rendered the downloaded PDF using pdftoppm and visually inspected it; readable single-page review copy with signature/reference blanks, unsigned status, timestamp, ID and hash. No legally executed signature claimed. Dealer agreement/provider request PDF buttons exist but their PDFs were not separately downloaded in this run.
+- Corporate Feed health correctly refused the session without two-step verification. An MFA-authorized positive health read was **not** exercised.
+- Latest harness build after code changes: **build OK, 2026-11-11 20:48:20 UTC**. No current unresolved build errors observed. No manual build/typecheck run.
+- No signup account creation, live provider, real feed sync, new photo ingestion, QR printing or live Dave activation test performed in this increment. Existing suites, rather than real dealer mutation, provide regression evidence.
+- Verified existing platform owner row is present (**ASSIGNED**); owner/admin grants and MFA unchanged. No new dealer ownership or role grants invented.
+
+## Exact changed paths
+- Added `src/lib/onboarding/workflow.ts`, `workflow.test.ts`, `setup.functions.ts`, `pdf.ts`, `AGENTS.md`.
+- Added `src/routes/_authenticated/d.$dealershipId.onboarding.tsx` and `src/components/feeds/FeedHealth.tsx`.
+- Updated `src/components/WorkspaceShell.tsx`, `src/components/admin/CorporateConsole.tsx`, `src/routes/_authenticated/app.tsx`, `src/routes/_authenticated/d.$dealershipId.integrations.tsx`, root `AGENTS.md`, `roadmap.md`, and this report.
+
+## Access / deployment
+- Preview QA URL: https://id-preview--5255f90f-be74-43ae-a104-bcbbed2984a9.lovable.app/d/077a4da7-9852-494c-963e-b9d923346e0d/onboarding (authorized QA owner/staff only).
+- Real dealer access: sign in → dealership sidebar **Dealer onboarding**, or **Integrations → Guided onboarding**. Creation from **Switch workspace → Set up a dealership** continues to this wizard.
+- Corporate metadata: **Super Admin → Feed health**, verified platform administrator plus two-step verification required.
+- Production remains https://newlook.dealeriq.co; this increment is not published. Publishing the UI does not configure/unlock automatic activation.
