@@ -1,10 +1,10 @@
-import logo from "@/assets/dealeriq-silver-logo.png.asset.json";
+import logo from "@/assets/dealeriq-platform-silver-logo.png.asset.json";
 import carIcon from "@/assets/dealeriq-silver-car-icon.png.asset.json";
 import { cn } from "@/lib/utils";
 
-/** Approved silver DealerIQ product logo (1836×602, trimmed). Never use for dealer logos. */
+/** Approved silver DealerIQ product logo "DealerIQ Platform" (2045×272, trimmed). Never use for dealer logos. */
 export function BrandLogo({ className, plate = false }: { className?: string; plate?: boolean }) {
-  const img = <img src={logo.url} alt="DealerIQ" width={1836} height={602} className={cn("h-8 w-auto object-contain", !plate && className)} draggable={false} />;
+  const img = <img src={logo.url} alt="DealerIQ Platform" width={2045} height={272} className={cn("h-7 w-auto object-contain", !plate && className)} draggable={false} />;
   return plate ? <span className={cn("inline-flex items-center rounded-lg bg-sidebar px-3 py-1.5 ring-1 ring-sidebar-border", className)}>{img}</span> : img;
 }
 
