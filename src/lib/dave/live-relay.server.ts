@@ -155,8 +155,7 @@ async function answerQuestion(
   consumeInput();
   const conversational=messages.map(m=>({role:m.role==='user'?'customer':'dave',body:m.content}));
   let lookupOk=true;
-  const shop=await shoppingInventory({kind:'vehicle',access:ctx.secret},conversational.filter(m=>m.role==='customer').reduce((f,m)=>shoppingFiltersFromMessage(m.body,f),emptyShoppingFilters)).catch((e)=>{if(/expired|no longer available/i.test(String(e?.message)))throw e;lookupOk=false;return null;});
-  if(!shop)throw new Error('Inventory unavailable');
+  const shop=await shoppingInventory({kind:'vehicle',access:ctx.secret},conversational.filter(m=>m.role==='customer').reduce((f,m)=>shoppingFiltersFromMessage(m.body,f),emptyShoppingFilters)).catch((e)=>{if(/expired|no longer available/i.test(String(e?.message)))throw e;lookupOk=false;return {ctx:{transcript:[] as {role:string;body:string}[],originalToken:null as string|null},vehicles:[],active:null};});
   const selected=selectedVehicleToken([...shop.ctx.transcript,...conversational],shop.ctx.originalToken??'');
   if(selected)await shoppingInventory({kind:'vehicle',access:ctx.secret},emptyShoppingFilters,selected);
   const selectedFacts=selected?await qrVehicleFacts(selected):null;
