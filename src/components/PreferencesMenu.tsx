@@ -37,7 +37,7 @@ export function PreferencesMenu({ className, section }: { className?: string; se
       <PopoverTrigger asChild>
         <Button variant="ghost" size="icon" aria-label={label} title={label} className={cn("size-11", className)}><TriggerIcon /></Button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-72 space-y-4">
+      <PopoverContent align="end" className="w-72 space-y-4 overflow-x-hidden">
         <p className="font-display text-sm font-bold">{label}</p>
         {(!section || section === "mode") && <fieldset>
           <legend className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t("prefs.mode")}</legend>
@@ -50,7 +50,7 @@ export function PreferencesMenu({ className, section }: { className?: string; se
             ))}
           </div>
         </fieldset>}
-        {(!section || section === "colors") && <fieldset>
+        {(!section || section === "colors") && <fieldset className="min-w-0">
           <legend className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t("prefs.colors")}</legend>
           <CustomColorPicker />
           <div role="radiogroup" aria-label="Color sets" className="mt-2 max-h-72 space-y-0.5 overflow-y-auto">
