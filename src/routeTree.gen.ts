@@ -27,6 +27,7 @@ import { Route as CardTokenRouteImport } from './routes/card.$token'
 import { Route as GTokenRouteImport } from './routes/g.$token'
 import { Route as Hs36TokenRouteImport } from './routes/hs36.$token'
 import { Route as InviteTokenRouteImport } from './routes/invite.$token'
+import { Route as OnboardingVwRichardsonRouteImport } from './routes/onboarding.vw-richardson'
 import { Route as StipsTokenRouteImport } from './routes/stips.$token'
 import { Route as TalkTokenRouteImport } from './routes/talk.$token'
 import { Route as VTokenRouteImport } from './routes/v.$token'
@@ -174,6 +175,11 @@ const Hs36TokenRoute = Hs36TokenRouteImport.update({
 const InviteTokenRoute = InviteTokenRouteImport.update({
   id: '/invite/$token',
   path: '/invite/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OnboardingVwRichardsonRoute = OnboardingVwRichardsonRouteImport.update({
+  id: '/onboarding/vw-richardson',
+  path: '/onboarding/vw-richardson',
   getParentRoute: () => rootRouteImport,
 } as any)
 const StipsTokenRoute = StipsTokenRouteImport.update({
@@ -541,6 +547,7 @@ export interface FileRoutesByFullPath {
   '/g/$token': typeof GTokenRoute
   '/hs36/$token': typeof Hs36TokenRoute
   '/invite/$token': typeof InviteTokenRoute
+  '/onboarding/vw-richardson': typeof OnboardingVwRichardsonRoute
   '/stips/$token': typeof StipsTokenRoute
   '/talk/$token': typeof TalkTokenRoute
   '/v/$token': typeof VTokenRoute
@@ -619,6 +626,7 @@ export interface FileRoutesByTo {
   '/g/$token': typeof GTokenRoute
   '/hs36/$token': typeof Hs36TokenRoute
   '/invite/$token': typeof InviteTokenRoute
+  '/onboarding/vw-richardson': typeof OnboardingVwRichardsonRoute
   '/stips/$token': typeof StipsTokenRoute
   '/talk/$token': typeof TalkTokenRoute
   '/v/$token': typeof VTokenRoute
@@ -697,6 +705,7 @@ export interface FileRoutesById {
   '/g/$token': typeof GTokenRoute
   '/hs36/$token': typeof Hs36TokenRoute
   '/invite/$token': typeof InviteTokenRoute
+  '/onboarding/vw-richardson': typeof OnboardingVwRichardsonRoute
   '/stips/$token': typeof StipsTokenRoute
   '/talk/$token': typeof TalkTokenRoute
   '/v/$token': typeof VTokenRoute
@@ -777,6 +786,7 @@ export interface FileRouteTypes {
     | '/g/$token'
     | '/hs36/$token'
     | '/invite/$token'
+    | '/onboarding/vw-richardson'
     | '/stips/$token'
     | '/talk/$token'
     | '/v/$token'
@@ -855,6 +865,7 @@ export interface FileRouteTypes {
     | '/g/$token'
     | '/hs36/$token'
     | '/invite/$token'
+    | '/onboarding/vw-richardson'
     | '/stips/$token'
     | '/talk/$token'
     | '/v/$token'
@@ -932,6 +943,7 @@ export interface FileRouteTypes {
     | '/g/$token'
     | '/hs36/$token'
     | '/invite/$token'
+    | '/onboarding/vw-richardson'
     | '/stips/$token'
     | '/talk/$token'
     | '/v/$token'
@@ -1007,6 +1019,7 @@ export interface RootRouteChildren {
   GTokenRoute: typeof GTokenRoute
   Hs36TokenRoute: typeof Hs36TokenRoute
   InviteTokenRoute: typeof InviteTokenRoute
+  OnboardingVwRichardsonRoute: typeof OnboardingVwRichardsonRoute
   StipsTokenRoute: typeof StipsTokenRoute
   TalkTokenRoute: typeof TalkTokenRoute
   VTokenRoute: typeof VTokenRoute
@@ -1145,6 +1158,13 @@ declare module '@tanstack/react-router' {
       path: '/invite/$token'
       fullPath: '/invite/$token'
       preLoaderRoute: typeof InviteTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/onboarding/vw-richardson': {
+      id: '/onboarding/vw-richardson'
+      path: '/onboarding/vw-richardson'
+      fullPath: '/onboarding/vw-richardson'
+      preLoaderRoute: typeof OnboardingVwRichardsonRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/stips/$token': {
@@ -1754,6 +1774,7 @@ const rootRouteChildren: RootRouteChildren = {
   GTokenRoute: GTokenRoute,
   Hs36TokenRoute: Hs36TokenRoute,
   InviteTokenRoute: InviteTokenRoute,
+  OnboardingVwRichardsonRoute: OnboardingVwRichardsonRoute,
   StipsTokenRoute: StipsTokenRoute,
   TalkTokenRoute: TalkTokenRoute,
   VTokenRoute: VTokenRoute,
