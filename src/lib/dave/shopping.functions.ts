@@ -2,6 +2,7 @@ import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
 import { CUSTOMER_QR_SUBMISSION_ENABLED, requireReleaseGate } from '@/lib/release-gates';
 import { daveSalesPrompt } from './sales-brain';
+import { needsFromMessages, needsContext } from './needs';
 import { guardReply } from './vehicle-chat-guard';
 import { redactCreditScore,serviceDiscovery } from './shopping';
 const entry = z.discriminatedUnion('kind', [z.object({kind:z.literal('vehicle'),access:z.string().regex(/^[a-f0-9]{64}$/)}),z.object({kind:z.literal('sign'),access:z.string().regex(/^[a-f0-9]{64}$/)}),z.object({kind:z.literal('card'),access:z.string().regex(/^[a-z0-9]{8,32}$/)})]);
@@ -21,7 +22,7 @@ export const cardShoppingTurn = createServerFn({method:'POST'}).inputValidator(d
   const {generateResponse}=await import('@lovable.dev/ai-gateway');
   const service=serviceDiscovery(data.message);
   const intel=data.selected?(await import('./vehicle-intel.server')).vehicleIntel:null;
-  const answer=service?null:await generateResponse({model:'openai/gpt-6-astra',reasoning:{effort:'low'},instructions:daveSalesPrompt(r.ctx.dealer,'en'),input:JSON.stringify({ENTRY:{kind:'salesperson card',salesperson:r.ctx.salesperson},VEHICLE:r.active,INTEL:intel?await intel(data.selected??''):null,SHOPPING:r.vehicles,recent:data.history.map(m=>({...m,body:redactCreditScore(m.body)})),shopper:redactCreditScore(data.message)})});
+  const answer=service?null:await generateResponse({model:'openai/gpt-6-astra',reasoning:{effort:'low'},instructions:daveSalesPrompt(r.ctx.dealer,'en'),input:JSON.stringify({ENTRY:{kind:'salesperson card',salesperson:r.ctx.salesperson},VEHICLE:r.active,INTEL:intel?await intel(data.selected??''):null,NEEDS:needsContext(needsFromMessages([...data.history,{role:'customer',body:data.message}]),r.active,r.vehicles,true),SHOPPING:r.vehicles,recent:data.history.map(m=>({...m,body:redactCreditScore(m.body)})),shopper:redactCreditScore(data.message)})});
   const text=service??answer?.output.flatMap(i=>i.type==='message'?i.content.flatMap(c=>c.type==='output_text'?[c.text]:[]):[]).join('')??'';
   return {reply:guardReply(text,{price:r.active?.price??null,msrp:null,mileage:r.active?.mileage??null}),message:redactCreditScore(data.message)};
 });

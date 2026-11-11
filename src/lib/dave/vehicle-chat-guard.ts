@@ -6,6 +6,11 @@ const FALLBACK = {
   es: "Prefiero no adivinar sobre eso. Un miembro del equipo puede confirmar precio, pagos y financiamiento. Toque \"Hablar con el equipo\" abajo para dejar sus datos.",
 } as const;
 
+const TOW_FALLBACK = {
+  en: "I can't promise a towing number without the exact truck configuration: engine, axle ratio, cab, bed and tow package all matter. The team can verify a specific truck for you.",
+  es: "No puedo prometer una capacidad de remolque sin la configuración exacta del camión: motor, eje, cabina, caja y paquete de remolque importan. El equipo puede verificar un camión específico.",
+} as const;
+
 const digits = (s: string) => s.replace(/[^0-9]/g, "");
 
 /** Returns the reply if safe, otherwise a fallback that defers to staff. */
@@ -15,6 +20,8 @@ export function guardReply(reply: string, facts: ChatFacts, lang: "en" | "es" = 
   // No approvals, guarantees, booked appointments or rates.
   if (/\b(pre-?approved|approved for|guarantee[sd]?|you('| a)re approved|booked|confirmed your appointment|aprobad[oa]|garantizad[oa]|reservad[oa])\b/i.test(text)) return FALLBACK[lang];
   if (/\d+(\.\d+)?\s*%|\bAPR\b|\/\s?mo\b|per month|al mes|mensual/i.test(text)) return FALLBACK[lang];
+  // Never promise a towing/payload capability; exact configuration must be verified.
+  if (/\b(?:can|will|could|able to|rated to|is rated for|handles?|easily)\s+(?:easily\s+|definitely\s+)?(?:tow|pull|haul)\b[^.?!]*\d|\btow(?:ing)? capacity (?:of|is)\s*(?:up to\s*)?\d/i.test(text)) return TOW_FALLBACK[lang];
   const allowed = new Set([facts.price, facts.msrp].filter((n): n is number => n != null).map((n) => String(Math.round(n))));
   for (const m of text.matchAll(/\$\s?[\d,]+(\.\d+)?k?/gi)) {
     if (!allowed.has(digits(m[0].replace(/\.\d+$/, "")))) return FALLBACK[lang];
