@@ -73,7 +73,7 @@ function WorkspacePicker() {
     if (error) { toast.error(error.message); return; }
     toast.success("Dealership created. You're the owner.");
     await qc.invalidateQueries({ queryKey: ["memberships"] });
-    navigate({ to: "/d/$dealershipId/settings", params: { dealershipId: data as string } });
+    navigate({ to: "/d/$dealershipId/onboarding", params: { dealershipId: data as string } });
   }
 
   if (!search.switch && dashboard.error) return <p role="alert" className="p-8 text-destructive">Couldn't open your dashboard. Refresh to try again.</p>;
