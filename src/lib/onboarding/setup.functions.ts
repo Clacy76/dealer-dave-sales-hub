@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { setupSchema, authorizationText, providerRequest, storageProvider, ONBOARDING_VERSION, activationReadiness } from "./workflow";
+import { setupSchema, authorizationText, providerRequest, storageProvider, ONBOARDING_VERSION, activationReadiness, assertSetupSigner } from "./workflow";
 import { LIVE_FEED_INGESTION_ENABLED } from "@/lib/release-gates";
 
 export const onboardingStatus = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
@@ -23,9 +23,8 @@ export const prepareOnboarding = createServerFn({ method: "POST" }).middleware([
   .inputValidator((d) => setupSchema.parse(d))
   .handler(async ({ data, context }) => {
     const { data: owner } = await context.supabase.rpc("has_dealership_role", { _user_id: context.userId, _dealership_id: data.dealershipId, _roles: ["owner"] });
-    if (!owner) throw new Error("Only this dealership's owner can prepare authorization");
     const email = typeof context.claims.email === "string" ? context.claims.email : "";
-    if (email.toLowerCase() !== data.signerEmail.toLowerCase()) throw new Error("Use your verified account email for the setup acknowledgement");
+    assertSetupSigner(owner === true, email, data.signerEmail);
     const { data: dealer, error } = await context.supabase.from("dealerships").select("name").eq("id", data.dealershipId).single();
     if (error || !dealer) throw new Error("Dealership not found");
     const authorization = authorizationText(dealer.name, data);

@@ -16,7 +16,7 @@ export const setupSchema = z.object({
   transport: z.enum(["https_pull", "webhook_push", "manual_file", "sftp"]),
   scopeConfirmed: z.literal(true), photosAuthorized: z.boolean(), publishPrices: z.boolean(),
 }).superRefine((d, ctx) => {
-  if (d.path === "authorized_url" && (!safeFeedUrl(d.feedUrl) || new URL(d.feedUrl).search || new URL(d.feedUrl).hash))
+  if ((d.path === "authorized_url" || d.feedUrl !== "") && (!safeFeedUrl(d.feedUrl) || new URL(d.feedUrl).search || new URL(d.feedUrl).hash))
     ctx.addIssue({ code: "custom", path: ["feedUrl"], message: "Use a public HTTPS URL without logins, query secrets or fragments; credentials belong in the secure credential box." });
   if (d.path === "authorized_url" && d.transport !== "https_pull")
     ctx.addIssue({ code: "custom", path: ["transport"], message: "An authorized feed URL uses HTTPS pull." });
@@ -24,6 +24,11 @@ export const setupSchema = z.object({
     ctx.addIssue({ code: "custom", path: ["transport"], message: "File review uses manual upload." });
 });
 export type Setup = z.infer<typeof setupSchema>;
+
+export function assertSetupSigner(isOwner: boolean, verifiedEmail: string, signerEmail: string) {
+  if (!isOwner) throw new Error("Only this dealership's owner can prepare authorization");
+  if (!verifiedEmail || verifiedEmail.toLowerCase() !== signerEmail.toLowerCase()) throw new Error("Use your verified account email for the setup acknowledgement");
+}
 
 // Provider labels map to existing storage values; no claimed direct API adapters.
 export function storageProvider(provider: Setup["provider"]): "custom" | "vauto" | "cdk" {
