@@ -526,6 +526,8 @@ export function bindLiveConnection(
     if (g.error || !g.data) throw new Error("Chat expired. Please scan the QR code again.");
     const chat = g.data as unknown as { token: string; dealer: string; title: string; turns: number; transcript:{role:string;body:string}[] };
     if (chat.turns >= 30) throw new Error("This chat reached its limit. Tap Talk to the team to leave your details.");
+    const budget = await sb.rpc("vehicle_chat_voice_use", { _secret: accessToken, _kind: "live" });
+    if (budget.error || budget.data !== true) throw new Error("This chat reached its voice call limit. Use text chat or tap Talk to the team.");
     const active=selectedVehicleToken(chat.transcript,chat.token);
     await shoppingInventory({kind:'vehicle',access:accessToken},emptyShoppingFilters,active);
     const facts = await qrVehicleFacts(active);
