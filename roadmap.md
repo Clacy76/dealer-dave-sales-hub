@@ -1,4 +1,6 @@
 # Roadmap
+- [ ] Nationwide onboarding increment: rooftop/provider and authorized-URL wizard, persistent request evidence, authorization PDFs, generic file review, dealer/admin readiness and regression verification.
+- [ ] Zero-touch onboarding activation — blocked by isolated schema/queue validation, reviewed e-sign contract, provider submission contracts, encrypted credential provisioning and verified network egress; existing live-feed locks remain in force.
 - [x] Dave multi-entry shopping increment: scoped public inventory, explicit active-car selection, comparison, service discovery and illustrative math; 109 tests and real/synthetic browser checks. Limits: docs/dave-shopping-workflow-2026-11-10.md
 - [ ] Dave full live shopping parity — needs authorized Hiline public inventory/photos and fresh feed; reviewed persisted APR scenario/selection-submission contracts; real-phone verification and signage/card voice support.
 - [x] Verify DealerSync receiving transport, harden disabled HTTPS push (40 tests) and prepare exact dual-delivery instructions; docs/onboarding/dealersync-delivery-instructions-2026-11-10.md
