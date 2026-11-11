@@ -1,4 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { BrandLogo } from "@/components/BrandLogo";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -85,9 +86,7 @@ function AuthPage() {
   return (
     <div className="grid min-h-screen md:grid-cols-2">
       <div className="hidden bg-hero p-12 text-sidebar-accent-foreground md:flex md:flex-col md:justify-between">
-        <span className="font-display text-xl font-extrabold">
-          Dealer<span className="text-sidebar-primary">IQ</span> Platform
-        </span>
+        <span className="flex items-center gap-3"><BrandLogo className="h-12" /><span className="sr-only">Platform</span></span>
         <p className="max-w-sm font-display text-3xl font-bold leading-tight">Every vehicle, every consultant, every conversation, connected to Dave.</p>
       </div>
       <div className="flex items-center justify-center p-6">
@@ -99,6 +98,7 @@ function AuthPage() {
             </div>
           ) : (
             <>
+              <BrandLogo plate className="mb-6 md:hidden" />
               <h1 className="text-2xl font-bold">{mode === "signin" ? "Sign in" : "Create your account"}</h1>
               <p className="mt-1 text-sm text-muted-foreground">Dealership staff and consultants.</p>
               <Button variant="outline" className="mt-6 w-full" onClick={google} type="button">

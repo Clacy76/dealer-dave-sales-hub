@@ -20,7 +20,6 @@
 - Vehicle `id` and `public_token` are permanent; the public `/v/$token` resolver (security-definer `resolve_vehicle_qr`) redirects only to a verified dealer-matched https destination or shows a fallback, so printed QR stays valid across platform changes.
 - Vehicle photos live in the private `vehicle-photos` bucket at `<dealership_id>/<vehicle_id>/<file>`; public display only for `approved` photos via a server-side path.
 - Print mappings, immutable template versions and exact print snapshots live in dealer-scoped tables; production print jobs are authorized and validated by an RPC so UI bypass cannot authorize an unmapped target.
-- Addendum line items live in dealer-scoped `vehicle_addendum_items` and are copied into print snapshots by `create_print_job`; totals are pure functions in `src/lib/print/addendum.ts` that never estimate missing prices. Designed templates use an `elements` array mirrored to legacy QR fields so existing server guards still apply.
 - Print layout geometry and safety checks are pure modules; client canvas rasterization preserves Unicode/fonts in physical-size PDFs and square high-contrast QR with four-module margins.
 - Individual-label output: one snapshot item per template-size PDF page; printer choice stays with the device driver.
 - Sticker starter designs use editable element presets; vehicle photo backgrounds resolve only the snapshot's approved photo, while generated sample imagery is limited to TEST designer proofs.

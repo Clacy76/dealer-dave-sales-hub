@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { PreferencesMenu } from "@/components/PreferencesMenu";
 import { usePrefs } from "@/lib/i18n";
 import { dealershipQuery } from "@/lib/queries";
+import { BrandLogo, BrandIcon } from "@/components/BrandLogo";
 import { ArrowLeftRight, BookOpen, LogOut, Menu, X, Gauge, Users, MessagesSquare, Calculator, Car, IdCard, GraduationCap, Printer, Settings, Plug, Landmark, LayoutDashboard, UsersRound, CircleDot, Megaphone, ShieldCheck, BellRing } from "lucide-react";
 import { AlertBell } from "@/components/alerts/AlertBell";
 import showroom from "@/assets/showroom-hero-blue.jpg";
@@ -107,7 +108,8 @@ export function WorkspaceShell({ title, subtitle, nav, children }: { title: stri
         <Button variant="ghost" size="icon" className="workspace-toolbar-control size-11 shrink-0 md:hidden" aria-label={open ? t("nav.closeMenu") : t("nav.openMenu")} onClick={() => setOpen(!open)}>
           {open ? <X /> : <Menu />}
         </Button>
-        <Link to={home} aria-label="DealerIQ home" className="hidden w-[216px] shrink-0 items-center gap-2 font-display text-xl font-extrabold md:flex" translate="no"><Car className="size-6" />DealerIQ</Link>
+        <Link to={home} aria-label="DealerIQ home" className="hidden w-[216px] shrink-0 items-center md:flex" translate="no"><BrandLogo className="h-9 max-w-[200px]" /></Link>
+        <Link to={home} aria-label="DealerIQ home" className="flex shrink-0 items-center md:hidden" translate="no"><BrandIcon className="h-8" /></Link>
         <Link to={home} aria-label="Dashboard shortcut" className="min-w-0 flex-1 truncate py-3 text-sm font-semibold">{title}</Link>
         <div role="toolbar" aria-label={t("prefs.title")} className="flex shrink-0 items-center gap-0.5">
           {dealershipId && !pathname.endsWith("/demo") && <AlertBell dealershipId={dealershipId} />}
