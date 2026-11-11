@@ -1,1 +1,1 @@
-- DealerIQ product branding uses `src/components/BrandLogo.tsx` (full silver logo; car-only `BrandIcon` for compact spots) so dealer logos and Renquest branding stay separate.
+- DealerIQ product branding uses `src/components/BrandLogo.tsx` (full silver "DealerIQ Platform" logo; car-only `BrandIcon` for compact spots) so dealer logos and Renquest branding stay separate.

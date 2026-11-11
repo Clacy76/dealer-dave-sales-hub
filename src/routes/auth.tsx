@@ -86,7 +86,7 @@ function AuthPage() {
   return (
     <div className="grid min-h-screen md:grid-cols-2">
       <div className="hidden bg-hero p-12 text-sidebar-accent-foreground md:flex md:flex-col md:justify-between">
-        <span className="flex items-center gap-3"><BrandLogo className="h-12" /><span className="sr-only">Platform</span></span>
+        <span className="flex items-center gap-3"><BrandLogo className="h-auto w-[360px] max-w-full" /></span>
         <p className="max-w-sm font-display text-3xl font-bold leading-tight">Every vehicle, every consultant, every conversation, connected to Dave.</p>
       </div>
       <div className="flex items-center justify-center p-6">
