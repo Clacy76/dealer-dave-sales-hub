@@ -6,6 +6,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { CUSTOMER_QR_SUBMISSION_ENABLED, requireReleaseGate } from "@/lib/release-gates";
 import { guardReply } from "./vehicle-chat-guard";
 import { daveSalesPrompt } from "./sales-brain";
+import { needsFromMessages, needsContext } from './needs';
 import { selectedVehicleToken, emptyShoppingFilters, shoppingFiltersFromMessage, redactCreditScore, serviceDiscovery } from './shopping';
 
 const secret = z.string().regex(/^[a-f0-9]{64}$/);
@@ -42,7 +43,9 @@ export const vehicleChatTurn = createServerFn({ method: "POST" })
     const { shoppingInventory } = await import('./shopping.server');
     const selected = selectedVehicleToken([...chat.transcript, {role:'customer',body:data.message}],chat.token);
     const filters = chat.transcript.filter(m=>m.role==='customer').reduce((f,m)=>shoppingFiltersFromMessage(m.body,f),{...emptyShoppingFilters});
-    const shopping = await shoppingInventory({kind:'vehicle',access:data.secret},shoppingFiltersFromMessage(data.message,filters),selected);
+    let lookupOk = true;
+    const shopping = await shoppingInventory({kind:'vehicle',access:data.secret},shoppingFiltersFromMessage(data.message,filters),selected).catch((e) => { if (/expired|no longer available/i.test(String(e?.message))) throw e; lookupOk = false; return { vehicles: [], active: null }; });
+    const needs = needsFromMessages([...chat.transcript, { role: 'customer', body: data.message }]);
     const { qrVehicleFacts } = await import("@/lib/qr/vehicle-facts.server");
     const v = await qrVehicleFacts(selected);
     if (!v) throw new Error("This vehicle is no longer available");
@@ -57,7 +60,7 @@ export const vehicleChatTurn = createServerFn({ method: "POST" })
         model: "openai/gpt-6-astra",
         reasoning: { effort: "low" },
         instructions: daveSalesPrompt(chat.dealer, data.lang),
-        input: JSON.stringify({ ENTRY:'vehicle QR', VEHICLE: facts, INTEL: intel, SHOPPING:shopping.vehicles, recent: chat.transcript.slice(-12), shopper: safeMessage }),
+        input: JSON.stringify({ ENTRY:'vehicle QR', VEHICLE: facts, INTEL: intel, NEEDS: needsContext(needs, shopping.active ?? { title: facts.title, body: null }, shopping.vehicles, lookupOk), SHOPPING:shopping.vehicles, recent: chat.transcript.slice(-12), shopper: safeMessage }),
       });
       if(r) reply = r.output.flatMap((i) => i.type === "message" ? i.content.flatMap((c) => c.type === "output_text" ? [c.text] : []) : []).join("");
     } catch (e) { console.error("vehicle chat AI", e instanceof Error ? e.message : e); }

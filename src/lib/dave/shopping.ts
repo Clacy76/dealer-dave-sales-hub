@@ -29,7 +29,7 @@ export function shoppingFiltersFromMessage(message: string, previous = emptyShop
   const body = m.match(/\b(suv|sedan|truck|pickup|minivan|coupe|convertible|wagon)s?\b/);
   if (/\b(?:doesn'?t|does not|don'?t) (?:have|need) to be a (?:truck|pickup)\b|\bnot a truck\b|\bno truck\b/.test(m)) f.body = '';
   else if (body?.[1] && body[1] !== f.body) { f.body = body[1] === 'pickup' ? 'truck' : body[1]; f.text = ''; } // new body style drops the old model keyword (e.g. regal)
-  if (/\btow/.test(m) && !f.body) { f.body = 'truck'; f.text = ''; }
+  if (/\btow/.test(m) && /\d/.test(m) && !/(?:don'?t|no longer|not) (?:need|have) to tow|no towing/.test(m) && !f.body) { f.body = 'truck'; f.text = ''; }
   const miles = m.match(/(?:under|below|less than)\s*(\d[\d,]*)\s*(k)?\s*(?:miles|mi)\b/);
   if (miles?.[1]) f.maxMileage = Number(miles[1].replace(/,/g, '')) * (miles[2] ? 1000 : 1);
   const price = m.match(/(?:under|below|up to|budget(?: is| of)?)\s*\$?\s*(\d[\d,]*)\s*(k)?\b(?!\s*(?:miles|mi|a month|per month|monthly))/);
