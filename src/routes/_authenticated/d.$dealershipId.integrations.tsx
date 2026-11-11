@@ -57,7 +57,7 @@ function Integrations() {
 
   return (
     <>
-      <PageHeader title="Inventory integrations" description="Connect your inventory provider. Every new feed needs an owner's approval before it changes inventory." />
+      <PageHeader title="Inventory integrations" description="Connect your inventory provider. Every new feed needs an owner's approval before it changes inventory." action={<Button asChild variant="outline"><Link to="/d/$dealershipId/onboarding" params={{ dealershipId }}>Guided onboarding</Link></Button>} />
       {!LIVE_FEED_INGESTION_ENABLED && <section className="mb-6 space-y-3 border-y py-4" aria-label="Feed readiness">
         <h2 className="font-semibold">Automatic sync · Blocked</h2>
         <p className="text-sm text-muted-foreground">DealerSync reports HiLineMotors / dealersync-dealeriq.csv delivery around 1:33 AM Pacific. This does not verify receipt here. The existing DealerIQ receiver is unchanged.</p>
