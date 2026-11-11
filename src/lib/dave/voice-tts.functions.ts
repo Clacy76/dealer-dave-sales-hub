@@ -41,9 +41,12 @@ export const daveSpeakChat = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const g = await publicClient().rpc("vehicle_chat_get", { _secret: data.secret });
     if (g.error) return { ok: false as const };
-    const transcript = ((g.data as { transcript?: { role: string; body: string }[] })?.transcript ?? []).filter((m) => m.role === "dave").slice(-3);
+    const transcript = ((g.data as { transcript?: { role: string; body: string }[] })?.transcript ?? []).filter((m) => m.role === "dave").slice(-1);
     const norm = (s: string) => s.replace(/\s+/g, " ").trim();
     if (!transcript.some((m) => norm(m.body).includes(norm(data.text)))) return { ok: false as const };
+    // Per-chat paid voice budget, counted atomically in the database.
+    const budget = await publicClient().rpc("vehicle_chat_voice_use", { _secret: data.secret, _kind: "tts" });
+    if (budget.error || budget.data !== true) return { ok: false as const };
     try { return { ok: true as const, ...(await synth(data.text, data.settings)) }; }
     catch (e) { console.error("dave tts", e instanceof Error ? e.message : e); return { ok: false as const }; }
   });
