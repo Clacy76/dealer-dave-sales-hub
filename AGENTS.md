@@ -51,3 +51,4 @@
 - Customer vehicle proofs use browser-only Demo Inventory Manager fixtures; public vehicle fallback exposes resolver fields only, with no privileged inventory bridge. Customer budget math uses pure monthlyPayment with explicit assumptions; live credit/rate/capture requires approved server contracts.
 - Renquest rules: `src/lib/renquest/AGENTS.md`; consumer rules: `src/lib/consumer/AGENTS.md`.
 - Documentation hub content lives in `src/lib/docs/catalog.ts` (guides, topics, audience filter); PDFs/screenshots are lovable-assets pointers, so hub role-filtering is convenience only, not access control.
+- DealerIQ product branding uses `src/components/BrandLogo.tsx` (full silver logo; car-only `BrandIcon` for compact spots) so dealer logos and Renquest branding stay separate.
