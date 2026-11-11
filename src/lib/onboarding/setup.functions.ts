@@ -32,9 +32,8 @@ export const prepareOnboarding = createServerFn({ method: "POST" }).middleware([
     const request = providerRequest(dealer.name, data);
     const encoded = new TextEncoder().encode(JSON.stringify({ version: ONBOARDING_VERSION, data, authorization }));
     const hash = [...new Uint8Array(await crypto.subtle.digest("SHA-256", encoded))].map(b => b.toString(16).padStart(2, "0")).join("");
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     // Append evidence only after owner/email checks. No activation, signature or submission is asserted.
-    const { data: evidence, error: evidenceError } = await supabaseAdmin.from("audit_events").insert({ dealership_id: data.dealershipId, actor_id: context.userId, action: "onboarding.setup_prepared", entity: "dealership", entity_id: data.dealershipId, details: { version: ONBOARDING_VERSION, setup: data, authorization, request, sha256: hash, signature_status: "unsigned_draft", submission_status: "not_submitted", storage_provider: storageProvider(data.provider) } }).select("id,created_at").single();
+    const { data: evidence, error: evidenceError } = await context.supabase.from("audit_events").insert({ dealership_id: data.dealershipId, actor_id: context.userId, action: "onboarding.setup_prepared", entity: "dealership", entity_id: data.dealershipId, details: { version: ONBOARDING_VERSION, setup: data, authorization, request, sha256: hash, signature_status: "unsigned_draft", submission_status: "not_submitted", storage_provider: storageProvider(data.provider) } }).select("id,created_at").single();
     if (evidenceError || !evidence) throw new Error("Could not save setup evidence; nothing was submitted");
     return { ...evidence, authorization, request, sha256: hash, status: "unsigned_draft" as const };
   });

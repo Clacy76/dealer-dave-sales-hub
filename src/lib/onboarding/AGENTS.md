@@ -1,0 +1,6 @@
+# Onboarding boundaries
+- Onboarding acknowledgements use user-RLS audit writes after owner and verified-email checks; they are unsigned prepared drafts, never signature/approval authority, because the existing audit insert policy is not an e-sign contract.
+- Existing tenant creation and CSV commit RPCs remain authoritative; setup previews never create tenants, feed approvals, imports, QR permissions or Dave entitlements, preserving existing dealer behavior.
+- Provider names map to current feed storage values, while the actual requested provider stays in setup metadata; no schema widening or fictional direct provider adapters.
+- Platform feed health requires platform_require_admin (including aal2) before a narrow privileged metadata read; dealer setup uses only the requesting user's scoped client.
+- Automatic queues, reminders and activation require isolated schema validation and approved delivery/signature contracts; never treat local preview success or client-provided readiness as authorization.
