@@ -29,3 +29,4 @@
 - [x] Redesign role manuals as polished real user guides (cover, contents, chapters, framed screenshots)
 - [x] DealerIQ 2.0 documentation hub (/manuals, role-filtered) and five rebuilt PDF guides
 - [x] Verified screenshot catalog + Deal Desk & Finance Guide; website asset swap pending in website project
+- [x] Deliver 18 privacy-reviewed 1920×1080 HeyGen storyboard scenes with status/narration manifest and 6m22 suggested timing in Files; 16 catalog scenes + 2 current QA captures. Actual HeyGen import and original-video timing remain untested; no publishing.
