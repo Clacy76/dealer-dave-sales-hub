@@ -69,7 +69,7 @@ describe("provider-neutral vAuto preparation with synthetic XML", () => {
       claim: vi.fn(async (): Promise<DurableReceipt> => ({ ...receipt, status: "processing", leaseToken: "lease", attempts: 1 })),
       activation: vi.fn(async () => activation), existing, hold: vi.fn(async () => {}), fail: vi.fn(async () => {}), commit,
     };
-    const result = await receivePreparedReceipt(p, modified, store);
+    const result = await receivePreparedReceipt(p, new Date().toISOString(), store);
     expect(store.hold).not.toHaveBeenCalled();
     expect(result.status).toBe("imported");
     expect(existing).toHaveBeenCalledWith(dealer); expect(existing).not.toHaveBeenCalledWith(otherDealer); expect(commit).toHaveBeenCalledTimes(1);

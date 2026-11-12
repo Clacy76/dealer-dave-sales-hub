@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { reviewInventorySnapshot } from "./snapshot";
-const setup = { dealershipId: "00000000-0000-4000-8000-000000000001", provider: "DealerSync" as const, fileName: "dealersync-dealeriq.csv", providerDealerId: "HiLineMotors", mapping: {}, imageColumn: "", minRows: 1, maxMissingPercent: 20, fullSnapshotConfirmed: true as const, consent: true as const, photosAuthorized: false };
+const setup = { dealershipId: "00000000-0000-4000-8000-000000000001", provider: "DealerSync" as const, fileName: "dealersync-dealeriq.csv", format: "csv" as const, providerDealerId: "HiLineMotors", mapping: {}, imageColumn: "", minRows: 1, maxMissingPercent: 20, fullSnapshotConfirmed: true as const, consent: true as const, photosAuthorized: false };
 const now = Date.parse("2026-11-12T03:00:00Z");
 const csv = "DealerID,VIN,Stock,Year,Make,Model,Price\nHiLineMotors,1HGCM82633A004352,A1,2020,Honda,Accord,15000\nHiLineMotors,1FTFW1E50MFA00001,A2,2021,Ford,F-150,30000\n";
 describe("shadow CSV check", () => {
