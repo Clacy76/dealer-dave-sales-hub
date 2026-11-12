@@ -10,6 +10,7 @@
 <!-- LOVABLE:END -->
 
 ## Architecture rules
+- Month-End Push is a manager-authorized read-only audience preview with explicit browser-session draft controls; no campaign writes or dispatch until durable shared follow-up leases, suppression/dedupe and provider reconciliation pass isolated validation.
 - Dave visit text/live delegation shares `visit.server.ts`, calling only deployed atomic QR submission; missing contact/selected-car contracts fail closed rather than use privileged multi-write workarounds. Comparable ranking in `aging.ts` uses dealer arrival dates and published Dave config after hard filters; unverified towing is excluded from confirmed matches.
 - Service acquisition uses pure `acquisition.ts` plus shared `acquisition.server.ts` across text/voice; wanted criteria reuse versioned dealer config and only existing atomic submission contracts route consented appraisal requests, so no guessed demand or new privileged write bypass exists.
 - Photo CSV review is local metadata-only with exact HiLine identity matching and default-empty host/rights approvals; auto-splitting only recognizes boundaries before URL starts or string JSON arrays, diagnostics use static redacted structures and never upgrade HTTP. No remote images are fetched until a protected egress and provenance persistence contract exists.

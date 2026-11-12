@@ -15,6 +15,7 @@ import { CH_ICON, STATUS_LABEL, STATUS_STYLE } from "./LeadFollowUpTimeline";
 import { followupOverview, seedFollowupPresets, saveFollowupSettings, saveCadence, saveTemplate, enrollCustomer, setEnrollmentStatus, overrideTouch, resolveChangeRequest, runDueTouches } from "@/lib/followup/followup.functions";
 import { MERGE_FIELDS, REASON_LABEL, formatOffset, planSchedule, renderTemplate, validateTemplate, type Channel, type Step } from "@/lib/followup/engine";
 import { cn } from "@/lib/utils";
+import { MonthEndPush } from './MonthEndPush';
 
 const when = (s: string | Date, tz?: string) => new Date(s).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: tz, timeZoneName: tz ? "short" : undefined });
 const name = (c: any) => [c?.first_name, c?.last_name].filter(Boolean).join(" ") || "Customer";
@@ -87,6 +88,7 @@ function Full({ d, dealershipId }: { d: any; dealershipId: string }) {
     <div className="space-y-4">
       <ProviderBanner d={d} />
       <Kpis d={d} />
+      {mgr && <MonthEndPush key={dealershipId} dealershipId={dealershipId} />}
       {mgr && d.cadences.length === 0 && (
         <div className="rounded-2xl border border-dashed p-6 text-center">
           <p className="font-display text-lg font-bold">Set up Dave's follow-up</p>
