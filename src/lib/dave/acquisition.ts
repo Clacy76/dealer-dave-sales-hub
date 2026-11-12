@@ -64,7 +64,11 @@ export function planAcquisition(messages: ServiceMessage[], rules: WantedVehicle
   }
   if (!started) return null;
   if(consent && /[?]|\b(?:tell me|show me|what features)\b/i.test(messages[messages.length-1]?.body??''))return null;
-  if (declined) return { reply: 'Absolutely—no pressure to trade or sell. We can leave it there. What would you like to know while you wait?' };
+  if (declined) {
+    const lastDave=[...messages].reverse().find(m=>m.role==='dave'||m.role==='assistant');
+    if(lastDave?.body.includes('no pressure to trade or sell'))return null;
+    return { reply: 'Absolutely—no pressure to trade or sell. We can leave it there. What would you like to know while you wait?' };
+  }
   if (v.year === null) return { reply: 'Happy to help while you wait. What year is your vehicle?' };
   if (!v.make) return { reply: 'What make is your vehicle?' };
   if (!v.model) return { reply: 'What model is it?' };

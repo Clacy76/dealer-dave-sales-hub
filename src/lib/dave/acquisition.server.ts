@@ -19,7 +19,9 @@ export function acquisitionPayload(r: AcquisitionRequest): Record<string,Json> {
 /** Real deployed atomic routing, never an invented acquisition RPC. Finance stays in consented transcript. */
 export async function acquisitionTurn(entry: ShoppingEntry,messages: ServiceMessage[],rules?:WantedVehicle[],tools?:VisitTools,enabled=CUSTOMER_QR_SUBMISSION_ENABLED):Promise<string|null>{
   if(!messages.some(m=>(m.role==='customer'||m.role==='user')&&/oil change|\bservice\b/i.test(m.body)))return null;
-  const plan=planAcquisition(messages,rules??await loadWanted(entry));
+  let criteria:WantedVehicle[];
+  try{criteria=rules??await loadWanted(entry);}catch{return 'I couldn’t check the dealership’s wanted list right now. Please ask the service desk; there’s no obligation to trade or sell.';}
+  const plan=planAcquisition(messages,criteria);
   if(!plan)return null;
   if(!plan.request)return plan.reply;
   const lastDave=[...messages].reverse().find(m=>m.role==='dave'||m.role==='assistant');
@@ -38,7 +40,7 @@ export async function acquisitionTurn(entry: ShoppingEntry,messages: ServiceMess
       const t=tools??deployedTools('sign');
       const chat=await t.get(entry.access);
       if(chat.submitted)return 'Your earlier request is already with the team; I haven’t sent another.';
-      const payload={...acquisitionPayload(r),tradeConsent:true,trade:{year:r.vehicle.year,make:r.vehicle.make,model:r.vehicle.model,mileage:r.vehicle.mileage},vehicleId:null,interest:`Acquisition ${r.intent}; wanted matches ${r.matches.join(', ')}`.slice(0,300),appointmentKind:'appraisal',requestedTime:`Pending appraisal; waiting ${r.location}`.slice(0,200)};
+      const payload={...acquisitionPayload(r),tradeConsent:true,trade:{year:r.vehicle.year,make:r.vehicle.make,model:r.vehicle.model,mileage:r.vehicle.mileage},vehicleId:null,interest:`Acquisition ${r.intent}; ${r.vehicle.trim}; wanted: ${criteria.filter(x=>r.matches.includes(x.id)).map(x=>`${x.make} ${x.model}: ${x.reason}`).join('; ')}`.slice(0,300),appointmentKind:'appraisal',requestedTime:`Pending appraisal; waiting ${r.location}`.slice(0,200)};
       if(!await t.submit(entry.access,payload))throw Error('Not confirmed');
     } else {
       const t=tools??deployedTools();const chat=await t.get(entry.access);
