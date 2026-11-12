@@ -46,11 +46,13 @@ export const qrChatTurn=createServerFn({method:'POST'}).inputValidator(d=>z.obje
  // Admit the turn (per-chat cap, pacing, idempotency) BEFORE any paid AI call.
  const sb=client(process.env['SUPABASE_URL'],process.env['SUPABASE_PUBLISHABLE_KEY']);const r=await sb.rpc('dave_qr_turn',{_secret:data.secret,_request:data.request,_message:redactCreditScore(data.message),_criteria:data.criteria as Json});if(r.error)throw Error(r.error.message);
  const {generateResponse}=await import('@lovable.dev/ai-gateway');
- const service=serviceDiscovery(data.message)??colorPivotReply(shop.preferences.hasColorAlternatives,false);
+ const {acquisitionTurn}=await import('./acquisition.server');
+ const acquisitionReply=await acquisitionTurn(entry,messages);
+ const service=acquisitionReply??serviceDiscovery(data.message)??colorPivotReply(shop.preferences.hasColorAlternatives,false);
  const intel=selected?await (await import('./vehicle-intel.server')).vehicleIntel(selected):null;
  const ai=service?null:await generateResponse({model:'openai/gpt-6-astra',reasoning:{effort:'low'},instructions:daveSalesPrompt(ctx.dealer,'en'),input:JSON.stringify({ENTRY:'dealership signage',VEHICLE:shop.active,INTEL:intel,SHOPPING:shop.vehicles,PREFERENCES:shop.preferences,NEEDS:needsContext(needsFromMessages(messages),shop.active,shop.vehicles,true),recent:ctx.transcript.slice(-16),shopper:redactCreditScore(data.message)})});
  const body=service??ai?.output.flatMap(i=>i.type==='message'?i.content.flatMap(c=>c.type==='output_text'?[c.text]:[]):[]).join('')??'';
- const safe=guardReply(body,{price:shop.active?.price??null,msrp:null,mileage:shop.active?.mileage??null});
+ const safe=acquisitionReply??guardReply(body,{price:shop.active?.price??null,msrp:null,mileage:shop.active?.mileage??null});
  const response={...(r.data as unknown as {reply:string;inventory:DealerInventory}),reply:safe,inventory:await rankedSignInventory(data.secret,data.criteria,0)};
  // Existing RPC owns turn admission/idempotency; replace only this request's appended reply.
  if(ctx.signChatId&&prior?.data){const transcript=[...ctx.transcript,{role:'customer',body:redactCreditScore(data.message)},{role:'dave',body:safe}];const updated=await a.from('dave_qr_chats').update({transcript:transcript as Json,last_response:response as unknown as Json}).eq('id',ctx.signChatId).eq('last_request',data.request).eq('turns',prior.data.turns+1).select('id');if(updated.error||!updated.data?.length)throw Error('Conversation changed. Please refresh before continuing');}

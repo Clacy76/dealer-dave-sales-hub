@@ -6,7 +6,7 @@ import { CUSTOMER_QR_SUBMISSION_ENABLED } from '../release-gates';
 export type VisitChat = { token: string; submitted: boolean; transcript: VisitMessage[] };
 export type VisitTools = { get: (secret: string) => Promise<VisitChat>; submit: (secret: string, input: Record<string, Json>) => Promise<boolean> };
 /** Uses only the deployed atomic vehicle_chat_submit contract. No privileged multi-write bypass. */
-function deployedTools(): VisitTools {
+export function deployedTools(kind: 'vehicle' | 'sign' = 'vehicle'): VisitTools {
   const url = process.env['SUPABASE_URL'], key = process.env['SUPABASE_PUBLISHABLE_KEY'];
   if (!url || !key) throw Error('Request service unavailable');
   const sb = createClient<Database>(url, key, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: (input, init) => {
@@ -16,12 +16,19 @@ function deployedTools(): VisitTools {
   } } });
   return {
     async get(secret) {
+      if(kind==='sign') {
+        const {authorizeShopping}=await import('./shopping.server');const ctx=await authorizeShopping({kind:'sign',access:secret});
+        const {supabaseAdmin:a}=await import('@/integrations/supabase/client.server');
+        const r=await a.from('dave_qr_chats').select('conversation_id').eq('id',ctx.signChatId??'').maybeSingle();
+        if(r.error||!r.data)throw Error('Chat expired');
+        return {token:'',submitted:!!r.data.conversation_id,transcript:ctx.transcript};
+      }
       const r = await sb.rpc('vehicle_chat_get', { _secret: secret });
       if (r.error || !r.data) throw Error('Chat expired');
       return r.data as unknown as VisitChat;
     },
     async submit(secret, input) {
-      const r = await sb.rpc('vehicle_chat_submit', { _secret: secret, _input: input });
+      const r = await sb.rpc(kind==='sign'?'dave_qr_submit':'vehicle_chat_submit', { _secret: secret, _input: input });
       if (r.error) throw Error('Request not confirmed');
       return typeof r.data === 'object' && r.data !== null && !Array.isArray(r.data) && r.data['queued'] === true;
     },
