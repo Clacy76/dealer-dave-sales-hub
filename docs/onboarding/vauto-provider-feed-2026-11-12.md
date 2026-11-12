@@ -8,6 +8,10 @@ No vAuto API connection, provider ID, production endpoint, filename, schema or l
 
 The approximately 1 KB July 2026 `vauto_vehicle_import...` file seen on Cloudways is stale and is not used, read, treated as a sample or considered authorization. Cloudways, DealerIQ 1, DealerSync delivery, QXO/SRS/ABC and Google Drive are unchanged.
 
+## Dealer-group rooftop preparation
+
+Rockwall, Sherman and Volkswagen of Richardson now have a ready-to-configure group worksheet in Integrations. The parent organization is a label only, never an access-control or inventory boundary. Each row selects a distinct existing dealership record and separately records its non-secret vAuto account/rooftop ID, pending CSV/XML format, requested authorized pathway and independent schedule preference. Saving requires that store's owner and writes an authorization-pending preparation record; it creates no source, credential, schedule or import. Each row links to that store's own Integrations page for later source creation, mapping and authorized-sample preview. Duplicate dealership assignments are rejected. Rockwall/Sherman data is not required now, and the old July 23 file is never read or imported.
+
 ## Implemented
 
 - Integrations has separate DealerSync and vAuto owner-only dry-run sections.
@@ -28,6 +32,11 @@ For **each rooftop independently**:
 5. Run the owner-only local dry-run in Integrations and reconcile duplicates, missing DealerIDs, stale files, identity conflicts and photo mappings. A clean dry-run is not import approval.
 6. After isolated schema/bucket provisioning and synthetic end-to-end validation, provision that source's signing secret through the existing one-time secure flow. Never send credentials in chat or email.
 7. Obtain separate owner approval before source activation, publication or any independent delivery schedule. Missing vehicles remain review-only and photos are not fetched or published by this pipeline.
+
+## Multi-rooftop verification
+
+- 27/27 targeted tests passed at 04:10 UTC, including distinct-dealer enforcement, pending state, credential-field exclusion and prior vAuto/DealerSync isolation checks.
+- Type check passed. Signed-in owner preview displayed Rockwall, Sherman and Richardson forms with independent pending states and the old-file warning, with no page errors. No setup was saved and no source was created.
 
 ## Verification
 
