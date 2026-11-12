@@ -11,6 +11,7 @@
 
 ## Architecture rules
 - Photo CSV review is local metadata-only with exact HiLine identity matching and default-empty host/rights approvals; auto-splitting only recognizes boundaries before URL starts or string JSON arrays, diagnostics use static redacted structures and never upgrade HTTP. No remote images are fetched until a protected egress and provenance persistence contract exists.
+- HiLine photo transfer prepares owner-local hashed manifests for an isolated Python/Pillow IP-pinned helper; server readiness rechecks owner membership. No runtime URL fetch or photo commit until provider rights, isolated validation and durable receipts are verified; helper code is not installed or activated by preparation.
 - Integration provider visibility uses an explicit dealership-ID allowlist in provider-visibility.ts; provider preparation stays separate from database authorization and feed activation, avoiding name-based scope and shared-backend changes.
 - Dealership data isolation is enforced in Postgres RLS via security-definer helpers (`is_member`, `has_dealership_role`, `has_role`); never rely on hidden navigation for access control.
 - Platform roles live in `user_roles`; dealership roles live in `memberships` (per dealership/location). Never store roles on profiles.

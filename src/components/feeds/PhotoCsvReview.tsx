@@ -4,6 +4,9 @@ import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { supabase } from "@/integrations/supabase/client";
 import { photoCsvHeaders, reviewPhotoCsv } from "@/lib/inventory/photo-csv";
+import { useServerFn } from "@tanstack/react-start";
+import { getOwnerPhotoTransferStatus } from "@/lib/inventory/photo-transfer.functions";
+import { DEALERSYNC_PHOTO_PERMISSION_REQUEST, preparePhotoTransfer } from "@/lib/inventory/photo-transfer";
 
 export function PhotoCsvReview({ dealershipId }: { dealershipId: string }) {
   const [text, setText] = useState("");
@@ -14,6 +17,23 @@ export function PhotoCsvReview({ dealershipId }: { dealershipId: string }) {
   const [review, setReview] = useState<ReturnType<typeof reviewPhotoCsv> | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const statusFn = useServerFn(getOwnerPhotoTransferStatus);
+  const [transferStatus, setTransferStatus] = useState<Awaited<ReturnType<typeof statusFn>> | null>(null);
+  function download(name: string, contents: string, type: string) {
+    const url = URL.createObjectURL(new Blob([contents], { type }));
+    const link = document.createElement("a"); link.href = url; link.download = name; link.click(); URL.revokeObjectURL(url);
+  }
+  async function prepare() {
+    setBusy(true); setError("");
+    try {
+      const status = await statusFn({ data: { dealershipId } }); setTransferStatus(status);
+      const { data, error: failure } = await supabase.from("vehicles").select("id,dealership_id,vin,stock_number").eq("dealership_id", dealershipId).order("id").limit(5000);
+      if (failure) throw new Error("Vehicle identities could not be rechecked.");
+      const manifest = await preparePhotoTransfer(text, columns, data ?? [], dealershipId);
+      download("hiline-private-photo-manifest.json", JSON.stringify(manifest, null, 2), "application/json");
+    } catch (e) { setError(e instanceof Error ? e.message : "Preparation failed."); }
+    finally { setBusy(false); }
+  }
   async function choose(file?: File) {
     setReview(null); setError(""); setColumns([]); setHeaders([]); setText(""); setRights(false);
     if (!file) return;
@@ -60,6 +80,17 @@ export function PhotoCsvReview({ dealershipId }: { dealershipId: string }) {
       <p>HTTPS token rejections: {Object.entries(review.httpsReasons).map(([name, count]) => `${name}: ${count}`).join(" · ") || "None"}</p>
       <p>{review.recommendation}</p>
       <p className="text-warning">Photo downloading blocked: the actual source hosts, redistribution rights and protected image retrieval are not approved yet.</p>
+      {review.urls > 0 && review.hosts.length === 1 && review.hosts[0] === "images.dealersync.com" && <div className="space-y-2 border-t pt-3">
+        <h3 className="font-semibold">HiLine private photo transfer · Approval pending</h3>
+        <p>Recognized source: images.dealersync.com. Owner permission alone does not verify provider terms. No download job is active.</p>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" onClick={() => download("dealersync-hiline-photo-permission-request.txt", DEALERSYNC_PHOTO_PERMISSION_REQUEST, "text/plain")}>Download provider permission request</Button>
+          <Button variant="outline" disabled={busy || !rights || review.conflicts > 0 || review.unmatched > 0 || review.rejected > 0} onClick={() => void prepare()}>Prepare private manifest locally</Button>
+          <Button disabled>Import photos — blocked</Button>
+        </div>
+        <p className="text-xs text-muted-foreground">The downloaded manifest contains private source URLs. Keep it private; do not paste it into chat. Preparing it does not fetch photos or change saved records.</p>
+        {transferStatus && <p>Owner {transferStatus.owner} · {transferStatus.photoRows} saved photos · {transferStatus.state}: provider rights, protected retrieval and durable import receipts pending.</p>}
+      </div>}
     </div>}
     <p className="text-xs text-muted-foreground">For photos available on your computer now: open the matched vehicle → Upload photos. Existing photos remain unchanged.</p>
   </section>;
