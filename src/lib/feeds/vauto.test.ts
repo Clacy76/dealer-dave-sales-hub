@@ -65,11 +65,13 @@ describe("provider-neutral vAuto preparation with synthetic XML", () => {
     const existing = vi.fn(async (id: string) => { expect(id).toBe(dealer); return []; });
     const store: StagedFeedStore = {
       reserve: vi.fn(async () => ({ ...receipt })), putAndVerify: vi.fn(async () => {}),
-      finalize: vi.fn(async () => ({ ...receipt, status: "stored" })),
-      claim: vi.fn(async () => ({ ...receipt, status: "processing", leaseToken: "lease", attempts: 1 })),
+      finalize: vi.fn(async (): Promise<DurableReceipt> => ({ ...receipt, status: "stored" })),
+      claim: vi.fn(async (): Promise<DurableReceipt> => ({ ...receipt, status: "processing", leaseToken: "lease", attempts: 1 })),
       activation: vi.fn(async () => activation), existing, hold: vi.fn(async () => {}), fail: vi.fn(async () => {}), commit,
     };
-    expect((await receivePreparedReceipt(p, modified, store)).status).toBe("imported");
+    const result = await receivePreparedReceipt(p, modified, store);
+    expect(store.hold).not.toHaveBeenCalled();
+    expect(result.status).toBe("imported");
     expect(existing).toHaveBeenCalledWith(dealer); expect(existing).not.toHaveBeenCalledWith(otherDealer); expect(commit).toHaveBeenCalledTimes(1);
   });
   it("prepares a per-rooftop partner request without claiming API access or a known schema", () => {

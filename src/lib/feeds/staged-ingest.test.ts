@@ -24,7 +24,7 @@ async function fixture(body = csv) {
   const headers = ["DealerID", "VIN", "Stock", "Year", "Make", "Model", "Price", "Photos"];
   const review: StagedReviewInput = {
     sourceId: source.id, dealershipId: dealer, provider: "DealerSync", providerDealerId: "HiLineMotors",
-    fileName: "dealersync-dealeriq.csv", headers,
+    fileName: "dealersync-dealeriq.csv", format: "csv", headers,
     mapping: { vin: "VIN", stock_number: "Stock", year: "Year", make: "Make", model: "Model", price: "Price" },
     imageColumn: "Photos", minRows: 1, maxMissingPercent: 20, fullSnapshotConfirmed: true, consent: true, photosAuthorized: false,
   };
