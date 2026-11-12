@@ -59,10 +59,13 @@ function ImportPage() {
   const diff = inventoryDiff(result.valid, existing);
   const photos = photoColumns(headers);
 
+  if (dealerSync && !roles.includes("owner")) return <p>Only the dealership owner can approve a DealerSync import.</p>;
   if (!canEditInventory(roles)) return <p>Only owners, sales managers and inventory staff can import inventory.</p>;
 
   async function onFile(f: File | undefined) {
     if (!f) return;
+    setApproved(false);
+    if (dealerSync && f.name !== DEALERSYNC_FILE_NAME) { setFile(null); toast.error(`Choose ${DEALERSYNC_FILE_NAME} for this owner approval.`); return; }
     if (f.size > 10 * 1024 * 1024) { toast.error("File is larger than 10 MB"); return; }
     const text = await f.text();
     let parsed: string[][];
@@ -73,50 +76,59 @@ function ImportPage() {
   }
 
   async function commit() {
-    if (!file || scopeErrors.length || result.valid.length === 0) return;
+    if (!file || scopeErrors.length || result.valid.length === 0 || (dealerSync && !approved)) return;
     setBusy(true);
     try {
-    const { data, error } = await supabase.rpc("commit_inventory_import", {
-      _dealership_id: dealershipId,
-      _location_id: (locationId || null) as string,
-      _file_name: file.name,
-      _file_sha256: await sha256(file.text),
-      _mode: mode,
-      _mapping: Object.fromEntries(Object.entries(mapping).map(([k, i]) => [k, headers[i as number]])),
-      _rows: result.valid,
-      _errors: result.errors,
-      _total_rows: body.length,
-    });
-    setBusy(false);
-    if (error) { toast.error(`Import failed, nothing was changed: ${error.message}`); return; }
-    // Separate pending mappings from inventory facts. Never replace a destination on reimport.
-    const mappingRows = result.valid.filter(r => r.data.original_vehicle_url && r.data.external_vehicle_id);
-    if (mappingRows.length) {
-      const { data: stored = [] } = await supabase.from("vehicles").select("id, vin, stock_number").eq("dealership_id", dealershipId);
-      let failed = 0;
-      for (const row of mappingRows) {
-        const matches = (stored ?? []).filter(v => (row.data.vin && v.vin === row.data.vin) || (row.data.stock_number && v.stock_number === row.data.stock_number));
-        const match = matches.length === 1 ? matches[0] : undefined;
-        if (!match) { failed++; continue; }
-        const { data: existing } = await supabase.from("vehicle_destinations").select("destination_url, external_vehicle_id").eq("vehicle_id", match.id).maybeSingle();
-        if (existing) {
-          if (existing.destination_url !== row.data.original_vehicle_url || existing.external_vehicle_id !== row.data.external_vehicle_id) failed++;
-          continue;
-        }
-        const { data: connection } = await supabase.from("print_connections").select("external_dealer_id").eq("dealership_id", dealershipId).maybeSingle();
-        if (!row.data.external_dealer_id || connection?.external_dealer_id !== row.data.external_dealer_id) { failed++; continue; }
-        const { error: mappingError } = await supabase.rpc("set_vehicle_destination", { _dealership_id: dealershipId, _vehicle_id: match.id, _external_id: String(row.data.external_vehicle_id), _url: String(row.data.original_vehicle_url), _provenance: `CSV ${file.name}, row ${row.row_number}; pending manager verification`, _verified: false, _replace: false });
-        if (mappingError) failed++;
+      let data: string | null = null;
+      if (dealerSync) {
+        const approvedImport = await importOwnerDealerSyncCsv({ data: {
+          dealershipId, fileName: file.name, fileText: file.text, mapping,
+          expectedDiff: diff, approved: true,
+        } });
+        data = approvedImport.importId;
+      } else {
+        const result = await supabase.rpc("commit_inventory_import", {
+          _dealership_id: dealershipId,
+          _location_id: (locationId || null) as string,
+          _file_name: file.name,
+          _file_sha256: await sha256(file.text),
+          _mode: mode,
+          _mapping: Object.fromEntries(Object.entries(mapping).map(([k, i]) => [k, headers[i as number]])),
+          _rows: result.valid,
+          _errors: result.errors,
+          _total_rows: body.length,
+        });
+        if (result.error) { toast.error(`Import failed, nothing was changed: ${result.error.message}`); return; }
+        data = result.data;
       }
-      if (failed) toast.warning(`${failed} destination mappings need manager review; existing destinations were preserved.`);
-      qc.invalidateQueries({ queryKey: ["print-destinations", dealershipId] });
-    }
-    qc.invalidateQueries({ queryKey: ["vehicles", dealershipId] });
-    qc.invalidateQueries({ queryKey: ["inventory-imports", dealershipId] });
-    qc.invalidateQueries({ queryKey: ["inventory-conflicts", dealershipId] });
-    toast.success("Import finished");
-    void data;
-    nav({ to: "/d/$dealershipId/inventory/imports", params: { dealershipId } });
+      // Separate pending mappings from inventory facts. Never replace a destination on reimport.
+      const mappingRows = result.valid.filter(r => r.data.original_vehicle_url && r.data.external_vehicle_id);
+      if (mappingRows.length) {
+        const { data: stored = [] } = await supabase.from("vehicles").select("id, vin, stock_number").eq("dealership_id", dealershipId);
+        let failed = 0;
+        for (const row of mappingRows) {
+          const matches = (stored ?? []).filter(v => (row.data.vin && v.vin === row.data.vin) || (row.data.stock_number && v.stock_number === row.data.stock_number));
+          const match = matches.length === 1 ? matches[0] : undefined;
+          if (!match) { failed++; continue; }
+          const { data: existing } = await supabase.from("vehicle_destinations").select("destination_url, external_vehicle_id").eq("vehicle_id", match.id).maybeSingle();
+          if (existing) {
+            if (existing.destination_url !== row.data.original_vehicle_url || existing.external_vehicle_id !== row.data.external_vehicle_id) failed++;
+            continue;
+          }
+          const { data: connection } = await supabase.from("print_connections").select("external_dealer_id").eq("dealership_id", dealershipId).maybeSingle();
+          if (!row.data.external_dealer_id || connection?.external_dealer_id !== row.data.external_dealer_id) { failed++; continue; }
+          const { error: mappingError } = await supabase.rpc("set_vehicle_destination", { _dealership_id: dealershipId, _vehicle_id: match.id, _external_id: String(row.data.external_vehicle_id), _url: String(row.data.original_vehicle_url), _provenance: `CSV ${file.name}, row ${row.row_number}; pending manager verification`, _verified: false, _replace: false });
+          if (mappingError) failed++;
+        }
+        if (failed) toast.warning(`${failed} destination mappings need manager review; existing destinations were preserved.`);
+        qc.invalidateQueries({ queryKey: ["print-destinations", dealershipId] });
+      }
+      qc.invalidateQueries({ queryKey: ["vehicles", dealershipId] });
+      qc.invalidateQueries({ queryKey: ["inventory-imports", dealershipId] });
+      qc.invalidateQueries({ queryKey: ["inventory-conflicts", dealershipId] });
+      toast.success("Import finished");
+      void data;
+      nav({ to: "/d/$dealershipId/inventory/imports", params: { dealershipId } });
     } catch (error) { toast.error(error instanceof Error ? error.message : "Import failed. Check import history before retrying."); }
     finally { setBusy(false); }
   }
