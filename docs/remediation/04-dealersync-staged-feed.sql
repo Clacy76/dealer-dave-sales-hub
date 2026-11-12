@@ -6,7 +6,8 @@ CREATE TABLE public.feed_source_activation (
   dealership_id uuid NOT NULL REFERENCES public.dealerships(id) ON DELETE CASCADE,
   provider text NOT NULL CHECK (provider IN ('DealerSync','vAuto','CDK','Reynolds','Other')),
   provider_dealer_id text NOT NULL CHECK (char_length(provider_dealer_id) BETWEEN 1 AND 120),
-  file_name text NOT NULL CHECK (file_name ~ '^[^/\\''\r\n]+\.[cC][sS][vV]$'),
+  file_name text NOT NULL CHECK (file_name ~ '^[^/\\''\r\n]+\.([cC][sS][vV]|[xX][mM][lL])$'),
+  format text NOT NULL DEFAULT 'csv' CHECK (format IN ('csv','xml')),
   headers jsonb NOT NULL,
   header_sha256 text NOT NULL CHECK (header_sha256 ~ '^[a-f0-9]{64}$'),
   mapping jsonb NOT NULL DEFAULT '{}'::jsonb,
@@ -64,7 +65,7 @@ CREATE INDEX feed_delivery_receipts_owner_status ON public.feed_delivery_receipt
 CREATE INDEX feed_delivery_receipts_retry ON public.feed_delivery_receipts(status, retry_after) WHERE status IN ('stored','processing');
 
 CREATE FUNCTION public.save_feed_source_activation(
-  _source_id uuid, _provider text, _provider_dealer_id text, _file_name text,
+  _source_id uuid, _provider text, _provider_dealer_id text, _file_name text, _format text,
   _headers jsonb, _header_sha256 text, _mapping jsonb, _image_column text,
   _min_rows integer, _max_missing_percent numeric, _full_snapshot_confirmed boolean,
   _consent_confirmed boolean, _photos_authorized boolean
@@ -76,15 +77,15 @@ BEGIN
   IF s.id IS NULL OR NOT public.has_dealership_role(auth.uid(),s.dealership_id,ARRAY['owner']::public.dealership_role[]) THEN
     RAISE EXCEPTION 'Only the dealership owner can review feed mapping' USING ERRCODE='42501';
   END IF;
-  IF s.transport<>'webhook_push' OR s.format<>'csv' THEN RAISE EXCEPTION 'A signed CSV push source is required'; END IF;
+  IF s.transport<>'webhook_push' OR s.format NOT IN ('csv','xml') OR s.format<>_format THEN RAISE EXCEPTION 'A matching signed CSV or XML push source is required'; END IF;
   IF jsonb_typeof(_headers)<>'array' OR jsonb_array_length(_headers) NOT BETWEEN 4 AND 200 THEN RAISE EXCEPTION 'Invalid headers'; END IF;
   IF jsonb_typeof(_mapping)<>'object' OR _mapping='{}'::jsonb THEN RAISE EXCEPTION 'Mapping is required'; END IF;
   IF _header_sha256 !~ '^[a-f0-9]{64}$' OR _provider_dealer_id !~ '.{1,120}' THEN RAISE EXCEPTION 'Invalid activation review'; END IF;
   IF NOT _full_snapshot_confirmed OR NOT _consent_confirmed THEN RAISE EXCEPTION 'Full-snapshot and authorization confirmations are required'; END IF;
   UPDATE public.feed_sources SET mapping=_mapping,updated_at=now() WHERE id=_source_id;
-  INSERT INTO public.feed_source_activation(source_id,dealership_id,provider,provider_dealer_id,file_name,headers,header_sha256,mapping,image_column,min_rows,max_missing_percent,full_snapshot_confirmed,consent_confirmed,photos_authorized,active,reviewed_by,reviewed_at)
-  VALUES(_source_id,s.dealership_id,_provider,trim(_provider_dealer_id),_file_name,_headers,lower(_header_sha256),_mapping,coalesce(_image_column,''),_min_rows,_max_missing_percent,true,true,coalesce(_photos_authorized,false),false,auth.uid(),now())
-  ON CONFLICT(source_id) DO UPDATE SET provider=EXCLUDED.provider,provider_dealer_id=EXCLUDED.provider_dealer_id,file_name=EXCLUDED.file_name,
+  INSERT INTO public.feed_source_activation(source_id,dealership_id,provider,provider_dealer_id,file_name,format,headers,header_sha256,mapping,image_column,min_rows,max_missing_percent,full_snapshot_confirmed,consent_confirmed,photos_authorized,active,reviewed_by,reviewed_at)
+  VALUES(_source_id,s.dealership_id,_provider,trim(_provider_dealer_id),_file_name,_format,_headers,lower(_header_sha256),_mapping,coalesce(_image_column,''),_min_rows,_max_missing_percent,true,true,coalesce(_photos_authorized,false),false,auth.uid(),now())
+  ON CONFLICT(source_id) DO UPDATE SET provider=EXCLUDED.provider,provider_dealer_id=EXCLUDED.provider_dealer_id,file_name=EXCLUDED.file_name,format=EXCLUDED.format,
     headers=EXCLUDED.headers,header_sha256=EXCLUDED.header_sha256,mapping=EXCLUDED.mapping,image_column=EXCLUDED.image_column,
     min_rows=EXCLUDED.min_rows,max_missing_percent=EXCLUDED.max_missing_percent,full_snapshot_confirmed=true,consent_confirmed=true,
     photos_authorized=EXCLUDED.photos_authorized,active=false,reviewed_by=auth.uid(),reviewed_at=now(),activated_by=NULL,activated_at=NULL,updated_at=now()
@@ -93,8 +94,8 @@ BEGIN
   VALUES(s.dealership_id,auth.uid(),'feed.mapping_reviewed','feed_source',s.id,jsonb_build_object('header_sha256',_header_sha256,'active',false));
   RETURN a;
 END $$;
-REVOKE ALL ON FUNCTION public.save_feed_source_activation(uuid,text,text,text,jsonb,text,jsonb,text,integer,numeric,boolean,boolean,boolean) FROM PUBLIC,anon,service_role;
-GRANT EXECUTE ON FUNCTION public.save_feed_source_activation(uuid,text,text,text,jsonb,text,jsonb,text,integer,numeric,boolean,boolean,boolean) TO authenticated;
+REVOKE ALL ON FUNCTION public.save_feed_source_activation(uuid,text,text,text,text,jsonb,text,jsonb,text,integer,numeric,boolean,boolean,boolean) FROM PUBLIC,anon,service_role;
+GRANT EXECUTE ON FUNCTION public.save_feed_source_activation(uuid,text,text,text,text,jsonb,text,jsonb,text,integer,numeric,boolean,boolean,boolean) TO authenticated;
 
 CREATE FUNCTION public.set_feed_source_activation_active(_source_id uuid,_active boolean,_actor_id uuid)
 RETURNS public.feed_source_activation LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$
@@ -121,7 +122,8 @@ BEGIN
     RAISE EXCEPTION 'Feed is not active for staged full-snapshot delivery' USING ERRCODE='42501';
   END IF;
   IF _delivery_id !~ '^[A-Za-z0-9_-]{8,128}$' OR _content_sha256 !~ '^[a-f0-9]{64}$' OR _bytes NOT BETWEEN 1 AND 15728640 THEN RAISE EXCEPTION 'Invalid receipt'; END IF;
-  IF _object_path<>s.dealership_id||'/'||s.id||'/'||_delivery_id||'/'||_content_sha256||'.csv' THEN RAISE EXCEPTION 'Invalid private object path'; END IF;
+  IF s.format NOT IN ('csv','xml') OR s.format<>a.format THEN RAISE EXCEPTION 'Feed format mismatch'; END IF;
+  IF _object_path<>s.dealership_id||'/'||s.id||'/'||_delivery_id||'/'||_content_sha256||'.'||a.format THEN RAISE EXCEPTION 'Invalid private object path'; END IF;
   SELECT * INTO r FROM public.feed_delivery_receipts WHERE source_id=_source_id AND (delivery_id=_delivery_id OR content_sha256=_content_sha256) ORDER BY received_at LIMIT 1;
   IF r.id IS NOT NULL THEN
     IF r.delivery_id=_delivery_id AND r.content_sha256<>_content_sha256 THEN RAISE EXCEPTION 'Delivery id was reused for different bytes' USING ERRCODE='23505'; END IF;
