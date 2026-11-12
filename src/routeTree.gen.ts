@@ -70,7 +70,6 @@ import { Route as AuthenticatedDDealershipIdStipsRouteImport } from './routes/_a
 import { Route as AuthenticatedDDealershipIdTeamRouteImport } from './routes/_authenticated/d.$dealershipId.team'
 import { Route as AuthenticatedDDealershipIdTestDaveRouteImport } from './routes/_authenticated/d.$dealershipId.test-dave'
 import { Route as ApiPublicFeedsSourceIdRouteImport } from './routes/api/public/feeds/$sourceId'
-import { Route as ApiPublicJobsDriveFeedSyncRouteImport } from './routes/api/public/jobs/drive-feed-sync'
 import { Route as ApiPublicJobsFeedSyncRouteImport } from './routes/api/public/jobs/feed-sync'
 import { Route as ApiPublicJobsStipRetentionRouteImport } from './routes/api/public/jobs/stip-retention'
 import { Route as ApiPublicRenquestAccessRouteImport } from './routes/api/public/renquest/access'
@@ -432,12 +431,6 @@ const ApiPublicFeedsSourceIdRoute = ApiPublicFeedsSourceIdRouteImport.update({
   path: '/api/public/feeds/$sourceId',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiPublicJobsDriveFeedSyncRoute =
-  ApiPublicJobsDriveFeedSyncRouteImport.update({
-    id: '/api/public/jobs/drive-feed-sync',
-    path: '/api/public/jobs/drive-feed-sync',
-    getParentRoute: () => rootRouteImport,
-  } as any)
 const ApiPublicJobsFeedSyncRoute = ApiPublicJobsFeedSyncRouteImport.update({
   id: '/api/public/jobs/feed-sync',
   path: '/api/public/jobs/feed-sync',
@@ -602,7 +595,6 @@ export interface FileRoutesByFullPath {
   '/d/$dealershipId/team': typeof AuthenticatedDDealershipIdTeamRoute
   '/d/$dealershipId/test-dave': typeof AuthenticatedDDealershipIdTestDaveRoute
   '/api/public/feeds/$sourceId': typeof ApiPublicFeedsSourceIdRoute
-  '/api/public/jobs/drive-feed-sync': typeof ApiPublicJobsDriveFeedSyncRoute
   '/api/public/jobs/feed-sync': typeof ApiPublicJobsFeedSyncRoute
   '/api/public/jobs/stip-retention': typeof ApiPublicJobsStipRetentionRoute
   '/api/public/renquest/access': typeof ApiPublicRenquestAccessRoute
@@ -681,7 +673,6 @@ export interface FileRoutesByTo {
   '/d/$dealershipId/team': typeof AuthenticatedDDealershipIdTeamRoute
   '/d/$dealershipId/test-dave': typeof AuthenticatedDDealershipIdTestDaveRoute
   '/api/public/feeds/$sourceId': typeof ApiPublicFeedsSourceIdRoute
-  '/api/public/jobs/drive-feed-sync': typeof ApiPublicJobsDriveFeedSyncRoute
   '/api/public/jobs/feed-sync': typeof ApiPublicJobsFeedSyncRoute
   '/api/public/jobs/stip-retention': typeof ApiPublicJobsStipRetentionRoute
   '/api/public/renquest/access': typeof ApiPublicRenquestAccessRoute
@@ -764,7 +755,6 @@ export interface FileRoutesById {
   '/_authenticated/d/$dealershipId/team': typeof AuthenticatedDDealershipIdTeamRoute
   '/_authenticated/d/$dealershipId/test-dave': typeof AuthenticatedDDealershipIdTestDaveRoute
   '/api/public/feeds/$sourceId': typeof ApiPublicFeedsSourceIdRoute
-  '/api/public/jobs/drive-feed-sync': typeof ApiPublicJobsDriveFeedSyncRoute
   '/api/public/jobs/feed-sync': typeof ApiPublicJobsFeedSyncRoute
   '/api/public/jobs/stip-retention': typeof ApiPublicJobsStipRetentionRoute
   '/api/public/renquest/access': typeof ApiPublicRenquestAccessRoute
@@ -847,7 +837,6 @@ export interface FileRouteTypes {
     | '/d/$dealershipId/team'
     | '/d/$dealershipId/test-dave'
     | '/api/public/feeds/$sourceId'
-    | '/api/public/jobs/drive-feed-sync'
     | '/api/public/jobs/feed-sync'
     | '/api/public/jobs/stip-retention'
     | '/api/public/renquest/access'
@@ -926,7 +915,6 @@ export interface FileRouteTypes {
     | '/d/$dealershipId/team'
     | '/d/$dealershipId/test-dave'
     | '/api/public/feeds/$sourceId'
-    | '/api/public/jobs/drive-feed-sync'
     | '/api/public/jobs/feed-sync'
     | '/api/public/jobs/stip-retention'
     | '/api/public/renquest/access'
@@ -1008,7 +996,6 @@ export interface FileRouteTypes {
     | '/_authenticated/d/$dealershipId/team'
     | '/_authenticated/d/$dealershipId/test-dave'
     | '/api/public/feeds/$sourceId'
-    | '/api/public/jobs/drive-feed-sync'
     | '/api/public/jobs/feed-sync'
     | '/api/public/jobs/stip-retention'
     | '/api/public/renquest/access'
@@ -1050,7 +1037,6 @@ export interface RootRouteChildren {
   TalkTokenRoute: typeof TalkTokenRoute
   VTokenRoute: typeof VTokenRoute
   ApiPublicFeedsSourceIdRoute: typeof ApiPublicFeedsSourceIdRoute
-  ApiPublicJobsDriveFeedSyncRoute: typeof ApiPublicJobsDriveFeedSyncRoute
   ApiPublicJobsFeedSyncRoute: typeof ApiPublicJobsFeedSyncRoute
   ApiPublicJobsStipRetentionRoute: typeof ApiPublicJobsStipRetentionRoute
   ApiPublicRenquestAccessRoute: typeof ApiPublicRenquestAccessRoute
@@ -1488,13 +1474,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicFeedsSourceIdRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/public/jobs/drive-feed-sync': {
-      id: '/api/public/jobs/drive-feed-sync'
-      path: '/api/public/jobs/drive-feed-sync'
-      fullPath: '/api/public/jobs/drive-feed-sync'
-      preLoaderRoute: typeof ApiPublicJobsDriveFeedSyncRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/api/public/jobs/feed-sync': {
       id: '/api/public/jobs/feed-sync'
       path: '/api/public/jobs/feed-sync'
@@ -1823,7 +1802,6 @@ const rootRouteChildren: RootRouteChildren = {
   TalkTokenRoute: TalkTokenRoute,
   VTokenRoute: VTokenRoute,
   ApiPublicFeedsSourceIdRoute: ApiPublicFeedsSourceIdRoute,
-  ApiPublicJobsDriveFeedSyncRoute: ApiPublicJobsDriveFeedSyncRoute,
   ApiPublicJobsFeedSyncRoute: ApiPublicJobsFeedSyncRoute,
   ApiPublicJobsStipRetentionRoute: ApiPublicJobsStipRetentionRoute,
   ApiPublicRenquestAccessRoute: ApiPublicRenquestAccessRoute,

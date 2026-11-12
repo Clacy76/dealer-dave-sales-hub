@@ -4,7 +4,7 @@
 
 **Recommended: per-dealer signed HTTPS POST, automatically staged in private object storage, then validated and transactionally upserted. No Google Drive account or manually created folder.** This is not direct vendor database access: DealerSync never receives a database key or permission to write inventory itself.
 
-**Working in preview:** folder-free direct-delivery preparation, provider-request/authorization drafts, downloadable technical instructions, reusable exact-rooftop full-snapshot validation and an unwired signed-byte/receipt preparation module. Direct delivery is now the onboarding default; Drive is optional and collapsed. Existing guided setup remains owner/verified-email bound and saves only unsigned acknowledgement evidence. Nothing is submitted to DealerSync automatically.
+**Working in preview:** folder-free direct-delivery preparation, provider-request/authorization drafts, downloadable technical instructions, reusable exact-rooftop full-snapshot validation and an unwired signed-byte/receipt preparation module. Direct delivery is the onboarding default. Owner correction: personal Drive is prohibited entirely; all Drive inventory UI, server functions, network reader and callback have been removed. This project's Drive connection was successfully unlinked and its secrets removed; the workspace connection/account remains available to other projects. Existing guided setup remains owner/verified-email bound and saves only unsigned acknowledgement evidence. Nothing is submitted to DealerSync automatically.
 
 **Not implemented/active:** encrypted per-source credential provisioning, private quarantine bucket, durable receipt/queue adapter, leases/recovery, transactional receipt-to-import finalization, provider submission/e-sign, production direct ingestion. No source, credential, bucket, schedule, schema, vehicle or CRM row was created or changed by this work.
 
@@ -55,6 +55,15 @@ Private storage and receipt-ledger creation require isolated staging approval. A
 **Actual deployment is needed:** production does not get this turn's code until an explicitly approved publish; release lock, missing infrastructure and unprovisioned source additionally prevent ingest. No publishing/domain/DNS/provider charge/vendor message occurred.
 
 ## Verification
+
+### Owner correction follow-up — no personal Drive
+
+- Disconnect tool succeeded; subsequent connection listing confirms **not linked to this project**, with the workspace connection preserved. No manual unlink is needed and no Drive file/content API was called during this correction.
+- Removed Drive inventory UI, reader, server functions and scheduled callback. Moved pure validation into a provider-neutral snapshot module; direct delivery no longer imports any Drive module or credential.
+- **73 tests passed in seven files**, including permanent no-Drive runtime checks; the first test run had a test-environment setup failure, corrected before the passing rerun.
+- Authenticated desktop/mobile: Drive controls absent, direct instructions download and signed HTTPS onboarding verified, no Drive network calls, zero page errors, no mobile overflow. Empty receiver probe remains **503**. Screenshots inspected; latest compilation **build OK**.
+- No inventory/CRM/FTP changes, role changes, private storage/source/credential provisioning, schema changes or publication. Owner ASSIGNED status was verified in the immediately preceding read-only audit, not re-granted or newly retested here.
+- Next action: Alex confirms signed HTTPS support and supplies an authorized CSV; owner approves isolated staging/provisioning. Implement and test private durable storage, encrypted scoped credentials, receipts/leases and transactional import before approved deployment. No complete HiLine endpoint/credential is available today.
 
 - **74 tests passed in six files**, including 14 direct-delivery tests and a folder-free onboarding test, plus existing HMAC/body bounds, exact HiLine identity, blank/duplicate/missing-threshold and egress protections. All use fixtures, not a real DealerSync export.
 - Authenticated owner preview: direct delivery shown, draft instruction download verified, authorization link opens onboarding with signed HTTPS selected by default; desktop/mobile screenshots inspected, no horizontal overflow, zero page errors.

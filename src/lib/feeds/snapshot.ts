@@ -3,11 +3,10 @@ import { parseFeed, mappingFromNames, autoMapFeed, mappingToNames } from "./pars
 import { validateRows } from "@/lib/inventory/csv";
 import { dealerScopeErrors, inventoryDiff, type InventoryIdentity } from "@/lib/inventory/review";
 
-export const DRIVE_VERSION = "2026-11-12.v1";
-export const DRIVE_MAX_BYTES = 15 * 1024 * 1024;
-export const driveSetupSchema = z.object({
+export const SNAPSHOT_VERSION = "2026-11-12.v1";
+export const SNAPSHOT_MAX_BYTES = 15 * 1024 * 1024;
+export const snapshotSetupSchema = z.object({
   dealershipId: z.string().uuid(), provider: z.enum(["DealerSync", "vAuto", "CDK", "Reynolds", "Other"]),
-  folderId: z.string().trim().regex(/^[A-Za-z0-9_-]{10,200}$/),
   fileName: z.string().trim().min(1).max(180).regex(/^[^/\\'\r\n]+\.csv$/i).default("dealersync-dealeriq.csv"),
   providerDealerId: z.string().trim().min(1).max(120),
   mapping: z.record(z.string().min(1).max(200)).refine(m => Object.keys(m).length <= 30).default({}),
@@ -16,17 +15,7 @@ export const driveSetupSchema = z.object({
   maxMissingPercent: z.number().min(0).max(25).default(20),
   fullSnapshotConfirmed: z.literal(true), consent: z.literal(true), photosAuthorized: z.boolean().default(false),
 });
-export type DriveSetup = z.infer<typeof driveSetupSchema>;
-
-export function selectDriveFile(files: { id: string; name: string; parents?: string[]; trashed?: boolean; mimeType?: string; modifiedTime?: string; size?: string }[], setup: Pick<DriveSetup, "folderId" | "fileName">) {
-  const matches = files.filter(f => f.name === setup.fileName && !f.trashed && f.parents?.includes(setup.folderId));
-  if (matches.length !== 1) throw new Error(matches.length ? "Multiple matching CSV files: confirm a single authoritative file in this folder." : "The exact CSV file was not found in the authorized folder.");
-  const file = matches[0];
-  if (!file || !/^[A-Za-z0-9_-]{10,200}$/.test(file.id) || file.mimeType?.startsWith("application/vnd.google-apps.")) throw new Error("A regular CSV file is required; shortcuts and Google documents are not accepted.");
-  if (!file.modifiedTime || !Number.isFinite(Date.parse(file.modifiedTime))) throw new Error("Drive modification time is missing.");
-  if (!file.size || !/^\d+$/.test(file.size) || Number(file.size) < 1 || Number(file.size) > DRIVE_MAX_BYTES) throw new Error("CSV must contain bytes and be no larger than 15 MB.");
-  return file;
-}
+export type SnapshotSetup = z.infer<typeof snapshotSetupSchema>;
 
 /** Provenance only: never fetched, rendered or promoted to approved vehicle photos. */
 export function mapImageUrls(raw: string): { urls: string[]; rejected: number } {
@@ -43,9 +32,9 @@ export function mapImageUrls(raw: string): { urls: string[]; rejected: number } 
 }
 
 /** Full snapshot must be clean before even proposing missing-vehicle review. No writes. */
-export function reviewDriveSnapshot(text: string, setup: Omit<DriveSetup, "folderId">, existing: InventoryIdentity[], modifiedTime: string, now = Date.now()) {
+export function reviewInventorySnapshot(text: string, setup: SnapshotSetup, existing: InventoryIdentity[], modifiedTime: string, now = Date.now()) {
   const blockers: string[] = [];
-  if (new TextEncoder().encode(text).byteLength > DRIVE_MAX_BYTES) throw new Error("CSV exceeds 15 MB.");
+  if (new TextEncoder().encode(text).byteLength > SNAPSHOT_MAX_BYTES) throw new Error("CSV exceeds 15 MB.");
   const parsed = parseFeed(text, "csv");
   if (parsed.headers.some(h => !h.trim()) || new Set(parsed.headers).size !== parsed.headers.length) throw new Error("Blank or duplicate headers require a fresh export.");
   if (parsed.rows.length > 5000) throw new Error("CSV exceeds 5000 vehicles.");

@@ -18,7 +18,6 @@ import { PROVIDERS, TRANSPORTS, type ProviderId, type Transport } from "@/lib/fe
 import { safeFeedUrl } from "@/lib/feeds/security";
 import { saveFeedSecret, testFeed, runFeedNow } from "@/lib/feeds/feeds.functions";
 import { LIVE_FEED_INGESTION_ENABLED } from "@/lib/release-gates";
-import { DriveFeedSetup } from "@/components/feeds/DriveFeedSetup";
 import { DirectFeedSetup } from "@/components/feeds/DirectFeedSetup";
 
 export const Route = createFileRoute("/_authenticated/d/$dealershipId/integrations")({
@@ -71,7 +70,7 @@ function Integrations() {
         Imports update or add vehicles, never delete them, keep manual edits, and keep every vehicle's permanent QR code.
       </div>
 
-      {manager && <><DirectFeedSetup dealershipId={dealershipId} /><details className="mb-8"><summary className="cursor-pointer text-sm text-muted-foreground">Optional Google Drive shadow review</summary><DriveFeedSetup dealershipId={dealershipId} owner={owner} /></details></>}
+      {manager && <DirectFeedSetup dealershipId={dealershipId} />}
       <h2 className="mb-3 text-lg font-semibold">Providers</h2>
       <div className="mb-8 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         {PROVIDERS.map(p => (
