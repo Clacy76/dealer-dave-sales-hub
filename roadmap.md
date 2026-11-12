@@ -1,4 +1,5 @@
 # Roadmap
+- [ ] Add dealer-configured service-lane wanted-vehicle discovery and consented acquisition/appraisal text/voice handoff; mock tests only, no real staff notifications; preserve existing aging/visit work.
 - [x] Add preview arrival-date aging ranking, 60-day configurable default, explicit sorting and consented color pivot to comparable shopping/text/voice; isolated tests and owner desktop/mobile checks passed. HiLine has no arrival dates; savings remain unverified. See docs/onboarding/dave-visits-aging-2026-11-12.md.
 - [x] Wire actual vehicle text/live delegation to existing atomic submission, remove phantom RPC, verify mocked outcomes/declines/failures/duplicates; no real notifications/bookings. Build/typecheck through harness, full Dave+math tests passed; limits in docs/onboarding/dave-visits-aging-2026-11-12.md.
 - [ ] Complete phone-free and alternate-car Dave requests — BLOCKED by deployed contact/original-vehicle contract; requires approved isolated schema validation before shared-backend changes. Anonymous booking unavailable; remote requests stay pending. Full Spanish/audible/persisted-panel parity unverified.
