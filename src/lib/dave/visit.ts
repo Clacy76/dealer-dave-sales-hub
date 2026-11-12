@@ -6,16 +6,18 @@ export function planVisit(messages: VisitMessage[], price: number | null): Visit
   let presence: 'on_lot' | 'remote' | null = null;
   let interested = false, accepted = false, declined = false, consent = false, pricingOnly = false;
   let name = '', location = '', email = '', phone = '', time = '';
-  let previous = '';
+  let previous = '', engaged = false;
+  const prompt = /physically at the dealership|test drive it while|appointment request|ask the team to verify|desk pricing check|share these details|what name|where should the team find you|what date and time|email or phone number/i;
   for (const m of messages) {
     if (m.role !== 'customer' && m.role !== 'user') { previous = m.body; continue; }
     const t = m.body.trim();
+    engaged = prompt.test(previous);
     if (/\b(?:cancel|don'?t send|do not send|stop (?:the )?request|withdraw)\b/i.test(t)) { declined = true; accepted = false; consent = false; }
-    if (/\b(test[ -]?drive|payments?|financ\w*|ready to buy|buy it|appointment|pricing check|check (?:the )?(?:price|savings)|ask (?:the )?team)\b/i.test(t)) interested = true;
+    if (/\b(test[ -]?drive|payments?|financ\w*|ready to buy|buy it|appointment|pricing check|check (?:the )?(?:price|savings)|ask (?:the )?team)\b/i.test(t)) { interested = true; engaged = true; }
     if (/ask the team to verify|desk pricing check/i.test(previous) && /^(yes|yeah|yep|please|sure|go ahead)\b/i.test(t)) { interested = true; pricingOnly = true; accepted = true; }
     if (/\btest[ -]?drive|appointment\b/i.test(t)) pricingOnly = false;
-    if (/\b(not (?:there|at the dealership)|at home|off[ -]lot|remote|come in|visit tomorrow)\b/i.test(t)) presence = 'remote';
-    else if (/\b(on (?:the )?lot|at (?:the )?dealership|here at|outside (?:by|near)|in (?:the )?(?:showroom|parking lot))\b/i.test(t)) presence = 'on_lot';
+    if (/\b(not (?:there|at the dealership)|at home|off[ -]lot|remote|come in|visit tomorrow|planning (?:a |to )?visit|plan(?:ning)? to (?:come|stop)|coming (?:in|by)|on my way)\b/i.test(t)) presence = 'remote';
+    else if (/\b(on (?:the )?lot|at (?:the )?dealership|here at|outside (?:by|near)|in (?:the )?(?:showroom|parking lot)|(?:i'?m|i am) here)\b/i.test(t)) presence = 'on_lot';
     else if (/physically at the dealership/i.test(previous) && /^(yes|yeah|yep|i am)\b/i.test(t)) presence = 'on_lot';
     else if (/physically at the dealership/i.test(previous) && /^(no|nope)\b/i.test(t)) presence = 'remote';
     if (/test drive it while|appointment request|ask the team to verify|desk pricing check|share these details/i.test(previous)) {
@@ -33,7 +35,8 @@ export function planVisit(messages: VisitMessage[], price: number | null): Visit
     if (/what date and time/i.test(previous) || /^(?:time:|tomorrow|today|next |\d{4}-\d{2}-\d{2})/i.test(t)) time = t.replace(/^time:\s*/i,'').slice(0,160);
     previous = ''; // A question consumes only its immediate customer answer, not later contact details.
   }
-  if (!interested || declined) return null;
+  // Only take over a turn that raises visit interest or answers Dave's own visit question; other questions go to the AI.
+  if (!interested || declined || !engaged) return null;
   const latest = messages[messages.length - 1];
   // Do not let remembered consent hijack later vehicle questions or auto-retry failed requests.
   if (consent && latest && /[?]|\b(?:tell me|what|how|show me)\b/i.test(latest.body)) return null;
