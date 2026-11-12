@@ -8,7 +8,7 @@ import { CUSTOMER_QR_SUBMISSION_ENABLED } from "@/lib/release-gates";
 import { daveSalesPrompt } from "./sales-brain";
 import { needsFromMessages, needsContext } from './needs';
 import { vehicleIntel, type VehicleIntel } from "./vehicle-intel.server";
-import {shoppingInventory} from './shopping.server';
+import {shoppingInventory,admitPublicAi} from './shopping.server';
 import {selectedVehicleToken,emptyShoppingFilters,shoppingFiltersFromMessages,redactCreditScore,serviceDiscovery} from './shopping';
 import { visitTurn } from './visit.server';
 import { colorPivotReply } from './aging';
@@ -539,6 +539,7 @@ export function bindLiveConnection(
     if (chat.turns >= 30) throw new Error("This chat reached its limit. Tap Talk to the team to leave your details.");
     const budget = await sb.rpc("vehicle_chat_voice_use", { _secret: accessToken, _kind: "live" });
     if (budget.error || budget.data !== true) throw new Error("This chat reached its voice call limit. Use text chat or tap Talk to the team.");
+    await admitPublicAi({kind:'vehicle',access:accessToken},'voice').catch(()=>{throw new Error("Voice is busy right now. Use text chat or tap Talk to the team.");});
     const active=selectedVehicleToken(chat.transcript,chat.token);
     await shoppingInventory({kind:'vehicle',access:accessToken},emptyShoppingFilters,active);
     const facts = await qrVehicleFacts(active);
