@@ -22,9 +22,10 @@ import { DirectFeedSetup } from "@/components/feeds/DirectFeedSetup";
 import { ShadowCsvCheck } from "@/components/feeds/ShadowCsvCheck";
 import { CloudwaysBridgeSetup } from "@/components/feeds/CloudwaysBridgeSetup";
 import { VAutoGroupSetup } from "@/components/feeds/VAutoGroupSetup";
+import { providerVisible, visibleProviders } from "@/lib/feeds/provider-visibility";
 
 export const Route = createFileRoute("/_authenticated/d/$dealershipId/integrations")({
-  head: () => pageMeta("Inventory integrations — DealerIQ Platform", "Connect vAuto, CDK, Tekion or a custom inventory feed with approvals, run logs and an AI setup helper."),
+  head: () => pageMeta("Inventory integrations — DealerIQ Platform", "Review dealership-specific inventory providers, authorized CSV mapping, approvals and feed status."),
   component: Integrations,
 });
 
@@ -39,18 +40,24 @@ function Integrations() {
   const { roles } = useWorkspace(dealershipId);
   const manager = isManager(roles);
   const owner = roles.includes("owner");
+  const providers = visibleProviders(dealershipId);
+  const showVAuto = providerVisible(dealershipId, "vauto");
+  const dealerSyncOnly = providers.length === 1 && providers[0]?.id === "custom";
   const qc = useQueryClient();
   const [creating, setCreating] = useState<ProviderId | null>(null);
   const { data: sources = [] } = useQuery({ queryKey: ["feed-sources", dealershipId], queryFn: async () => { const { data, error } = await supabase.from("feed_sources").select("*").eq("dealership_id", dealershipId).order("created_at"); if (error) throw error; return data; } });
   const refresh = () => { void qc.invalidateQueries({ queryKey: ["feed-sources", dealershipId] }); void qc.invalidateQueries({ queryKey: ["feed-runs"] }); };
+  const visibleSources = sources.filter(s => providerVisible(dealershipId, s.provider));
+  const selectedProvider = creating && providerVisible(dealershipId, creating) ? creating : null;
 
   async function create(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (!selectedProvider) return;
     const f = new FormData(e.currentTarget); const g = (k: string) => String(f.get(k) ?? "").trim();
     const transport = g("transport") as Transport;
     if (transport === "https_pull" && !safeFeedUrl(g("url"))) { toast.error("Enter a public https feed URL (no IP addresses or logins in the URL)."); return; }
     const { error } = await supabase.from("feed_sources").insert({
-      dealership_id: dealershipId, name: g("name"), provider: creating ?? "custom", transport, url: transport === "https_pull" ? g("url") : null,
+      dealership_id: dealershipId, name: g("name"), provider: selectedProvider, transport, url: transport === "https_pull" ? g("url") : null,
       format: g("format") as "auto", auth_type: transport === "https_pull" ? (g("auth") as "none") : "none", auth_header_name: g("header") || null,
       schedule_minutes: Number(g("schedule")) || 360, import_mode: g("mode") as "upsert",
     } as never);
@@ -65,7 +72,7 @@ function Integrations() {
       {!LIVE_FEED_INGESTION_ENABLED && <section className="mb-6 space-y-3 border-y py-4" aria-label="Feed readiness">
         <h2 className="font-semibold">Automatic sync · Blocked</h2>
         <p className="text-sm text-muted-foreground">DealerSync reports HiLineMotors / dealersync-dealeriq.csv delivery around 1:33 AM Pacific. This does not verify receipt here. The existing DealerIQ receiver is unchanged.</p>
-        <p className="text-sm text-muted-foreground">Direct signed HTTPS delivery is the preferred setup. DealerSync's owner-reviewed CSV remains separate. vAuto CSV/XML review is available, but Volkswagen of Richardson and Clay Cooley still need authorized samples, exact rooftop IDs and provider approval. No live feed is enabled.</p>
+        <p className="text-sm text-muted-foreground">Direct signed HTTPS delivery is the preferred setup. DealerSync's owner-reviewed CSV remains separate. {showVAuto && "vAuto CSV/XML review is available, but Volkswagen of Richardson and Clay Cooley still need authorized samples, exact rooftop IDs and provider approval. "}No live feed is enabled.</p>
         <div className="flex flex-wrap gap-2"><Button asChild variant="outline"><Link to="/d/$dealershipId/inventory/import" params={{ dealershipId }}>Upload & review CSV</Link></Button><Button asChild variant="outline"><Link to="/d/$dealershipId/inventory" params={{ dealershipId }}>Inventory & vehicle QR</Link></Button><Button asChild variant="outline"><Link to="/d/$dealershipId/print" params={{ dealershipId }}>Sticker studio</Link></Button></div>
       </section>}
       <div className="mb-6 rounded-lg border bg-muted/40 p-4 text-sm">
@@ -74,26 +81,26 @@ function Integrations() {
       </div>
 
       {owner && <CloudwaysBridgeSetup dealershipId={dealershipId} sources={sources} onChanged={refresh} provider="DealerSync" />}
-      {owner && <VAutoGroupSetup />}
-      {owner && <CloudwaysBridgeSetup dealershipId={dealershipId} sources={sources} onChanged={refresh} provider="vAuto" />}
+      {owner && showVAuto && <VAutoGroupSetup />}
+      {owner && showVAuto && <CloudwaysBridgeSetup dealershipId={dealershipId} sources={visibleSources} onChanged={refresh} provider="vAuto" />}
       {manager && <DirectFeedSetup dealershipId={dealershipId} />}
       {owner && <ShadowCsvCheck dealershipId={dealershipId} />}
       <h2 className="mb-3 text-lg font-semibold">Providers</h2>
       <div className="mb-8 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        {PROVIDERS.map(p => (
+        {providers.map(p => (
           <article key={p.id} className="flex flex-col rounded-lg border bg-card p-4">
-            <div className="flex items-start justify-between gap-2"><h3 className="font-semibold">{p.name}</h3><Badge variant={p.status === "Working" ? "default" : "outline"}>{p.status}</Badge></div>
+            <div className="flex items-start justify-between gap-2"><h3 className="font-semibold">{dealerSyncOnly ? "DealerSync" : p.name}</h3><Badge variant={p.status === "Working" ? "default" : "outline"}>{p.status}</Badge></div>
             <p className="mt-2 text-sm text-muted-foreground">{p.summary}</p>
             <ul className="mt-3 list-disc space-y-1 pl-4 text-xs">{p.ask.map(a => <li key={a}>{a}</li>)}</ul>
-            <Button className="mt-4" variant="outline" disabled={!manager} onClick={() => setCreating(p.id)}>Set up {p.id === "custom" ? "a custom feed" : p.name.split(" ")[0]}</Button>
+            <Button className="mt-4" variant="outline" disabled={!manager} onClick={() => setCreating(p.id)}>Set up {dealerSyncOnly ? "DealerSync" : p.id === "custom" ? "a custom feed" : p.name.split(" ")[0]}</Button>
           </article>
         ))}
       </div>
 
-      {creating && (
+      {selectedProvider && (
         <form onSubmit={create} className="mb-8 grid gap-4 rounded-lg border bg-card p-5 md:grid-cols-2" aria-label="New feed">
-          <h2 className="text-lg font-semibold md:col-span-2">New {PROVIDERS.find(p => p.id === creating)?.name} feed</h2>
-          <label className="text-sm">Name<Input name="name" required maxLength={120} defaultValue={`${PROVIDERS.find(p => p.id === creating)?.name} inventory`} /></label>
+          <h2 className="text-lg font-semibold md:col-span-2">New {dealerSyncOnly ? "DealerSync" : PROVIDERS.find(p => p.id === selectedProvider)?.name} feed</h2>
+          <label className="text-sm">Name<Input name="name" required maxLength={120} defaultValue={`${dealerSyncOnly ? "DealerSync" : PROVIDERS.find(p => p.id === selectedProvider)?.name} inventory`} /></label>
           <label className="text-sm">How the data arrives<select name="transport" className="mt-1 block h-9 w-full rounded-md border bg-background px-2" defaultValue="https_pull">{TRANSPORTS.filter(t => t.id !== "manual_file").map(t => <option key={t.id} value={t.id} disabled={t.id === "sftp"}>{t.label}{t.status === "Blocked" ? " (configuration only)" : ""}</option>)}</select></label>
           <label className="text-sm md:col-span-2">Feed URL (for HTTPS pull)<Input name="url" placeholder="https://provider.example.com/exports/inventory.csv" /></label>
           <label className="text-sm">Format<select name="format" className="mt-1 block h-9 w-full rounded-md border bg-background px-2" defaultValue="auto"><option value="auto">Detect automatically</option><option value="csv">CSV</option><option value="json">JSON</option><option value="xml">XML</option></select></label>
@@ -107,9 +114,9 @@ function Integrations() {
       )}
 
       <h2 className="mb-3 text-lg font-semibold">Your feeds</h2>
-      {sources.length === 0 ? <p className="mb-8 text-sm text-muted-foreground">No feeds yet. CSV upload under Inventory keeps working in the meantime.</p>
-        : <div className="space-y-6">{sources.map(s => <SourceCard key={s.id} source={s} dealershipId={dealershipId} manager={manager} owner={owner} onChange={refresh} />)}</div>}
-      {sources.length === 0 && <FeedAssistant dealershipId={dealershipId} provider={creating ?? "custom"} />}
+      {visibleSources.length === 0 ? <p className="mb-8 text-sm text-muted-foreground">No feeds yet. CSV upload under Inventory keeps working in the meantime.</p>
+        : <div className="space-y-6">{visibleSources.map(s => <SourceCard key={s.id} source={s} dealershipId={dealershipId} manager={manager} owner={owner} onChange={refresh} />)}</div>}
+      {visibleSources.length === 0 && <FeedAssistant key={dealershipId} dealershipId={dealershipId} provider={selectedProvider ?? "custom"} />}
     </>
   );
 }

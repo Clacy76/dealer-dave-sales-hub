@@ -10,6 +10,7 @@
 <!-- LOVABLE:END -->
 
 ## Architecture rules
+- Integration provider visibility uses an explicit dealership-ID allowlist in provider-visibility.ts; provider preparation stays separate from database authorization and feed activation, avoiding name-based scope and shared-backend changes.
 - Dealership data isolation is enforced in Postgres RLS via security-definer helpers (`is_member`, `has_dealership_role`, `has_role`); never rely on hidden navigation for access control.
 - Platform roles live in `user_roles`; dealership roles live in `memberships` (per dealership/location). Never store roles on profiles.
 - Privileged multi-row writes (create dealership, accept invitation) go through security-definer RPCs that validate `auth.uid()`.
