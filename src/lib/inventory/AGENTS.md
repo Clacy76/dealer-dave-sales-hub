@@ -1,4 +1,5 @@
 # Inventory identity checks
 - Review counts are pure and never authorize writes; exact HiLineMotors DealerID checks prevent mixed-rooftop CSV imports in the Hiline review flow.
 - CSV photo URL columns are detected but never fetched or represented as imported; approved private photo storage remains authoritative.
+- HiLine's owner-only DealerSync replacement requires actual-column preview, a downloaded full-vehicle backup/checksum and explicit Confirm Replace. The existing import RPC writes the validated snapshot, then a separate verified owner update soft-hides only absent vehicles; never hard-delete/mark sold, touch QR targets/related history, or report partial archive completion as success.
 - VIN checksum/year-code checks are advisory pure functions, not proof of issuance or attribute decoding; CSV preview never rewrites identifiers or changes existing commit behavior.- Website scraping (`scrape.functions.ts`) reads public https pages via the Firecrawl connector after a can_edit_inventory check, returns rows for review only, and commits through commit_inventory_import (upsert) — never deletes or guesses VINs.

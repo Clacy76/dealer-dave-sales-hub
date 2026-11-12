@@ -12,7 +12,7 @@ import { canEditInventory } from "@/lib/inventory/queries";
 import { IMPORT_FIELDS, autoMap, downloadText, errorsToCSV, parseCSV, sha256, validateRows, type ImportField, type Mapping } from "@/lib/inventory/csv";
 import { inventoryAdvisories } from "@/lib/inventory/integrity";
 import { dealerScopeErrors, inventoryDiff, photoColumns } from "@/lib/inventory/review";
-import { DEALERSYNC_FILE_NAME } from "@/lib/inventory/dealersync-import";
+import { DEALERSYNC_FILE_NAME, vehicleBackupFingerprint } from "@/lib/inventory/dealersync-import";
 import { importOwnerDealerSyncCsv } from "@/lib/inventory/dealersync-import.functions";
 
 export const Route = createFileRoute("/_authenticated/d/$dealershipId/inventory/import")({
@@ -36,7 +36,7 @@ function ImportPage() {
   const dealerSync = provider === "dealersync";
   const { roles, dealership } = useWorkspace(dealershipId);
   const { data: existing = [] } = useQuery({ queryKey: ["inventory-review", dealershipId], queryFn: async () => {
-    const { data, error } = await supabase.from("vehicles").select("vin,stock_number,price,status").eq("dealership_id", dealershipId);
+    const { data, error } = await supabase.from("vehicles").select("*").eq("dealership_id", dealershipId).order("id").limit(5000);
     if (error) throw error;
     return data ?? [];
   } });
@@ -50,6 +50,7 @@ function ImportPage() {
   const [locationId, setLocationId] = useState("");
   const [busy, setBusy] = useState(false);
   const [approved, setApproved] = useState(false);
+  const [backupSha256, setBackupSha256] = useState<string | null>(null);
 
   const rows = useMemo(() => (file ? parseCSV(file.text) : []), [file]);
   const headers = rows[0] ?? [];
@@ -67,6 +68,7 @@ function ImportPage() {
   async function onFile(f: File | undefined) {
     if (!f) return;
     setApproved(false);
+    setBackupSha256(null);
     if (dealerSync && f.name !== DEALERSYNC_FILE_NAME) { setFile(null); toast.error(`Choose ${DEALERSYNC_FILE_NAME} for this owner approval.`); return; }
     if (f.size > 10 * 1024 * 1024) { toast.error("File is larger than 10 MB"); return; }
     const text = await f.text();
@@ -77,16 +79,46 @@ function ImportPage() {
     setMapping(autoMap(parsed[0] ?? []));
   }
 
+  async function downloadBackup() {
+    if (!file || !dealerSync) return;
+    setBusy(true);
+    try {
+      const vehicleRecordsSha256 = await vehicleBackupFingerprint(existing);
+      const backup = {
+        format: "dealeriq-hiline-pre-replace-backup-v1",
+        dealershipId,
+        dealership: dealership?.name ?? "HiLine Motors",
+        exportedAt: new Date().toISOString(),
+        sourceFile: file.name,
+        sourceSha256: await sha256(file.text),
+        vehicleRecordsSha256,
+        vehicles: existing,
+      };
+      const url = URL.createObjectURL(new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" }));
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = `HiLineMotors-pre-replace-${new Date().toISOString().replace(/[:.]/g, "-")}.json`;
+      anchor.click();
+      URL.revokeObjectURL(url);
+      setBackupSha256(vehicleRecordsSha256);
+      toast.success(`Backup downloaded with ${existing.length} saved vehicle records.`);
+    } catch (error) { toast.error(error instanceof Error ? error.message : "Backup could not be created."); }
+    finally { setBusy(false); }
+  }
+
   async function commit() {
-    if (!file || scopeErrors.length || result.valid.length === 0 || (dealerSync && !approved)) return;
+    if (!file || scopeErrors.length || result.valid.length === 0 || (dealerSync && (!approved || !backupSha256))) return;
     setBusy(true);
     try {
       let data: string | null = null;
       if (dealerSync) {
         const approvedImport = await runOwnerImport({ data: {
           dealershipId, fileName: file.name, fileText: file.text, mapping,
-          expectedDiff: diff, approved: true,
+          expectedDiff: diff, expectedBackupSha256: backupSha256, approved: true,
         } });
+        if (!approvedImport.replacementComplete) {
+          throw new Error("The vehicle import committed, but the absent-vehicle archive could not be verified. Check Import History, reload for a fresh backup and review before retrying.");
+        }
         data = approvedImport.importId;
       } else {
         const directResult = await supabase.rpc("commit_inventory_import", {
@@ -104,7 +136,7 @@ function ImportPage() {
         data = directResult.data;
       }
       // Separate pending mappings from inventory facts. Never replace a destination on reimport.
-      const mappingRows = result.valid.filter(r => r.data.original_vehicle_url && r.data.external_vehicle_id);
+      const mappingRows = dealerSync ? [] : result.valid.filter(r => r.data.original_vehicle_url && r.data.external_vehicle_id);
       if (mappingRows.length) {
         const { data: stored = [] } = await supabase.from("vehicles").select("id, vin, stock_number").eq("dealership_id", dealershipId);
         let failed = 0;
@@ -128,7 +160,7 @@ function ImportPage() {
       qc.invalidateQueries({ queryKey: ["vehicles", dealershipId] });
       qc.invalidateQueries({ queryKey: ["inventory-imports", dealershipId] });
       qc.invalidateQueries({ queryKey: ["inventory-conflicts", dealershipId] });
-      toast.success("Import finished");
+      toast.success(dealerSync ? `Replacement finished; ${diff.notInFeed} absent vehicle${diff.notInFeed === 1 ? "" : "s"} soft-hidden.` : "Import finished");
       void data;
       nav({ to: "/d/$dealershipId/inventory/imports", params: { dealershipId } });
     } catch (error) { toast.error(error instanceof Error ? error.message : "Import failed. Check import history before retrying."); }
@@ -137,11 +169,11 @@ function ImportPage() {
 
   return (
     <>
-      <PageHeader title={dealerSync ? "Owner DealerSync CSV import" : "Import inventory CSV"} description={`Review inventory for ${dealership?.name ?? "this dealership"} before confirming.`} action={<Link to="/d/$dealershipId/inventory" params={{ dealershipId }} className="text-sm text-primary hover:underline">Back to inventory</Link>} />
+      <PageHeader title={dealerSync ? "Owner DealerSync snapshot replacement" : "Import inventory CSV"} description={`Preview the actual file, download a backup, then explicitly confirm replacement for ${dealership?.name ?? "this dealership"}.`} action={<Link to="/d/$dealershipId/inventory" params={{ dealershipId }} className="text-sm text-primary hover:underline">Back to inventory</Link>} />
 
       {dealerSync && <div className="mb-6 rounded-lg border border-primary bg-card p-4 text-sm">
-        <h2 className="font-semibold">One-time owner approval · automatic sync remains locked</h2>
-        <p className="mt-1 text-muted-foreground">Only Add & update is allowed. The absent saved vehicle, existing vehicle IDs, QR links, leads, assignments and manual overrides are preserved. Source photo URLs are not imported or fetched.</p>
+        <h2 className="font-semibold">HiLine only · one-time owner replacement · automatic sync remains locked</h2>
+        <p className="mt-1 text-muted-foreground">Matched vehicles are updated. Saved vehicles absent from the validated snapshot are soft-hidden from active inventory, never deleted or marked sold. Vehicle IDs, QR links/targets, leads, deals, assignments, manual overrides and stored photos are preserved. Source photo URLs are not imported or fetched.</p>
       </div>}
       <section className="space-y-6">
         <div className="rounded-lg border bg-card p-4">
@@ -160,7 +192,7 @@ function ImportPage() {
                 <label key={f.key} className="text-sm">
                   <span className="block text-muted-foreground">{f.label}</span>
                   <select aria-label={`Column for ${f.label}`} className="h-9 w-full rounded-md border bg-background px-2" value={mapping[f.key] ?? ""}
-                    onChange={(e) => { setApproved(false); setMapping((m) => { const n = { ...m }; if (e.target.value === "") delete n[f.key as ImportField]; else n[f.key as ImportField] = Number(e.target.value); return n; }); }}>
+                    onChange={(e) => { setApproved(false); setBackupSha256(null); setMapping((m) => { const n = { ...m }; if (e.target.value === "") delete n[f.key as ImportField]; else n[f.key as ImportField] = Number(e.target.value); return n; }); }}>
                     <option value="">— not imported —</option>
                     {headers.map((h, i) => <option key={i} value={i}>{h || `Column ${i + 1}`}</option>)}
                   </select>
@@ -173,7 +205,8 @@ function ImportPage() {
         {file && mapped && body.length > 0 && (
           <div className="rounded-lg border bg-card p-4">
             <h2 className="text-sm font-semibold">3. Review</h2>
-            <p className="mt-2 text-sm">{diff.adds} new · {diff.priceChanges} price changes · {diff.statusChanges} availability changes · {diff.conflicts} identity conflicts · {diff.notInFeed} saved vehicles absent. Missing vehicles are never marked sold.</p>
+            <p className="mt-2 text-sm">{diff.adds} new · {diff.priceChanges} price changes · {diff.statusChanges} availability changes · {diff.conflicts} identity conflicts · {diff.notInFeed} saved vehicles absent. Missing vehicles are never deleted or marked sold.</p>
+            {dealerSync && <p className="mt-2 text-sm font-medium">Expected after confirmation: {result.valid.length} feed vehicles in active inventory, {diff.notInFeed} absent vehicle{diff.notInFeed === 1 ? "" : "s"} hidden, {existing.length + diff.adds} total vehicle records retained.</p>}
             {scopeErrors.length > 0 && <p role="alert" className="mt-2 text-sm text-destructive">Import blocked: {scopeErrors.length} rows have another or missing DealerID; expected HiLineMotors.</p>}
             {photos.length > 0 && <p role="alert" className="mt-2 text-sm text-muted-foreground">Photo columns detected: {photos.join(", ")}. Photo URLs are not imported or fetched; upload verified photos on each vehicle.</p>}
             {photos.length === 0 && <p className="mt-2 text-xs text-muted-foreground">No photo URL columns in this file. Existing approved photos remain unchanged.</p>}
@@ -201,7 +234,7 @@ function ImportPage() {
               {result.valid.length > 10 && <p className="mt-1 text-xs text-muted-foreground">Showing first 10 of {result.valid.length}</p>}
             </div>
 
-            {dealerSync ? <div className="mt-6 rounded-md border bg-muted/40 p-3 text-sm"><b>Add & update only.</b> The {diff.notInFeed} saved vehicle{diff.notInFeed === 1 ? "" : "s"} absent from this file will be left alone.</div> : <div className="mt-6 grid gap-4 sm:grid-cols-2">
+            {dealerSync ? <div className="mt-6 rounded-md border bg-muted/40 p-3 text-sm"><b>Full active-snapshot replacement.</b> The {diff.notInFeed} saved vehicle{diff.notInFeed === 1 ? "" : "s"} absent from this file will be soft-hidden from active inventory. Their records and history remain recoverable from Inventory filters and the downloaded backup.</div> : <div className="mt-6 grid gap-4 sm:grid-cols-2">
               <fieldset className="space-y-2 text-sm">
                 <legend className="font-semibold">Import type</legend>
                 <label className="flex gap-2"><input type="radio" name="mode" checked={mode === "upsert"} onChange={() => setMode("upsert")} /><span><b>Add & update</b> (default). Vehicles not in this file are left alone.</span></label>
@@ -215,11 +248,20 @@ function ImportPage() {
                 </select>
               </label>
             </div>}
-            {dealerSync && <label className="mt-5 flex items-start gap-2 rounded-md border p-3 text-sm">
-              <input type="checkbox" className="mt-1" checked={approved} onChange={e => setApproved(e.target.checked)} />
-              <span>I am the dealership owner and approve this one-time import of {result.valid.length} rows: {diff.adds} new and {diff.priceChanges + diff.statusChanges} price/availability updates. I confirmed the column mapping and understand that photo URLs are excluded.</span>
-            </label>}
-            <Button className="mt-6" disabled={busy || result.valid.length === 0 || scopeErrors.length > 0 || (dealerSync && (!approved || result.errors.length > 0 || result.duplicates.length > 0 || diff.conflicts > 0))} onClick={commit}>{busy ? "Importing…" : dealerSync ? `Approve & import ${result.valid.length} rows` : `Import ${result.valid.length} rows`}</Button>
+            {dealerSync && <div className="mt-6 rounded-md border bg-card p-4">
+              <h3 className="text-sm font-semibold">4. Download the pre-replace backup</h3>
+              <p className="mt-1 text-xs text-muted-foreground">This JSON contains all {existing.length} current HiLine vehicle records and checksums for the source file and backup. It downloads directly to your computer; no backup or CSV is uploaded to storage.</p>
+              <Button type="button" variant="outline" className="mt-3" disabled={busy} onClick={downloadBackup}>{backupSha256 ? "Download backup again" : "Download required backup"}</Button>
+              {backupSha256 && <p role="status" className="mt-2 text-xs text-primary">Backup downloaded and checksummed. You can now confirm replacement.</p>}
+            </div>}
+            {dealerSync && <div className="mt-6 rounded-md border bg-card p-4">
+              <h3 className="text-sm font-semibold">5. Confirm Replace</h3>
+              <label className="mt-3 flex items-start gap-2 rounded-md border p-3 text-sm">
+                <input type="checkbox" className="mt-1" checked={approved} onChange={e => setApproved(e.target.checked)} />
+                <span>I am the HiLine dealership owner and explicitly approve replacing the active inventory with these {result.valid.length} validated rows: {diff.adds} new, {diff.priceChanges + diff.statusChanges} price/availability updates, and {diff.notInFeed} absent vehicle{diff.notInFeed === 1 ? "" : "s"} soft-hidden. I confirmed the actual column mapping, downloaded the backup, and understand that photo URLs and QR targets are not changed.</span>
+              </label>
+            </div>}
+            <Button className="mt-6" disabled={busy || result.valid.length === 0 || scopeErrors.length > 0 || (dealerSync && (!approved || !backupSha256 || result.errors.length > 0 || result.duplicates.length > 0 || diff.conflicts > 0))} onClick={commit}>{busy ? "Processing…" : dealerSync ? `Confirm Replace — ${result.valid.length} vehicles` : `Import ${result.valid.length} rows`}</Button>
           </div>
         )}
       </section>

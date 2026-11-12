@@ -31,6 +31,20 @@ export function inventoryDiff(rows: ValidRow[], existing: InventoryIdentity[]) {
   return { adds, priceChanges, statusChanges, same, conflicts, notInFeed: existing.length - matched.size };
 }
 
+/** Exact existing records absent from a validated snapshot. Callers decide whether/how to archive; this never writes. */
+export function absentInventoryVehicles<T extends InventoryIdentity>(rows: ValidRow[], existing: readonly T[]): T[] {
+  const seenVin = new Set<string>(), seenStock = new Set<string>();
+  for (const { data } of rows) {
+    const vin = key(data.vin), stock = key(data.stock_number);
+    if (vin) seenVin.add(vin);
+    if (stock) seenStock.add(stock);
+  }
+  return existing.filter(vehicle => {
+    const vin = key(vehicle.vin), stock = key(vehicle.stock_number);
+    return !(vin && seenVin.has(vin)) && !(stock && seenStock.has(stock));
+  });
+}
+
 /** Provider dealer ID is not a QR external ID. Reject mixed-rooftop files before commit. */
 export function dealerScopeErrors(headers: string[], rows: string[][], expected: string): RowError[] {
   const index = headers.findIndex(h => /^(dealer[\s_-]*id|dealership[\s_-]*id)$/i.test(h.trim()));
