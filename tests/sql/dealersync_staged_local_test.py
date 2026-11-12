@@ -97,6 +97,19 @@ new_lease=sql(f"SELECT lease_token FROM public.claim_feed_delivery('{third}');")
 assert new_lease and new_lease!=lease3
 assert rejected(f"SELECT public.hold_feed_delivery('{third}','{lease3}','stale worker','{{}}');")
 print('PASS transient retry is deferred and stale worker is fenced')
+D2='00000000-0000-4000-8000-000000000011'
+S2='00000000-0000-4000-8000-000000000012'
+H4='e'*64
+sql(f"INSERT INTO dealerships VALUES('{D2}'); INSERT INTO memberships VALUES('{O}','{D2}',true,'owner'); INSERT INTO feed_sources(id,dealership_id,transport,format,import_mode,status,approved_by) VALUES('{S2}','{D2}','webhook_push','xml','snapshot','active','{O}');")
+save_xml=f"SELECT public.save_feed_source_activation('{S2}','vAuto','TEST-ROOFTOP-A','authorized-sample.xml','xml','[\"DealerID\",\"VIN\",\"Stock\",\"Year\",\"Make\",\"Model\"]','{H4}','{{\"vin\":\"VIN\",\"stock_number\":\"Stock\",\"year\":\"Year\",\"make\":\"Make\",\"model\":\"Model\"}}','',1,20,true,true,true);"
+assert sql(f"SET request.jwt.claim.sub='{O}'; {save_xml} SELECT active FROM feed_source_activation WHERE source_id='{S2}';").endswith('f')
+sql(f"SELECT public.set_feed_source_activation_active('{S2}',true,'{O}');")
+xml_path=f"{D2}/{S2}/vauto-test-0001/{H4}.xml"
+xml_receipt=sql(f"SELECT id FROM public.reserve_feed_delivery('{S2}','vauto-test-0001','{H4}',100,'{xml_path}',now());")
+assert xml_receipt and xml_receipt!=first
+assert rejected(f"SELECT public.reserve_feed_delivery('{S2}','vauto-test-0002','{'f'*64}',100,'{D2}/{S2}/vauto-test-0002/{'f'*64}.csv',now());")
+assert sql(f"SELECT dealership_id FROM feed_delivery_receipts WHERE id='{xml_receipt}';")==D2
+print('PASS separate rooftop XML source stays inactive after mapping and reserves only format-matched private bytes')
 assert sql("SELECT count(*) FROM vehicles;")=='0'
 print('PASS synthetic vehicles untouched; shared backend and real inventory never accessed')
-print('All isolated DealerSync staging SQL scenarios passed.')
+print('All isolated DealerSync/vAuto staging SQL scenarios passed.')
