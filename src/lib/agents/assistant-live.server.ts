@@ -221,6 +221,7 @@ export function bindLiveConnection(
   let greetingRequested = false;
   let greetingCommand: { id: string; type: "instructions" | "commentary" } | undefined;
   let greetingTimer: ReturnType<typeof setTimeout> | undefined;
+  let durationTimer: ReturnType<typeof setTimeout> | undefined;
   const startTimer = setTimeout(() => {
     emit({ type: "app.error", error: { message: "Voice startup message timed out" } });
     stop();
@@ -287,6 +288,7 @@ export function bindLiveConnection(
     finished = closing = true;
     clearTimeout(startTimer);
     clearTimeout(restartTimer);
+    clearTimeout(durationTimer);
     clearGreeting();
     discardPendingWork();
     setupAbort.abort();
@@ -299,6 +301,7 @@ export function bindLiveConnection(
     closing = true;
     discardPendingWork();
     clearTimeout(startTimer);
+    clearTimeout(durationTimer);
     clearGreeting();
     if (gateway) execution.waitUntil(gateway.close());
     else finish();
@@ -504,6 +507,7 @@ export function bindLiveConnection(
       return;
     }
     gateway = accepted;
+    durationTimer = setTimeout(() => { emit({ type: "app.error", error: { message: "Conversation ended after ten minutes. Start again to continue, or use text." } }); stop(); }, 10 * 60_000);
     execution.waitUntil(
       (async () => {
         try {

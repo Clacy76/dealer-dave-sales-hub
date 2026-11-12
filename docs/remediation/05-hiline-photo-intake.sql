@@ -59,23 +59,23 @@ END $$;
 
 CREATE FUNCTION public.photo_transfer_create(p_owner uuid,p_manifest jsonb) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path=public,pg_temp AS $$
-DECLARE j uuid; a public.photo_transfer_authorizations; i jsonb; n integer; phase text; h text; dealer uuid := '18e41ad9-fe06-407b-9533-d02c7c1830b9';
+DECLARE j uuid; a public.photo_transfer_authorizations; i jsonb; n integer; selected_phase text; h text; dealer uuid := '18e41ad9-fe06-407b-9533-d02c7c1830b9';
 BEGIN
- phase:=p_manifest->>'phase'; n:=jsonb_array_length(p_manifest->'items');
+ selected_phase:=p_manifest->>'phase'; n:=jsonb_array_length(p_manifest->'items');
  IF (p_manifest->>'dealershipId')::uuid<>dealer OR p_manifest->>'providerDealerId'<>'HiLineMotors' OR p_manifest->>'host'<>'images.dealersync.com' OR NOT public.has_dealership_role(p_owner,dealer,ARRAY['owner']::public.dealership_role[]) THEN RAISE EXCEPTION 'Scope rejected'; END IF;
- IF phase NOT IN ('canary','covers','galleries') OR n<>CASE phase WHEN 'canary' THEN 3 WHEN 'covers' THEN 233 ELSE 12556 END OR p_manifest->>'confirmation'<>CASE phase WHEN 'canary' THEN 'APPROVE 3 COVER TEST' WHEN 'covers' THEN 'APPROVE 233 COVERS' ELSE 'APPROVE FULL GALLERIES' END THEN RAISE EXCEPTION 'Phase rejected'; END IF;
+ IF selected_phase NOT IN ('canary','covers','galleries') OR n<>(CASE selected_phase WHEN 'canary' THEN 3 WHEN 'covers' THEN 233 ELSE 12556 END) OR p_manifest->>'confirmation'<>(CASE selected_phase WHEN 'canary' THEN 'APPROVE 3 COVER TEST' WHEN 'covers' THEN 'APPROVE 233 COVERS' ELSE 'APPROVE FULL GALLERIES' END) THEN RAISE EXCEPTION 'Phase rejected'; END IF;
  SELECT * INTO STRICT a FROM public.photo_transfer_authorizations WHERE id=(p_manifest->>'authorizationId')::uuid FOR UPDATE;
- IF NOT a.active OR a.expires_at<=now() OR a.dealership_id<>dealer OR (phase<>'canary' AND NOT a.isolated_test_passed) THEN RAISE EXCEPTION 'Rights/test blocked'; END IF;
+ IF NOT a.active OR a.expires_at<=now() OR a.dealership_id<>dealer OR (selected_phase<>'canary' AND NOT a.isolated_test_passed) THEN RAISE EXCEPTION 'Rights/test blocked'; END IF;
  -- Worst-case budget is reviewed per phase; actual committed bytes also checked under the authorization lock.
  IF a.byte_budget<n::bigint*10485760 THEN RAISE EXCEPTION 'Budget blocked'; END IF;
- IF phase='covers' AND NOT EXISTS(SELECT 1 FROM public.photo_transfer_jobs WHERE authorization_id=a.id AND phase='canary' AND state='complete' AND reviewed_at IS NOT NULL) THEN RAISE EXCEPTION 'Canary review required'; END IF;
- IF phase='galleries' AND NOT EXISTS(SELECT 1 FROM public.photo_transfer_jobs WHERE authorization_id=a.id AND phase='covers' AND state='complete' AND reviewed_at IS NOT NULL) THEN RAISE EXCEPTION 'Cover review required'; END IF;
+ IF selected_phase='covers' AND NOT EXISTS(SELECT 1 FROM public.photo_transfer_jobs WHERE authorization_id=a.id AND phase='canary' AND state='complete' AND reviewed_at IS NOT NULL) THEN RAISE EXCEPTION 'Canary review required'; END IF;
+ IF selected_phase='galleries' AND NOT EXISTS(SELECT 1 FROM public.photo_transfer_jobs WHERE authorization_id=a.id AND phase='covers' AND state='complete' AND reviewed_at IS NOT NULL) THEN RAISE EXCEPTION 'Cover review required'; END IF;
  h:=md5((p_manifest->'items')::text);
- SELECT id INTO j FROM public.photo_transfer_jobs WHERE dealership_id=dealer AND photo_transfer_jobs.phase=photo_transfer_create.phase AND manifest_hash=h;
+ SELECT id INTO j FROM public.photo_transfer_jobs WHERE dealership_id=dealer AND phase=selected_phase AND manifest_hash=h;
  IF j IS NOT NULL THEN RETURN jsonb_build_object('jobId',j,'state','existing'); END IF;
- INSERT INTO public.photo_transfer_jobs(dealership_id,owner_id,authorization_id,phase,csv_hash,manifest_hash) VALUES(dealer,p_owner,a.id,phase,p_manifest->>'csvHash',h) RETURNING id INTO j;
+ INSERT INTO public.photo_transfer_jobs(dealership_id,owner_id,authorization_id,phase,csv_hash,manifest_hash) VALUES(dealer,p_owner,a.id,selected_phase,p_manifest->>'csvHash',h) RETURNING id INTO j;
  FOR i IN SELECT value FROM jsonb_array_elements(p_manifest->'items') LOOP
-  IF NOT EXISTS(SELECT 1 FROM public.vehicles WHERE id=(i->>'vehicleId')::uuid AND dealership_id=dealer AND status='available') OR (phase<>'galleries' AND (i->>'ordinal')::integer<>0) THEN RAISE EXCEPTION 'Vehicle rejected'; END IF;
+  IF NOT EXISTS(SELECT 1 FROM public.vehicles WHERE id=(i->>'vehicleId')::uuid AND dealership_id=dealer AND status='available') OR (selected_phase<>'galleries' AND (i->>'ordinal')::integer<>0) THEN RAISE EXCEPTION 'Vehicle rejected'; END IF;
   -- Completed sources are reused; an unfinished source in another job blocks, never steals a lease.
   IF EXISTS(SELECT 1 FROM public.photo_transfer_items WHERE dealership_id=dealer AND vehicle_id=(i->>'vehicleId')::uuid AND source_hash=i->>'sourceHash' AND state<>'committed') THEN RAISE EXCEPTION 'Source already pending'; END IF;
   INSERT INTO public.photo_transfer_items(job_id,dealership_id,vehicle_id,source_hash,ordinal)
