@@ -18,7 +18,7 @@ export const monthEndAudience = createServerFn({ method: 'POST' })
       sb.from('followup_consents').select('customer_id,status,created_at').eq('dealership_id', d).eq('channel', data.channel).order('created_at', { ascending: false }).limit(1000),
       sb.from('conversations').select('customer_id,taken_over_by,handler,handoff_claimed_by,handoff_status,status').eq('dealership_id', d).limit(1000),
       sb.from('deals').select('customer_id,status').eq('dealership_id', d).limit(1000),
-      sb.from('followup_touches').select('customer_id,status,scheduled_for,sent_at').eq('dealership_id', d).order('scheduled_for', { ascending: false }).limit(1000),
+      sb.from('followup_touches').select('customer_id,status,scheduled_for,last_attempt_at').eq('dealership_id', d).order('scheduled_for', { ascending: false }).limit(1000),
     ]);
     for (const result of [enrollments, customers, consents, conversations, deals, touches]) {
       if (result.error) throw new Error('Month-end review unavailable: a required follow-up data read failed.');
@@ -43,6 +43,6 @@ export const monthEndAudience = createServerFn({ method: 'POST' })
         takeover: conversations.data?.some(conv => conv.customer_id === c.id && (!!conv.taken_over_by || !!conv.handoff_claimed_by || conv.handler !== 'dave' || ['claimed', 'acknowledged'].includes(conv.handoff_status))) ?? false,
         vehicle: v ? [v.year, v.make, v.model].join(' ') : null };
     });
-    const history: CampaignTouch[] = (touches.data ?? []).map(t => ({ customerId: t.customer_id, dealerId: d, status: t.status, at: t.sent_at ?? t.scheduled_for }));
+    const history: CampaignTouch[] = (touches.data ?? []).map(t => ({ customerId: t.customer_id, dealerId: d, status: t.status, at: ['sent', 'delivered'].includes(t.status) ? t.last_attempt_at ?? '' : t.scheduled_for }));
     return { leads, touches: history, dealer: dealer.data, settings: settings.data, templates: templates.data ?? [], reviewedAt: new Date().toISOString(), delivery: 'blocked' as const };
   });
