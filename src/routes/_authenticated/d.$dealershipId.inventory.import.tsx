@@ -11,8 +11,11 @@ import { canEditInventory } from "@/lib/inventory/queries";
 import { IMPORT_FIELDS, autoMap, downloadText, errorsToCSV, parseCSV, sha256, validateRows, type ImportField, type Mapping } from "@/lib/inventory/csv";
 import { inventoryAdvisories } from "@/lib/inventory/integrity";
 import { dealerScopeErrors, inventoryDiff, photoColumns } from "@/lib/inventory/review";
+import { DEALERSYNC_FILE_NAME } from "@/lib/inventory/dealersync-import";
+import { importOwnerDealerSyncCsv } from "@/lib/inventory/dealersync-import.functions";
 
 export const Route = createFileRoute("/_authenticated/d/$dealershipId/inventory/import")({
+  validateSearch: (search: Record<string, unknown>): { provider?: "dealersync" } => ({ ...(search.provider === "dealersync" ? { provider: "dealersync" as const } : {}) }),
   head: () => ({
     meta: [
       { property: "og:type", content: "website" },
@@ -28,6 +31,8 @@ export const Route = createFileRoute("/_authenticated/d/$dealershipId/inventory/
 
 function ImportPage() {
   const { dealershipId } = Route.useParams();
+  const { provider } = Route.useSearch();
+  const dealerSync = provider === "dealersync";
   const { roles, dealership } = useWorkspace(dealershipId);
   const { data: existing = [] } = useQuery({ queryKey: ["inventory-review", dealershipId], queryFn: async () => {
     const { data, error } = await supabase.from("vehicles").select("vin,stock_number,price,status").eq("dealership_id", dealershipId);
@@ -42,6 +47,7 @@ function ImportPage() {
   const [mode, setMode] = useState<"upsert" | "snapshot">("upsert");
   const [locationId, setLocationId] = useState("");
   const [busy, setBusy] = useState(false);
+  const [approved, setApproved] = useState(false);
 
   const rows = useMemo(() => (file ? parseCSV(file.text) : []), [file]);
   const headers = rows[0] ?? [];
