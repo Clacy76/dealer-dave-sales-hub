@@ -38,5 +38,5 @@ export const getVAutoRooftopSetups = createServerFn({ method: "POST" })
     const { data: events, error } = await context.supabase.from("audit_events").select("id,dealership_id,created_at,details")
       .in("dealership_id", allowed).eq("action", "vauto.rooftop_prepared").order("created_at", { ascending: false }).limit(60);
     if (error) throw new Error("Rooftop preparation status is unavailable");
-    return z.array(eventSchema).parse(events ?? []).map(e => ({ id: e.id, dealershipId: e.dealership_id, createdAt: e.created_at, setup: e.details.setup, ...rooftopAuthorizationState(e.details.setup) }));
+    return z.array(eventSchema).parse(events ?? []).map(e => ({ ...rooftopAuthorizationState(e.details.setup), id: e.id, dealershipId: e.dealership_id, createdAt: e.created_at, setup: e.details.setup }));
   });
