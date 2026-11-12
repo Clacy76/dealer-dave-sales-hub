@@ -51,7 +51,7 @@ export function reviewDriveSnapshot(text: string, setup: DriveSetup, existing: I
   if (parsed.rows.length > 5000) throw new Error("CSV exceeds 5000 vehicles.");
   const suggested = mappingToNames(autoMapFeed(parsed.headers), parsed.headers);
   const names: Record<string, string | undefined> = Object.keys(setup.mapping).length ? setup.mapping : suggested;
-  if (!names.vin && !names.stock_number) throw new Error("Map VIN or stock before review.");
+  if (!names["vin"] && !names["stock_number"]) throw new Error("Map VIN or stock before review.");
   for (const field of ["year", "make", "model"]) if (!names[field]) blockers.push(`Map ${field} before approval.`);
   const result = validateRows(parsed.rows, mappingFromNames(names as Record<string, string>, parsed.headers));
   const dealerColumn = parsed.headers.findIndex(h => /^(dealer[\s_-]*id|dealership[\s_-]*id)$/i.test(h.trim()));

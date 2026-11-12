@@ -1,5 +1,5 @@
 # Roadmap
-- [ ] DealerSync Google Drive increment: dealer-scoped setup, bounded Drive reader, validated shadow snapshots, photo URL mapping, review history and protected daily callback; preserve legacy and live inventory.
+- [x] DealerSync Google Drive preparatory increment: scoped setup, bounded reader, shadow snapshots, photo URL provenance, review history and blocked authenticated daily callback; 53 tests and authenticated desktop/mobile wrong-dealer rejection verified. No real Drive read or live imports; docs/onboarding/hiline-drive-2026-11-12.md.
 - [ ] Activate Drive daily ingestion — needs accessible authorized Drive connection, folder/file IDs, actual sample CSV, isolated concurrency/receipt validation and reviewed archive policy.
 - [x] Nationwide onboarding increment: provider/authorized-URL wizard, RLS setup acknowledgements, unsigned PDFs, file previews and MFA-gated health; 79 tests, QA save/reload/PDF and desktop/mobile verified. Exact limits: docs/onboarding/nationwide-onboarding-2026-11-11.md.
 - [ ] Zero-touch onboarding activation — blocked by isolated schema/queue validation, reviewed e-sign contract, provider submission contracts, encrypted credential provisioning and verified network egress; existing live-feed locks remain in force.

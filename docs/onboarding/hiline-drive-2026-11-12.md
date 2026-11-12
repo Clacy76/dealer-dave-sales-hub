@@ -38,3 +38,8 @@ Dealer setup: `/d/{dealershipId}/onboarding` and `/d/{dealershipId}/integrations
 
 ## Deployment
 No publication, legacy FTP action, live inventory overwrite, schedule creation, credential creation or provider charge was initiated. Owner authorization ASSIGNED/PENDING was not independently re-audited in this feed task; legitimate access preserved, no grants changed.
+
+## Actual verification
+- 53 tests passed across Drive (16), feed parsing/security (9), shadow comparison (6), bounded push body (14), onboarding (8).
+- Signed-in HiLine Integrations rendered on desktop and 390px phone; Drive action disabled with no account. Uploaded fictional wrong-dealer CSV was rejected through the real server review path; audit review evidence saved, no vehicle/lead/conversation writes. No page errors or horizontal phone overflow.
+- Screenshots inspected: desktop setup and phone held-review state. Live Drive download, provider columns, successful same-dealer delivery, scheduled sync, archive and real image import remain unverified/unavailable.
