@@ -11,10 +11,10 @@
 - Cards support discovery but honestly refer to the existing salesperson form; they do not invent an attributed acquisition write contract.
 
 ## Validation
-- Full Dave/deal-math regression suite passed **173 tests in 16 files** at 07:35:58 UTC; the final service-sign mock tests are checked in the final rerun.
+- Final full Dave/deal-math regression suite passed **176 tests in 17 files at 07:36:57 UTC**, including actual service-sign success, disabled capture and failed result mocks.
 - Pure/mocked acquisition tests cover wanted match/nonmatch, inactive criteria, year and mileage ceiling, unknown mileage, greeting wait, skipped finance, decline, sale-only, Chase/Nissan finance non-classification, confirmed tool success, failure, duplicate, consent, release lock, phone-free contract block and actual text/voice service delegation. No real notification, appointment, provider call or outbound message.
 - Authenticated owner Dave Studio browser checks: local add/edit/remove Nissan/Rogue synthetic criterion, desktop 1280×1800 and phone 390×844 fit, zero page errors, no save/publish. Screenshots at `/tmp/browser/service-acquisition/`.
-- Automatic preview build/typecheck: **build OK at 07:35:34 UTC**, later final check follows code tests. No manual builds/typechecks because the harness supplies both.
+- Automatic preview build/typecheck: **build OK at 07:36:50 UTC**, no current unresolved compilation errors. No manual builds/typechecks because the harness supplies both.
 - Verified owner **ASSIGNED**, read-only verified-email/owner/platform-admin check; roles, invitations, MFA and administrator controls untouched. Existing admin MFA guard preserved, no schema changes.
 
 ## Blocked / unverified
