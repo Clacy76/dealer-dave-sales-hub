@@ -8,6 +8,10 @@ No vAuto API connection, provider ID, production endpoint, filename, schema or l
 
 The approximately 1 KB July 2026 `vauto_vehicle_import...` file seen on Cloudways is stale and is not used, read, treated as a sample or considered authorization. Cloudways, DealerIQ 1, DealerSync delivery, QXO/SRS/ABC and Google Drive are unchanged.
 
+## Dealer-group rooftop preparation
+
+Rockwall, Sherman and Volkswagen of Richardson now have a ready-to-configure group worksheet in Integrations. The parent organization is a label only, never an access-control or inventory boundary. Each row selects a distinct existing dealership record and separately records its non-secret vAuto account/rooftop ID, pending CSV/XML format, requested authorized pathway and independent schedule preference. Saving requires that store's owner and writes an authorization-pending preparation record; it creates no source, credential, schedule or import. Each row links to that store's own Integrations page for later source creation, mapping and authorized-sample preview. Duplicate dealership assignments are rejected. Rockwall/Sherman data is not required now, and the old July 23 file is never read or imported.
+
 ## Implemented
 
 - Integrations has separate DealerSync and vAuto owner-only dry-run sections.
