@@ -60,6 +60,10 @@ export function PhotoCsvReview({ dealershipId }: { dealershipId: string }) {
   }
   return <section aria-label="DealerSync photo review" className="mb-8 space-y-4 border-y py-6">
     <h2 className="text-xl font-semibold">DealerSync photos · Local review</h2>
+    <div className="space-y-2">
+      <Button variant="outline" className="h-auto whitespace-normal text-left" onClick={() => download("dealersync-hiline-photo-permission-request.txt", DEALERSYNC_PHOTO_PERMISSION_REQUEST, "text/plain")}>Download DealerSync photo permission request</Button>
+      <p className="text-sm text-muted-foreground">No CSV required. This downloads the permission request only; it does not import photos.</p>
+    </div>
     <p className="text-sm text-muted-foreground">The vehicle replacement imports no photos. Re-select the same CSV to check its actual photo columns. The CSV stays in your browser; no images are requested and no saved records change.</p>
     <Input aria-label="Photo review CSV" type="file" accept=".csv,text/csv" onChange={e => void choose(e.target.files?.[0])} />
     {!!headers.length && <>
@@ -84,7 +88,6 @@ export function PhotoCsvReview({ dealershipId }: { dealershipId: string }) {
         <h3 className="font-semibold">HiLine private photo transfer · Approval pending</h3>
         <p>Recognized source: images.dealersync.com. Owner permission alone does not verify provider terms. No download job is active.</p>
         <div className="flex flex-wrap gap-2">
-          <Button variant="outline" onClick={() => download("dealersync-hiline-photo-permission-request.txt", DEALERSYNC_PHOTO_PERMISSION_REQUEST, "text/plain")}>Download provider permission request</Button>
           <Button variant="outline" disabled={busy || !rights || review.conflicts > 0 || review.unmatched > 0 || review.rejected > 0} onClick={() => void prepare()}>Prepare private manifest locally</Button>
           <Button disabled>Import photos — blocked</Button>
         </div>
