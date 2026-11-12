@@ -40,7 +40,7 @@ export const importOwnerDealerSyncCsv = createServerFn({ method: "POST" })
       throw new Error("Inventory changed after your review. Reload this page and approve the updated comparison again.");
     }
     const { data: importId, error } = await context.supabase.rpc("commit_inventory_import", {
-      _dealership_id: data.dealershipId, _location_id: null, _file_name: data.fileName,
+      _dealership_id: data.dealershipId, _location_id: null as unknown as string, _file_name: data.fileName,
       _file_sha256: await sha256(data.fileText), _mode: prepared.mode, _mapping: prepared.mappingByHeader,
       _rows: prepared.rows, _errors: prepared.errors, _total_rows: prepared.totalRows,
     });

@@ -15,7 +15,7 @@ import { DEALERSYNC_FILE_NAME } from "@/lib/inventory/dealersync-import";
 import { importOwnerDealerSyncCsv } from "@/lib/inventory/dealersync-import.functions";
 
 export const Route = createFileRoute("/_authenticated/d/$dealershipId/inventory/import")({
-  validateSearch: (search: Record<string, unknown>): { provider?: "dealersync" } => ({ ...(search.provider === "dealersync" ? { provider: "dealersync" as const } : {}) }),
+  validateSearch: (search: Record<string, unknown>): { provider?: "dealersync" } => ({ ...(search["provider"] === "dealersync" ? { provider: "dealersync" as const } : {}) }),
   head: () => ({
     meta: [
       { property: "og:type", content: "website" },
@@ -87,7 +87,7 @@ function ImportPage() {
         } });
         data = approvedImport.importId;
       } else {
-        const result = await supabase.rpc("commit_inventory_import", {
+        const directResult = await supabase.rpc("commit_inventory_import", {
           _dealership_id: dealershipId,
           _location_id: (locationId || null) as string,
           _file_name: file.name,
@@ -98,8 +98,8 @@ function ImportPage() {
           _errors: result.errors,
           _total_rows: body.length,
         });
-        if (result.error) { toast.error(`Import failed, nothing was changed: ${result.error.message}`); return; }
-        data = result.data;
+        if (directResult.error) { toast.error(`Import failed, nothing was changed: ${directResult.error.message}`); return; }
+        data = directResult.data;
       }
       // Separate pending mappings from inventory facts. Never replace a destination on reimport.
       const mappingRows = result.valid.filter(r => r.data.original_vehicle_url && r.data.external_vehicle_id);
