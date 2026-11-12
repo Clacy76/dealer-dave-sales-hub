@@ -28,6 +28,9 @@ const initialState: LiveState = {
   playbackBlocked: false,
 };
 
+// One microphone owner across dashboard and customer voice in this document.
+let activeVoice: { stop: () => void } | undefined;
+
 export function useLiveVoice(
   options: {
     url?: string;
@@ -162,6 +165,7 @@ export function createLiveVoice(options: LiveOptions) {
   function release() {
     if (state === "closed") return;
     state = "closed";
+    if (activeVoice?.stop === stop) activeVoice = undefined;
     clearInterval(heartbeat);
     clearTimeout(deadline);
     cancelGathering?.();
@@ -176,6 +180,7 @@ export function createLiveVoice(options: LiveOptions) {
   function stop() {
     if (state === "stopping" || state === "closed") return;
     state = "stopping";
+    if (activeVoice?.stop === stop) activeVoice = undefined;
     try {
       send({ type: "session.close" });
     } catch {
@@ -300,6 +305,8 @@ export function createLiveVoice(options: LiveOptions) {
 
   async function start() {
     if (state !== "idle") return;
+    activeVoice?.stop();
+    activeVoice = { stop };
     state = "starting";
     window.addEventListener("pagehide", stop);
     try {

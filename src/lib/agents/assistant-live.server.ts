@@ -50,7 +50,7 @@ type Transcript = {
 type ProviderEvent = LiveEvent<LiveConfig["liveModel"]>;
 type DelegationEvent = Extract<ProviderEvent, { type: "session.delegation.created" }>;
 type VoiceSession = Awaited<ReturnType<typeof connectLive>>;
-type BackendInput = Exclude<RequestFor<"responses", "openai/gpt-6.1-terra">["input"], string | undefined | null>;
+type BackendInput = Exclude<Extract<RequestFor<"responses">, { model: "openai/gpt-6.1-terra" }>["input"], string | undefined | null>;
 type BackendResponse = ResponseFor<"responses", "openai/gpt-6.1-terra">;
 
 export function getLiveConfig(): LiveConfig {
