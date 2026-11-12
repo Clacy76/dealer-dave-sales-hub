@@ -7,6 +7,7 @@ import { photoCsvHeaders, reviewPhotoCsv } from "@/lib/inventory/photo-csv";
 import { useServerFn } from "@tanstack/react-start";
 import { getOwnerPhotoTransferStatus } from "@/lib/inventory/photo-transfer.functions";
 import { DEALERSYNC_PHOTO_PERMISSION_REQUEST, preparePhotoTransfer } from "@/lib/inventory/photo-transfer";
+import { PhotoImportPreparation } from "./PhotoImportPreparation";
 
 export function PhotoCsvReview({ dealershipId }: { dealershipId: string }) {
   const [text, setText] = useState("");
@@ -17,6 +18,7 @@ export function PhotoCsvReview({ dealershipId }: { dealershipId: string }) {
   const [review, setReview] = useState<ReturnType<typeof reviewPhotoCsv> | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [manifest, setManifest] = useState<Awaited<ReturnType<typeof preparePhotoTransfer>> | null>(null);
   const statusFn = useServerFn(getOwnerPhotoTransferStatus);
   const [transferStatus, setTransferStatus] = useState<Awaited<ReturnType<typeof statusFn>> | null>(null);
   function download(name: string, contents: string, type: string) {
@@ -30,12 +32,14 @@ export function PhotoCsvReview({ dealershipId }: { dealershipId: string }) {
       const { data, error: failure } = await supabase.from("vehicles").select("id,dealership_id,vin,stock_number").eq("dealership_id", dealershipId).order("id").limit(5000);
       if (failure) throw new Error("Vehicle identities could not be rechecked.");
       const manifest = await preparePhotoTransfer(text, columns, data ?? [], dealershipId);
+      setManifest(manifest);
       download("hiline-private-photo-manifest.json", JSON.stringify(manifest, null, 2), "application/json");
     } catch (e) { setError(e instanceof Error ? e.message : "Preparation failed."); }
     finally { setBusy(false); }
   }
   async function choose(file?: File) {
     setReview(null); setError(""); setColumns([]); setHeaders([]); setText(""); setRights(false);
+    setManifest(null);
     if (!file) return;
     try {
       if (file.name !== "dealersync-dealeriq.csv") throw new Error("Choose the same dealersync-dealeriq.csv file.");
@@ -96,6 +100,7 @@ export function PhotoCsvReview({ dealershipId }: { dealershipId: string }) {
         {transferStatus && <p>Owner {transferStatus.owner} · {transferStatus.photoRows} saved photos · {transferStatus.state}: provider rights, protected retrieval and durable import receipts pending.</p>}
       </div>}
     </div>}
+    <PhotoImportPreparation key={`${columns.join("|")}/${separator}/${rights}`} manifest={manifest} />
     <p className="text-xs text-muted-foreground">For photos available on your computer now: open the matched vehicle → Upload photos. Existing photos remain unchanged.</p>
   </section>;
 }

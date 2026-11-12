@@ -88,6 +88,8 @@ import { Route as AuthenticatedDDealershipIdInventoryScrapeRouteImport } from '.
 import { Route as AuthenticatedDDealershipIdLeadsIndexRouteImport } from './routes/_authenticated/d.$dealershipId.leads.index'
 import { Route as AuthenticatedDDealershipIdLeadsCustomerIdRouteImport } from './routes/_authenticated/d.$dealershipId.leads.$customerId'
 import { Route as AuthenticatedDDealershipIdMModuleRouteImport } from './routes/_authenticated/d.$dealershipId.m.$module'
+import { Route as ApiPublicPhotosHilineBytesRouteImport } from './routes/api/public/photos/hiline/bytes'
+import { Route as ApiPublicPhotosHilineJobsRouteImport } from './routes/api/public/photos/hiline/jobs'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -535,6 +537,18 @@ const AuthenticatedDDealershipIdMModuleRoute =
     path: '/m/$module',
     getParentRoute: () => AuthenticatedDDealershipIdRoute,
   } as any)
+const ApiPublicPhotosHilineBytesRoute =
+  ApiPublicPhotosHilineBytesRouteImport.update({
+    id: '/api/public/photos/hiline/bytes',
+    path: '/api/public/photos/hiline/bytes',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicPhotosHilineJobsRoute =
+  ApiPublicPhotosHilineJobsRouteImport.update({
+    id: '/api/public/photos/hiline/jobs',
+    path: '/api/public/photos/hiline/jobs',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -612,6 +626,8 @@ export interface FileRoutesByFullPath {
   '/d/$dealershipId/inventory/scrape': typeof AuthenticatedDDealershipIdInventoryScrapeRoute
   '/d/$dealershipId/leads/$customerId': typeof AuthenticatedDDealershipIdLeadsCustomerIdRoute
   '/d/$dealershipId/m/$module': typeof AuthenticatedDDealershipIdMModuleRoute
+  '/api/public/photos/hiline/bytes': typeof ApiPublicPhotosHilineBytesRoute
+  '/api/public/photos/hiline/jobs': typeof ApiPublicPhotosHilineJobsRoute
   '/d/$dealershipId/deals/': typeof AuthenticatedDDealershipIdDealsIndexRoute
   '/d/$dealershipId/inventory/': typeof AuthenticatedDDealershipIdInventoryIndexRoute
   '/d/$dealershipId/leads/': typeof AuthenticatedDDealershipIdLeadsIndexRoute
@@ -690,6 +706,8 @@ export interface FileRoutesByTo {
   '/d/$dealershipId/inventory/scrape': typeof AuthenticatedDDealershipIdInventoryScrapeRoute
   '/d/$dealershipId/leads/$customerId': typeof AuthenticatedDDealershipIdLeadsCustomerIdRoute
   '/d/$dealershipId/m/$module': typeof AuthenticatedDDealershipIdMModuleRoute
+  '/api/public/photos/hiline/bytes': typeof ApiPublicPhotosHilineBytesRoute
+  '/api/public/photos/hiline/jobs': typeof ApiPublicPhotosHilineJobsRoute
   '/d/$dealershipId/deals': typeof AuthenticatedDDealershipIdDealsIndexRoute
   '/d/$dealershipId/inventory': typeof AuthenticatedDDealershipIdInventoryIndexRoute
   '/d/$dealershipId/leads': typeof AuthenticatedDDealershipIdLeadsIndexRoute
@@ -772,6 +790,8 @@ export interface FileRoutesById {
   '/_authenticated/d/$dealershipId/inventory/scrape': typeof AuthenticatedDDealershipIdInventoryScrapeRoute
   '/_authenticated/d/$dealershipId/leads/$customerId': typeof AuthenticatedDDealershipIdLeadsCustomerIdRoute
   '/_authenticated/d/$dealershipId/m/$module': typeof AuthenticatedDDealershipIdMModuleRoute
+  '/api/public/photos/hiline/bytes': typeof ApiPublicPhotosHilineBytesRoute
+  '/api/public/photos/hiline/jobs': typeof ApiPublicPhotosHilineJobsRoute
   '/_authenticated/d/$dealershipId/deals/': typeof AuthenticatedDDealershipIdDealsIndexRoute
   '/_authenticated/d/$dealershipId/inventory/': typeof AuthenticatedDDealershipIdInventoryIndexRoute
   '/_authenticated/d/$dealershipId/leads/': typeof AuthenticatedDDealershipIdLeadsIndexRoute
@@ -854,6 +874,8 @@ export interface FileRouteTypes {
     | '/d/$dealershipId/inventory/scrape'
     | '/d/$dealershipId/leads/$customerId'
     | '/d/$dealershipId/m/$module'
+    | '/api/public/photos/hiline/bytes'
+    | '/api/public/photos/hiline/jobs'
     | '/d/$dealershipId/deals/'
     | '/d/$dealershipId/inventory/'
     | '/d/$dealershipId/leads/'
@@ -932,6 +954,8 @@ export interface FileRouteTypes {
     | '/d/$dealershipId/inventory/scrape'
     | '/d/$dealershipId/leads/$customerId'
     | '/d/$dealershipId/m/$module'
+    | '/api/public/photos/hiline/bytes'
+    | '/api/public/photos/hiline/jobs'
     | '/d/$dealershipId/deals'
     | '/d/$dealershipId/inventory'
     | '/d/$dealershipId/leads'
@@ -1013,6 +1037,8 @@ export interface FileRouteTypes {
     | '/_authenticated/d/$dealershipId/inventory/scrape'
     | '/_authenticated/d/$dealershipId/leads/$customerId'
     | '/_authenticated/d/$dealershipId/m/$module'
+    | '/api/public/photos/hiline/bytes'
+    | '/api/public/photos/hiline/jobs'
     | '/_authenticated/d/$dealershipId/deals/'
     | '/_authenticated/d/$dealershipId/inventory/'
     | '/_authenticated/d/$dealershipId/leads/'
@@ -1043,6 +1069,8 @@ export interface RootRouteChildren {
   ApiPublicRenquestCapabilitiesRoute: typeof ApiPublicRenquestCapabilitiesRoute
   ApiPublicRenquestStatusRoute: typeof ApiPublicRenquestStatusRoute
   ApiPublicStipsUploadRoute: typeof ApiPublicStipsUploadRoute
+  ApiPublicPhotosHilineBytesRoute: typeof ApiPublicPhotosHilineBytesRoute
+  ApiPublicPhotosHilineJobsRoute: typeof ApiPublicPhotosHilineJobsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -1600,6 +1628,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDDealershipIdMModuleRouteImport
       parentRoute: typeof AuthenticatedDDealershipIdRoute
     }
+    '/api/public/photos/hiline/bytes': {
+      id: '/api/public/photos/hiline/bytes'
+      path: '/api/public/photos/hiline/bytes'
+      fullPath: '/api/public/photos/hiline/bytes'
+      preLoaderRoute: typeof ApiPublicPhotosHilineBytesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/photos/hiline/jobs': {
+      id: '/api/public/photos/hiline/jobs'
+      path: '/api/public/photos/hiline/jobs'
+      fullPath: '/api/public/photos/hiline/jobs'
+      preLoaderRoute: typeof ApiPublicPhotosHilineJobsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -1808,6 +1850,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicRenquestCapabilitiesRoute: ApiPublicRenquestCapabilitiesRoute,
   ApiPublicRenquestStatusRoute: ApiPublicRenquestStatusRoute,
   ApiPublicStipsUploadRoute: ApiPublicStipsUploadRoute,
+  ApiPublicPhotosHilineBytesRoute: ApiPublicPhotosHilineBytesRoute,
+  ApiPublicPhotosHilineJobsRoute: ApiPublicPhotosHilineJobsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
