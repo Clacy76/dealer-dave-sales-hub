@@ -20,6 +20,7 @@ Existing `commit_inventory_import` remains the importer. It updates permanent ve
 - Targeted feed suite: **65/65 passed in 8 files** at 2026-11-12 03:55 UTC (11 staged-ingest tests, 7 SQL/bridge static tests, and 47 existing feed/onboarding tests).
 - PHP 8.3: both files lint clean; local fixture passed byte-preserving read, exact headers, deterministic delivery and HMAC.
 - Disposable PostgreSQL 16: owner/non-owner checks, inactive mapping, idempotent delivery/content, conflicting retry rejection, 8-worker single lease, atomic one-time import+receipt, held-validation denial, deferred retry, stale-worker fencing and zero synthetic vehicle writes all passed.
+- Signed-in owner preview: Cloudways bridge and activation-locked state visible; no browser page errors and no settings changes. Receiver returned HTTP 503 while locked.
 - These are synthetic/isolated checks, not Cloudways connectivity, a real DealerSync import, real 29-column mapping approval, deployed storage or production scheduling.
 
 ## Minimum owner actions for first live end-to-end validation
