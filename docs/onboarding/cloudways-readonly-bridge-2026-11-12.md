@@ -57,3 +57,9 @@ After that: approve isolated 2.0 staging; implement encrypted per-dealer bridge 
 2.0 address pattern remains `POST https://newlook.dealeriq.co/api/public/feeds/{provisioned-source-UUID}`. **There is no usable HiLine URL/credential yet; existing route is release-locked (503).** Do not substitute the dealership UUID. The eventual bridge uses its own per-dealer HMAC-SHA256 credential and existing timestamp/delivery/signature headers, never a database key or legacy FTP password. Private receipts and final retry contract must be tested before issuance.
 
 **Deployment needed:** separately approved Cloudways bridge installation and 2.0 publish/provisioning. Publishing alone does not unlock ingestion. No personal Drive involvement, legacy delivery change, live read, schema/inventory/customer/role write, purchase or publication occurred. Owner ASSIGNED was verified in the earlier read-only audit; no new ownership grant or admin recovery/MFA test here.
+
+## Actual verification
+
+- **48 tests passed in five files**, including five Cloudways evidence policy tests and existing signed receipt/snapshot/no-personal-Drive/body-bound protections. Fixtures only.
+- Python tool executed on a temporary local CSV: bytes unchanged, evidence explicitly not completed delivery/import; symlink and empty file rejected. No server/network/credential used.
+- Latest automatic preview compilation **build OK**; no unresolved build error observed. No Cloudways end-to-end, SFTP login, authenticated HTTPS file read, real sample validation, staging persistence or production import test ran because access and infrastructure are not provisioned.
