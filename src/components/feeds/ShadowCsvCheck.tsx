@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -53,6 +54,10 @@ export function ShadowCsvCheck({ dealershipId }: { dealershipId: string }) {
         </select></label>
       <p className="text-xs text-muted-foreground">{photoColumn ? `Photo URLs counted from “${photoColumn}”: ${review.photoUrls} (${review.rejectedPhotoUrls} rejected).` : "No photo column selected, so photos were not checked."} Change it and run again.</p>
       <details><summary>Columns and mapping</summary><p className="break-words text-xs">Headers: {review.headers.join(", ")}</p><p className="break-words text-xs">Mapped: {Object.entries(review.mapping).filter(([, v]) => v).map(([k, v]) => `${k}←${v}`).join(", ")}</p></details>
+      {review.validRows > 0 && review.duplicates === 0 && review.diff.conflicts === 0 && <div className="rounded-md border bg-card p-3">
+        <Button asChild><Link to="/d/$dealershipId/inventory/import" params={{ dealershipId }} search={{ provider: "dealersync" }}>Continue to owner import</Link></Button>
+        <p className="mt-2 text-xs text-muted-foreground">Re-select this same CSV there. Nothing is imported until you review the mapping and click the final approval button.</p>
+      </div>}
       {review.blockers.length > 0 && <ul className="list-disc pl-5 text-destructive">{review.blockers.map(b => <li key={b}>{b}</li>)}</ul>}
       {review.errors.length > 0 && <details><summary>First row problems ({review.errors.length})</summary><ul className="list-disc pl-5 text-xs">{review.errors.map((e, i) => <li key={i}>Row {e.row}: {e.message}</li>)}</ul></details>}
     </div>}
