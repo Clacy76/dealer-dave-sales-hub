@@ -1,5 +1,8 @@
 import io
 import unittest
+import tempfile
+import hashlib
+from pathlib import Path
 from unittest.mock import patch
 from PIL import Image
 import prepare_photos as p
@@ -35,4 +38,19 @@ class PhotoSafety(unittest.TestCase):
         with patch.object(p,"retrieve") as fetch:
             with self.assertRaises(ValueError): p.run({},None,False,3)
             fetch.assert_not_called()
+    def test_synthetic_batch_receipts_resume_and_scope_without_network(self):
+        source = "https://images.dealersync.com/synthetic.jpg"
+        digest = hashlib.sha256(source.encode()).hexdigest()
+        manifest = {"dealershipId":p.DEALER,"providerDealerId":"HiLineMotors","host":p.HOST,"items":[{"vehicleId":"00000000-0000-4000-8000-000000000001","sourceUrl":source,"sourceHash":digest,"ordinal":0}]}
+        out=io.BytesIO(); Image.new("RGB",(32,32)).save(out,"PNG")
+        clean=p.sanitize(out.getvalue(),"image/png")
+        with tempfile.TemporaryDirectory() as folder, patch.object(p,"retrieve",return_value=(clean,"93.184.216.34")) as fetch, patch.object(p.time,"sleep"):
+            self.assertEqual(p.run(manifest,Path(folder),True,3),0)
+            self.assertEqual(p.run(manifest,Path(folder),True,3),0)
+            self.assertEqual(fetch.call_count,1)
+            receipt=list(Path(folder).glob("*/*.json"))[0].read_text()
+            self.assertNotIn(source,receipt)
+            self.assertIn('"approvedForPublic": false',receipt)
+            with self.assertRaises(ValueError): p.run({**manifest,"dealershipId":"other"},Path(folder),True,3)
+            self.assertEqual(fetch.call_count,1)
 if __name__ == "__main__": unittest.main()
