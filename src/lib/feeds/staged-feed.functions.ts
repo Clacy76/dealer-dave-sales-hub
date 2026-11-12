@@ -30,7 +30,7 @@ export type StagedFeedStatus = {
 export const getStagedFeedStatus = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) => z.object({ sourceId: z.string().uuid(), dealershipId: z.string().uuid() }).parse(d))
-  .handler(async ({ data, context }) => {
+  .handler(async ({ data, context }): Promise<StagedFeedStatus> => {
     const source = await requireOwner(context, data.sourceId, data.dealershipId);
     const db = context.supabase as unknown as {
       from: (table: string) => {
