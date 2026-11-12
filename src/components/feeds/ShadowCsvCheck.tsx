@@ -14,6 +14,7 @@ export function ShadowCsvCheck({ dealershipId }: { dealershipId: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [review, setReview] = useState<Review | null>(null);
+  const [photoColumn, setPhotoColumn] = useState("");
 
   async function run() {
     setError(""); setReview(null);
@@ -25,7 +26,10 @@ export function ShadowCsvCheck({ dealershipId }: { dealershipId: string }) {
       const { data, error: e } = await supabase.from("vehicles").select("vin, stock_number, price, status").eq("dealership_id", dealershipId).limit(5000);
       if (e) throw new Error("Saved inventory could not be read for comparison.");
       const text = await file.text();
-      setReview(reviewInventorySnapshot(text, { dealershipId, provider: "DealerSync", fileName: "dealersync-dealeriq.csv", providerDealerId: dealerId.trim(), mapping: {}, imageColumn: "", minRows: 1, maxMissingPercent: 20, fullSnapshotConfirmed: true, consent: true, photosAuthorized: false }, data ?? [], new Date(modified).toISOString()));
+      const headers = (text.split(/\r?\n/, 1)[0] ?? "").split(",").map(h => h.replace(/^"|"$/g, "").trim());
+      const column = photoColumn && headers.includes(photoColumn) ? photoColumn : headers.find(h => /photo|image|picture|img/i.test(h)) ?? "";
+      setPhotoColumn(column);
+      setReview(reviewInventorySnapshot(text, { dealershipId, provider: "DealerSync", fileName: "dealersync-dealeriq.csv", providerDealerId: dealerId.trim(), mapping: {}, imageColumn: column, minRows: 1, maxMissingPercent: 20, fullSnapshotConfirmed: true, consent: true, photosAuthorized: false }, data ?? [], new Date(modified).toISOString()));
     } catch (e) { setError(e instanceof Error ? e.message : "Review failed."); }
     finally { setBusy(false); }
   }
@@ -43,6 +47,11 @@ export function ShadowCsvCheck({ dealershipId }: { dealershipId: string }) {
     {review && <div className="space-y-3 text-sm" role="status">
       <p><b>{review.snapshotValidated ? "Passed validation (not import approval)" : "Held"}</b> · {review.totalRows} rows · {review.validRows} valid · {review.duplicates} duplicates · {review.headers.length} columns</p>
       <p>Compared with saved inventory: {review.diff.adds} new · {review.diff.priceChanges} price changes · {review.diff.statusChanges} status changes · {review.diff.same} unchanged · {review.diff.notInFeed} not in file ({review.missingPercent.toFixed(1)}%) · {review.diff.conflicts} conflicts · photo URLs {review.photoUrls}</p>
+      <label className="block text-sm">Photo column (counted only, never downloaded)
+        <select className="mt-1 block w-full max-w-sm rounded-md border bg-background p-2" value={photoColumn} onChange={e => setPhotoColumn(e.target.value)}>
+          <option value="">None</option>{review.headers.map(h => <option key={h} value={h}>{h}</option>)}
+        </select></label>
+      <p className="text-xs text-muted-foreground">{photoColumn ? `Photo URLs counted from “${photoColumn}”: ${review.photoUrls} (${review.rejectedPhotoUrls} rejected).` : "No photo column selected, so photos were not checked."} Change it and run again.</p>
       <details><summary>Columns and mapping</summary><p className="break-words text-xs">Headers: {review.headers.join(", ")}</p><p className="break-words text-xs">Mapped: {Object.entries(review.mapping).filter(([, v]) => v).map(([k, v]) => `${k}←${v}`).join(", ")}</p></details>
       {review.blockers.length > 0 && <ul className="list-disc pl-5 text-destructive">{review.blockers.map(b => <li key={b}>{b}</li>)}</ul>}
       {review.errors.length > 0 && <details><summary>First row problems ({review.errors.length})</summary><ul className="list-disc pl-5 text-xs">{review.errors.map((e, i) => <li key={i}>Row {e.row}: {e.message}</li>)}</ul></details>}
