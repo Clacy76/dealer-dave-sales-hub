@@ -71,8 +71,8 @@ export function createSupabaseStagedFeedStore(admin: Admin): StagedFeedStore {
       if (error) throw new Error("Saved inventory could not be read for reconciliation");
       return data ?? [];
     },
-    hold: async (r, reason, review = {}) => {
-      await rpc(admin, "hold_feed_delivery", { _receipt_id: r.id, _lease_token: r.leaseToken, _reason: reason, _review: review }, () => undefined);
+    hold: async (r, reason, review) => {
+      await rpc(admin, "hold_feed_delivery", { _receipt_id: r.id, _lease_token: r.leaseToken, _reason: reason, _review: review ?? {} }, () => undefined);
     },
     fail: async (r, message) => {
       await rpc(admin, "fail_feed_delivery", { _receipt_id: r.id, _lease_token: r.leaseToken, _reason: message.slice(0, 500) }, () => undefined);

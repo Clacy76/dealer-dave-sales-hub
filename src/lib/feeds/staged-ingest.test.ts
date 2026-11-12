@@ -50,8 +50,8 @@ describe("durable staged feed", () => {
     expect(store.putAndVerify).toHaveBeenCalledWith(expect.anything(), p.bytes);
   });
   it("never commits an already imported delivery", async () => {
-    const { p, store, commit } = await fixture();
-    store.reserve = vi.fn(async () => ({ ...(await store.reserve(p.receipt, "")), status: "imported" }));
+    const { p, store, commit, receipt } = await fixture();
+    store.reserve = vi.fn(async () => ({ ...receipt, status: "imported" }));
     const result = await receivePreparedReceipt(p, new Date().toISOString(), store);
     expect(result.status).toBe("duplicate"); expect(commit).not.toHaveBeenCalled(); expect(store.putAndVerify).not.toHaveBeenCalled();
   });
