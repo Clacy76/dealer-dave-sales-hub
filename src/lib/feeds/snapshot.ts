@@ -7,7 +7,8 @@ export const SNAPSHOT_VERSION = "2026-11-12.v1";
 export const SNAPSHOT_MAX_BYTES = 15 * 1024 * 1024;
 export const snapshotSetupSchema = z.object({
   dealershipId: z.string().uuid(), provider: z.enum(["DealerSync", "vAuto", "CDK", "Reynolds", "Other"]),
-  fileName: z.string().trim().min(1).max(180).regex(/^[^/\\'\r\n]+\.csv$/i).default("dealersync-dealeriq.csv"),
+  fileName: z.string().trim().min(1).max(180).regex(/^[^/\\'\r\n]+\.(?:csv|xml)$/i).default("dealersync-dealeriq.csv"),
+  format: z.enum(["csv", "xml"]).default("csv"),
   providerDealerId: z.string().trim().min(1).max(120),
   mapping: z.record(z.string().min(1).max(200)).refine(m => Object.keys(m).length <= 30).default({}),
   imageColumn: z.string().max(200).default(""),
@@ -34,10 +35,10 @@ export function mapImageUrls(raw: string): { urls: string[]; rejected: number } 
 /** Full snapshot must be clean before even proposing missing-vehicle review. No writes. */
 export function reviewInventorySnapshot(text: string, setup: SnapshotSetup, existing: InventoryIdentity[], modifiedTime: string, now = Date.now()) {
   const blockers: string[] = [];
-  if (new TextEncoder().encode(text).byteLength > SNAPSHOT_MAX_BYTES) throw new Error("CSV exceeds 15 MB.");
-  const parsed = parseFeed(text, "csv");
+  if (new TextEncoder().encode(text).byteLength > SNAPSHOT_MAX_BYTES) throw new Error("Feed file exceeds 15 MB.");
+  const parsed = parseFeed(text, setup.format);
   if (parsed.headers.some(h => !h.trim()) || new Set(parsed.headers).size !== parsed.headers.length) throw new Error("Blank or duplicate headers require a fresh export.");
-  if (parsed.rows.length > 5000) throw new Error("CSV exceeds 5000 vehicles.");
+  if (parsed.rows.length > 5000) throw new Error("Feed exceeds 5000 vehicles.");
   const suggested = mappingToNames(autoMapFeed(parsed.headers), parsed.headers);
   const names: Record<string, string | undefined> = Object.keys(setup.mapping).length ? setup.mapping : suggested;
   if (!names["vin"] && !names["stock_number"]) throw new Error("Map VIN or stock before review.");
@@ -47,7 +48,7 @@ export function reviewInventorySnapshot(text: string, setup: SnapshotSetup, exis
   if (dealerColumn < 0) blockers.push("An exact DealerID column is required before automatic import.");
   const scopeErrors = dealerScopeErrors(parsed.headers, parsed.rows, setup.providerDealerId);
   if (scopeErrors.length) blockers.push("Another or missing DealerID was found: entire snapshot held.");
-  if (parsed.rows.some(r => r.length !== parsed.headers.length)) blockers.push("Uneven CSV row widths: snapshot may be incomplete.");
+  if (parsed.rows.some(r => r.length !== parsed.headers.length)) blockers.push("Uneven feed row widths: snapshot may be incomplete.");
   if (result.errors.length) blockers.push("Invalid rows: entire snapshot held.");
   if (result.duplicates.length) blockers.push("Duplicate VIN or stock: reconciliation required.");
   if (result.valid.some(r => !r.data.year || !r.data.make || !r.data.model)) blockers.push("Vehicle year/make/model is missing.");
