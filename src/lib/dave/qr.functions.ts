@@ -1,12 +1,12 @@
 import {createServerFn} from '@tanstack/react-start';import {createClient} from '@supabase/supabase-js';import {z} from 'zod';import type {Database,Json} from '@/integrations/supabase/types';
 import {CUSTOMER_QR_SUBMISSION_ENABLED,requireReleaseGate} from '../release-gates';
 import {selectedVehicleToken,shoppingFiltersFromMessages,serviceDiscovery,redactCreditScore} from './shopping';
-import {colorPivotReply} from './aging';
+import {colorPivotReply,rankComparables,agingThreshold} from './aging';
 import {needsContext,needsFromMessages} from './needs';
 import {daveSalesPrompt} from './sales-brain';
 import {guardReply} from './vehicle-chat-guard';
 const sign=z.string().regex(/^[a-f0-9]{32}$/);const secret=z.string().regex(/^[a-f0-9]{64}$/);
-const criteria=z.object({text:z.string().max(200).default(''),condition:z.enum(['','new','used','cpo']).default(''),maxPrice:z.number().nonnegative().max(10000000).nullable().default(null),maxMileage:z.number().int().nonnegative().max(2000000).nullable().default(null),sort:z.enum(['price','aged']).default('price')});
+const criteria=z.object({text:z.string().max(200).default(''),condition:z.enum(['','new','used','cpo']).default(''),maxPrice:z.number().nonnegative().max(10000000).nullable().default(null),maxMileage:z.number().int().nonnegative().max(2000000).nullable().default(null),sort:z.enum(['recommended','price','aged']).default('recommended')});
 function client(url:string|undefined,key:string|undefined){if(!url||!key)throw Error('Dave connection is unavailable');return createClient<Database>(url,key,{auth:{persistSession:false,autoRefreshToken:false},global:{fetch:(input,init)=>{const headers=new Headers(init?.headers);if(key.startsWith('sb_')&&headers.get('Authorization')===`Bearer ${key}`)headers.delete('Authorization');headers.set('apikey',key);return fetch(input,{...init,headers});}}});}
 export type QrContext={dealer:string;logo:string|null;sign:string;campaign:string;placement:string;journey:string;test:boolean;serviceTrade:boolean;greeting:string;tradeScript:string;maxAgeHours:number;feedSuccess:string|null};
 export type ChatMessage={role:'dave'|'customer';body:string};
@@ -14,7 +14,20 @@ export type DealerVehicle={id:string;title:string;vin:string|null;stock:string|n
 export type DealerInventory={vehicles:DealerVehicle[];total:number;page:number;test:boolean;freshnessHours:number;feedSuccess:string|null};
 export const qrChatContext=createServerFn({method:'GET'}).inputValidator(d=>z.object({token:sign}).parse(d)).handler(async({data})=>{const sb=client(process.env['SUPABASE_URL'],process.env['SUPABASE_PUBLISHABLE_KEY']);const r=await sb.rpc('dave_qr_context',{_sign_token:data.token});if(r.error)throw Error('Dave is unavailable');return r.data as unknown as QrContext|null;});
 export const qrChatStart=createServerFn({method:'POST'}).inputValidator(d=>z.object({token:sign}).parse(d)).handler(async({data})=>{const sb=client(process.env['SUPABASE_URL'],process.env['SUPABASE_PUBLISHABLE_KEY']);const r=await sb.rpc('dave_qr_start',{_sign_token:data.token});if(r.error)throw Error(r.error.message);return r.data as unknown as {secret:string;context:QrContext;messages:ChatMessage[]};});
-export const qrChatInventory=createServerFn({method:'POST'}).inputValidator(d=>z.object({secret,criteria,page:z.number().int().min(0).max(500).default(0)}).parse(d)).handler(async({data})=>{const sb=client(process.env['SUPABASE_URL'],process.env['SUPABASE_PUBLISHABLE_KEY']);const r=await sb.rpc('dave_qr_inventory',{_secret:data.secret,_criteria:data.criteria as Json,_page:data.page});if(r.error)throw Error(r.error.message);return r.data as unknown as DealerInventory;});
+async function rankedSignInventory(access:string,c:z.infer<typeof criteria>,page:number):Promise<DealerInventory>{
+ const sb=client(process.env['SUPABASE_URL'],process.env['SUPABASE_PUBLISHABLE_KEY']);
+ const read=async(p:number)=>{const r=await sb.rpc('dave_qr_inventory',{_secret:access,_criteria:{...c,sort:c.sort==='recommended'?'aged':c.sort} as Json,_page:p});if(r.error)throw Error(r.error.message);return r.data as unknown as DealerInventory;};
+ const first=await read(c.sort==='recommended'?0:page);
+ if(c.sort!=='recommended')return first;
+ const {authorizeShopping}=await import('./shopping.server');const ctx=await authorizeShopping({kind:'sign',access});
+ const {supabaseAdmin:a}=await import('@/integrations/supabase/client.server');
+ const cfg=await a.from('dave_agent_versions').select('config').eq('dealership_id',ctx.dealerId).eq('state','published').maybeSingle();
+ if(first.total>6000)throw Error('Inventory is too large for a complete comparable ranking; choose a narrower search');
+ const rows=[...first.vehicles];for(let p=1;p<Math.ceil(first.total/12);p++)rows.push(...(await read(p)).vehicles);
+ const ranked=rankComparables(rows.map(v=>({...v,token:v.id})),agingThreshold(cfg.data?.config));
+ return {...first,page,vehicles:ranked.slice(page*12,page*12+12).map(({token:_token,...v})=>v)};
+}
+export const qrChatInventory=createServerFn({method:'POST'}).inputValidator(d=>z.object({secret,criteria,page:z.number().int().min(0).max(500).default(0)}).parse(d)).handler(async({data})=>rankedSignInventory(data.secret,data.criteria,data.page));
 export const qrChatTurn=createServerFn({method:'POST'}).inputValidator(d=>z.object({secret,request:z.string().uuid(),message:z.string().trim().min(1).max(1000),criteria}).parse(d)).handler(async({data})=>{
  requireReleaseGate(CUSTOMER_QR_SUBMISSION_ENABLED,'Customer chat');
  const {shoppingInventory,authorizeShopping}=await import('./shopping.server');
@@ -23,6 +36,7 @@ export const qrChatTurn=createServerFn({method:'POST'}).inputValidator(d=>z.obje
  const messages=[...ctx.transcript,{role:'customer',body:data.message}];
  const filters=shoppingFiltersFromMessages(messages);
  if(data.criteria.sort==='aged')filters.sort='aged';
+ if(data.criteria.sort==='price')filters.sort='price_asc';
  const shop=await shoppingInventory(entry,filters,selected||null);
  const {supabaseAdmin:a}=await import('@/integrations/supabase/client.server');
  const prior=ctx.signChatId?await a.from('dave_qr_chats').select('last_request,last_response,turns,conversation_id').eq('id',ctx.signChatId).maybeSingle():null;
@@ -37,7 +51,7 @@ export const qrChatTurn=createServerFn({method:'POST'}).inputValidator(d=>z.obje
  const ai=service?null:await generateResponse({model:'openai/gpt-6-astra',reasoning:{effort:'low'},instructions:daveSalesPrompt(ctx.dealer,'en'),input:JSON.stringify({ENTRY:'dealership signage',VEHICLE:shop.active,INTEL:intel,SHOPPING:shop.vehicles,PREFERENCES:shop.preferences,NEEDS:needsContext(needsFromMessages(messages),shop.active,shop.vehicles,true),recent:ctx.transcript.slice(-16),shopper:redactCreditScore(data.message)})});
  const body=service??ai?.output.flatMap(i=>i.type==='message'?i.content.flatMap(c=>c.type==='output_text'?[c.text]:[]):[]).join('')??'';
  const safe=guardReply(body,{price:shop.active?.price??null,msrp:null,mileage:shop.active?.mileage??null});
- const response={...(r.data as unknown as {reply:string;inventory:DealerInventory}),reply:safe};
+ const response={...(r.data as unknown as {reply:string;inventory:DealerInventory}),reply:safe,inventory:await rankedSignInventory(data.secret,data.criteria,0)};
  // Existing RPC owns turn admission/idempotency; replace only this request's appended reply.
  if(ctx.signChatId&&prior?.data){const transcript=[...ctx.transcript,{role:'customer',body:redactCreditScore(data.message)},{role:'dave',body:safe}];const updated=await a.from('dave_qr_chats').update({transcript:transcript as Json,last_response:response as unknown as Json}).eq('id',ctx.signChatId).eq('last_request',data.request).eq('turns',prior.data.turns+1).select('id');if(updated.error||!updated.data?.length)throw Error('Conversation changed. Please refresh before continuing');}
  return response;

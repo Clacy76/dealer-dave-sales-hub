@@ -1,6 +1,6 @@
 import {describe,it,expect} from 'vitest';import {criteriaFromMessage,customerAvailable,stockDays,serviceTradeAllowed} from './dealer-search';
 describe('dealer-wide Dave inventory and consent',()=>{
- it('extracts an explicit used SUV budget without inventing prices',()=>expect(criteriaFromMessage('used SUV under $25k')).toEqual({text:'suv',condition:'used',maxPrice:25000,maxMileage:null,sort:'price'}));
+ it('extracts an explicit used SUV budget without inventing prices',()=>expect(criteriaFromMessage('used SUV under $25k')).toEqual({text:'suv',condition:'used',maxPrice:25000,maxMileage:null,sort:'recommended'}));
  it('retains prior criteria on a follow-up',()=>expect(criteriaFromMessage('show alternatives',criteriaFromMessage('Toyota under 30000')).maxPrice).toBe(30000));
  it('does not mistake maximum mileage for price',()=>{const p=criteriaFromMessage('under 60k miles');expect(p.maxMileage).toBe(60000);expect(p.maxPrice).toBeNull();});
  it('excludes sold, pending, hidden and in-transit even in tests',()=>{for(const status of ['sold','pending','hidden','in_transit'])expect(customerAvailable({status,public_visible:true,missing_since:null,last_seen_at:null},true,48)).toBe(false);});
