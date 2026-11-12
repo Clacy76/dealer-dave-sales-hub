@@ -9,7 +9,8 @@ import { daveSalesPrompt } from "./sales-brain";
 import { needsFromMessages, needsContext } from './needs';
 import { vehicleIntel, type VehicleIntel } from "./vehicle-intel.server";
 import {shoppingInventory} from './shopping.server';
-import {selectedVehicleToken,emptyShoppingFilters,shoppingFiltersFromMessage,redactCreditScore,serviceDiscovery} from './shopping';
+import {selectedVehicleToken,emptyShoppingFilters,shoppingFiltersFromMessages,redactCreditScore,serviceDiscovery} from './shopping';
+import { visitTurn } from './visit.server';
 
 type ModelMessage = { role: "user" | "assistant"; content: string };
 type CurriculumResult = never;
@@ -134,6 +135,7 @@ Personality: warm, upbeat, jovial but professional adult male sales guide. Natur
 Language: speak American English; if the shopper speaks Spanish, switch to natural Latin American Spanish and stay in it.
 Pronounce trims naturally (e.g. "xDrive45e" as "x-drive forty-five e").
 For ANY question about this vehicle, a different type of vehicle, towing, space or seating for their family, other cars on the lot, hours, price, features, availability, trade-ins, test drives or financing, delegate to your backend and speak its answer faithfully, without adding numbers.
+Also delegate EVERY follow-up during a visit or pricing request, including yes/no, names, location, contact details, time, consent, color flexibility and corrections. Speak the backend result faithfully. Never infer presence from a scan or announce an action yourself. A request is not a booking or a delivery promise.
 Never invent prices, payments, rates, approvals, trade values, history or inspections. Never claim an appointment is booked; the team confirms test drives. Say AI assistant if asked whether you're human.
 Do not push a salesperson; only mention tapping "Talk to the team" when they ask for a person, test drive, appointment, pricing negotiation, financing or trade appraisal. Stay on car-shopping topics.`;
 }
@@ -155,7 +157,7 @@ async function answerQuestion(
   consumeInput();
   const conversational=messages.map(m=>({role:m.role==='user'?'customer':'dave',body:m.content}));
   let lookupOk=true;
-  const shop=await shoppingInventory({kind:'vehicle',access:ctx.secret},conversational.filter(m=>m.role==='customer').reduce((f,m)=>shoppingFiltersFromMessage(m.body,f),emptyShoppingFilters)).catch((e)=>{if(/expired|no longer available/i.test(String(e?.message)))throw e;lookupOk=false;return {ctx:{transcript:[] as {role:string;body:string}[],originalToken:null as string|null},vehicles:[],active:null};});
+  const shop=await shoppingInventory({kind:'vehicle',access:ctx.secret},shoppingFiltersFromMessages(conversational)).catch((e)=>{if(/expired|no longer available/i.test(String(e?.message)))throw e;lookupOk=false;return {ctx:{transcript:[] as {role:string;body:string}[],originalToken:null as string|null},vehicles:[],active:null,preferences:undefined,timezone:undefined};});
   const selected=selectedVehicleToken([...shop.ctx.transcript,...conversational],shop.ctx.originalToken??'');
   if(selected)await shoppingInventory({kind:'vehicle',access:ctx.secret},emptyShoppingFilters,selected);
   const selectedFacts=selected?await qrVehicleFacts(selected):null;
@@ -164,13 +166,16 @@ async function answerQuestion(
   const service=serviceDiscovery(lastUser);
   if(service)return service;
   const f = ctx.facts;
+  signal.throwIfAborted();
+  const visitReply = await visitTurn(ctx.secret, selected, conversational, f.price, shop.timezone);
+  if (visitReply !== null) return visitReply;
   const facts = { title: [f.title, f.trim].filter(Boolean).join(" "), dealer: ctx.dealer, available: f.available, price: f.price, msrp: f.msrp, mileage: f.mileage, condition: f.condition, exterior: f.color, interior: f.interior, vin: f.vin, stock: f.stock, specs: f.specs, options: f.options };
   const { generateResponse } = await import("@lovable.dev/ai-gateway");
   const r = await generateResponse({
     model: "openai/gpt-6-astra",
     reasoning: { effort: "low" },
     instructions: daveSalesPrompt(ctx.dealer, "auto") + " You write exactly what Dave says next out loud.",
-    input: JSON.stringify({ ENTRY:'vehicle QR', VEHICLE: facts, INTEL: ctx.sheet, NEEDS: needsContext(needsFromMessages([...shop.ctx.transcript,...conversational]), shop.active ?? { title: facts.title, body: null }, shop.vehicles, lookupOk), SHOPPING:shop.vehicles, conversation: messages.slice(-16).map(m=>({...m,content:redactCreditScore(m.content)})) }),
+    input: JSON.stringify({ ENTRY:'vehicle QR', VEHICLE: facts, INTEL: ctx.sheet, NEEDS: needsContext(needsFromMessages(conversational), shop.active ?? { title: facts.title, body: null }, shop.vehicles, lookupOk), SHOPPING:shop.vehicles, PREFERENCES:shop.preferences, conversation: messages.slice(-16).map(m=>({...m,content:redactCreditScore(m.content)})) }),
   }, { signal, runId: correlation.runID, metadata: { live_session_id: correlation.sessionID ?? "", delegation_id: correlation.delegationID } });
   signal.throwIfAborted();
   const text = r.output.flatMap((i: any) => i.type === "message" ? i.content.flatMap((c: any) => c.type === "output_text" ? [c.text] : []) : []).join("");
