@@ -28,10 +28,13 @@ const initialState: LiveState = {
   playbackBlocked: false,
 };
 
+// One microphone owner across dashboard and customer voice in this document.
+let activeVoice: { stop: () => void } | undefined;
+
 export function useLiveVoice(
   options: {
     url?: string;
-    prepareStart?: () => Promise<{ accessToken: string }>;
+    prepareStart?: () => Promise<{ accessToken: string; dealershipId?: string }>;
     onEvent?: (event: LiveEvent) => void | Promise<void>;
   } = {},
 ) {
@@ -124,11 +127,12 @@ export function useLiveVoice(
 type LiveOptions = {
   url: string;
   audio: HTMLAudioElement;
-  prepareStart: () => Promise<{ accessToken: string }>;
+  prepareStart: () => Promise<{ accessToken: string; dealershipId?: string }>;
   onEvent: (event: LiveEvent) => void;
 };
 
-function createLiveVoice(options: LiveOptions) {
+// Exported for isolated lifecycle tests; components still use the hook.
+export function createLiveVoice(options: LiveOptions) {
   let state: "idle" | "starting" | "active" | "stopping" | "closed" = "idle";
   let socket: WebSocket | undefined;
   let peer: RTCPeerConnection | undefined;
@@ -154,15 +158,14 @@ function createLiveVoice(options: LiveOptions) {
 
   function stopAudio() {
     microphone?.getTracks().forEach((track) => track.stop());
-    if (playback && options.audio.srcObject === playback) {
-      options.audio.pause();
-      options.audio.srcObject = null;
-    }
+    options.audio.pause();
+    options.audio.srcObject = null;
   }
 
   function release() {
     if (state === "closed") return;
     state = "closed";
+    if (activeVoice?.stop === stop) activeVoice = undefined;
     clearInterval(heartbeat);
     clearTimeout(deadline);
     cancelGathering?.();
@@ -177,6 +180,7 @@ function createLiveVoice(options: LiveOptions) {
   function stop() {
     if (state === "stopping" || state === "closed") return;
     state = "stopping";
+    if (activeVoice?.stop === stop) activeVoice = undefined;
     try {
       send({ type: "session.close" });
     } catch {
@@ -301,11 +305,13 @@ function createLiveVoice(options: LiveOptions) {
 
   async function start() {
     if (state !== "idle") return;
+    activeVoice?.stop();
+    activeVoice = { stop };
     state = "starting";
     window.addEventListener("pagehide", stop);
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
-        audio: { echoCancellation: true, noiseSuppression: true },
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
       });
       microphone = stream;
       if (!starting()) {

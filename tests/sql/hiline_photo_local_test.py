@@ -1,7 +1,7 @@
 """Synthetic proposal tests on disposable socket only. Never uses managed PG environment."""
 import subprocess,json
 from pathlib import Path
-CMD=['psql','-h','/tmp/hiline-photo-socket','-p','55441','-U','lovable','-d','postgres','-X','-v','ON_ERROR_STOP=1','-At']
+CMD=['psql','-h','/tmp/hiline-photo-socket','-p','55441','-U','lovable','-d','photo_fixture','-X','-v','ON_ERROR_STOP=1','-At']
 def sql(s):
  r=subprocess.run(CMD,input=s,text=True,capture_output=True)
  if r.returncode: raise RuntimeError(r.stderr)
@@ -11,7 +11,7 @@ def rejected(s):
  assert r.returncode!=0,'Expected SQL rejection'
 dealer='18e41ad9-fe06-407b-9533-d02c7c1830b9'; owner='00000000-0000-4000-8000-000000000001'
 def uid(n):return '00000000-0000-4000-8000-'+str(n).zfill(12)
-sql("""CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role; CREATE SCHEMA auth; CREATE SCHEMA storage;
+sql("""CREATE SCHEMA auth; CREATE SCHEMA storage;
 CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql AS $$ SELECT null::uuid $$;
 CREATE TYPE public.dealership_role AS ENUM('owner');
 CREATE TABLE public.dealerships(id uuid PRIMARY KEY);

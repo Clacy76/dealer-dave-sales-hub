@@ -11,6 +11,7 @@ import { agentsForRoles, type AgentId, type FocusType, type Proposal } from "@/l
 import { assistantChat, assistantAct } from "@/lib/agents/assistant.functions";
 import { assistantDisplayName } from "@/lib/agents/identity";
 import { assistantLeadContext } from "@/lib/agents/lead-context.functions";
+import { academyLaunch } from "@/lib/academy/launch";
 
 type Focus = { type: FocusType; id?: string; label?: string };
 const FocusCtx = createContext<{ focus: Focus; setFocus: (f: Focus) => void; open: (f?: Focus) => void } | null>(null);
@@ -82,6 +83,7 @@ function AssistantPanel({ dealershipId, roles, focus, initialAgent }: { dealersh
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [academy, setAcademy] = useState<ReturnType<typeof academyLaunch> | null>(null);
   const chat = useServerFn(assistantChat); const act = useServerFn(assistantAct);
   const qc = useQueryClient();
 
@@ -109,6 +111,7 @@ function AssistantPanel({ dealershipId, roles, focus, initialAgent }: { dealersh
     try {
       const r = await chat({ data: { dealershipId, agent, threadId, focus: { type: focus.type, ...(focus.id ? { id: focus.id } : {}) }, message: text.trim(), timezone: Intl.DateTimeFormat().resolvedOptions().timeZone, now: new Date().toString() } });
       if ("error" in r && r.error) setErr(r.error);
+      else if ("academy" in r && r.academy) { setAcademy(r.academy); setText(""); }
       else if ("threadId" in r) { setText(""); setThreadId(r.threadId); await qc.invalidateQueries({ queryKey: ["assistant-msgs", r.threadId] }); qc.invalidateQueries({ queryKey: ["assistant-threads"] }); }
     } catch { setErr("The assistant couldn't respond. Try again."); }
     setBusy(false);
@@ -132,6 +135,7 @@ function AssistantPanel({ dealershipId, roles, focus, initialAgent }: { dealersh
         <Button size="sm" variant="ghost" onClick={() => setThreadId(undefined)} aria-label="New chat"><Plus className="h-3 w-3" />New</Button>
       </div>
       <Badge variant="secondary" className="w-fit">Context: {LABEL[focus.type]}{focus.label ? ` · ${focus.label}` : ""}</Badge>
+      {academy && <div className="space-y-2"><Button asChild><a href={academy.url} target="_blank" rel="noopener noreferrer">{academy.label}</a></Button><p role="status" className="text-xs text-muted-foreground">{academy.message}</p></div>}
       {focus.type === "lead" && <div className="space-y-2 border-s-2 border-primary pl-3 text-sm" aria-label="Authorized lead context">{lead.isPending ? <p role="status">Reading this lead…</p> : lead.error ? <p role="alert">Lead context unavailable; no customer facts assumed.</p> : lead.data && <><p className="font-semibold">{lead.data.lead.first_name} {lead.data.lead.last_name}</p><p className="text-xs text-muted-foreground">{lead.data.lead.status} · {lead.data.lead.source} · {lead.data.lead.contact_consent_at ? "Consent recorded; check channel opt-ins" : "No contact consent recorded"}</p>{lead.data.conversations.map(c => <p key={c.id} className="text-xs">{c.handler === "dave" ? "Dave" : "Staff"} · {c.status} · Handoff: {c.handoff_status ?? "none"}{c.handoff_reason ? ` · ${c.handoff_reason}` : ""}</p>)}{!lead.data.conversations.length && <p className="text-xs">No authorized conversations.</p>}<div className="flex flex-wrap gap-1">{["Summarize this lead", "Draft a follow-up for review", "Suggest the next action"].map(s => <Button key={s} variant="outline" size="sm" onClick={() => setText(s)}>{s}</Button>)}</div></>}</div>}
       <div className="flex-1 space-y-3 overflow-y-auto rounded-md border p-3" aria-live="polite">
         {!threadId && <p className="text-sm text-muted-foreground">Ask {name} about this {LABEL[focus.type].toLowerCase()}.</p>}
