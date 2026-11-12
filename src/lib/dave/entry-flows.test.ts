@@ -41,4 +41,11 @@ describe('production text and realtime delegation entry paths (fully mocked)',()
     const result=await answerQuestion([{role:'user',content:'Yes'}],{baseURL:'',key:'',liveModel:'',backendModel:'',authURL:'',authKey:''},{runID:'test',sessionID:'test',delegationID:'test'},new AbortController().signal,()=>{}, {facts:await mock.facts(),dealer:'TEST dealer',secret:'test'});
     expect(result).toContain('couldn’t send');expect(mock.ai).not.toHaveBeenCalled();
   });
+  it('text and voice offer the same conditional color pivot without invented savings',async()=>{
+    mock.visit.mockResolvedValue(null);mock.shop.mockResolvedValue({ctx:{transcript:history,originalToken:token},active:null,vehicles:[],preferences:{hasColorAlternatives:true},timezone:'America/Chicago'});
+    const handler=vehicleChatTurn as unknown as (arg:{data:{secret:string;message:string;lang:'en'}})=>Promise<{reply:string}>;
+    const text=await handler({data:{secret:'test',message:'Blue only please',lang:'en'}});
+    const voice=await answerQuestion([{role:'user',content:'Blue only please'}],{baseURL:'',key:'',liveModel:'',backendModel:'',authURL:'',authKey:''},{runID:'test',sessionID:'test',delegationID:'test'},new AbortController().signal,()=>{}, {facts:await mock.facts(),dealer:'TEST dealer',secret:'test'});
+    expect(text.reply).toBe(voice);expect(voice).toContain('Any savings would need the team’s confirmation');expect(mock.ai).not.toHaveBeenCalled();
+  });
 });

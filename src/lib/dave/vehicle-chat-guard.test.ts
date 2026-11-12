@@ -13,4 +13,6 @@ describe("guardReply", () => {
   it("blocks approval claims", () => expect(guardReply("You're approved!", facts)).not.toMatch(/approved!/));
   it("uses Spanish fallback", () => expect(guardReply("Está aprobado", facts, "es")).toMatch(/equipo/));
   it("keeps ordinary answers", () => expect(guardReply("It has 41,000 miles and all-wheel drive.", facts)).toContain("41,000"));
+  it('blocks model-invented staff notifications and delivery outcomes',()=>{expect(guardReply("I've sent your request to the team.",facts)).not.toContain("I've sent");expect(guardReply('Your request is queued.',facts)).not.toContain('is queued');expect(guardReply('The key will be delivered.',facts)).not.toContain('will be delivered');});
+  it('blocks invented savings but permits a conditional pricing check',()=>{expect(guardReply("You'll save money on this one.",facts)).not.toContain("You'll save");expect(guardReply('Would you consider another color if the team could offer additional savings? I can check.',facts)).toContain('Would you consider');});
 });
