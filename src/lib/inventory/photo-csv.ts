@@ -24,10 +24,11 @@ export function diagnosePhotoCell(raw: string) {
     } catch { tokens = [value]; formats.add("other"); }
   } else {
     for (const match of value.matchAll(urlBoundary)) {
-      if (match[1].includes("|")) formats.add("pipe");
-      if (match[1].includes(";")) formats.add("semicolon");
-      if (match[1].includes(",")) formats.add("comma");
-      if (/[\r\n]/.test(match[1])) formats.add("newline");
+      const boundary = match[1] ?? "";
+      if (boundary.includes("|")) formats.add("pipe");
+      if (boundary.includes(";")) formats.add("semicolon");
+      if (boundary.includes(",")) formats.add("comma");
+      if (/[\r\n]/.test(boundary)) formats.add("newline");
     }
     tokens = value.split(/(?:[|;,\r\n]+)\s*(?=(?:https?:\/\/|\/\/))/i).map(v => v.trim()).filter(Boolean);
     if (!formats.size) formats.add(/^(https?:\/\/|\/\/)[^\s]+$/i.test(value) ? "single" : "other");
