@@ -4,7 +4,8 @@ import { CUSTOMER_QR_SUBMISSION_ENABLED, requireReleaseGate } from '@/lib/releas
 import { daveSalesPrompt } from './sales-brain';
 import { needsFromMessages, needsContext } from './needs';
 import { guardReply } from './vehicle-chat-guard';
-import { redactCreditScore,serviceDiscovery } from './shopping';
+import { redactCreditScore,serviceDiscovery,shoppingFiltersFromMessages } from './shopping';
+import { colorPivotReply } from './aging';
 const entry = z.discriminatedUnion('kind', [z.object({kind:z.literal('vehicle'),access:z.string().regex(/^[a-f0-9]{64}$/)}),z.object({kind:z.literal('sign'),access:z.string().regex(/^[a-f0-9]{64}$/)}),z.object({kind:z.literal('card'),access:z.string().regex(/^[a-z0-9]{8,32}$/)})]);
 export const shoppingFilterSchema = z.object({ text:z.string().max(200),minSeats:z.number().int().min(1).max(50).nullable(),body:z.string().max(40),maxPrice:z.number().finite().nonnegative().max(10000000).nullable(),maxMileage:z.number().finite().nonnegative().max(2000000).nullable(),sort:z.enum(['recommended','price_asc','price_desc','aged']).optional(),color:z.string().max(40).optional(),colorFlexible:z.boolean().optional(),requiredFeatures:z.array(z.string().max(80)).max(24).optional(),towRequired:z.boolean().optional() });
 export const shoppingSearch = createServerFn({method:'POST'}).inputValidator(d=>z.object({entry,filters:shoppingFilterSchema,selected:z.string().regex(/^[a-f0-9]{16}$/).nullable().optional()}).parse(d)).handler(async({data})=>{
@@ -18,11 +19,11 @@ export const shoppingSearch = createServerFn({method:'POST'}).inputValidator(d=>
 export const cardShoppingTurn = createServerFn({method:'POST'}).inputValidator(d=>z.object({token:z.string().regex(/^[a-z0-9]{8,32}$/),selected:z.string().regex(/^[a-f0-9]{16}$/).nullable(),message:z.string().trim().min(1).max(1000),history:z.array(z.object({role:z.enum(['dave','customer']),body:z.string().max(1500)})).max(16),filters:shoppingFilterSchema}).parse(d)).handler(async({data})=>{
   requireReleaseGate(CUSTOMER_QR_SUBMISSION_ENABLED,'Customer chat');
   const {shoppingInventory}=await import('./shopping.server');
-  const r=await shoppingInventory({kind:'card',access:data.token},data.filters,data.selected);
+  const r=await shoppingInventory({kind:'card',access:data.token},shoppingFiltersFromMessages([...data.history,{role:'customer',body:data.message}],data.filters),data.selected);
   const {generateResponse}=await import('@lovable.dev/ai-gateway');
-  const service=serviceDiscovery(data.message);
+  const service=serviceDiscovery(data.message) ?? colorPivotReply(r.preferences.hasColorAlternatives,false);
   const intel=data.selected?(await import('./vehicle-intel.server')).vehicleIntel:null;
-  const answer=service?null:await generateResponse({model:'openai/gpt-6-astra',reasoning:{effort:'low'},instructions:daveSalesPrompt(r.ctx.dealer,'en'),input:JSON.stringify({ENTRY:{kind:'salesperson card',salesperson:r.ctx.salesperson},VEHICLE:r.active,INTEL:intel?await intel(data.selected??''):null,NEEDS:needsContext(needsFromMessages([...data.history,{role:'customer',body:data.message}]),r.active,r.vehicles,true),SHOPPING:r.vehicles,recent:data.history.map(m=>({...m,body:redactCreditScore(m.body)})),shopper:redactCreditScore(data.message)})});
+  const answer=service?null:await generateResponse({model:'openai/gpt-6-astra',reasoning:{effort:'low'},instructions:daveSalesPrompt(r.ctx.dealer,'en'),input:JSON.stringify({ENTRY:{kind:'salesperson card',salesperson:r.ctx.salesperson},VEHICLE:r.active,INTEL:intel?await intel(data.selected??''):null,NEEDS:needsContext(needsFromMessages([...data.history,{role:'customer',body:data.message}]),r.active,r.vehicles,true),SHOPPING:r.vehicles,PREFERENCES:r.preferences,recent:data.history.map(m=>({...m,body:redactCreditScore(m.body)})),shopper:redactCreditScore(data.message)})});
   const text=service??answer?.output.flatMap(i=>i.type==='message'?i.content.flatMap(c=>c.type==='output_text'?[c.text]:[]):[]).join('')??'';
   return {reply:guardReply(text,{price:r.active?.price??null,msrp:null,mileage:r.active?.mileage??null}),message:redactCreditScore(data.message)};
 });

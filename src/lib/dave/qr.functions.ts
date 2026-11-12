@@ -1,6 +1,8 @@
 import {createServerFn} from '@tanstack/react-start';import {createClient} from '@supabase/supabase-js';import {z} from 'zod';import type {Database,Json} from '@/integrations/supabase/types';
 import {CUSTOMER_QR_SUBMISSION_ENABLED,requireReleaseGate} from '../release-gates';
-import {selectedVehicleToken,emptyShoppingFilters,shoppingFiltersFromMessage,serviceDiscovery,redactCreditScore} from './shopping';
+import {selectedVehicleToken,shoppingFiltersFromMessages,serviceDiscovery,redactCreditScore} from './shopping';
+import {colorPivotReply} from './aging';
+import {needsContext,needsFromMessages} from './needs';
 import {daveSalesPrompt} from './sales-brain';
 import {guardReply} from './vehicle-chat-guard';
 const sign=z.string().regex(/^[a-f0-9]{32}$/);const secret=z.string().regex(/^[a-f0-9]{64}$/);
@@ -18,8 +20,10 @@ export const qrChatTurn=createServerFn({method:'POST'}).inputValidator(d=>z.obje
  const {shoppingInventory,authorizeShopping}=await import('./shopping.server');
  const entry={kind:'sign' as const,access:data.secret};const ctx=await authorizeShopping(entry);
  const selected=selectedVehicleToken([...ctx.transcript,{role:'customer',body:data.message}],'');
- const filters=ctx.transcript.filter(m=>m.role==='customer').reduce((f,m)=>shoppingFiltersFromMessage(m.body,f),emptyShoppingFilters);
- const shop=await shoppingInventory(entry,shoppingFiltersFromMessage(data.message,filters),selected||null);
+ const messages=[...ctx.transcript,{role:'customer',body:data.message}];
+ const filters=shoppingFiltersFromMessages(messages);
+ if(data.criteria.sort==='aged')filters.sort='aged';
+ const shop=await shoppingInventory(entry,filters,selected||null);
  const {supabaseAdmin:a}=await import('@/integrations/supabase/client.server');
  const prior=ctx.signChatId?await a.from('dave_qr_chats').select('last_request,last_response,turns,conversation_id').eq('id',ctx.signChatId).maybeSingle():null;
  if(prior?.data?.last_request===data.request)return prior.data.last_response as unknown as {reply:string;inventory:DealerInventory};
@@ -28,9 +32,9 @@ export const qrChatTurn=createServerFn({method:'POST'}).inputValidator(d=>z.obje
  // Admit the turn (per-chat cap, pacing, idempotency) BEFORE any paid AI call.
  const sb=client(process.env['SUPABASE_URL'],process.env['SUPABASE_PUBLISHABLE_KEY']);const r=await sb.rpc('dave_qr_turn',{_secret:data.secret,_request:data.request,_message:redactCreditScore(data.message),_criteria:data.criteria as Json});if(r.error)throw Error(r.error.message);
  const {generateResponse}=await import('@lovable.dev/ai-gateway');
- const service=serviceDiscovery(data.message);
+ const service=serviceDiscovery(data.message)??colorPivotReply(shop.preferences.hasColorAlternatives,false);
  const intel=selected?await (await import('./vehicle-intel.server')).vehicleIntel(selected):null;
- const ai=service?null:await generateResponse({model:'openai/gpt-6-astra',reasoning:{effort:'low'},instructions:daveSalesPrompt(ctx.dealer,'en'),input:JSON.stringify({ENTRY:'dealership signage',VEHICLE:shop.active,INTEL:intel,SHOPPING:shop.vehicles,recent:ctx.transcript.slice(-16),shopper:redactCreditScore(data.message)})});
+ const ai=service?null:await generateResponse({model:'openai/gpt-6-astra',reasoning:{effort:'low'},instructions:daveSalesPrompt(ctx.dealer,'en'),input:JSON.stringify({ENTRY:'dealership signage',VEHICLE:shop.active,INTEL:intel,SHOPPING:shop.vehicles,PREFERENCES:shop.preferences,NEEDS:needsContext(needsFromMessages(messages),shop.active,shop.vehicles,true),recent:ctx.transcript.slice(-16),shopper:redactCreditScore(data.message)})});
  const body=service??ai?.output.flatMap(i=>i.type==='message'?i.content.flatMap(c=>c.type==='output_text'?[c.text]:[]):[]).join('')??'';
  const safe=guardReply(body,{price:shop.active?.price??null,msrp:null,mileage:shop.active?.mileage??null});
  const response={...(r.data as unknown as {reply:string;inventory:DealerInventory}),reply:safe};

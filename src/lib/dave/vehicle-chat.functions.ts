@@ -7,6 +7,7 @@ import { CUSTOMER_QR_SUBMISSION_ENABLED, requireReleaseGate } from "@/lib/releas
 import { guardReply } from "./vehicle-chat-guard";
 import { daveSalesPrompt } from "./sales-brain";
 import { needsFromMessages, needsContext } from './needs';
+import { colorPivotReply } from './aging';
 import { selectedVehicleToken, shoppingFiltersFromMessages, redactCreditScore, serviceDiscovery } from './shopping';
 
 const secret = z.string().regex(/^[a-f0-9]{64}$/);
@@ -55,7 +56,7 @@ export const vehicleChatTurn = createServerFn({ method: "POST" })
     const intel = await vehicleIntel(selected);
     const { visitTurn } = await import('./visit.server');
     const visitReply = await visitTurn(data.secret, selected, messages, v.price, shopping.timezone);
-    let reply = visitReply ?? serviceDiscovery(data.message) ?? '';
+    let reply = visitReply ?? serviceDiscovery(data.message) ?? colorPivotReply(shopping.preferences?.hasColorAlternatives ?? false, false) ?? '';
     const safeMessage = redactCreditScore(data.message);
     try {
       const { generateResponse } = await import("@lovable.dev/ai-gateway");

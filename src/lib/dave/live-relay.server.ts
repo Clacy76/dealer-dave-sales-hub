@@ -11,6 +11,7 @@ import { vehicleIntel, type VehicleIntel } from "./vehicle-intel.server";
 import {shoppingInventory} from './shopping.server';
 import {selectedVehicleToken,emptyShoppingFilters,shoppingFiltersFromMessages,redactCreditScore,serviceDiscovery} from './shopping';
 import { visitTurn } from './visit.server';
+import { colorPivotReply } from './aging';
 
 type ModelMessage = { role: "user" | "assistant"; content: string };
 type CurriculumResult = never;
@@ -145,7 +146,7 @@ function isListeningSound(text: string) {
   return /^(?:m+hm+|uhhuh)[.,!]*$/.test(normalized);
 }
 
-async function answerQuestion(
+export async function answerQuestion(
   messages: ModelMessage[],
   config: LiveConfig,
   correlation: { runID: string; sessionID: string | undefined; delegationID: string },
@@ -169,6 +170,8 @@ async function answerQuestion(
   signal.throwIfAborted();
   const visitReply = await visitTurn(ctx.secret, selected, conversational, f.price, shop.timezone);
   if (visitReply !== null) return visitReply;
+  const pivot = colorPivotReply(shop.preferences?.hasColorAlternatives ?? false, false);
+  if (pivot !== null) return pivot;
   const facts = { title: [f.title, f.trim].filter(Boolean).join(" "), dealer: ctx.dealer, available: f.available, price: f.price, msrp: f.msrp, mileage: f.mileage, condition: f.condition, exterior: f.color, interior: f.interior, vin: f.vin, stock: f.stock, specs: f.specs, options: f.options };
   const { generateResponse } = await import("@lovable.dev/ai-gateway");
   const r = await generateResponse({
@@ -540,7 +543,7 @@ export function bindLiveConnection(
     chatClient = sb; chatSecret = accessToken; vehicle = { facts, dealer: chat.dealer };
     config.openingInstructions = `Say exactly: "Hi, welcome to ${chat.dealer}. I'm Dave. How can I help you?" Say the dealership name exactly as written. Then stop and listen. Do not add anything.`.slice(0, 470);
     vehicleSheet = await vehicleIntel(active);
-    backendMessages.push(...chat.transcript.slice(-12).map(m=>({role:m.role==='customer'?'user' as const:'assistant' as const,content:m.body})));
+    backendMessages.push(...chat.transcript.map(m=>({role:m.role==='customer'?'user' as const:'assistant' as const,content:m.body})));
     // Hard cap on paid call length.
     accessTimer = setInterval(() => { emit({ type: "app.error", error: { message: "Voice calls are limited to 10 minutes. Start a new call to continue." } }); stop(); }, 10 * 60_000);
     if (closing || setupAbort.signal.aborted) return;
