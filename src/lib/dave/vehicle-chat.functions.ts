@@ -62,6 +62,7 @@ export const vehicleChatTurn = createServerFn({ method: "POST" })
     const safeMessage = redactCreditScore(data.message);
     try {
       const { generateResponse } = await import("@lovable.dev/ai-gateway");
+      if (!reply) await (await import('./shopping.server')).admitPublicAi({ kind: 'vehicle', access: data.secret }, 'text');
       const r = reply ? null : await generateResponse({
         model: "openai/gpt-6-astra",
         reasoning: { effort: "low" },

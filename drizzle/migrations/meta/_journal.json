@@ -379,6 +379,13 @@
       "when": 1794414715136,
       "tag": "0053_vehicle_chat_voice_budget_fix",
       "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1794491839703,
+      "tag": "0054_security_findings_batch_nov12",
+      "breakpoints": true
     }
   ]
 }

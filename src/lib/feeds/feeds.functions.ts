@@ -118,7 +118,8 @@ export const feedAssistant = createServerFn({ method: "POST" })
         response_format: { type: "json_object" },
         messages: [
           { role: "system", content: SYSTEM },
-          ...(data.history ?? []),
+          // Client history is untrusted: it never carries assistant authority.
+          ...(data.history ?? []).map((m) => ({ role: "user" as const, content: `${m.role === "assistant" ? "(earlier assistant reply, as quoted by the user) " : ""}${m.content}` })),
           { role: "user", content: `${ctx}\n\nQuestion: ${data.question}` },
         ],
       });

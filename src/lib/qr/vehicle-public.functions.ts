@@ -15,7 +15,8 @@ export const qrVehicleDetails = createServerFn({ method: "GET" })
     if (!v) return null;
     const { data: photos } = await a.from("vehicle_photos").select("storage_path").eq("vehicle_id", v.id).eq("dealership_id", v.dealership_id).eq("approved", true).order("position").limit(6);
     const urls: string[] = [];
-    for (const p of photos ?? []) { const s = await a.storage.from("vehicle-photos").createSignedUrl(p.storage_path, 3600); if (s.data?.signedUrl) urls.push(s.data.signedUrl); }
+    const prefix = `${v.dealership_id}/${v.id}/`;
+    for (const p of photos ?? []) { if (typeof p.storage_path !== "string" || !p.storage_path.startsWith(prefix) || p.storage_path.includes("..")) continue; const s = await a.storage.from("vehicle-photos").createSignedUrl(p.storage_path, 3600); if (s.data?.signedUrl) urls.push(s.data.signedUrl); }
     return publicVehicleView(v, urls);
   });
 

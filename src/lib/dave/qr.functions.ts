@@ -50,6 +50,7 @@ export const qrChatTurn=createServerFn({method:'POST'}).inputValidator(d=>z.obje
  const acquisitionReply=await acquisitionTurn(entry,messages);
  const service=acquisitionReply??serviceDiscovery(data.message)??colorPivotReply(shop.preferences.hasColorAlternatives,false);
  const intel=selected?await (await import('./vehicle-intel.server')).vehicleIntel(selected):null;
+ if(!service)await (await import('./shopping.server')).admitPublicAi(entry,'text');
  const ai=service?null:await generateResponse({model:'openai/gpt-6-astra',reasoning:{effort:'low'},instructions:daveSalesPrompt(ctx.dealer,'en'),input:JSON.stringify({ENTRY:'dealership signage',VEHICLE:shop.active,INTEL:intel,SHOPPING:shop.vehicles,PREFERENCES:shop.preferences,NEEDS:needsContext(needsFromMessages(messages),shop.active,shop.vehicles,true),recent:ctx.transcript.slice(-16),shopper:redactCreditScore(data.message)})});
  const body=service??ai?.output.flatMap(i=>i.type==='message'?i.content.flatMap(c=>c.type==='output_text'?[c.text]:[]):[]).join('')??'';
  const safe=acquisitionReply??guardReply(body,{price:shop.active?.price??null,msrp:null,mileage:shop.active?.mileage??null});

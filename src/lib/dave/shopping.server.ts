@@ -108,3 +108,10 @@ export async function shoppingInventory(entry: ShoppingEntry, filters: ShoppingF
   const freshRows = choices.every(v => v.lastSeen !== null && Date.parse(v.lastSeen) > Date.now() - ctx.maxAge * 3600000);
   return { ctx, vehicles: choices.map(({ dealerId: _d, status: _s, missing: _m, publicVisible: _p, ...v }) => v), active, total: match.length, complete, liveVerified: !ctx.test && freshFeed && freshRows, feedSuccess: success, preferences, agingThresholdDays: threshold, timezone: dealer.data?.timezone ?? 'dealership local time' };
 }
+/** Per-dealership hourly budget for anonymous paid AI calls; call immediately before any paid model request. */
+export async function admitPublicAi(entry: ShoppingEntry, kind: 'text' | 'voice'): Promise<void> {
+  const ctx = await authorizeShopping(entry);
+  const { supabaseAdmin: a } = await import('@/integrations/supabase/client.server');
+  const r = await (a as unknown as { rpc: (n: string, x: Record<string, unknown>) => PromiseLike<{ data: unknown; error: unknown }> }).rpc('public_ai_admit', { _dealership: ctx.dealerId, _kind: kind });
+  if (r.error || r.data !== true) throw new Error('Dave is busy right now. Too many requests; please try again shortly or tap Talk to the team.');
+}
