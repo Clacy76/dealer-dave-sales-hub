@@ -20,6 +20,7 @@ import { saveFeedSecret, testFeed, runFeedNow } from "@/lib/feeds/feeds.function
 import { LIVE_FEED_INGESTION_ENABLED } from "@/lib/release-gates";
 import { DirectFeedSetup } from "@/components/feeds/DirectFeedSetup";
 import { ShadowCsvCheck } from "@/components/feeds/ShadowCsvCheck";
+import { CloudwaysBridgeSetup } from "@/components/feeds/CloudwaysBridgeSetup";
 
 export const Route = createFileRoute("/_authenticated/d/$dealershipId/integrations")({
   head: () => pageMeta("Inventory integrations — DealerIQ Platform", "Connect vAuto, CDK, Tekion or a custom inventory feed with approvals, run logs and an AI setup helper."),
@@ -71,6 +72,7 @@ function Integrations() {
         Imports update or add vehicles, never delete them, keep manual edits, and keep every vehicle's permanent QR code.
       </div>
 
+      {owner && <CloudwaysBridgeSetup dealershipId={dealershipId} sources={sources} onChanged={refresh} />}
       {manager && <DirectFeedSetup dealershipId={dealershipId} />}
       {owner && <ShadowCsvCheck dealershipId={dealershipId} />}
       <h2 className="mb-3 text-lg font-semibold">Providers</h2>
