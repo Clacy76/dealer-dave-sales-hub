@@ -26,7 +26,7 @@ export function normalizeScraped(list: ScrapedVehicle[]): string[][] {
 }
 
 export function toCsv(rows: string[][]): string {
-  const esc = (s: string) => (/[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s);
+  const esc = (raw: string) => { const s = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw; return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
   return [SCRAPE_COLUMNS.join(","), ...rows.map((r) => r.map(esc).join(","))].join("\n");
 }
 
