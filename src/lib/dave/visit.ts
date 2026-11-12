@@ -33,6 +33,7 @@ export function planVisit(messages: VisitMessage[], price: number | null): Visit
     email = t.match(/\b[^\s@]+@[^\s@]+\.[a-z]{2,}\b/i)?.[0] ?? email;
     phone = t.match(/(?:\+?\d[\d ()-]{6,}\d)/)?.[0] ?? phone;
     if (/what date and time/i.test(previous) || /^(?:time:|tomorrow|today|next |\d{4}-\d{2}-\d{2})/i.test(t)) time = t.replace(/^time:\s*/i,'').slice(0,160);
+    if (n || l || /@|\d{3}[ -.]?\d{4}/.test(t)) engaged = true; // volunteered details continue the flow
     previous = ''; // A question consumes only its immediate customer answer, not later contact details.
   }
   // Only take over a turn that raises visit interest or answers Dave's own visit question; other questions go to the AI.
