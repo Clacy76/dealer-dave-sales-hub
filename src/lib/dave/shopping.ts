@@ -3,7 +3,7 @@ import { matchesBody } from './needs';
 import { rankComparables, DEFAULT_AGING_DAYS, type InventorySort } from './aging';
 
 export type ShoppingEntry = { kind: 'vehicle' | 'sign' | 'card'; access: string };
-export type ShoppingFilters = { text: string; minSeats: number | null; body: string; maxPrice: number | null; maxMileage: number | null; sort?: InventorySort; color?: string; colorFlexible?: boolean; requiredFeatures?: string[]; towRequired?: boolean };
+export type ShoppingFilters = { text: string; minSeats: number | null; body: string; maxPrice: number | null; maxMileage: number | null; sort?: InventorySort | undefined; color?: string | undefined; colorFlexible?: boolean | undefined; requiredFeatures?: string[] | undefined; towRequired?: boolean | undefined };
 export const emptyShoppingFilters: ShoppingFilters = { text: '', minSeats: null, body: '', maxPrice: null, maxMileage: null };
 export type ShoppingVehicle = { token: string; title: string; vin: string | null; stock: string | null; price: number | null; mileage: number | null; seats: number | null; body: string | null; photo: string | null; lastSeen: string | null; daysInStock?: number | null; color?: string | null; features?: string[]; towingVerified?: boolean };
 export type ScopedVehicle = ShoppingVehicle & { dealerId: string; status: string; missing: string | null; publicVisible: boolean };

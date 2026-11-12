@@ -23,7 +23,7 @@ function deployedTools(): VisitTools {
     async submit(secret, input) {
       const r = await sb.rpc('vehicle_chat_submit', { _secret: secret, _input: input });
       if (r.error) throw Error('Request not confirmed');
-      return typeof r.data === 'object' && r.data !== null && !Array.isArray(r.data) && r.data.queued === true;
+      return typeof r.data === 'object' && r.data !== null && !Array.isArray(r.data) && r.data['queued'] === true;
     },
   };
 }
@@ -35,7 +35,8 @@ export function visitPayload(r: VisitRequest, timezone: string): Record<string, 
 /** Shared real text/voice boundary; injected tools in tests never notify staff. */
 export async function visitTurn(secret: string, selected: string, messages: VisitMessage[], price: number | null, timezone = 'dealership local time', tools?: VisitTools, enabled = CUSTOMER_QR_SUBMISSION_ENABLED) {
   // A new explicit selection must not reuse consent/details granted for a different car.
-  const selectionIndex = messages.findLastIndex(m => (m.role === 'customer' || m.role === 'user') && /^\[Vehicle selection:/.test(m.body));
+  let selectionIndex = -1;
+  messages.forEach((m, i) => { if ((m.role === 'customer' || m.role === 'user') && /^\[Vehicle selection:/.test(m.body)) selectionIndex = i; });
   const plan = planVisit(selectionIndex < 0 ? messages : messages.slice(selectionIndex), price);
   if (!plan) return null;
   if (!plan.request) return plan.reply;

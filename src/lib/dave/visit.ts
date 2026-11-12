@@ -30,6 +30,7 @@ export function planVisit(messages: VisitMessage[], price: number | null): Visit
     email = t.match(/\b[^\s@]+@[^\s@]+\.[a-z]{2,}\b/i)?.[0] ?? email;
     phone = t.match(/(?:\+?\d[\d ()-]{6,}\d)/)?.[0] ?? phone;
     if (/what date and time/i.test(previous) || /^(?:time:|tomorrow|today|next |\d{4}-\d{2}-\d{2})/i.test(t)) time = t.replace(/^time:\s*/i,'').slice(0,160);
+    previous = ''; // A question consumes only its immediate customer answer, not later contact details.
   }
   if (!interested || declined) return null;
   const prefix = price === null ? 'The team can verify the current price and payment options. ' : '';
