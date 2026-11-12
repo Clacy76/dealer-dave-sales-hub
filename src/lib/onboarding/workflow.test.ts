@@ -14,6 +14,10 @@ describe("nationwide onboarding safeguards", () => {
     expect(setupSchema.parse(base).path).toBe("authorized_url");
     expect(setupSchema.parse({ ...base, path: "provider_request", feedUrl: "" }).path).toBe("provider_request");
   });
+  it("prepares direct signed delivery without any folder or outbound URL", () => {
+    const direct = setupSchema.parse({ ...base, path: "provider_request", transport: "webhook_push", feedUrl: "", format: "csv" });
+    expect(direct.transport).toBe("webhook_push"); expect(direct.feedUrl).toBe(""); expect("folderId" in direct).toBe(false);
+  });
   it("rejects private addresses and embedded credentials", () => {
     for (const feedUrl of ["https://127.0.0.1/feed", "https://user:password@example.com/feed", "https://feeds.example.com/feed?token=secret", "http://example.com/feed"]) expect(setupSchema.safeParse({ ...base, feedUrl }).success).toBe(false);
     expect(setupSchema.safeParse({ ...base, path: "provider_request", feedUrl: "https://feeds.example.com/feed?token=secret" }).success).toBe(false);
