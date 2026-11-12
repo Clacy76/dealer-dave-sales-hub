@@ -3405,6 +3405,27 @@ export type Database = {
         }
         Relationships: []
       }
+      public_ai_usage: {
+        Row: {
+          bucket: string
+          calls: number
+          dealership_id: string
+          kind: string
+        }
+        Insert: {
+          bucket: string
+          calls?: number
+          dealership_id: string
+          kind: string
+        }
+        Update: {
+          bucket?: string
+          calls?: number
+          dealership_id?: string
+          kind?: string
+        }
+        Relationships: []
+      }
       qr_scans: {
         Row: {
           consultant_ref: string | null
@@ -4763,6 +4784,10 @@ export type Database = {
       }
       print_url_safe: {
         Args: { _origin: string; _url: string }
+        Returns: boolean
+      }
+      public_ai_admit: {
+        Args: { _dealership: string; _kind: string }
         Returns: boolean
       }
       public_card: {
