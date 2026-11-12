@@ -64,7 +64,7 @@ function Integrations() {
       {!LIVE_FEED_INGESTION_ENABLED && <section className="mb-6 space-y-3 border-y py-4" aria-label="Feed readiness">
         <h2 className="font-semibold">Automatic sync · Blocked</h2>
         <p className="text-sm text-muted-foreground">DealerSync reports HiLineMotors / dealersync-dealeriq.csv delivery around 1:33 AM Pacific. This does not verify receipt here. The existing DealerIQ receiver is unchanged.</p>
-        <p className="text-sm text-muted-foreground">Direct signed HTTPS delivery is the preferred setup. No Google Drive folder is required. Actual DealerSync CSV columns and direct delivery have not been verified.</p>
+        <p className="text-sm text-muted-foreground">Direct signed HTTPS delivery is the preferred setup. DealerSync's owner-reviewed CSV remains separate. vAuto CSV/XML review is available, but Volkswagen of Richardson and Clay Cooley still need authorized samples, exact rooftop IDs and provider approval. No live feed is enabled.</p>
         <div className="flex flex-wrap gap-2"><Button asChild variant="outline"><Link to="/d/$dealershipId/inventory/import" params={{ dealershipId }}>Upload & review CSV</Link></Button><Button asChild variant="outline"><Link to="/d/$dealershipId/inventory" params={{ dealershipId }}>Inventory & vehicle QR</Link></Button><Button asChild variant="outline"><Link to="/d/$dealershipId/print" params={{ dealershipId }}>Sticker studio</Link></Button></div>
       </section>}
       <div className="mb-6 rounded-lg border bg-muted/40 p-4 text-sm">
@@ -72,7 +72,8 @@ function Integrations() {
         Imports update or add vehicles, never delete them, keep manual edits, and keep every vehicle's permanent QR code.
       </div>
 
-      {owner && <CloudwaysBridgeSetup dealershipId={dealershipId} sources={sources} onChanged={refresh} />}
+      {owner && <CloudwaysBridgeSetup dealershipId={dealershipId} sources={sources} onChanged={refresh} provider="DealerSync" />}
+      {owner && <CloudwaysBridgeSetup dealershipId={dealershipId} sources={sources} onChanged={refresh} provider="vAuto" />}
       {manager && <DirectFeedSetup dealershipId={dealershipId} />}
       {owner && <ShadowCsvCheck dealershipId={dealershipId} />}
       <h2 className="mb-3 text-lg font-semibold">Providers</h2>
@@ -153,7 +154,7 @@ function SourceCard({ source: s, dealershipId, manager, owner, onChange }: { sou
           </div>
         )}
 
-        <label className="block text-sm">Upload an authorized file for preview<input aria-label="Feed preview CSV" type="file" accept=".csv,text/csv" className="mt-2 block max-w-full text-xs" onChange={async e => {
+        <label className="block text-sm">Upload an authorized CSV or XML file for preview<input aria-label="Feed preview CSV or XML" type="file" accept=".csv,.xml,text/csv,application/xml,text/xml" className="mt-2 block max-w-full text-xs" onChange={async e => {
           const file = e.target.files?.[0];
           if (!file) return;
           if (file.size > 2_000_000) { toast.error("Preview files must be smaller than 2 MB. Larger files can use Import CSV."); return; }
