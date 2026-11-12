@@ -205,7 +205,8 @@ function ImportPage() {
         {file && mapped && body.length > 0 && (
           <div className="rounded-lg border bg-card p-4">
             <h2 className="text-sm font-semibold">3. Review</h2>
-            <p className="mt-2 text-sm">{diff.adds} new · {diff.priceChanges} price changes · {diff.statusChanges} availability changes · {diff.conflicts} identity conflicts · {diff.notInFeed} saved vehicles absent. Missing vehicles are never marked sold.</p>
+            <p className="mt-2 text-sm">{diff.adds} new · {diff.priceChanges} price changes · {diff.statusChanges} availability changes · {diff.conflicts} identity conflicts · {diff.notInFeed} saved vehicles absent. Missing vehicles are never deleted or marked sold.</p>
+            {dealerSync && <p className="mt-2 text-sm font-medium">Expected after confirmation: {result.valid.length} feed vehicles in active inventory, {diff.notInFeed} absent vehicle{diff.notInFeed === 1 ? "" : "s"} hidden, {existing.length + diff.adds} total vehicle records retained.</p>}
             {scopeErrors.length > 0 && <p role="alert" className="mt-2 text-sm text-destructive">Import blocked: {scopeErrors.length} rows have another or missing DealerID; expected HiLineMotors.</p>}
             {photos.length > 0 && <p role="alert" className="mt-2 text-sm text-muted-foreground">Photo columns detected: {photos.join(", ")}. Photo URLs are not imported or fetched; upload verified photos on each vehicle.</p>}
             {photos.length === 0 && <p className="mt-2 text-xs text-muted-foreground">No photo URL columns in this file. Existing approved photos remain unchanged.</p>}
@@ -233,7 +234,7 @@ function ImportPage() {
               {result.valid.length > 10 && <p className="mt-1 text-xs text-muted-foreground">Showing first 10 of {result.valid.length}</p>}
             </div>
 
-            {dealerSync ? <div className="mt-6 rounded-md border bg-muted/40 p-3 text-sm"><b>Add & update only.</b> The {diff.notInFeed} saved vehicle{diff.notInFeed === 1 ? "" : "s"} absent from this file will be left alone.</div> : <div className="mt-6 grid gap-4 sm:grid-cols-2">
+            {dealerSync ? <div className="mt-6 rounded-md border bg-muted/40 p-3 text-sm"><b>Full active-snapshot replacement.</b> The {diff.notInFeed} saved vehicle{diff.notInFeed === 1 ? "" : "s"} absent from this file will be soft-hidden from active inventory. Their records and history remain recoverable from Inventory filters and the downloaded backup.</div> : <div className="mt-6 grid gap-4 sm:grid-cols-2">
               <fieldset className="space-y-2 text-sm">
                 <legend className="font-semibold">Import type</legend>
                 <label className="flex gap-2"><input type="radio" name="mode" checked={mode === "upsert"} onChange={() => setMode("upsert")} /><span><b>Add & update</b> (default). Vehicles not in this file are left alone.</span></label>
@@ -247,11 +248,20 @@ function ImportPage() {
                 </select>
               </label>
             </div>}
-            {dealerSync && <label className="mt-5 flex items-start gap-2 rounded-md border p-3 text-sm">
-              <input type="checkbox" className="mt-1" checked={approved} onChange={e => setApproved(e.target.checked)} />
-              <span>I am the dealership owner and approve this one-time import of {result.valid.length} rows: {diff.adds} new and {diff.priceChanges + diff.statusChanges} price/availability updates. I confirmed the column mapping and understand that photo URLs are excluded.</span>
-            </label>}
-            <Button className="mt-6" disabled={busy || result.valid.length === 0 || scopeErrors.length > 0 || (dealerSync && (!approved || result.errors.length > 0 || result.duplicates.length > 0 || diff.conflicts > 0))} onClick={commit}>{busy ? "Importing…" : dealerSync ? `Approve & import ${result.valid.length} rows` : `Import ${result.valid.length} rows`}</Button>
+            {dealerSync && <div className="mt-6 rounded-md border bg-card p-4">
+              <h3 className="text-sm font-semibold">4. Download the pre-replace backup</h3>
+              <p className="mt-1 text-xs text-muted-foreground">This JSON contains all {existing.length} current HiLine vehicle records and checksums for the source file and backup. It downloads directly to your computer; no backup or CSV is uploaded to storage.</p>
+              <Button type="button" variant="outline" className="mt-3" disabled={busy} onClick={downloadBackup}>{backupSha256 ? "Download backup again" : "Download required backup"}</Button>
+              {backupSha256 && <p role="status" className="mt-2 text-xs text-primary">Backup downloaded and checksummed. You can now confirm replacement.</p>}
+            </div>}
+            {dealerSync && <div className="mt-6 rounded-md border bg-card p-4">
+              <h3 className="text-sm font-semibold">5. Confirm Replace</h3>
+              <label className="mt-3 flex items-start gap-2 rounded-md border p-3 text-sm">
+                <input type="checkbox" className="mt-1" checked={approved} onChange={e => setApproved(e.target.checked)} />
+                <span>I am the HiLine dealership owner and explicitly approve replacing the active inventory with these {result.valid.length} validated rows: {diff.adds} new, {diff.priceChanges + diff.statusChanges} price/availability updates, and {diff.notInFeed} absent vehicle{diff.notInFeed === 1 ? "" : "s"} soft-hidden. I confirmed the actual column mapping, downloaded the backup, and understand that photo URLs and QR targets are not changed.</span>
+              </label>
+            </div>}
+            <Button className="mt-6" disabled={busy || result.valid.length === 0 || scopeErrors.length > 0 || (dealerSync && (!approved || !backupSha256 || result.errors.length > 0 || result.duplicates.length > 0 || diff.conflicts > 0))} onClick={commit}>{busy ? "Processing…" : dealerSync ? `Confirm Replace — ${result.valid.length} vehicles` : `Import ${result.valid.length} rows`}</Button>
           </div>
         )}
       </section>
