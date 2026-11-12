@@ -135,8 +135,12 @@ function ImportPage() {
 
   return (
     <>
-      <PageHeader title="Import inventory CSV" description={`Review inventory for ${dealership?.name ?? "this dealership"} before confirming.`} action={<Link to="/d/$dealershipId/inventory" params={{ dealershipId }} className="text-sm text-primary hover:underline">Back to inventory</Link>} />
+      <PageHeader title={dealerSync ? "Owner DealerSync CSV import" : "Import inventory CSV"} description={`Review inventory for ${dealership?.name ?? "this dealership"} before confirming.`} action={<Link to="/d/$dealershipId/inventory" params={{ dealershipId }} className="text-sm text-primary hover:underline">Back to inventory</Link>} />
 
+      {dealerSync && <div className="mb-6 rounded-lg border border-primary bg-card p-4 text-sm">
+        <h2 className="font-semibold">One-time owner approval · automatic sync remains locked</h2>
+        <p className="mt-1 text-muted-foreground">Only Add & update is allowed. The absent saved vehicle, existing vehicle IDs, QR links, leads, assignments and manual overrides are preserved. Source photo URLs are not imported or fetched.</p>
+      </div>}
       <section className="space-y-6">
         <div className="rounded-lg border bg-card p-4">
           <label className="block text-sm font-semibold" htmlFor="csv">1. Choose a CSV file</label>
@@ -154,7 +158,7 @@ function ImportPage() {
                 <label key={f.key} className="text-sm">
                   <span className="block text-muted-foreground">{f.label}</span>
                   <select aria-label={`Column for ${f.label}`} className="h-9 w-full rounded-md border bg-background px-2" value={mapping[f.key] ?? ""}
-                    onChange={(e) => setMapping((m) => { const n = { ...m }; if (e.target.value === "") delete n[f.key as ImportField]; else n[f.key as ImportField] = Number(e.target.value); return n; })}>
+                    onChange={(e) => { setApproved(false); setMapping((m) => { const n = { ...m }; if (e.target.value === "") delete n[f.key as ImportField]; else n[f.key as ImportField] = Number(e.target.value); return n; }); }}>
                     <option value="">— not imported —</option>
                     {headers.map((h, i) => <option key={i} value={i}>{h || `Column ${i + 1}`}</option>)}
                   </select>
