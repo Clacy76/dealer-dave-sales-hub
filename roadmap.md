@@ -1,4 +1,5 @@
 # Roadmap
+- [ ] Build gated HiLine sanitized-byte intake, durable SQL proposal, owner phase dry-run and fixture validation; no shared schema application or real-photo execution authorized.
 - [x] Implement review-only Month-End Push session controls, manager/RLS-scoped audience, message/download and objection preview; 260 campaign/follow-up/Dave/math tests passed, build OK, authenticated desktop/mobile no-write QA passed. See docs/onboarding/month-end-push-2026-11-12.md.
 - [ ] Activate durable Month-End Push — blocked by isolated schema authorization for campaign/offer/queue records, shared atomic send-time lease/suppression/caps, verified provider idempotency/reconciliation/receipts and inbound routing/attribution; dispatch hard-locked. No campaign scheduled or sent.
 - [x] Add preview service-lane wanted-list configuration, optional loan discovery, sale-only/consented appraisal text/voice routing using existing atomic tools; owner desktop/mobile local editor checks passed, full Dave tests passed. No real staff notifications/config writes/publish. Details: docs/onboarding/dave-service-acquisition-2026-11-12.md.
