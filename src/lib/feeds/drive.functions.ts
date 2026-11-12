@@ -34,7 +34,7 @@ export const reviewDriveFeed = createServerFn({ method: "POST" }).middleware([re
       let text: string; let modifiedTime = new Date().toISOString(); let fileId: string | null = null;
       const fromSample = data.sample !== undefined;
       if (fromSample) text = data.sample ?? "";
-      else { const { readDriveCsv } = await import("./drive.server"); const input = await readDriveCsv(data.setup); text = input.text; modifiedTime = input.modifiedTime; fileId = input.fileId; }
+      else { const { readDriveCsv } = await import("./drive.server"); const input = await readDriveCsv(data.setup); text = input.text; if (!input.modifiedTime) throw new Error("Drive modification time is missing."); modifiedTime = input.modifiedTime; fileId = input.fileId; }
       const { data: existing, error } = await context.supabase.from("vehicles").select("vin,stock_number,price,status").eq("dealership_id", data.setup.dealershipId).eq("source", "csv").neq("status", "sold").limit(5001);
       if (error || !existing || existing.length > 5000) throw new Error("Complete dealer inventory could not be read safely.");
       const result = reviewDriveSnapshot(text, data.setup, existing, modifiedTime);

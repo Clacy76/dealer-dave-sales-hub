@@ -50,7 +50,7 @@ export function reviewDriveSnapshot(text: string, setup: DriveSetup, existing: I
   if (parsed.headers.some(h => !h.trim()) || new Set(parsed.headers).size !== parsed.headers.length) throw new Error("Blank or duplicate headers require a fresh export.");
   if (parsed.rows.length > 5000) throw new Error("CSV exceeds 5000 vehicles.");
   const suggested = mappingToNames(autoMapFeed(parsed.headers), parsed.headers);
-  const names = Object.keys(setup.mapping).length ? setup.mapping : suggested;
+  const names: Record<string, string | undefined> = Object.keys(setup.mapping).length ? setup.mapping : suggested;
   if (!names.vin && !names.stock_number) throw new Error("Map VIN or stock before review.");
   for (const field of ["year", "make", "model"]) if (!names[field]) blockers.push(`Map ${field} before approval.`);
   const result = validateRows(parsed.rows, mappingFromNames(names as Record<string, string>, parsed.headers));
