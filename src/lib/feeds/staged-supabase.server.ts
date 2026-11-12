@@ -52,7 +52,7 @@ export function createSupabaseStagedFeedStore(admin: Admin): StagedFeedStore {
     async putAndVerify(r, bytes) {
       if (bytes.byteLength !== r.bytes || await sha256Bytes(bytes) !== r.contentSha256) throw new Error("Prepared byte identity mismatch");
       const bucket = admin.storage.from(STAGED_FEED_BUCKET);
-      const { error } = await bucket.upload(r.objectPath, bytes, { contentType: "text/csv; charset=utf-8", upsert: true });
+      const { error } = await bucket.upload(r.objectPath, bytes, { contentType: r.objectPath.endsWith(".xml") ? "application/xml; charset=utf-8" : "text/csv; charset=utf-8", upsert: true });
       if (error) throw new Error(`Private staging upload failed: ${error.message}`.slice(0, 500));
       const { data, error: readError } = await bucket.download(r.objectPath);
       if (readError || !data) throw new Error("Private staging read-back failed");

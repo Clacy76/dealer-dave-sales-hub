@@ -29,7 +29,7 @@ export function ShadowCsvCheck({ dealershipId }: { dealershipId: string }) {
       const headers = (text.split(/\r?\n/, 1)[0] ?? "").split(",").map(h => h.replace(/^"|"$/g, "").trim());
       const column = photoColumn && headers.includes(photoColumn) ? photoColumn : headers.find(h => /photo|image|picture|img/i.test(h)) ?? "";
       setPhotoColumn(column);
-      setReview(reviewInventorySnapshot(text, { dealershipId, provider: "DealerSync", fileName: "dealersync-dealeriq.csv", providerDealerId: dealerId.trim(), mapping: {}, imageColumn: column, minRows: 1, maxMissingPercent: 20, fullSnapshotConfirmed: true, consent: true, photosAuthorized: false }, data ?? [], new Date(modified).toISOString()));
+      setReview(reviewInventorySnapshot(text, { dealershipId, provider: "DealerSync", fileName: "dealersync-dealeriq.csv", format: "csv", providerDealerId: dealerId.trim(), mapping: {}, imageColumn: column, minRows: 1, maxMissingPercent: 20, fullSnapshotConfirmed: true, consent: true, photosAuthorized: false }, data ?? [], new Date(modified).toISOString()));
     } catch (e) { setError(e instanceof Error ? e.message : "Review failed."); }
     finally { setBusy(false); }
   }

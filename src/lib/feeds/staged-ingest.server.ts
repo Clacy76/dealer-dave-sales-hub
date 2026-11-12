@@ -85,16 +85,17 @@ export async function receivePreparedReceipt(
 
     let review: ReturnType<typeof reviewInventorySnapshot>;
     try {
-      const parsed = parseFeed(prepared.text, "csv");
+      const parsed = parseFeed(prepared.text, activation.format);
       const actualHeaderHash = await headerFingerprint(parsed.headers);
       if (actualHeaderHash !== activation.headerSha256 || JSON.stringify(parsed.headers) !== JSON.stringify(activation.headers)) {
-        return await hold(receipt, store, "CSV headers changed; owner mapping review is required");
+        return await hold(receipt, store, "Feed headers changed; owner mapping review is required");
       }
       const existing = await store.existing(receipt.dealershipId);
       review = reviewInventorySnapshot(prepared.text, {
         dealershipId: receipt.dealershipId,
         provider: activation.provider,
         fileName: activation.fileName,
+        format: activation.format,
         providerDealerId: activation.providerDealerId,
         mapping: activation.mapping,
         imageColumn: activation.imageColumn,
@@ -112,7 +113,7 @@ export async function receivePreparedReceipt(
     if (!review.snapshotValidated || review.blockers.length) return await hold(receipt, store, "Snapshot held for owner review", summary);
 
     // Re-derive commit rows from the exact staged text; never trust browser-supplied rows.
-    const parsed = parseFeed(prepared.text, "csv");
+    const parsed = parseFeed(prepared.text, activation.format);
     const checked = validateRows(parsed.rows, mappingFromNames(activation.mapping, parsed.headers));
     if (checked.errors.length || checked.duplicates.length || !checked.valid.length) {
       return await hold(receipt, store, "Commit validation changed; inventory was not written", summary);

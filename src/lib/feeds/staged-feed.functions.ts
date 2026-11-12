@@ -42,7 +42,7 @@ export const getStagedFeedStatus = createServerFn({ method: "POST" })
         };
       };
     };
-    const activationResult = await db.from("feed_source_activation").select("source_id,provider,provider_dealer_id,file_name,headers,header_sha256,mapping,image_column,min_rows,max_missing_percent,full_snapshot_confirmed,consent_confirmed,photos_authorized,active,reviewed_by,reviewed_at").eq("source_id", source.id).maybeSingle();
+    const activationResult = await db.from("feed_source_activation").select("source_id,provider,provider_dealer_id,file_name,format,headers,header_sha256,mapping,image_column,min_rows,max_missing_percent,full_snapshot_confirmed,consent_confirmed,photos_authorized,active,reviewed_by,reviewed_at").eq("source_id", source.id).maybeSingle();
     if (activationResult.error) return { releaseLocked: !LIVE_FEED_INGESTION_ENABLED, stagingSchemaReady: false, source: { id: source.id, name: source.name, status: source.status, hasWebhookSecret: source.has_webhook_secret }, activation: null, receipts: [] };
     const receiptResult = await db.from("feed_delivery_receipts").select("id,delivery_id,content_sha256,status,bytes,source_modified_at,received_at,attempts,import_id,last_error").eq("source_id", source.id).order("received_at", { ascending: false }).limit(10);
     if (receiptResult.error) throw new Error("Receipt status is unavailable");
@@ -59,13 +59,13 @@ export const saveStagedFeedReview = createServerFn({ method: "POST" })
   .inputValidator((d) => stagedReviewSchema.parse(d))
   .handler(async ({ data, context }) => {
     const source = await requireOwner(context, data.sourceId, data.dealershipId);
-    if (source.transport !== "webhook_push" || source.format !== "csv" || source.import_mode !== "snapshot") throw new Error("Use a signed CSV push source in full-snapshot mode");
+    if (source.transport !== "webhook_push" || (source.format !== "csv" && source.format !== "xml") || source.format !== data.format || source.import_mode !== "snapshot") throw new Error("Use a matching signed CSV or XML push source in full-snapshot mode");
     checkedHeaderMapping(data.headers, data.mapping);
     if (data.imageColumn && !data.headers.includes(data.imageColumn)) throw new Error("Selected photo column is missing");
     const headerSha256 = await headerFingerprint(data.headers);
     const { error } = await context.supabase.rpc("save_feed_source_activation" as never, {
       _source_id: data.sourceId, _provider: data.provider, _provider_dealer_id: data.providerDealerId,
-      _file_name: data.fileName, _headers: data.headers, _header_sha256: headerSha256,
+      _file_name: data.fileName, _format: data.format, _headers: data.headers, _header_sha256: headerSha256,
       _mapping: data.mapping, _image_column: data.imageColumn, _min_rows: data.minRows,
       _max_missing_percent: data.maxMissingPercent, _full_snapshot_confirmed: data.fullSnapshotConfirmed,
       _consent_confirmed: data.consent, _photos_authorized: data.photosAuthorized,
