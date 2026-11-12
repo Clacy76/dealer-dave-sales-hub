@@ -1,4 +1,6 @@
 # Roadmap
+- [ ] DealerSync Google Drive increment: dealer-scoped setup, bounded Drive reader, validated shadow snapshots, photo URL mapping, review history and protected daily callback; preserve legacy and live inventory.
+- [ ] Activate Drive daily ingestion — needs accessible authorized Drive connection, folder/file IDs, actual sample CSV, isolated concurrency/receipt validation and reviewed archive policy.
 - [x] Nationwide onboarding increment: provider/authorized-URL wizard, RLS setup acknowledgements, unsigned PDFs, file previews and MFA-gated health; 79 tests, QA save/reload/PDF and desktop/mobile verified. Exact limits: docs/onboarding/nationwide-onboarding-2026-11-11.md.
 - [ ] Zero-touch onboarding activation — blocked by isolated schema/queue validation, reviewed e-sign contract, provider submission contracts, encrypted credential provisioning and verified network egress; existing live-feed locks remain in force.
 - [x] Dave multi-entry shopping increment: scoped public inventory, explicit active-car selection, comparison, service discovery and illustrative math; 109 tests and real/synthetic browser checks. Limits: docs/dave-shopping-workflow-2026-11-10.md
