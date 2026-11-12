@@ -56,4 +56,8 @@ Private storage and receipt-ledger creation require isolated staging approval. A
 
 ## Verification
 
-Test/preview evidence is recorded after checks below. Local fixture tests are not real provider acceptance, private persistence/concurrency tests or production import validation.
+- **74 tests passed in six files**, including 14 direct-delivery tests and a folder-free onboarding test, plus existing HMAC/body bounds, exact HiLine identity, blank/duplicate/missing-threshold and egress protections. All use fixtures, not a real DealerSync export.
+- Authenticated owner preview: direct delivery shown, draft instruction download verified, authorization link opens onboarding with signed HTTPS selected by default; desktop/mobile screenshots inspected, no horizontal overflow, zero page errors.
+- Empty local POST to the existing receiver returned **503** before any CSV/source processing. No valid-source acceptance or production delivery was exercised.
+- Latest automatic preview compilation: **build OK**. No unresolved build error observed; no publishing.
+- Private persistence, concurrency, encrypted credentials, real CSV reconciliation and live upserts remain **unverified/unimplemented**, not passed by these tests.
