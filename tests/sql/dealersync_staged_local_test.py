@@ -50,7 +50,7 @@ assert sql(f"SET request.jwt.claim.sub='{O}'; {save} SELECT active FROM feed_sou
 print('PASS owner mapping review remains inactive')
 sql(f"SELECT public.set_feed_source_activation_active('{S}',true,'{O}');")
 path=f"{D}/{S}/daily-0001/{H}.csv"
-reserve=f"SELECT public.reserve_feed_delivery('{S}','daily-0001','{H}',100,'{path}',now())"
+reserve=f"SELECT * FROM public.reserve_feed_delivery('{S}','daily-0001','{H}',100,'{path}',now())"
 first=sql(f"SELECT id FROM ({reserve}) q;")
 assert sql(f"SELECT id FROM ({reserve}) q;")==first
 assert sql(f"SELECT id FROM public.reserve_feed_delivery('{S}','different-delivery','{H}',100,'{D}/{S}/different-delivery/{H}.csv',now());")==first
