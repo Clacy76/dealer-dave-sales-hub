@@ -45,36 +45,36 @@ async function fixture(body = csv) {
 describe("durable staged feed", () => {
   it("verifies, reviews and commits a valid full snapshot once", async () => {
     const { p, store, commit, hold } = await fixture();
-    const result = await receivePreparedReceipt(p, new Date(now * 1000).toISOString(), store);
+    const result = await receivePreparedReceipt(p, new Date().toISOString(), store);
     expect(result.status).toBe("imported"); expect(commit).toHaveBeenCalledTimes(1); expect(hold).not.toHaveBeenCalled();
     expect(store.putAndVerify).toHaveBeenCalledWith(expect.anything(), p.bytes);
   });
   it("never commits an already imported delivery", async () => {
     const { p, store, commit } = await fixture();
     store.reserve = vi.fn(async () => ({ ...(await store.reserve(p.receipt, "")), status: "imported" }));
-    const result = await receivePreparedReceipt(p, new Date(now * 1000).toISOString(), store);
+    const result = await receivePreparedReceipt(p, new Date().toISOString(), store);
     expect(result.status).toBe("duplicate"); expect(commit).not.toHaveBeenCalled(); expect(store.putAndVerify).not.toHaveBeenCalled();
   });
   it("deduplicates identical bytes under a different delivery id", async () => {
     const { p, store, commit, receipt } = await fixture();
     store.reserve = vi.fn(async () => ({ ...receipt, deliveryId: "original-delivery", status: "imported" }));
-    expect((await receivePreparedReceipt(p, new Date(now * 1000).toISOString(), store)).status).toBe("duplicate");
+    expect((await receivePreparedReceipt(p, new Date().toISOString(), store)).status).toBe("duplicate");
     expect(commit).not.toHaveBeenCalled();
   });
   it("holds mixed-dealer rows before inventory writes", async () => {
     const { p, store, commit, hold } = await fixture(csv.replace("HiLineMotors", "OtherDealer"));
-    expect((await receivePreparedReceipt(p, new Date(now * 1000).toISOString(), store)).status).toBe("held");
+    expect((await receivePreparedReceipt(p, new Date().toISOString(), store)).status).toBe("held");
     expect(commit).not.toHaveBeenCalled(); expect(hold).toHaveBeenCalledTimes(1);
   });
   it("holds changed headers until the owner reviews mapping again", async () => {
     const { p, store, commit } = await fixture(csv.replace("Price", "SellingPrice"));
-    expect((await receivePreparedReceipt(p, new Date(now * 1000).toISOString(), store)).status).toBe("held");
+    expect((await receivePreparedReceipt(p, new Date().toISOString(), store)).status).toBe("held");
     expect(commit).not.toHaveBeenCalled();
   });
   it("holds duplicate VINs", async () => {
     const duplicate = csv + csv.split("\n")[1] + "\n";
     const { p, store, commit } = await fixture(duplicate);
-    expect((await receivePreparedReceipt(p, new Date(now * 1000).toISOString(), store)).status).toBe("held");
+    expect((await receivePreparedReceipt(p, new Date().toISOString(), store)).status).toBe("held");
     expect(commit).not.toHaveBeenCalled();
   });
   it("holds stale files", async () => {
@@ -85,7 +85,7 @@ describe("durable staged feed", () => {
   it("counts but never fetches or imports photo URLs", async () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch");
     const { p, store, commit } = await fixture();
-    await receivePreparedReceipt(p, new Date(now * 1000).toISOString(), store);
+    await receivePreparedReceipt(p, new Date().toISOString(), store);
     expect(fetchSpy).not.toHaveBeenCalled();
     expect(commit.mock.calls[0]![0].review.photoUrls).toBe(1);
     expect(commit.mock.calls[0]![0].rows[0]!.data).not.toHaveProperty("Photos");
@@ -94,19 +94,19 @@ describe("durable staged feed", () => {
   it("does not commit while another worker holds the lease", async () => {
     const { p, store, commit, receipt } = await fixture();
     store.claim = vi.fn(async () => ({ ...receipt, status: "processing", leaseToken: null }));
-    expect((await receivePreparedReceipt(p, new Date(now * 1000).toISOString(), store)).status).toBe("processing");
+    expect((await receivePreparedReceipt(p, new Date().toISOString(), store)).status).toBe("processing");
     expect(commit).not.toHaveBeenCalled();
   });
   it("fails closed when private storage verification fails", async () => {
     const { p, store, commit } = await fixture();
     store.putAndVerify = vi.fn(async () => { throw new Error("Stored hash mismatch"); });
-    await expect(receivePreparedReceipt(p, new Date(now * 1000).toISOString(), store)).rejects.toThrow("Stored hash mismatch");
+    await expect(receivePreparedReceipt(p, new Date().toISOString(), store)).rejects.toThrow("Stored hash mismatch");
     expect(commit).not.toHaveBeenCalled();
   });
   it("does not retry a held validation outcome", async () => {
     const { p, store, commit, receipt } = await fixture(csv.replace("HiLineMotors", "OtherDealer"));
     store.reserve = vi.fn(async () => ({ ...receipt, status: "held" }));
-    expect((await receivePreparedReceipt(p, new Date(now * 1000).toISOString(), store)).status).toBe("duplicate");
+    expect((await receivePreparedReceipt(p, new Date().toISOString(), store)).status).toBe("duplicate");
     expect(commit).not.toHaveBeenCalled();
   });
 });
