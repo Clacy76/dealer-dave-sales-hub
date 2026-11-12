@@ -36,7 +36,7 @@ export function planVisit(messages: VisitMessage[], price: number | null): Visit
     previous = ''; // A question consumes only its immediate customer answer, not later contact details.
   }
   // Only take over a turn that raises visit interest or answers Dave's own visit question; other questions go to the AI.
-  if (!interested || declined || !engaged) return null;
+  if (!interested || declined || (!engaged && !consent)) return null;
   const latest = messages[messages.length - 1];
   // Do not let remembered consent hijack later vehicle questions or auto-retry failed requests.
   if (consent && latest && /[?]|\b(?:tell me|what|how|show me)\b/i.test(latest.body)) return null;
