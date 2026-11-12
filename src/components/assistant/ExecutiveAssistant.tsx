@@ -78,7 +78,7 @@ export function ExecutiveAssistant({ dealershipId, roles }: { dealershipId: stri
   </div>;
   const showPriorities = () => { setShowAttention(priorities.length > 0); setExpanded(true); greet(); };
   async function send(text = message) {
-    if (!text.trim() || busyRef.current) return;
+    if (!text.trim() || busyRef.current || active) return;
     setShowAttention(false); setExpanded(true); setReply(""); greet(); say("you", text.trim());
     busyRef.current = true; setBusy(true); setError(""); setRequest(text); setPicked(null); setReviewLead(false); setResult(null);
     const start = new Date(); start.setHours(0, 0, 0, 0); const end = new Date(start); end.setDate(end.getDate() + 1);
@@ -124,7 +124,7 @@ export function ExecutiveAssistant({ dealershipId, roles }: { dealershipId: stri
       {priorities.length > 0 && <Button variant="outline" onClick={showPriorities} className="h-auto min-h-11 w-full justify-start whitespace-normal"><Bell className="size-4 shrink-0"/>{priorities.length}{attention.data?.limited ? "+" : ""} unresolved · {tier === "critical" ? "Customer needs a person" : tier === "overdue" ? "Overdue work" : "Upcoming work"}</Button>}
       {attention.isError && <p role="alert" className="text-xs text-destructive">Priority updates unavailable. <Button variant="ghost" size="sm" onClick={() => void attention.refetch()}>Retry</Button></p>}
       {voiceControl}{composer}
-      <div className="flex flex-wrap gap-2">{(["academy", "inventory", "activity"] as const).map(tool => <Button key={tool} variant="outline" size="sm" disabled={busy} onClick={() => void send(EXECUTIVE_TOOLS[tool].label)}>{EXECUTIVE_TOOLS[tool].label}</Button>)}</div>
+      <div className="flex flex-wrap gap-2">{(["academy", "inventory", "activity"] as const).map(tool => <Button key={tool} variant="outline" size="sm" disabled={busy || active} onClick={() => void send(EXECUTIVE_TOOLS[tool].label)}>{EXECUTIVE_TOOLS[tool].label}</Button>)}</div>
 
     </div>
     <audio ref={call.audioRef} aria-label="Assistant voice audio" />
