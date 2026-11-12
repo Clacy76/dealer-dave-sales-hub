@@ -6,7 +6,7 @@ export const DEALERSYNC_IMPORT_MAX_BYTES = 10 * 1024 * 1024;
 
 export type DealerSyncDiff = ReturnType<typeof inventoryDiff>;
 
-/** Revalidates the exact owner-reviewed file on the server. Never selects snapshot mode or photo targets. */
+/** Revalidates the exact owner-reviewed file on the server. Photo targets are never selected. */
 export function prepareDealerSyncImport(
   input: { fileName: string; fileText: string; mapping: Mapping },
   existing: InventoryIdentity[],
@@ -42,7 +42,7 @@ export function prepareDealerSyncImport(
     errors: result.errors,
     totalRows: body.length,
     diff,
-    mode: "upsert" as const,
+    mode: "snapshot" as const,
     mappingByHeader: Object.fromEntries(Object.entries(input.mapping).map(([key, index]) => [key, headers[index]])),
   };
 }
@@ -50,4 +50,18 @@ export function prepareDealerSyncImport(
 export function sameDealerSyncDiff(a: DealerSyncDiff, b: DealerSyncDiff) {
   return a.adds === b.adds && a.priceChanges === b.priceChanges && a.statusChanges === b.statusChanges
     && a.same === b.same && a.conflicts === b.conflicts && a.notInFeed === b.notInFeed;
+}
+
+function canonical(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(canonical);
+  if (value && typeof value === "object") {
+    return Object.fromEntries(Object.entries(value as Record<string, unknown>)
+      .sort(([a], [b]) => a.localeCompare(b)).map(([key, item]) => [key, canonical(item)]));
+  }
+  return value;
+}
+
+/** Stable checksum for the complete exported vehicle records, independent of JSON key order. */
+export async function vehicleBackupFingerprint(vehicles: readonly unknown[]) {
+  return (await import("./csv")).sha256(JSON.stringify(canonical(vehicles)));
 }
