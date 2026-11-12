@@ -31,7 +31,7 @@ const initialState: LiveState = {
 export function useLiveVoice(
   options: {
     url?: string;
-    prepareStart?: () => Promise<{ accessToken: string }>;
+    prepareStart?: () => Promise<{ accessToken: string; dealershipId?: string }>;
     onEvent?: (event: LiveEvent) => void | Promise<void>;
   } = {},
 ) {
@@ -124,11 +124,12 @@ export function useLiveVoice(
 type LiveOptions = {
   url: string;
   audio: HTMLAudioElement;
-  prepareStart: () => Promise<{ accessToken: string }>;
+  prepareStart: () => Promise<{ accessToken: string; dealershipId?: string }>;
   onEvent: (event: LiveEvent) => void;
 };
 
-function createLiveVoice(options: LiveOptions) {
+// Exported for isolated lifecycle tests; components still use the hook.
+export function createLiveVoice(options: LiveOptions) {
   let state: "idle" | "starting" | "active" | "stopping" | "closed" = "idle";
   let socket: WebSocket | undefined;
   let peer: RTCPeerConnection | undefined;
@@ -154,10 +155,8 @@ function createLiveVoice(options: LiveOptions) {
 
   function stopAudio() {
     microphone?.getTracks().forEach((track) => track.stop());
-    if (playback && options.audio.srcObject === playback) {
-      options.audio.pause();
-      options.audio.srcObject = null;
-    }
+    options.audio.pause();
+    options.audio.srcObject = null;
   }
 
   function release() {
@@ -305,7 +304,7 @@ function createLiveVoice(options: LiveOptions) {
     window.addEventListener("pagehide", stop);
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
-        audio: { echoCancellation: true, noiseSuppression: true },
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
       });
       microphone = stream;
       if (!starting()) {

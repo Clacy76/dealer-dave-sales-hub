@@ -11,6 +11,7 @@ import showroom from "@/assets/showroom-hero-blue.jpg";
 import canvasShowroom from "@/assets/dashboard-showroom-watermark.jpg";
 import { useAuth } from "@/lib/auth";
 import { workspaceKey } from "@/lib/dashboard-navigation";
+import { ACADEMY_LAUNCH_URL } from "@/lib/academy/launch";
 
 const ICONS: Record<string, typeof Gauge> = { "AI Team": UsersRound, "My Day": Gauge, Overview: LayoutDashboard, Dashboard: LayoutDashboard, Leads: Users, Conversations: MessagesSquare, "Deal Desk": Calculator, Deals: Calculator, Inventory: Car, "Inventory & Print": Printer, Print: Printer, "My Card & Profile": IdCard, Academy: GraduationCap, Settings, Team: UsersRound, Integrations: Plug, Lenders: Landmark, Marketing: Megaphone, "HarborShield 360": ShieldCheck, Finance: Landmark, "Alert Routing": BellRing };
 import { supabase } from "@/integrations/supabase/client";
@@ -84,6 +85,7 @@ export function WorkspaceShell({ title, subtitle, nav, children }: { title: stri
         })}
       </ul>
       <div className="space-y-1 border-t border-sidebar-border p-3 text-sm">
+        <Button asChild variant="ghost" className="w-full justify-start gap-2"><a href={ACADEMY_LAUNCH_URL} target="_blank" rel="noopener noreferrer"><GraduationCap className="size-4" />DealerIQ Academy</a></Button>
         {dealershipId && nav.some(n => n.label === "Integrations") && <Link to="/d/$dealershipId/onboarding" params={{ dealershipId }} onClick={() => setOpen(false)} className="flex min-h-11 items-center gap-2 rounded-md px-3 py-2 hover:bg-sidebar-accent"><Plug className="size-4" /> Dealer onboarding</Link>}
         <Link to="/manuals" search={manualsSearch} className="flex min-h-11 items-center gap-2 rounded-md px-3 py-2 hover:bg-sidebar-accent">
           <BookOpen className="size-4" /> Tools &amp; Manuals
@@ -113,6 +115,7 @@ export function WorkspaceShell({ title, subtitle, nav, children }: { title: stri
         <Link to={home} aria-label="DealerIQ home" className="flex shrink-0 items-center md:hidden" translate="no"><BrandIcon className="h-8" /></Link>
         <Link to={home} aria-label="Dashboard shortcut" className="min-w-0 flex-1 truncate py-3 text-sm font-semibold">{title}</Link>
         <div role="toolbar" aria-label={t("prefs.title")} className="flex shrink-0 items-center gap-0.5">
+          <Button asChild variant="ghost" className="workspace-toolbar-control gap-2 px-2" aria-label="DealerIQ Academy"><a href={ACADEMY_LAUNCH_URL} target="_blank" rel="noopener noreferrer"><GraduationCap className="size-5"/><span className="hidden lg:inline">DealerIQ Academy</span></a></Button>
           {dealershipId && !pathname.endsWith("/demo") && <AlertBell dealershipId={dealershipId} />}
           <PreferencesMenu className="workspace-toolbar-control" section="language" />
           <PreferencesMenu className="workspace-toolbar-control" section="colors" />

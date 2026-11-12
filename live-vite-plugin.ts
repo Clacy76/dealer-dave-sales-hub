@@ -113,14 +113,15 @@ export function liveVoiceDev(): Plugin {
       const sockets = new WebSocketServer({ noServer: true, maxPayload: 2 * 1024 * 1024 });
       let disposed = false;
       const upgrade = (request: IncomingMessage, socket: Duplex, head: Buffer) => {
-        if (request.url?.split("?", 1)[0] !== "/api/live") return;
+        const path = request.url?.split("?", 1)[0];
+        if (path !== "/api/live" && path !== "/api/assistant-live") return;
         socket.on("error", () => {});
         const timer = setTimeout(() => socket.destroy(), 10_000);
         timer.unref();
         void (async () => {
           try {
             const relay = (await server.ssrLoadModule(
-              "/src/lib/dave/live-relay.server.ts",
+              path === "/api/assistant-live" ? "/src/lib/agents/assistant-live.server.ts" : "/src/lib/dave/live-relay.server.ts",
             )) as typeof import("./src/lib/dave/live-relay.server");
             const config = relay.getLiveConfig();
             const rejection = relay.validateLiveUpgrade(upgradeRequest(request), { allowMissingOrigin: false });
