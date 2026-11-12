@@ -17,3 +17,15 @@ describe('Dave verified visit execution',()=>{
   it('withdrawal cancels previously granted sharing consent',()=>expect(planVisit([...lot,c('Do not send that')],null)).toBeNull());
   it('completed discovery does not interrupt continued vehicle assistance',()=>expect(planVisit([...lot,c('What features does it have?')],null)).toBeNull());
 });
+describe('visit loop regressions', () => {
+  const d = (b: string) => ({ role: 'dave', body: b }), c = (b: string) => ({ role: 'customer', body: b });
+  it('lets unrelated follow-up questions reach the AI', () => {
+    expect(planVisit([c('What would payments be?'), d('Are you physically at the dealership, or planning a visit?'), c('How many miles?')], 20000)).toBeNull();
+  });
+  it('treats "I am planning a visit" as remote', () => {
+    expect(planVisit([c('Can I test drive it?'), d('Are you physically at the dealership, or planning a visit?'), c('I am planning a visit')], 20000)?.reply).toMatch(/appointment request/);
+  });
+  it('treats "I\'m here now" as on lot', () => {
+    expect(planVisit([c('Can I test drive it?'), d('Are you physically at the dealership, or planning a visit?'), c("I'm here now")], 20000)?.reply).toMatch(/while you're here/);
+  });
+});
