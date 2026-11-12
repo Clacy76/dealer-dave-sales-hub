@@ -1,0 +1,15 @@
+import {beforeEach,describe,expect,it,vi} from 'vitest';
+const m=vi.hoisted(()=>({authorize:vi.fn(),from:vi.fn()}));
+vi.mock('./shopping.server',()=>({authorizeShopping:m.authorize}));
+vi.mock('@/integrations/supabase/client.server',()=>({supabaseAdmin:{from:m.from}}));
+import {acquisitionTurn} from './acquisition.server';
+import type {VisitTools} from './visit.server';
+const c=(body:string)=>({role:'customer',body});const d=(body:string)=>({role:'dave',body});
+const messages=[c('Here for an oil change in my 2022 Nissan Rogue'),d('About how many miles are on it?'),c('40000'),d('Which trim is it?'),c('SV'),d('Would you consider trading your vehicle or selling it to us if the numbers made sense?'),c('Sale only'),d('Would you like to share optional loan details?'),c('Skip all'),d('What name should I give the appraisal team?'),c('Demo'),d('Where are you waiting?'),c('Service lounge'),d('Best email or phone?'),c('demo@example.test'),d('May I share these details with the appraisal team?'),c('Yes')];
+const rules=[{id:'w',make:'Nissan',model:'Rogue',minYear:2020,maxYear:2025,maxMileage:60000,active:true,reason:'CPO candidates, inspection needed'}];
+beforeEach(()=>{vi.clearAllMocks();m.authorize.mockResolvedValue({dealerId:'dealer-a',signChatId:'chat-a'});m.from.mockImplementation((table:string)=>{const data=table==='dave_qr_settings'?{service_trade_enabled:true}:table==='dave_qr_chats'?{sign_id:'service-sign'}:{journey:'service'};const q={select:()=>q,eq:vi.fn(()=>q),maybeSingle:async()=>({data,error:null})};return q;});});
+describe('isolated service-sign atomic acquisition routing',()=>{
+ it('executes email-only sale/appraisal with no purchase vehicle and scoped service enablement',async()=>{const tools:VisitTools={get:vi.fn().mockResolvedValue({token:'',submitted:false,transcript:[]}),submit:vi.fn().mockResolvedValue(true)};expect(await acquisitionTurn({kind:'sign',access:'test-secret'},messages,rules,tools)).toContain('has been sent');expect(m.authorize).toHaveBeenCalledWith({kind:'sign',access:'test-secret'});expect(tools.submit).toHaveBeenCalledWith('test-secret',expect.objectContaining({phone:'',vehicleId:null,tradeConsent:true,appointmentKind:'appraisal',interest:expect.stringContaining('CPO candidates')}));});
+ it('does not bypass disabled service capture or a nonservice sign',async()=>{m.from.mockImplementation(()=>{const q={select:()=>q,eq:()=>q,maybeSingle:async()=>({data:{service_trade_enabled:false,sign_id:'x',journey:'showroom'},error:null})};return q;});const tools:VisitTools={get:vi.fn(),submit:vi.fn()};expect(await acquisitionTurn({kind:'sign',access:'test'},messages,rules,tools)).toContain('Nothing was sent');expect(tools.submit).not.toHaveBeenCalled();});
+ it('false result never confirms an appraisal handoff',async()=>{const tools:VisitTools={get:vi.fn().mockResolvedValue({token:'',submitted:false,transcript:[]}),submit:vi.fn().mockResolvedValue(false)};expect(await acquisitionTurn({kind:'sign',access:'test'},messages,rules,tools)).toContain('couldn’t send');});
+});

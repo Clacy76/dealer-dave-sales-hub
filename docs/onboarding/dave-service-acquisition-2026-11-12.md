@@ -1,0 +1,35 @@
+# Service-lane acquisition — preview increment, November 12, 2026
+
+## Implemented
+- Dealer wanted vehicles reuse `dave_agent_versions.config.wantedVehicles`, with bounded make/model, year range, mileage ceiling, active flag and reason. Manager-checked existing draft/version controls remain authoritative; no new table or migration, no configuration saved/published during testing. Dave Studio adds editable wanted-list controls. No default wanted vehicles are invented; each dealer starts with an empty list.
+- Shared pure discovery extracts only customer statements and asks year, make, model, mileage, useful trim one question at a time. It starts only after the customer mentions service/oil change; dealer greetings remain unchanged and wait for an answer. The service vehicle is separate from the scanned inventory vehicle.
+- Active wanted-list matching is independent of analytics. Capped mileage with unknown mileage is not a match. Matching conveys dealer **may be interested**, never CPO approval or an offer. No demand aggregate is claimed: repository/database inspection found no trustworthy vehicle-demand aggregate contract; no cross-dealer reads or sharing enabled.
+- Dave asks the requested trade-or-sell question, supports **sale-only/no purchase**, accepts declines without repeated pressure, and asks permission before optional loan questions. Payment, known APR, financing date, original term, lender and estimated payoff can each be skipped; all finance can be skipped. No credit pull, SSN, lender-tier mapping, equity, savings or ability-to-exit-loan inference. Existing customer statements remain unverified.
+- Actual vehicle text, realtime backend delegation, signage text and salesperson-card discovery call `acquisitionTurn`. Service takes precedence over shopping payment/visit logic while discovery is active. The previous aged-inventory and verified visit changes remain in place.
+- Vehicle chats use **deployed `vehicle_chat_submit`** for an appraisal note and existing dealership-scoped handoff alert/claim/ack workflow; no phantom RPC or privileged multi-write bypass. Name, waiting location, vehicle/mileage/trim, wanted-match IDs and sale-only intent are passed in the request; voluntarily supplied loan details remain in the copied consented transcript. No follow-up enrollment is requested.
+- Service signage uses **deployed `dave_qr_submit`**, verifying dealership scope, enabled service-trade capture and actual service journey; customer chooses email or phone, no purchase vehicle required. Its note includes service vehicle, trim, wanted-list reasons, acquisition intent and waiting location; transcript includes volunteered loan facts. Successful returns alone permit sent wording. Request failures, disabled capture and existing submitted chats produce honest no-send/duplicate outcomes.
+- Cards support discovery but honestly refer to the existing salesperson form; they do not invent an attributed acquisition write contract.
+
+## Validation
+- Full Dave/deal-math regression suite passed **173 tests in 16 files** at 07:35:58 UTC; the final service-sign mock tests are checked in the final rerun.
+- Pure/mocked acquisition tests cover wanted match/nonmatch, inactive criteria, year and mileage ceiling, unknown mileage, greeting wait, skipped finance, decline, sale-only, Chase/Nissan finance non-classification, confirmed tool success, failure, duplicate, consent, release lock, phone-free contract block and actual text/voice service delegation. No real notification, appointment, provider call or outbound message.
+- Authenticated owner Dave Studio browser checks: local add/edit/remove Nissan/Rogue synthetic criterion, desktop 1280×1800 and phone 390×844 fit, zero page errors, no save/publish. Screenshots at `/tmp/browser/service-acquisition/`.
+- Automatic preview build/typecheck: **build OK at 07:35:34 UTC**, later final check follows code tests. No manual builds/typechecks because the harness supplies both.
+- Verified owner **ASSIGNED**, read-only verified-email/owner/platform-admin check; roles, invitations, MFA and administrator controls untouched. Existing admin MFA guard preserved, no schema changes.
+
+## Blocked / unverified
+1. **Vehicle-chat email-or-phone minimum is not supported by its deployed RPC:** it requires both. Phone-free request fails honestly; service-sign capture works with one contact only when the existing service journey/settings are enabled. No setting was silently enabled.
+2. **No actual appraisal, payoff verification, CPO inspection, valuation, offer or equity tool is connected.** Handoff is pending staff review, not an offer or appointment. Existing alerts are generic handoff alerts linking to the actionable conversation; acquisition details reside in its note/transcript, not a new acquisition dashboard/card.
+3. **No trustworthy aggregated vehicle-request demand contract.** Wanted list works independently; analytics remains absent rather than fabricated.
+4. **No production/audible voice verification.** Backend delegation is fully mocked and tested; microphone, Spanish service discovery, audio delivery and interruption races remain unverified. Deterministic service conversation is English; provider transport/personality unchanged.
+5. **No multiword make/model natural-language normalization** beyond the existing step-by-step fields (a full one-line vehicle description uses basic first-word parsing). Exact explicit make/model inputs match reliably. Card history remains bounded by its existing interface.
+6. **Consent/privacy scope:** customer loan statements are only shared after explicit appraisal submission consent; normal private chat transcript logging remains unchanged. No SSN/credit pull is requested. Existing forms/transcript retention are not a new lender application or marketing authorization.
+7. Original blockers remain: no phone-free or selected-alternative-car public visit contract, no anonymous availability-validated booking, HiLine arrival dates remain unknown, no verified live discount evidence, no persisted chat-to-panel hard-filter synchronization. Shared-backend migration stop/no-publish remain intact.
+
+## Files
+Added `src/lib/dave/acquisition.ts`, `acquisition.server.ts`, `acquisition.test.ts`, `acquisition-sign.test.ts`, `src/components/dave/WantedVehiclesEditor.tsx`, this report.
+Updated `src/lib/dave/{visit.server,road,agent.functions,vehicle-chat.functions,live-relay.server,qr.functions,shopping.functions,sales-brain,entry-flows.test}.ts`, `src/components/dave/DaveStudio.tsx`, `AGENTS.md`, `roadmap.md`, project constraint memory.
+
+Preview Dave Studio: https://id-preview--5255f90f-be74-43ae-a104-bcbbed2984a9.lovable.app/d/18e41ad9-fe06-407b-9533-d02c7c1830b9/dave
+Published site unchanged: https://newlook.dealeriq.co
+**Not published. No migrations, real configuration writes, inventory/photo changes, appointments, notifications or outbound messages.**
