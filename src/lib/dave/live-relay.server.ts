@@ -12,6 +12,7 @@ import {shoppingInventory} from './shopping.server';
 import {selectedVehicleToken,emptyShoppingFilters,shoppingFiltersFromMessages,redactCreditScore,serviceDiscovery} from './shopping';
 import { visitTurn } from './visit.server';
 import { colorPivotReply } from './aging';
+import { acquisitionTurn } from './acquisition.server';
 
 type ModelMessage = { role: "user" | "assistant"; content: string };
 type CurriculumResult = never;
@@ -136,7 +137,7 @@ Personality: warm, upbeat, jovial but professional adult male sales guide. Natur
 Language: speak American English; if the shopper speaks Spanish, switch to natural Latin American Spanish and stay in it.
 Pronounce trims naturally (e.g. "xDrive45e" as "x-drive forty-five e").
 For ANY question about this vehicle, a different type of vehicle, towing, space or seating for their family, other cars on the lot, hours, price, features, availability, trade-ins, test drives or financing, delegate to your backend and speak its answer faithfully, without adding numbers.
-Also delegate EVERY follow-up during a visit or pricing request, including yes/no, names, location, contact details, time, consent, color flexibility and corrections. Speak the backend result faithfully. Never infer presence from a scan or announce an action yourself. A request is not a booking or a delivery promise.
+Also delegate EVERY follow-up during a visit, service acquisition or pricing request, including yes/no, vehicle year/make/model/mileage/trim, optional loan discovery, skip, sale-only, names, location, contact details, time, consent, color flexibility and corrections. Speak the backend result faithfully. Never infer presence from a scan or announce an action yourself. A request is not a booking or a delivery promise.
 Never invent prices, payments, rates, approvals, trade values, history or inspections. Never claim an appointment is booked; the team confirms test drives. Say AI assistant if asked whether you're human.
 Do not push a salesperson; only mention tapping "Talk to the team" when they ask for a person, test drive, appointment, pricing negotiation, financing or trade appraisal. Stay on car-shopping topics.`;
 }
@@ -164,6 +165,8 @@ export async function answerQuestion(
   const selectedFacts=selected?await qrVehicleFacts(selected):null;
   if(selectedFacts){ctx.facts=selectedFacts;ctx.sheet=await vehicleIntel(selected);}
   const lastUser = [...messages].reverse().find((m) => m.role === "user")?.content ?? "";
+  const acquisitionReply = await acquisitionTurn({kind:'vehicle',access:ctx.secret},conversational);
+  if(acquisitionReply!==null)return acquisitionReply;
   const service=serviceDiscovery(lastUser);
   if(service)return service;
   const f = ctx.facts;

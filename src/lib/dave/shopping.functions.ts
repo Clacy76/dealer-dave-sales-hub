@@ -21,9 +21,11 @@ export const cardShoppingTurn = createServerFn({method:'POST'}).inputValidator(d
   const {shoppingInventory}=await import('./shopping.server');
   const r=await shoppingInventory({kind:'card',access:data.token},shoppingFiltersFromMessages([...data.history,{role:'customer',body:data.message}],data.filters),data.selected);
   const {generateResponse}=await import('@lovable.dev/ai-gateway');
-  const service=serviceDiscovery(data.message) ?? colorPivotReply(r.preferences.hasColorAlternatives,false);
+  const {acquisitionTurn}=await import('./acquisition.server');
+  const acquisitionReply=await acquisitionTurn({kind:'card',access:data.token},[...data.history,{role:'customer',body:data.message}]);
+  const service=acquisitionReply??serviceDiscovery(data.message) ?? colorPivotReply(r.preferences.hasColorAlternatives,false);
   const intel=data.selected?(await import('./vehicle-intel.server')).vehicleIntel:null;
   const answer=service?null:await generateResponse({model:'openai/gpt-6-astra',reasoning:{effort:'low'},instructions:daveSalesPrompt(r.ctx.dealer,'en'),input:JSON.stringify({ENTRY:{kind:'salesperson card',salesperson:r.ctx.salesperson},VEHICLE:r.active,INTEL:intel?await intel(data.selected??''):null,NEEDS:needsContext(needsFromMessages([...data.history,{role:'customer',body:data.message}]),r.active,r.vehicles,true),SHOPPING:r.vehicles,PREFERENCES:r.preferences,recent:data.history.map(m=>({...m,body:redactCreditScore(m.body)})),shopper:redactCreditScore(data.message)})});
   const text=service??answer?.output.flatMap(i=>i.type==='message'?i.content.flatMap(c=>c.type==='output_text'?[c.text]:[]):[]).join('')??'';
-  return {reply:guardReply(text,{price:r.active?.price??null,msrp:null,mileage:r.active?.mileage??null}),message:redactCreditScore(data.message)};
+  return {reply:acquisitionReply??guardReply(text,{price:r.active?.price??null,msrp:null,mileage:r.active?.mileage??null}),message:redactCreditScore(data.message)};
 });

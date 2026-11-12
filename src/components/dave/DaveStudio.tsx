@@ -16,6 +16,7 @@ import { LANGS, langOf, speechAvailable, type LangCode } from "@/lib/dave/langua
 import { REQUIRED, STAGE_LABEL, validateConfig, type AgentConfig, type StageKey } from "@/lib/dave/road";
 import { cn } from "@/lib/utils";
 import { QrCampaignSettings } from "./QrCampaignSettings";
+import { WantedVehiclesEditor } from './WantedVehiclesEditor';
 
 const sel = "h-9 rounded-md border bg-background px-2 text-sm";
 const EXAMPLES: { title: string; lines: [string, string][] }[] = [
@@ -66,6 +67,7 @@ function Studio({ d, dealershipId }: { d: any; dealershipId: string }) {
           <LanguagesEditor cfg={cfg} set={set} />
           <label className="text-xs font-medium md:col-span-2">AI disclosure (shown first in every chat — required)<Textarea rows={2} value={cfg.disclosure} maxLength={300} onChange={(e) => set({ disclosure: e.target.value })} /></label>
         </div>
+        <WantedVehiclesEditor value={cfg.wantedVehicles??[]} onChange={wantedVehicles=>set({wantedVehicles})}/>
       </CollapsiblePanel>
 
       <CollapsiblePanel id="dave-voice" title="Voice" icon={<Mic className="size-5" />} tone="violet" summary={d.voice.configured ? (cfg.voiceId ? "Voice selected" : "No voice selected") : "Not connected — text only"} defaultOpen={false}>

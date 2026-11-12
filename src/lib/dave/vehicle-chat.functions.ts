@@ -55,7 +55,9 @@ export const vehicleChatTurn = createServerFn({ method: "POST" })
     const { vehicleIntel } = await import("./vehicle-intel.server");
     const intel = await vehicleIntel(selected);
     const { visitTurn } = await import('./visit.server');
-    const visitReply = await visitTurn(data.secret, selected, messages, v.price, shopping.timezone);
+    const { acquisitionTurn } = await import('./acquisition.server');
+    const acquisitionReply = await acquisitionTurn({kind:'vehicle',access:data.secret},messages);
+    const visitReply = acquisitionReply ?? await visitTurn(data.secret, selected, messages, v.price, shopping.timezone);
     let reply = visitReply ?? serviceDiscovery(data.message) ?? colorPivotReply(shopping.preferences?.hasColorAlternatives ?? false, false) ?? '';
     const safeMessage = redactCreditScore(data.message);
     try {
