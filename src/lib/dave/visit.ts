@@ -11,7 +11,7 @@ export function planVisit(messages: VisitMessage[], price: number | null): Visit
   for (const m of messages) {
     if (m.role !== 'customer' && m.role !== 'user') { previous = m.body; continue; }
     const t = m.body.trim();
-    engaged = prompt.test(previous);
+    engaged = prompt.test(previous) && !/[?]\s*$/.test(t); // a fresh question is not an answer
     if (/\b(?:cancel|don'?t send|do not send|stop (?:the )?request|withdraw)\b/i.test(t)) { declined = true; accepted = false; consent = false; }
     if (/\b(test[ -]?drive|payments?|financ\w*|ready to buy|buy it|appointment|pricing check|check (?:the )?(?:price|savings)|ask (?:the )?team)\b/i.test(t)) { interested = true; engaged = true; }
     if (/ask the team to verify|desk pricing check/i.test(previous) && /^(yes|yeah|yep|please|sure|go ahead)\b/i.test(t)) { interested = true; pricingOnly = true; accepted = true; }
