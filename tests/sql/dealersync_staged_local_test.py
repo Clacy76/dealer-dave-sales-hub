@@ -43,7 +43,7 @@ S='00000000-0000-4000-8000-000000000002'
 O='00000000-0000-4000-8000-000000000003'
 H='a'*64
 sql(f"INSERT INTO dealerships VALUES('{D}'); INSERT INTO memberships VALUES('{O}','{D}',true,'owner'); INSERT INTO feed_sources(id,dealership_id,transport,format,import_mode,status,approved_by) VALUES('{S}','{D}','webhook_push','csv','snapshot','active','{O}');")
-save=f"SELECT public.save_feed_source_activation('{S}','DealerSync','HiLineMotors','dealersync-dealeriq.csv','[\"DealerID\",\"VIN\",\"Stock\",\"Year\",\"Make\",\"Model\"]','{H}','{{\"vin\":\"VIN\",\"stock_number\":\"Stock\",\"year\":\"Year\",\"make\":\"Make\",\"model\":\"Model\"}}','',1,20,true,true,false);"
+save=f"SELECT public.save_feed_source_activation('{S}','DealerSync','HiLineMotors','dealersync-dealeriq.csv','csv','[\"DealerID\",\"VIN\",\"Stock\",\"Year\",\"Make\",\"Model\"]','{H}','{{\"vin\":\"VIN\",\"stock_number\":\"Stock\",\"year\":\"Year\",\"make\":\"Make\",\"model\":\"Model\"}}','',1,20,true,true,false);"
 assert rejected(f"SET request.jwt.claim.sub='{D}'; {save}")
 print('PASS non-owner cannot save mapping review')
 assert sql(f"SET request.jwt.claim.sub='{O}'; {save} SELECT active FROM feed_source_activation WHERE source_id='{S}';").endswith('f')

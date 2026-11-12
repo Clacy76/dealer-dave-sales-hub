@@ -27,6 +27,10 @@ describe("isolated feed staging proposal and bridge package", () => {
     expect(sql).not.toMatch(/vehicle_photos|conversations|leads|public_token/i);
     expect(sql).toContain("missing_since for review");
   });
+  it("keeps CSV/XML activation and object paths bound to each source format", () => {
+    expect(sql).toContain("format IN ('csv','xml')"); expect(sql).toContain("s.format<>_format");
+    expect(sql).toContain("s.format<>a.format"); expect(sql).toContain("||'.'||a.format");
+  });
   it("bridge opens the source read-only and signs exact bytes", () => {
     expect(php).toContain("fopen($path, 'rb')"); expect(php).not.toMatch(/fopen\(\$path,\s*['"][waxc]/);
     expect(php).toContain("hash_hmac('sha256', $timestamp . '.' . $body, $secret)");
