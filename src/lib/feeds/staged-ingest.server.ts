@@ -11,9 +11,9 @@ export type ReceiptStatus = "reserved" | "stored" | "processing" | "held" | "imp
 export type DurableReceipt = PreparedDirectReceipt["receipt"] & {
   id: string;
   status: ReceiptStatus;
-  leaseToken?: string | null;
-  leaseExpiresAt?: string | null;
-  attempts?: number;
+  leaseToken?: string | null | undefined;
+  leaseExpiresAt?: string | null | undefined;
+  attempts?: number | undefined;
 };
 export type ReceiptReview = {
   totalRows: number; validRows: number; duplicates: number; blockers: string[];

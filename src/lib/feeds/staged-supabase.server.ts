@@ -38,7 +38,8 @@ const one = (value: unknown) => Array.isArray(value) ? value[0] : value;
 const receipt = (value: unknown) => receiptSchema.parse(one(value));
 
 async function sha256Bytes(bytes: Uint8Array): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  const exact = Uint8Array.from(bytes);
+  const digest = await crypto.subtle.digest("SHA-256", exact.buffer);
   return [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, "0")).join("");
 }
 

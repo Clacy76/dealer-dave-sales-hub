@@ -25,7 +25,7 @@ export const stagedActivationSchema = stagedReviewSchema.extend({
   headerSha256: z.string().regex(/^[a-f0-9]{64}$/),
   active: z.boolean(),
   reviewedBy: z.string().uuid(),
-  reviewedAt: z.string().datetime(),
+  reviewedAt: z.string().datetime({ offset: true }),
 });
 export type StagedActivation = z.infer<typeof stagedActivationSchema>;
 
@@ -39,8 +39,8 @@ export function checkedHeaderMapping(headers: string[], mapping: Record<string, 
   if (new Set(headers).size !== headers.length) throw new Error("Duplicate headers require a fresh export");
   mappingFromNames(mapping, headers);
   for (const field of ["year", "make", "model"]) if (!mapping[field]) throw new Error(`Map ${field} before saving`);
-  if (!mapping.vin && !mapping.stock_number) throw new Error("Map VIN or stock before saving");
-  if (mapping.imageColumn) throw new Error("Photo columns are provenance only, not inventory targets");
+  if (!mapping["vin"] && !mapping["stock_number"]) throw new Error("Map VIN or stock before saving");
+  if (mapping["imageColumn"]) throw new Error("Photo columns are provenance only, not inventory targets");
 }
 
 /** Source mtime is evidence for staleness checks, not proof that a transfer completed. */
@@ -59,22 +59,22 @@ export function sourceModifiedIso(headers: Headers): string {
 export function activationRecord(raw: unknown): StagedActivation {
   const row = raw && typeof raw === "object" ? raw as Record<string, unknown> : {};
   return stagedActivationSchema.parse({
-    sourceId: row.source_id ?? row.sourceId,
-    dealershipId: row.dealership_id ?? row.dealershipId,
-    provider: row.provider,
-    providerDealerId: row.provider_dealer_id ?? row.providerDealerId,
-    fileName: row.file_name ?? row.fileName,
-    headers: row.headers,
-    headerSha256: row.header_sha256 ?? row.headerSha256,
-    mapping: row.mapping,
-    imageColumn: row.image_column ?? row.imageColumn ?? "",
-    minRows: row.min_rows ?? row.minRows,
-    maxMissingPercent: Number(row.max_missing_percent ?? row.maxMissingPercent),
-    fullSnapshotConfirmed: row.full_snapshot_confirmed ?? row.fullSnapshotConfirmed,
-    consent: row.consent_confirmed ?? row.consent,
-    photosAuthorized: row.photos_authorized ?? row.photosAuthorized ?? false,
-    active: row.active,
-    reviewedBy: row.reviewed_by ?? row.reviewedBy,
-    reviewedAt: row.reviewed_at ?? row.reviewedAt,
+    sourceId: row["source_id"] ?? row["sourceId"],
+    dealershipId: row["dealership_id"] ?? row["dealershipId"],
+    provider: row["provider"],
+    providerDealerId: row["provider_dealer_id"] ?? row["providerDealerId"],
+    fileName: row["file_name"] ?? row["fileName"],
+    headers: row["headers"],
+    headerSha256: row["header_sha256"] ?? row["headerSha256"],
+    mapping: row["mapping"],
+    imageColumn: row["image_column"] ?? row["imageColumn"] ?? "",
+    minRows: row["min_rows"] ?? row["minRows"],
+    maxMissingPercent: Number(row["max_missing_percent"] ?? row["maxMissingPercent"]),
+    fullSnapshotConfirmed: row["full_snapshot_confirmed"] ?? row["fullSnapshotConfirmed"],
+    consent: row["consent_confirmed"] ?? row["consent"],
+    photosAuthorized: row["photos_authorized"] ?? row["photosAuthorized"] ?? false,
+    active: row["active"],
+    reviewedBy: row["reviewed_by"] ?? row["reviewedBy"],
+    reviewedAt: row["reviewed_at"] ?? row["reviewedAt"],
   });
 }

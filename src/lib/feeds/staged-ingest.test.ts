@@ -30,12 +30,12 @@ async function fixture(body = csv) {
   };
   const activation = activationRecord({ ...review, headerSha256: await headerFingerprint(headers), active: true, reviewedBy: source.id, reviewedAt: new Date(now * 1000).toISOString() });
   const receipt: DurableReceipt = { ...p.receipt, id: source.id.replace(/1/g, "2"), status: "reserved", attempts: 0 };
-  const commit = vi.fn(async () => "33333333-2222-4333-8444-555555555555");
+  const commit = vi.fn(async (_input: Parameters<StagedFeedStore["commit"]>[0]) => "33333333-2222-4333-8444-555555555555");
   const hold = vi.fn(async () => {});
   const store: StagedFeedStore = {
-    reserve: vi.fn(async () => ({ ...receipt })),
-    putAndVerify: vi.fn(async () => {}), finalize: vi.fn(async () => ({ ...receipt, status: "stored" })),
-    claim: vi.fn(async () => ({ ...receipt, status: "processing", leaseToken: "lease", attempts: 1 })),
+    reserve: vi.fn(async (): Promise<DurableReceipt> => ({ ...receipt })),
+    putAndVerify: vi.fn(async () => {}), finalize: vi.fn(async (): Promise<DurableReceipt> => ({ ...receipt, status: "stored" })),
+    claim: vi.fn(async (): Promise<DurableReceipt> => ({ ...receipt, status: "processing", leaseToken: "lease", attempts: 1 })),
     activation: vi.fn(async () => activation), existing: vi.fn(async () => existing), hold,
     fail: vi.fn(async () => {}), commit,
   };
@@ -51,13 +51,13 @@ describe("durable staged feed", () => {
   });
   it("never commits an already imported delivery", async () => {
     const { p, store, commit, receipt } = await fixture();
-    store.reserve = vi.fn(async () => ({ ...receipt, status: "imported" }));
+    store.reserve = vi.fn(async () => ({ ...receipt, status: "imported" as const }));
     const result = await receivePreparedReceipt(p, new Date().toISOString(), store);
     expect(result.status).toBe("duplicate"); expect(commit).not.toHaveBeenCalled(); expect(store.putAndVerify).not.toHaveBeenCalled();
   });
   it("deduplicates identical bytes under a different delivery id", async () => {
     const { p, store, commit, receipt } = await fixture();
-    store.reserve = vi.fn(async () => ({ ...receipt, deliveryId: "original-delivery", status: "imported" }));
+    store.reserve = vi.fn(async () => ({ ...receipt, deliveryId: "original-delivery", status: "imported" as const }));
     expect((await receivePreparedReceipt(p, new Date().toISOString(), store)).status).toBe("duplicate");
     expect(commit).not.toHaveBeenCalled();
   });
@@ -93,7 +93,7 @@ describe("durable staged feed", () => {
   });
   it("does not commit while another worker holds the lease", async () => {
     const { p, store, commit, receipt } = await fixture();
-    store.claim = vi.fn(async () => ({ ...receipt, status: "processing", leaseToken: null }));
+    store.claim = vi.fn(async () => ({ ...receipt, status: "processing" as const, leaseToken: null }));
     expect((await receivePreparedReceipt(p, new Date().toISOString(), store)).status).toBe("processing");
     expect(commit).not.toHaveBeenCalled();
   });
@@ -105,7 +105,7 @@ describe("durable staged feed", () => {
   });
   it("does not retry a held validation outcome", async () => {
     const { p, store, commit, receipt } = await fixture(csv.replace("HiLineMotors", "OtherDealer"));
-    store.reserve = vi.fn(async () => ({ ...receipt, status: "held" }));
+    store.reserve = vi.fn(async () => ({ ...receipt, status: "held" as const }));
     expect((await receivePreparedReceipt(p, new Date().toISOString(), store)).status).toBe("duplicate");
     expect(commit).not.toHaveBeenCalled();
   });
