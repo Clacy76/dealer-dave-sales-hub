@@ -18,7 +18,7 @@ const fields = IMPORT_FIELDS.filter(f => !["external_vehicle_id", "external_deal
 
 /** Owner-only provider review. Rows stay local; each source has its own identity, credential and schedule. */
 export function CloudwaysBridgeSetup({ dealershipId, sources, onChanged, provider = "DealerSync" }: { dealershipId: string; sources: SourceOption[]; onChanged: () => void; provider?: Provider }) {
-  const pushSources = sources.filter(s => s.transport === "webhook_push" && (provider === "vAuto" ? s.provider === "vauto" : s.provider === "custom" && /dealersync|cloudways/i.test(s.name)));
+  const pushSources = sources.filter(s => s.transport === "webhook_push" && (s.format === "csv" || s.format === "xml") && (provider === "vAuto" ? s.provider === "vauto" : s.provider === "custom" && /dealersync|cloudways/i.test(s.name)));
   const [sourceId, setSourceId] = useState("");
   const selected = sourceId || pushSources[0]?.id || "";
   const selectedSource = pushSources.find(s => s.id === selected);

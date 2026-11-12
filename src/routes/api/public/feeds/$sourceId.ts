@@ -35,6 +35,7 @@ export const Route = createFileRoute("/api/public/feeds/$sourceId")({
         } catch (error) {
           const message = error instanceof Error ? error.message : "Delivery failed";
           if (/signature|timestamp|delivery id headers/i.test(message)) return json({ error: "Authentication failed" }, 401);
+          if (/Raw UTF-8/i.test(message)) return json({ error: message }, 415);
           if (/too large/i.test(message)) return json({ error: "Payload too large" }, 413);
           if (/timed out/i.test(message)) return json({ error: "Upload timed out" }, 408);
           if (/reused for different bytes|receipt identity mismatch/i.test(message)) return json({ error: "Delivery conflict" }, 409);
