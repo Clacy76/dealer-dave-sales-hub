@@ -1,28 +1,32 @@
 import { monthlyPayment } from '@/lib/deals/math';
 import { matchesBody } from './needs';
+import { rankComparables, DEFAULT_AGING_DAYS, type InventorySort } from './aging';
 
 export type ShoppingEntry = { kind: 'vehicle' | 'sign' | 'card'; access: string };
-export type ShoppingFilters = { text: string; minSeats: number | null; body: string; maxPrice: number | null; maxMileage: number | null };
+export type ShoppingFilters = { text: string; minSeats: number | null; body: string; maxPrice: number | null; maxMileage: number | null; sort?: InventorySort | undefined; color?: string | undefined; colorFlexible?: boolean | undefined; requiredFeatures?: string[] | undefined; towRequired?: boolean | undefined };
 export const emptyShoppingFilters: ShoppingFilters = { text: '', minSeats: null, body: '', maxPrice: null, maxMileage: null };
-export type ShoppingVehicle = { token: string; title: string; vin: string | null; stock: string | null; price: number | null; mileage: number | null; seats: number | null; body: string | null; photo: string | null; lastSeen: string | null };
+export type ShoppingVehicle = { token: string; title: string; vin: string | null; stock: string | null; price: number | null; mileage: number | null; seats: number | null; body: string | null; photo: string | null; lastSeen: string | null; daysInStock?: number | null; color?: string | null; features?: string[]; towingVerified?: boolean };
 export type ScopedVehicle = ShoppingVehicle & { dealerId: string; status: string; missing: string | null; publicVisible: boolean };
 
 /** A scope is supplied by a verified entry, never by a shopper-provided tenant id. */
-export function filterShoppingInventory(rows: ScopedVehicle[], dealerId: string, f: ShoppingFilters): ScopedVehicle[] {
+export function filterShoppingInventory(rows: ScopedVehicle[], dealerId: string, f: ShoppingFilters, threshold = DEFAULT_AGING_DAYS): ScopedVehicle[] {
   const terms = f.text.toLowerCase().trim().split(/\s+/).filter(Boolean);
-  return rows.filter(v => v.dealerId === dealerId && v.status === 'available' && !v.missing && v.publicVisible
+  const matches = rows.filter(v => v.dealerId === dealerId && v.status === 'available' && !v.missing && v.publicVisible
     && (f.minSeats === null || (v.seats !== null && v.seats >= f.minSeats))
     && (!f.body || matchesBody(f.body, v))
     && (f.maxPrice === null || (v.price !== null && v.price <= f.maxPrice))
     && (f.maxMileage === null || (v.mileage !== null && v.mileage <= f.maxMileage))
-    && terms.every(t => `${v.title} ${v.vin ?? ''} ${v.stock ?? ''} ${v.body ?? ''}`.toLowerCase().includes(t)))
-    .sort((a, b) => (a.price ?? Infinity) - (b.price ?? Infinity) || a.token.localeCompare(b.token));
+    && (!f.color || f.colorFlexible || (v.color ?? '').toLowerCase().includes(f.color.toLowerCase()))
+    && (!f.towRequired || v.towingVerified === true)
+    && (f.requiredFeatures ?? []).every(feature => (v.features ?? []).some(x => x.toLowerCase() === feature.toLowerCase()))
+    && terms.every(t => `${v.title} ${v.vin ?? ''} ${v.stock ?? ''} ${v.body ?? ''} ${(v.features ?? []).join(' ')}`.toLowerCase().includes(t)));
+  return rankComparables(matches, threshold, f.sort);
 }
 
 export function shoppingFiltersFromMessage(message: string, previous = emptyShoppingFilters): ShoppingFilters {
   const f = { ...previous }, m = message.toLowerCase();
   if (/clear filters|any vehicle|start over/.test(m)) return { ...emptyShoppingFilters };
-  if (/alternative|something else|other cars/.test(m)) { f.text = ''; f.body = ''; }
+  if (/alternative|something else|other cars/.test(m)) f.text = ''; // Never silently clear body/seating/budget must-haves.
   const seats = m.match(/(?:at least|minimum|need)?\s*(\d+)\s*(?:seats|passengers|people|riders)/);
   if (seats?.[1]) f.minSeats = Number(seats[1]);
   if (/three.row|3.row/.test(m)) f.minSeats = Math.max(6, f.minSeats ?? 0);
@@ -36,6 +40,30 @@ export function shoppingFiltersFromMessage(message: string, previous = emptyShop
   if (price?.[1] && !miles && !/monthly|per month|payment/.test(m)) f.maxPrice = Number(price[1].replace(/,/g, '')) * (price[2] ? 1000 : 1);
   const names = m.match(/\b(buick|regal|ford|expedition|dodge|durango|jeep|wrangler|bmw|x5|mercedes|c300|toyota|honda|chevrolet|volkswagen|hybrid|electric|awd|4wd)\b/g);
   if (names?.length) f.text = [...new Set(names)].join(' ');
+  const color = m.match(/\b(red|blue|black|white|silver|gray|grey|green|yellow)\b/);
+  if (color?.[1]) { f.color = color[1]; f.colorFlexible = false; }
+  if (/\b(any|another|different|other) colou?r (?:is |would be )?(?:fine|okay|ok|works)|\bcolou?r (?:is )?(?:flexible|doesn'?t matter)/.test(m)) f.colorFlexible = true;
+  if (/\b(?:must|required|need|have to have)\b/.test(m)) {
+    const features = m.match(/\b(awd|4wd|heated seats|leather seats|sunroof|blind spot monitoring|third row)\b/g);
+    if (features) f.requiredFeatures = [...new Set([...(f.requiredFeatures ?? []), ...features])];
+  }
+  if (/\btow(?:ing)?\b/.test(m) && !/\bno towing|don'?t need to tow|no longer need to tow/.test(m)) f.towRequired = true;
+  if (/\bno towing|don'?t need to tow|no longer need to tow/.test(m)) f.towRequired = false;
+  if (/cheapest|lowest price|price low to high/.test(m)) f.sort = 'price_asc';
+  if (/highest price|price high to low/.test(m)) f.sort = 'price_desc';
+  if (/oldest first|longest in stock/.test(m)) f.sort = 'aged';
+  return f;
+}
+
+/** Explicit yes to a color-flexibility question changes color only, never other must-haves. */
+export function shoppingFiltersFromMessages(messages: { role: string; body: string }[], initial = emptyShoppingFilters): ShoppingFilters {
+  let f = { ...initial }, previous = '';
+  for (const m of messages) {
+    if (m.role !== 'customer' && m.role !== 'user') { previous = m.body; continue; }
+    f = shoppingFiltersFromMessage(m.body, f);
+    if (/would you consider another color/i.test(previous) && /^(yes|sure|yeah|yep|okay|ok)\b/i.test(m.body.trim())) f.colorFlexible = true;
+    previous = '';
+  }
   return f;
 }
 

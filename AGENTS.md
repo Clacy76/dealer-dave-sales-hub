@@ -10,6 +10,7 @@
 <!-- LOVABLE:END -->
 
 ## Architecture rules
+- Dave visit text/live delegation shares `visit.server.ts`, calling only deployed atomic QR submission; missing contact/selected-car contracts fail closed rather than use privileged multi-write workarounds. Comparable ranking in `aging.ts` uses dealer arrival dates and published Dave config after hard filters; unverified towing is excluded from confirmed matches.
 - Photo CSV review is local metadata-only with exact HiLine identity matching and default-empty host/rights approvals; auto-splitting only recognizes boundaries before URL starts or string JSON arrays, diagnostics use static redacted structures and never upgrade HTTP. No remote images are fetched until a protected egress and provenance persistence contract exists.
 - HiLine photo transfer prepares owner-local hashed manifests for an isolated Python/Pillow IP-pinned helper; server readiness rechecks owner membership. No runtime URL fetch or photo commit until provider rights, isolated validation and durable receipts are verified; helper code is not installed or activated by preparation.
 - Integration provider visibility uses an explicit dealership-ID allowlist in provider-visibility.ts; provider preparation stays separate from database authorization and feed activation, avoiding name-based scope and shared-backend changes.

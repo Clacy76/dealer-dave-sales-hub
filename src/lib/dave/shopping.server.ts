@@ -1,6 +1,8 @@
 import { createClient } from '@supabase/supabase-js';
 import type { Database } from '@/integrations/supabase/types';
 import { filterShoppingInventory, type ShoppingEntry, type ShoppingFilters, type ShoppingVehicle, type ScopedVehicle } from './shopping';
+import { agingThreshold, stockAge } from './aging';
+import { parseOptions } from '@/lib/qr/vehicle-public';
 
 function publicClient() {
   const url = process.env['SUPABASE_URL'], key = process.env['SUPABASE_PUBLISHABLE_KEY'];
@@ -48,7 +50,10 @@ export async function authorizeShopping(entry: ShoppingEntry) {
 export async function shoppingInventory(entry: ShoppingEntry, filters: ShoppingFilters, selected?: string | null) {
   const ctx = await authorizeShopping(entry);
   const { supabaseAdmin: a } = await import('@/integrations/supabase/client.server');
-  const cols = 'id,dealership_id,public_token,year,make,model,trim_level,vin,stock_number,price,mileage,body_style,last_seen_at,status,missing_since,public_visible';
+  const config = await a.from('dave_agent_versions').select('config').eq('dealership_id', ctx.dealerId).eq('state', 'published').maybeSingle();
+  const threshold = agingThreshold(config.data?.config);
+  const dealer = await a.from('dealerships').select('timezone').eq('id', ctx.dealerId).maybeSingle();
+  const cols = 'id,dealership_id,public_token,year,make,model,trim_level,vin,stock_number,price,mileage,body_style,last_seen_at,status,missing_since,public_visible,inventory_received_at,exterior_color,listed_options,drivetrain';
   const query = a.from('vehicles').select(cols).eq('dealership_id', ctx.dealerId).eq('status', 'available').is('missing_since', null).eq('public_visible', true);
   // Paginate rather than claiming the first database page is the whole dealership.
   const rows: ScopedVehicle[] = [];
@@ -64,13 +69,16 @@ export async function shoppingInventory(entry: ShoppingEntry, filters: ShoppingF
       const s = seatMap.get(v.id);
       const verified = s?.specs as { verified?: Record<string, unknown> } | undefined;
       const count = s?.vin === v.vin ? Number(verified?.verified?.['seats']) : NaN;
-      rows.push({ dealerId: v.dealership_id, token: v.public_token, title: [v.year,v.make,v.model,v.trim_level].filter(Boolean).join(' '), vin: v.vin, stock: v.stock_number, price: v.price, mileage: v.mileage, seats: Number.isInteger(count) && count > 0 ? count : null, body: v.body_style, photo: null, lastSeen: v.last_seen_at, status: v.status, missing: v.missing_since, publicVisible: v.public_visible });
+      rows.push({ dealerId: v.dealership_id, token: v.public_token, title: [v.year,v.make,v.model,v.trim_level].filter(Boolean).join(' '), vin: v.vin, stock: v.stock_number, price: v.price, mileage: v.mileage, seats: Number.isInteger(count) && count > 0 ? count : null, body: v.body_style, photo: null, lastSeen: v.last_seen_at, status: v.status, missing: v.missing_since, publicVisible: v.public_visible, daysInStock: stockAge(v.inventory_received_at), color: v.exterior_color, features: [...parseOptions(v.listed_options), ...(v.drivetrain ? [v.drivetrain] : [])], towingVerified: false });
     }
     if (batch.length < 500) break;
     if (page === 9) complete = false;
   }
   // Saved available records are useful, but are never claimed to be a live feed.
-  const match = filterShoppingInventory(rows, ctx.dealerId, filters);
+  const match = filterShoppingInventory(rows, ctx.dealerId, filters, threshold);
+  // Other colors are possibilities only until shopper explicitly relaxes that preference.
+  const colorAlternatives = filters.color && !filters.colorFlexible && !match.length ? filterShoppingInventory(rows, ctx.dealerId, { ...filters, colorFlexible: true }, threshold).slice(0, 12) : [];
+  const preferences = { colorUnavailable: !!filters.color && !match.length, hasColorAlternatives: colorAlternatives.length > 0, colorAlternatives: colorAlternatives.map(v => ({ token: v.token, title: v.title, color: v.color })), savingsVerified: false };
   const choices = match.slice(0, 12);
   const activeToken = selected ?? ctx.originalToken;
   let active: ShoppingVehicle | null = activeToken ? rows.find(v => v.token === activeToken) ?? null : null;
@@ -98,5 +106,5 @@ export async function shoppingInventory(entry: ShoppingEntry, filters: ShoppingF
   const success = feed.data?.last_success_at ?? null;
   const freshFeed = success !== null && Date.parse(success) > Date.now() - ctx.maxAge * 3600000;
   const freshRows = choices.every(v => v.lastSeen !== null && Date.parse(v.lastSeen) > Date.now() - ctx.maxAge * 3600000);
-  return { ctx, vehicles: choices.map(({ dealerId: _d, status: _s, missing: _m, publicVisible: _p, ...v }) => v), active, total: match.length, complete, liveVerified: !ctx.test && freshFeed && freshRows, feedSuccess: success };
+  return { ctx, vehicles: choices.map(({ dealerId: _d, status: _s, missing: _m, publicVisible: _p, ...v }) => v), active, total: match.length, complete, liveVerified: !ctx.test && freshFeed && freshRows, feedSuccess: success, preferences, agingThresholdDays: threshold, timezone: dealer.data?.timezone ?? 'dealership local time' };
 }

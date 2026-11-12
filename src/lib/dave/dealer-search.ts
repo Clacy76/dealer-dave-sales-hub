@@ -1,5 +1,6 @@
-export type DealerCriteria={text:string;condition:''|'new'|'used'|'cpo';maxPrice:number|null;maxMileage:number|null;sort:'price'|'aged'};
-export const emptyCriteria:DealerCriteria={text:'',condition:'',maxPrice:null,maxMileage:null,sort:'price'};
+import { stockAge } from './aging';
+export type DealerCriteria={text:string;condition:''|'new'|'used'|'cpo';maxPrice:number|null;maxMileage:number|null;sort:'recommended'|'price'|'aged'};
+export const emptyCriteria:DealerCriteria={text:'',condition:'',maxPrice:null,maxMileage:null,sort:'recommended'};
 /** Extract explicit search constraints only; never invent a customer's budget or trade value. */
 export function criteriaFromMessage(message:string,previous:DealerCriteria=emptyCriteria):DealerCriteria{
  const p={...previous};const m=message.toLowerCase();
@@ -18,5 +19,5 @@ export function customerAvailable(v:{status:string;public_visible:boolean;missin
  if(v.status!=='available'||!v.public_visible||v.missing_since)return false;
  return test||Boolean(v.last_seen_at&&new Date(v.last_seen_at).getTime()>now-maxAgeHours*3600000);
 }
-export function stockDays(received:string|null,now=Date.now()):number|null{return received?Math.max(0,Math.floor((now-new Date(received).getTime())/86400000)):null;}
+export function stockDays(received:string|null,now=Date.now()):number|null{return stockAge(received,now);}
 export function serviceTradeAllowed(journey:string,enabled:boolean,consent:boolean){return journey==='service'&&enabled&&consent;}

@@ -7,7 +7,8 @@ import { CUSTOMER_QR_SUBMISSION_ENABLED, requireReleaseGate } from "@/lib/releas
 import { guardReply } from "./vehicle-chat-guard";
 import { daveSalesPrompt } from "./sales-brain";
 import { needsFromMessages, needsContext } from './needs';
-import { selectedVehicleToken, emptyShoppingFilters, shoppingFiltersFromMessage, redactCreditScore, serviceDiscovery } from './shopping';
+import { colorPivotReply } from './aging';
+import { selectedVehicleToken, shoppingFiltersFromMessages, redactCreditScore, serviceDiscovery } from './shopping';
 
 const secret = z.string().regex(/^[a-f0-9]{64}$/);
 const lang = z.enum(["en", "es"]).default("en");
@@ -42,9 +43,10 @@ export const vehicleChatTurn = createServerFn({ method: "POST" })
     if (chat.turns >= 30) throw new Error("This chat reached its limit. Leave your details and the team will follow up");
     const { shoppingInventory } = await import('./shopping.server');
     const selected = selectedVehicleToken([...chat.transcript, {role:'customer',body:data.message}],chat.token);
-    const filters = chat.transcript.filter(m=>m.role==='customer').reduce((f,m)=>shoppingFiltersFromMessage(m.body,f),{...emptyShoppingFilters});
+    const messages = [...chat.transcript, { role: 'customer', body: data.message }];
+    const filters = shoppingFiltersFromMessages(messages);
     let lookupOk = true;
-    const shopping = await shoppingInventory({kind:'vehicle',access:data.secret},shoppingFiltersFromMessage(data.message,filters),selected).catch((e) => { if (/expired|no longer available/i.test(String(e?.message))) throw e; lookupOk = false; return { vehicles: [], active: null }; });
+    const shopping = await shoppingInventory({kind:'vehicle',access:data.secret},filters,selected).catch((e) => { if (/expired|no longer available/i.test(String(e?.message))) throw e; lookupOk = false; return { vehicles: [], active: null, preferences: undefined, timezone: undefined }; });
     const needs = needsFromMessages([...chat.transcript, { role: 'customer', body: data.message }]);
     const { qrVehicleFacts } = await import("@/lib/qr/vehicle-facts.server");
     const v = await qrVehicleFacts(selected);
@@ -52,7 +54,9 @@ export const vehicleChatTurn = createServerFn({ method: "POST" })
     const facts = { title: [v.title, v.trim].filter(Boolean).join(" "), dealer: chat.dealer, available: v.available, price: v.price, msrp: v.msrp, mileage: v.mileage, condition: v.condition, exterior: v.color, interior: v.interior, vin: v.vin, stock: v.stock, specs: v.specs, options: v.options, photos: v.photos.length };
     const { vehicleIntel } = await import("./vehicle-intel.server");
     const intel = await vehicleIntel(selected);
-    let reply = serviceDiscovery(data.message) ?? '';
+    const { visitTurn } = await import('./visit.server');
+    const visitReply = await visitTurn(data.secret, selected, messages, v.price, shopping.timezone);
+    let reply = visitReply ?? serviceDiscovery(data.message) ?? colorPivotReply(shopping.preferences?.hasColorAlternatives ?? false, false) ?? '';
     const safeMessage = redactCreditScore(data.message);
     try {
       const { generateResponse } = await import("@lovable.dev/ai-gateway");
@@ -60,11 +64,11 @@ export const vehicleChatTurn = createServerFn({ method: "POST" })
         model: "openai/gpt-6-astra",
         reasoning: { effort: "low" },
         instructions: daveSalesPrompt(chat.dealer, data.lang),
-        input: JSON.stringify({ ENTRY:'vehicle QR', VEHICLE: facts, INTEL: intel, NEEDS: needsContext(needs, shopping.active ?? { title: facts.title, body: null }, shopping.vehicles, lookupOk), SHOPPING:shopping.vehicles, recent: chat.transcript.slice(-12), shopper: safeMessage }),
+        input: JSON.stringify({ ENTRY:'vehicle QR', VEHICLE: facts, INTEL: intel, NEEDS: needsContext(needs, shopping.active ?? { title: facts.title, body: null }, shopping.vehicles, lookupOk), SHOPPING:shopping.vehicles, PREFERENCES:shopping.preferences, recent: chat.transcript.slice(-12), shopper: safeMessage }),
       });
       if(r) reply = r.output.flatMap((i) => i.type === "message" ? i.content.flatMap((c) => c.type === "output_text" ? [c.text] : []) : []).join("");
     } catch (e) { console.error("vehicle chat AI", e instanceof Error ? e.message : e); }
-    const safe = guardReply(reply, { price: v.price, msrp: v.msrp, mileage: v.mileage }, data.lang);
+    const safe = visitReply ?? guardReply(reply, { price: v.price, msrp: v.msrp, mileage: v.mileage }, data.lang);
     const a = await sb.rpc("vehicle_chat_append", { _secret: data.secret, _customer: safeMessage, _dave: safe });
     if (a.error) throw new Error(clean(a.error.message));
     return { reply: safe, activeToken: selected };

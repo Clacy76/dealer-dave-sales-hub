@@ -17,6 +17,8 @@ const digits = (s: string) => s.replace(/[^0-9]/g, "");
 export function guardReply(reply: string, facts: ChatFacts, lang: "en" | "es" = "en"): string {
   const text = reply.trim();
   if (!text) return FALLBACK[lang];
+  // Generative replies never own action outcomes. Deterministic visit replies bypass this guard only after tool execution.
+  if (/\b(?:I(?:'ve| have)?|we(?:'ve| have)?|your request (?:has been|was|is))\s+(?:sent|submitted|notified|requested|booked)|\b(?:request|appointment)\s+(?:is |has been )?(?:sent|queued|confirmed)|\b(?:key|water)\s+(?:is|will be)\s+(?:on (?:its|the) way|delivered)|\b(?:you(?:'ll| will)?|we (?:can|will))\s+(?:save|get a discount)|\bdiscount (?:is|will be)\b/i.test(text)) return FALLBACK[lang];
   // No approvals, guarantees, booked appointments or rates.
   if (/\b(pre-?approved|approved for|guarantee[sd]?|you('| a)re approved|booked|confirmed your appointment|aprobad[oa]|garantizad[oa]|reservad[oa])\b/i.test(text)) return FALLBACK[lang];
   if (/\d+(\.\d+)?\s*%|\bAPR\b|\/\s?mo\b|per month|al mes|mensual/i.test(text)) return FALLBACK[lang];
