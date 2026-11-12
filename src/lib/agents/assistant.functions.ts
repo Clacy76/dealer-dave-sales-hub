@@ -4,6 +4,8 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { sanitizeProposals, type Proposal } from "./catalog";
 import { canUseAgent } from "./access";
 import { DEFAULT_ASSISTANT_NAME } from "./identity";
+import { resolveExecutiveTool } from "./executive";
+import { academyLaunch } from "@/lib/academy/launch";
 
 const Focus = z.object({ type: z.enum(["general", "lead", "conversation", "vehicle", "appointment", "deal"]), id: z.string().uuid().optional() });
 
@@ -17,6 +19,7 @@ export const assistantChat = createServerFn({ method: "POST" })
     const sb = context.supabase; const uid = context.userId;
     if (!await canUseAgent(sb, uid, data.dealershipId, data.agent)) return { error: "Not allowed. Desk Manager requires owner or sales manager access." };
     if (data.focus.type === "deal" && !await canUseAgent(sb, uid, data.dealershipId, "desk")) return { error: "Deal worksheets are available to verified dealership management only." };
+    if (resolveExecutiveTool(data.message) === "academy") return { academy: academyLaunch() };
     // Thread: reuse (continuity) or create. RLS limits to the caller's own threads.
     let threadId = data.threadId;
     if (threadId) {

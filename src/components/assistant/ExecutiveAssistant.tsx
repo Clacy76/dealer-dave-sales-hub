@@ -117,7 +117,7 @@ export function ExecutiveAssistant({ dealershipId, roles }: { dealershipId: stri
         {priorities.length > 0 && <span className="assistant-attention-count absolute -right-2 -top-1 grid min-h-5 min-w-5 place-items-center rounded-full px-1 text-[11px] font-bold">{priorities.length}{attention.data?.limited ? "+" : ""}</span>}
       </Button>
       <div className="min-w-0 flex-1"><h2 className="font-display text-lg font-bold">{name}</h2><p className="text-xs">Your internal assistant</p></div>
-      <Button variant="ghost" size="icon" aria-label="Expand assistant" onClick={() => open?.()}><Expand className="size-4"/></Button>
+      <Button variant="ghost" size="icon" aria-label="Expand assistant" onClick={() => { call.stop(); open?.(); }}><Expand className="size-4"/></Button>
     </header>
     <div className="space-y-2 px-3 py-3">
       <AssistantBubble items={priorities} dealershipId={dealershipId} ready={attention.isSuccess && !attention.isError && !attention.data?.limited} blocked={busy || expanded || active || Boolean(message.trim())} onOpen={showPriorities}/>
@@ -128,8 +128,8 @@ export function ExecutiveAssistant({ dealershipId, roles }: { dealershipId: stri
 
     </div>
     <audio ref={call.audioRef} aria-label="Assistant voice audio" />
-    {active && expanded && <div className="fixed bottom-4 left-1/2 z-[60] -translate-x-1/2"><Button variant="destructive" onClick={call.stop}><Square className="size-4"/>End conversation</Button></div>}
     <Sheet open={expanded} onOpenChange={setExpanded}><SheetContent className="w-full overflow-y-auto sm:max-w-xl"><SheetHeader><SheetTitle>{name}</SheetTitle><SheetDescription>Authorized workspace results · Dave remains customer-facing.</SheetDescription></SheetHeader><div className="space-y-4 py-4">
+      {active && <div className="sticky top-0 z-10 bg-background">{voiceControl}</div>}
       {showAttention && <AttentionList items={priorities} dealershipId={dealershipId} manager={attention.data?.manager ?? false} limited={attention.data?.limited ?? false} failed={attention.isError} refresh={() => void attention.refetch()} close={() => setExpanded(false)}/>}
       <div aria-live="polite" className="space-y-3">
         {turns.length > 0 && <ol aria-label={`Conversation with ${name}`} className="space-y-2">{turns.map((t, i) => <li key={i} className={t.role === "you" ? "ml-8 rounded-lg bg-primary px-3 py-2 text-sm text-primary-foreground" : "mr-8 whitespace-pre-wrap rounded-lg border bg-muted px-3 py-2 text-sm"}><span className="sr-only">{t.role === "you" ? "You" : name}: </span>{t.text.replace(/\*\*(.+?)\*\*/g, "$1")}</li>)}</ol>}
