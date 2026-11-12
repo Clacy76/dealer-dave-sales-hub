@@ -23,6 +23,7 @@ const ConfigZ = z.object({
   disclosure: z.string().min(10).max(300), stages: z.array(StageZ).min(3).max(9),
   languages: z.array(z.enum(LANG_CODES)).min(1).max(11).optional(), greetings: z.record(z.enum(LANG_CODES), z.string().max(300)).optional(),
   agingThresholdDays: z.number().int().min(1).max(730).optional(),
+  wantedVehicles:z.array(z.object({id:z.string().min(1).max(80),make:z.string().trim().min(1).max(60),model:z.string().trim().max(60),minYear:z.number().int().min(1900).max(2100),maxYear:z.number().int().min(1900).max(2100),maxMileage:z.number().int().min(0).max(2000000).nullable(),active:z.boolean(),reason:z.string().max(200)})).max(30).optional(),
 });
 
 export const studioOverview = createServerFn({ method: "POST" })

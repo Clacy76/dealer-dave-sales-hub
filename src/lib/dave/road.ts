@@ -1,4 +1,5 @@
 import { chooseLanguage, type LangCode } from "./languages";
+import { wantedRules, type WantedVehicle } from './acquisition';
 /** Pure Road-to-the-Sale rules for customer-facing Dave: config, fact extraction, stage choice, safe replies. No I/O. */
 export type StageKey = "greet" | "discovery" | "vehicle" | "trade" | "payment" | "objections" | "test_drive" | "contact" | "handoff";
 export type StageCfg = { key: StageKey; enabled: boolean; template: string; templateEs?: string };
@@ -9,6 +10,7 @@ export type AgentConfig = {
   /** Languages customers may use; bilingual = auto-detect and switch among these. */
   languages?: LangCode[]; greetings?: Partial<Record<LangCode, string>>;
   agingThresholdDays?: number;
+  wantedVehicles?: WantedVehicle[];
 };
 export const REQUIRED: StageKey[] = ["greet", "vehicle", "handoff"];
 export const STAGE_LABEL: Record<StageKey, string> = {
@@ -36,6 +38,7 @@ export function defaultConfig(dealerName = "our dealership"): AgentConfig {
 }
 export function validateConfig(c: AgentConfig): string[] {
   const e: string[] = [];
+  if(c.wantedVehicles && (c.wantedVehicles.length>30||wantedRules(c).length!==c.wantedVehicles.length))e.push('Wanted vehicle criteria must have valid make/model, year and mileage bounds.');
   if (c.agingThresholdDays !== undefined && (!Number.isInteger(c.agingThresholdDays) || c.agingThresholdDays < 1 || c.agingThresholdDays > 730)) e.push('Aging threshold must be 1–730 days.');
   if (!c.displayName.trim()) e.push("Display name is required.");
   if (!/\b(AI|artificial|automated|bot|IA)\b/i.test(c.disclosure)) e.push("The disclosure must tell customers they're talking to an AI.");
