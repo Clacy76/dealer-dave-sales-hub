@@ -42,10 +42,10 @@ export function ShadowCsvCheck({ dealershipId }: { dealershipId: string }) {
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
     {review && <div className="space-y-3 text-sm" role="status">
       <p><b>{review.snapshotValidated ? "Passed validation (not import approval)" : "Held"}</b> · {review.totalRows} rows · {review.validRows} valid · {review.duplicates} duplicates · {review.headers.length} columns</p>
-      <p>Compared with saved inventory: {review.diff.new} new · {review.diff.updated} would update · {review.diff.unchanged} unchanged · {review.diff.notInFeed} not in file ({review.missingPercent.toFixed(1)}%) · {review.diff.conflicts} conflicts · photo URLs {review.photoUrls}</p>
+      <p>Compared with saved inventory: {review.diff.adds} new · {review.diff.priceChanges} price changes · {review.diff.statusChanges} status changes · {review.diff.same} unchanged · {review.diff.notInFeed} not in file ({review.missingPercent.toFixed(1)}%) · {review.diff.conflicts} conflicts · photo URLs {review.photoUrls}</p>
       <details><summary>Columns and mapping</summary><p className="break-words text-xs">Headers: {review.headers.join(", ")}</p><p className="break-words text-xs">Mapped: {Object.entries(review.mapping).filter(([, v]) => v).map(([k, v]) => `${k}←${v}`).join(", ")}</p></details>
       {review.blockers.length > 0 && <ul className="list-disc pl-5 text-destructive">{review.blockers.map(b => <li key={b}>{b}</li>)}</ul>}
-      {review.errors.length > 0 && <details><summary>First row problems ({review.errors.length})</summary><ul className="list-disc pl-5 text-xs">{review.errors.map((e, i) => <li key={i}>{typeof e === "string" ? e : JSON.stringify(e)}</li>)}</ul></details>}
+      {review.errors.length > 0 && <details><summary>First row problems ({review.errors.length})</summary><ul className="list-disc pl-5 text-xs">{review.errors.map((e, i) => <li key={i}>Row {e.row}: {e.message}</li>)}</ul></details>}
     </div>}
   </section>;
 }
