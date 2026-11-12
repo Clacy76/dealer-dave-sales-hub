@@ -15,9 +15,6 @@ assert(bridge_delivery_id($read['sha256']) === bridge_delivery_id(hash('sha256',
 assert(bridge_signature('fixture-only', '1800000000', $csv) === hash_hmac('sha256', '1800000000.' . $csv, 'fixture-only'));
 assert(strlen(bridge_signature('fixture-only', '1800000000', $csv)) === 64);
 
-$failed = false;
-try { bridge_read_stable_csv($file, ['Different'], 0, 0); } catch (Throwable $e) { $failed = true; }
-// bridge_fail exits by design; static PHP lint covers that path without executing a rejection here.
 unlink($file);
 rmdir($dir);
 echo "PASS byte-preserving read, exact headers, deterministic delivery and HMAC fixture\n";

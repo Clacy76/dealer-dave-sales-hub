@@ -81,6 +81,7 @@ BEGIN
   IF jsonb_typeof(_mapping)<>'object' OR _mapping='{}'::jsonb THEN RAISE EXCEPTION 'Mapping is required'; END IF;
   IF _header_sha256 !~ '^[a-f0-9]{64}$' OR _provider_dealer_id !~ '.{1,120}' THEN RAISE EXCEPTION 'Invalid activation review'; END IF;
   IF NOT _full_snapshot_confirmed OR NOT _consent_confirmed THEN RAISE EXCEPTION 'Full-snapshot and authorization confirmations are required'; END IF;
+  UPDATE public.feed_sources SET mapping=_mapping,updated_at=now() WHERE id=_source_id;
   INSERT INTO public.feed_source_activation(source_id,dealership_id,provider,provider_dealer_id,file_name,headers,header_sha256,mapping,image_column,min_rows,max_missing_percent,full_snapshot_confirmed,consent_confirmed,photos_authorized,active,reviewed_by,reviewed_at)
   VALUES(_source_id,s.dealership_id,_provider,trim(_provider_dealer_id),_file_name,_headers,lower(_header_sha256),_mapping,coalesce(_image_column,''),_min_rows,_max_missing_percent,true,true,coalesce(_photos_authorized,false),false,auth.uid(),now())
   ON CONFLICT(source_id) DO UPDATE SET provider=EXCLUDED.provider,provider_dealer_id=EXCLUDED.provider_dealer_id,file_name=EXCLUDED.file_name,
