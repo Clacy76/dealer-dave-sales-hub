@@ -68,11 +68,11 @@ function VehicleDetail() {
       {v.missing_since && (
         <div role="alert" className="mb-6 rounded-lg border border-destructive/40 bg-destructive/5 p-4 text-sm">
           <p className="font-semibold">Missing from the last complete import since {fmt(v.missing_since)}.</p>
-          <p className="text-muted-foreground">Nothing was changed automatically. Confirm what happened:</p>
+          <p className="text-muted-foreground">The vehicle remains saved with its history and permanent QR identity. Confirm what happened:</p>
           {edit && (
             <div className="mt-2 flex gap-2">
               <Button size="sm" variant="destructive" onClick={() => patch({ status: "sold", missing_since: null, manual_overrides: [...new Set([...v.manual_overrides, "status"])] }, "Marked sold", "vehicle.missing_marked_sold")}>Mark sold</Button>
-              <Button size="sm" variant="outline" onClick={() => patch({ missing_since: null }, "Kept in inventory", "vehicle.missing_kept")}>Keep — still here</Button>
+              <Button size="sm" variant="outline" onClick={() => patch({ status: v.status === "hidden" ? "available" : v.status, missing_since: null }, "Kept in active inventory", "vehicle.missing_kept")}>Keep — still here</Button>
             </div>
           )}
         </div>
