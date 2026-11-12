@@ -9,7 +9,7 @@ export function PhotoCsvReview({ dealershipId }: { dealershipId: string }) {
   const [text, setText] = useState("");
   const [headers, setHeaders] = useState<string[]>([]);
   const [columns, setColumns] = useState<string[]>([]);
-  const [separator, setSeparator] = useState("single");
+  const [separator, setSeparator] = useState("auto");
   const [rights, setRights] = useState(false);
   const [review, setReview] = useState<ReturnType<typeof reviewPhotoCsv> | null>(null);
   const [error, setError] = useState("");
@@ -44,7 +44,7 @@ export function PhotoCsvReview({ dealershipId }: { dealershipId: string }) {
     <Input aria-label="Photo review CSV" type="file" accept=".csv,text/csv" onChange={e => void choose(e.target.files?.[0])} />
     {!!headers.length && <>
       <fieldset className="grid gap-2 sm:grid-cols-3"><legend className="mb-2 text-sm">Actual photo URL columns</legend>{headers.map((h, i) => <label key={i} className="flex items-start gap-2 text-sm"><Checkbox checked={columns.includes(h)} onCheckedChange={v => { setColumns(c => v === true ? [...c, h] : c.filter(x => x !== h)); setReview(null); }} />{h}</label>)}</fieldset>
-      <label className="block text-sm">Provider-confirmed URL separator<select aria-label="Photo URL separator" className="ml-2 rounded-md border bg-background p-2" value={separator} onChange={e => { setSeparator(e.target.value); setReview(null); }}><option value="single">One URL per cell</option><option value="|">Pipe |</option><option value=";">Semicolon ;</option><option value=",">Comma ,</option></select></label>
+      <label className="block text-sm">URL separator<select aria-label="Photo URL separator" className="ml-2 rounded-md border bg-background p-2" value={separator} onChange={e => { setSeparator(e.target.value); setReview(null); }}><option value="auto">Auto-detect</option><option value="single">One URL per cell</option><option value="|">Pipe |</option><option value=";">Semicolon ;</option><option value=",">Comma ,</option><option value="newline">Newlines</option><option value="json">JSON array</option></select></label>
       <label className="flex items-start gap-2 text-sm"><Checkbox checked={rights} onCheckedChange={v => { setRights(v === true); setReview(null); }} />I confirm HiLine has permission to copy and display photos from the selected source. Each photo host still requires verified approval.</label>
       <Button onClick={() => void check()} disabled={busy || !columns.length}>{busy ? "Checking…" : "Review photo mapping"}</Button>
     </>}
@@ -53,8 +53,13 @@ export function PhotoCsvReview({ dealershipId }: { dealershipId: string }) {
       <p>{review.totalRows} rows · {review.matched} matched · {review.unmatched} unmatched · {review.conflicts} conflicts</p>
       <p>{review.rowsWithUrls} matched vehicles with URLs · {review.urls} HTTPS URL candidates · {review.rejected} rejected · {review.approved} host-and-rights-approved · 0 photos imported</p>
       <p>Source hosts (not requested): {review.hosts.join(", ") || "None"}</p>
+      <p>Detected URL tokens: HTTP {review.schemes.http} · HTTPS {review.schemes.https} · protocol-relative {review.schemes.protocolRelative} · other {review.schemes.other}</p>
+      <p>Cell syntax: {Object.entries(review.formats).map(([name, count]) => `${name}: ${count}`).join(" · ") || "Empty"}</p>
+      <p>Safe structure only: {review.structures.join(" · ") || "Empty"}</p>
+      <p>Rejection reasons: {Object.entries(review.reasons).map(([name, count]) => `${name}: ${count}`).join(" · ") || "None"}</p>
+      <p>HTTPS token rejections: {Object.entries(review.httpsReasons).map(([name, count]) => `${name}: ${count}`).join(" · ") || "None"}</p>
+      <p>{review.recommendation}</p>
       <p className="text-warning">Photo downloading blocked: the actual source hosts, redistribution rights and protected image retrieval are not approved yet.</p>
-      {!review.urls && <p>Ask Alex Garcia for a photo-inclusive HiLineMotors export with VIN/stock, exact photo column names, URL delimiter/order, valid HTTPS image URLs, approved photo hosts and copying/display rights—or a separately authorized photo export.</p>}
     </div>}
     <p className="text-xs text-muted-foreground">For photos available on your computer now: open the matched vehicle → Upload photos. Existing photos remain unchanged.</p>
   </section>;
