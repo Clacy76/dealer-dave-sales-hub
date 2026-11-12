@@ -19,6 +19,7 @@ import { safeFeedUrl } from "@/lib/feeds/security";
 import { saveFeedSecret, testFeed, runFeedNow } from "@/lib/feeds/feeds.functions";
 import { LIVE_FEED_INGESTION_ENABLED } from "@/lib/release-gates";
 import { DriveFeedSetup } from "@/components/feeds/DriveFeedSetup";
+import { DirectFeedSetup } from "@/components/feeds/DirectFeedSetup";
 
 export const Route = createFileRoute("/_authenticated/d/$dealershipId/integrations")({
   head: () => pageMeta("Inventory integrations — DealerIQ Platform", "Connect vAuto, CDK, Tekion or a custom inventory feed with approvals, run logs and an AI setup helper."),
@@ -62,7 +63,7 @@ function Integrations() {
       {!LIVE_FEED_INGESTION_ENABLED && <section className="mb-6 space-y-3 border-y py-4" aria-label="Feed readiness">
         <h2 className="font-semibold">Automatic sync · Blocked</h2>
         <p className="text-sm text-muted-foreground">DealerSync reports HiLineMotors / dealersync-dealeriq.csv delivery around 1:33 AM Pacific. This does not verify receipt here. The existing DealerIQ receiver is unchanged.</p>
-        <p className="text-sm text-muted-foreground">DealerSync now reports daily Google Drive delivery of a full active-inventory CSV. Folder access and sample columns have not been verified; legacy delivery remains unchanged.</p>
+        <p className="text-sm text-muted-foreground">Direct signed HTTPS delivery is the preferred setup. No Google Drive folder is required. Actual DealerSync CSV columns and direct delivery have not been verified.</p>
         <div className="flex flex-wrap gap-2"><Button asChild variant="outline"><Link to="/d/$dealershipId/inventory/import" params={{ dealershipId }}>Upload & review CSV</Link></Button><Button asChild variant="outline"><Link to="/d/$dealershipId/inventory" params={{ dealershipId }}>Inventory & vehicle QR</Link></Button><Button asChild variant="outline"><Link to="/d/$dealershipId/print" params={{ dealershipId }}>Sticker studio</Link></Button></div>
       </section>}
       <div className="mb-6 rounded-lg border bg-muted/40 p-4 text-sm">
@@ -70,7 +71,7 @@ function Integrations() {
         Imports update or add vehicles, never delete them, keep manual edits, and keep every vehicle's permanent QR code.
       </div>
 
-      {manager && <DriveFeedSetup dealershipId={dealershipId} owner={owner} />}
+      {manager && <><DirectFeedSetup dealershipId={dealershipId} /><details className="mb-8"><summary className="cursor-pointer text-sm text-muted-foreground">Optional Google Drive shadow review</summary><DriveFeedSetup dealershipId={dealershipId} owner={owner} /></details></>}
       <h2 className="mb-3 text-lg font-semibold">Providers</h2>
       <div className="mb-8 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         {PROVIDERS.map(p => (
@@ -142,9 +143,9 @@ function SourceCard({ source: s, dealershipId, manager, owner, onChange }: { sou
         )}
         {s.transport === "webhook_push" && (
           <div className="space-y-2 text-sm">
-            <p>Give your provider this address and signing secret. Each delivery must include the headers <code>X-DealerIQ-Timestamp</code>, <code>X-DealerIQ-Delivery</code> (unique ID) and <code>X-DealerIQ-Signature</code> (HMAC-SHA256 of "timestamp.body", hex).</p>
+            <p>Address pattern for this source · Not an approved delivery destination. Do not send credentials or start delivery until private staging and acceptance are approved. Headers: <code>X-DealerIQ-Timestamp</code>, <code>X-DealerIQ-Delivery</code> and <code>X-DealerIQ-Signature</code>.</p>
             <code className="block break-all rounded bg-muted p-2 text-xs">{webhookUrl}</code>
-            <Button variant="outline" onClick={() => act("secret", async () => { const r = await saveSecret({ data: { sourceId: s.id, rotateWebhookSecret: true } }); setWebhookSecret(r.webhookSecret); })}>{s.has_webhook_secret ? "Replace signing secret" : "Create signing secret"}</Button>
+            <Button variant="outline" disabled={!LIVE_FEED_INGESTION_ENABLED} onClick={() => act("secret", async () => { const r = await saveSecret({ data: { sourceId: s.id, rotateWebhookSecret: true } }); setWebhookSecret(r.webhookSecret); })}>{s.has_webhook_secret ? "Replace signing secret" : "Create signing secret"}</Button>
             {webhookSecret && <p className="rounded border p-2 text-xs" role="status">Copy now. It won't be shown again: <code className="break-all">{webhookSecret}</code></p>}
           </div>
         )}

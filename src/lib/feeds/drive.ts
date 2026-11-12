@@ -43,7 +43,7 @@ export function mapImageUrls(raw: string): { urls: string[]; rejected: number } 
 }
 
 /** Full snapshot must be clean before even proposing missing-vehicle review. No writes. */
-export function reviewDriveSnapshot(text: string, setup: DriveSetup, existing: InventoryIdentity[], modifiedTime: string, now = Date.now()) {
+export function reviewDriveSnapshot(text: string, setup: Omit<DriveSetup, "folderId">, existing: InventoryIdentity[], modifiedTime: string, now = Date.now()) {
   const blockers: string[] = [];
   if (new TextEncoder().encode(text).byteLength > DRIVE_MAX_BYTES) throw new Error("CSV exceeds 15 MB.");
   const parsed = parseFeed(text, "csv");
@@ -65,7 +65,7 @@ export function reviewDriveSnapshot(text: string, setup: DriveSetup, existing: I
   if (result.valid.some(r => r.data.status && r.data.status !== "available")) blockers.push("Feed contains non-active inventory; verify the full-active export contract.");
   if (result.valid.length < setup.minRows) blockers.push("Snapshot is below the dealer minimum row count.");
   const timestamp = Date.parse(modifiedTime);
-  if (!Number.isFinite(timestamp) || now - timestamp > 36 * 3600_000 || timestamp > now + 300_000) blockers.push("Drive file is stale or has an invalid future timestamp.");
+  if (!Number.isFinite(timestamp) || now - timestamp > 36 * 3600_000 || timestamp > now + 300_000) blockers.push("Snapshot is stale or has an invalid future timestamp.");
   const diff = inventoryDiff(result.valid, existing);
   if (diff.conflicts) blockers.push("VIN/stock identity conflict with saved inventory.");
   const missingPercent = existing.length ? diff.notInFeed / existing.length * 100 : 0;
