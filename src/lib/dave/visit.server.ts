@@ -28,7 +28,7 @@ function deployedTools(): VisitTools {
   };
 }
 export function visitPayload(r: VisitRequest, timezone: string): Record<string, Json> {
-  const context = r.kind === 'on_lot' ? `On lot: ${r.location}. Request vehicle key and, if available, bottled water.` : r.kind === 'pricing' ? 'Consented desk pricing/payment/savings verification; no savings promised.' : `Requested ${r.time} (${timezone}); PENDING, staff must confirm availability/hours.`;
+  const context = r.kind === 'on_lot' ? `Request vehicle key and optional bottled water. Find customer: ${r.location}.` : r.kind === 'pricing' ? 'Consented desk pricing/payment/savings verification; no savings promised.' : `Requested ${r.time} (${timezone}); PENDING, staff must confirm availability/hours.`;
   // Deployed RPC stores this as a note and copies the transcript (payment/vehicle context).
   return { name: r.name, email: r.email, phone: r.phone, consent: true, followup: false, appointment: r.kind === 'pricing' ? 'none' : 'test_drive', time: context.slice(0, 200), trade: '' };
 }
@@ -40,6 +40,11 @@ export async function visitTurn(secret: string, selected: string, messages: Visi
   const plan = planVisit(selectionIndex < 0 ? messages : messages.slice(selectionIndex), price);
   if (!plan) return null;
   if (!plan.request) return plan.reply;
+  const lastDave = [...messages].reverse().find(m => m.role === 'dave' || m.role === 'assistant');
+  if (lastDave && /couldn’t send|couldn't send|current request service requires/i.test(lastDave.body)) {
+    const latest = messages[messages.length - 1]?.body ?? '';
+    if (!/\b(?:retry|try again|send again)\b/i.test(latest) && !/@|(?:\+?\d[\d ()-]{6,}\d)/.test(latest)) return null;
+  }
   return executeVisit(plan, async request => {
     if (!enabled) return { queued: false, blocked: 'release_gate' };
     const t = tools ?? deployedTools();
