@@ -56,6 +56,15 @@ Private storage and receipt-ledger creation require isolated staging approval. A
 
 ## Verification
 
+### Owner correction follow-up — no personal Drive
+
+- Disconnect tool succeeded; subsequent connection listing confirms **not linked to this project**, with the workspace connection preserved. No manual unlink is needed and no Drive file/content API was called during this correction.
+- Removed Drive inventory UI, reader, server functions and scheduled callback. Moved pure validation into a provider-neutral snapshot module; direct delivery no longer imports any Drive module or credential.
+- **73 tests passed in seven files**, including permanent no-Drive runtime checks; the first test run had a test-environment setup failure, corrected before the passing rerun.
+- Authenticated desktop/mobile: Drive controls absent, direct instructions download and signed HTTPS onboarding verified, no Drive network calls, zero page errors, no mobile overflow. Empty receiver probe remains **503**. Screenshots inspected; latest compilation **build OK**.
+- No inventory/CRM/FTP changes, role changes, private storage/source/credential provisioning, schema changes or publication. Owner ASSIGNED status was verified in the immediately preceding read-only audit, not re-granted or newly retested here.
+- Next action: Alex confirms signed HTTPS support and supplies an authorized CSV; owner approves isolated staging/provisioning. Implement and test private durable storage, encrypted scoped credentials, receipts/leases and transactional import before approved deployment. No complete HiLine endpoint/credential is available today.
+
 - **74 tests passed in six files**, including 14 direct-delivery tests and a folder-free onboarding test, plus existing HMAC/body bounds, exact HiLine identity, blank/duplicate/missing-threshold and egress protections. All use fixtures, not a real DealerSync export.
 - Authenticated owner preview: direct delivery shown, draft instruction download verified, authorization link opens onboarding with signed HTTPS selected by default; desktop/mobile screenshots inspected, no horizontal overflow, zero page errors.
 - Empty local POST to the existing receiver returned **503** before any CSV/source processing. No valid-source acceptance or production delivery was exercised.
