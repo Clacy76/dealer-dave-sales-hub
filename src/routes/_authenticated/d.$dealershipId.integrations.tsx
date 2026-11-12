@@ -72,6 +72,7 @@ function Integrations() {
         Imports update or add vehicles, never delete them, keep manual edits, and keep every vehicle's permanent QR code.
       </div>
 
+      {owner && <CloudwaysBridgeSetup dealershipId={dealershipId} sources={sources} onChanged={refresh} />}
       {manager && <DirectFeedSetup dealershipId={dealershipId} />}
       {owner && <ShadowCsvCheck dealershipId={dealershipId} />}
       <h2 className="mb-3 text-lg font-semibold">Providers</h2>
