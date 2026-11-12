@@ -79,5 +79,6 @@ describe("provider-neutral vAuto preparation with synthetic XML", () => {
     const letter = providerRequest("Example Dealer", input);
     expect(letter).toContain("Example Dealer"); expect(letter).toContain("Each rooftop requires a separate release");
     expect(letter).toContain("No direct API permission"); expect(letter).toContain("PREPARED ONLY — NOT SUBMITTED");
+    expect(letter).toContain("CSV or XML only"); expect(letter).not.toContain("Raw UTF-8 CSV; Content-Type");
   });
 });

@@ -29,6 +29,13 @@ For **each rooftop independently**:
 6. After isolated schema/bucket provisioning and synthetic end-to-end validation, provision that source's signing secret through the existing one-time secure flow. Never send credentials in chat or email.
 7. Obtain separate owner approval before source activation, publication or any independent delivery schedule. Missing vehicles remain review-only and photos are not fetched or published by this pipeline.
 
+## Verification
+
+- 67/67 targeted tests passed at 04:06 UTC: synthetic XML dry-run and signed staging, exact DealerID and duplicate holds, dealer-scoped reads, one-commit behavior, photo non-fetching, DealerSync regressions, onboarding and no-Google-Drive checks.
+- Type check passed and the automatic preview build reported `build OK` at 04:06:31 UTC.
+- Signed-in owner preview showed distinct DealerSync/vAuto sections, XML selection, independent schedule preference, stale-file warning and activation locks with no page errors. No source was created.
+- The revised isolated SQL proposal has static safety tests. Its added XML rooftop harness scenario was not executed in this turn because the disposable PostgreSQL runtime was unavailable; the proposal remains unapplied.
+
 ## Explicitly not done
 
 No vAuto sample was supplied or validated. No Volkswagen of Richardson or Clay Cooley provider authorization was verified. No provider contact was sent. No schema proposal was applied, credential generated, endpoint enabled, schedule created, live inventory imported, Cloudways system touched or app published.
