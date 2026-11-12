@@ -20,10 +20,10 @@
 7. Default comparable panels are independent shopper-controlled searches, not automatically synchronized with the chat's saved hard requirements. Model recommendation lookups fold customer needs; the panel preserves its own explicit controls. No claim of full persisted UI/filter parity.
 
 ## Evidence
-- Full Dave suite plus deal math: 155 tests passed in 15 files at 07:29:42 UTC before the final guard/entry additions; final rerun recorded in task reply.
+- Final full Dave suite plus deal math: **158 tests passed in 15 files at 07:30:45 UTC**, including final guard and actual text/voice entry additions. No real providers or customer writes used.
 - Fully mocked `vehicleChatTurn` handler and `answerQuestion` realtime backend tests validate invocation, preserved requirements, confirmed/failure outcomes and no AI-generated action claim. Shared request boundary tests validate on-lot, remote pending/timezone, missing-price, decline, consent, failure, duplicate, release lock, selected vehicle and phone-free blocking. Pure aging tests assert concrete dates/default threshold, hard exclusion, unknowns, explicit sorts, color consent and savings evidence.
 - Authenticated HiLine Dave Studio browser QA: default 60, local unsaved edit 45, desktop 1280×1800 and mobile 390×844 fit, zero page errors. No save/publish/request action. Screenshots under `/tmp/browser/dave-finish/`.
-- Automatic preview build/typecheck last checked **build OK** at 07:29:27 UTC; final check follows final edits. Manual builds/typechecks are intentionally not run because the harness supplies both.
+- Automatic preview build/typecheck final code check: **build OK at 07:30:39 UTC**, no unresolved current compilation errors. Manual builds/typechecks are intentionally not run because the harness supplies both.
 - Verified owner: **ASSIGNED** through verified email + `platform_owners` + `platform_admin` read-only check. Owner/MFA/grants unchanged; deployed `platform_require_admin` still requires aal2. Admin controls were not modified or retested.
 - Leaf page metadata inspected: content routes include own `head` metadata; only the pathless authentication layout lacks leaf metadata (not a content page). No routes changed.
 
