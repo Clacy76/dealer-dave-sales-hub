@@ -3,3 +3,5 @@
 - Shadow comparison is an offline pure operation over same-dealer normalized snapshots; its local CLI never fetches or writes inventory, and a match never authorizes release.
 - Saved feed mappings reject unsupported targets, vanished source headers and New/Used-to-status instead of silently dropping them; condition and availability remain independent.
 - Vendor pushes remain release-locked; enabled-path intake checks source/headers before bounded UTF-8 streaming, while durable quarantine and encrypted scoped credentials require isolated provisioning before any receiver activation.
+- Drive review uses fixed gateway endpoints, exact folder/file identity, before/after version checks and bounded bytes; audit setup records are evidence only, never runtime approval authority. Photo URLs are provenance only; no auto-fetch or publication.
+- Full-active Drive snapshots reject mixed DealerIDs, duplicates, malformed/stale rows and excessive missing ratios before proposing review; no archive or inventory mutation until an isolated durable source/lease contract is deployed.

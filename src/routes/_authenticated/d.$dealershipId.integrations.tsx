@@ -18,6 +18,7 @@ import { PROVIDERS, TRANSPORTS, type ProviderId, type Transport } from "@/lib/fe
 import { safeFeedUrl } from "@/lib/feeds/security";
 import { saveFeedSecret, testFeed, runFeedNow } from "@/lib/feeds/feeds.functions";
 import { LIVE_FEED_INGESTION_ENABLED } from "@/lib/release-gates";
+import { DriveFeedSetup } from "@/components/feeds/DriveFeedSetup";
 
 export const Route = createFileRoute("/_authenticated/d/$dealershipId/integrations")({
   head: () => pageMeta("Inventory integrations — DealerIQ Platform", "Connect vAuto, CDK, Tekion or a custom inventory feed with approvals, run logs and an AI setup helper."),
@@ -61,7 +62,7 @@ function Integrations() {
       {!LIVE_FEED_INGESTION_ENABLED && <section className="mb-6 space-y-3 border-y py-4" aria-label="Feed readiness">
         <h2 className="font-semibold">Automatic sync · Blocked</h2>
         <p className="text-sm text-muted-foreground">DealerSync reports HiLineMotors / dealersync-dealeriq.csv delivery around 1:33 AM Pacific. This does not verify receipt here. The existing DealerIQ receiver is unchanged.</p>
-        <p className="text-sm text-muted-foreground">Required: an authorized read-only export URL, or legacy server address, port, file directory and scoped login. SFTP pickup, protected network access and overlapping-sync safeguards still need validation.</p>
+        <p className="text-sm text-muted-foreground">DealerSync now reports daily Google Drive delivery of a full active-inventory CSV. Folder access and sample columns have not been verified; legacy delivery remains unchanged.</p>
         <div className="flex flex-wrap gap-2"><Button asChild variant="outline"><Link to="/d/$dealershipId/inventory/import" params={{ dealershipId }}>Upload & review CSV</Link></Button><Button asChild variant="outline"><Link to="/d/$dealershipId/inventory" params={{ dealershipId }}>Inventory & vehicle QR</Link></Button><Button asChild variant="outline"><Link to="/d/$dealershipId/print" params={{ dealershipId }}>Sticker studio</Link></Button></div>
       </section>}
       <div className="mb-6 rounded-lg border bg-muted/40 p-4 text-sm">
@@ -69,6 +70,7 @@ function Integrations() {
         Imports update or add vehicles, never delete them, keep manual edits, and keep every vehicle's permanent QR code.
       </div>
 
+      {manager && <DriveFeedSetup dealershipId={dealershipId} owner={owner} />}
       <h2 className="mb-3 text-lg font-semibold">Providers</h2>
       <div className="mb-8 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         {PROVIDERS.map(p => (
