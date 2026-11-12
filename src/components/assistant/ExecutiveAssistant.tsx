@@ -50,15 +50,15 @@ export function ExecutiveAssistant({ dealershipId, roles }: { dealershipId: stri
   const greet = () => setTurns(t => t.length ? t : [{ role: "assistant", text: priorities.length ? `Hi, I'm ${name === "Your Assistant" ? "your assistant" : name}. You have ${priorities.length}${attention.data?.limited ? "+" : ""} unresolved item${priorities.length === 1 ? "" : "s"}. Tap the priority button to see them, or ask me anything.` : `Hi, I'm ${name === "Your Assistant" ? "your assistant" : name}. Nothing's waiting on you right now. What can I help you with?` }]);
   const [voiceSupported, setVoiceSupported] = useState(false);
   const [caption, setCaption] = useState("");
-  useEffect(() => { setVoiceSupported(Boolean(navigator.mediaDevices?.getUserMedia && window.RTCPeerConnection)); }, []);
+  useEffect(() => { setVoiceSupported(typeof navigator.mediaDevices?.getUserMedia === "function" && typeof window.RTCPeerConnection === "function"); }, []);
   const onVoiceEvent = (event: LiveEvent) => {
     if(event.type === "session.input_transcript.delta" || event.type === "session.output_transcript.delta") {
-      if(typeof event.delta === "string") setCaption(previous => (previous + event.delta).slice(-600));
+      if(typeof event["delta"] === "string") setCaption(previous => (previous + event["delta"]).slice(-600));
     }
     if(event.type === "app.delegation.pending") setCaption("Checking your authorized workspace…");
-    if(event.type === "app.assistant.answer" && typeof event.text === "string") { setCaption(event.text); say("assistant",event.text); }
-    if(event.type === "app.assistant.result" && event.result && typeof event.result === "object" && "tool" in event.result) {
-      setResult(event.result as Result); setExpanded(true);
+    if(event.type === "app.assistant.answer" && typeof event["text"] === "string") { setCaption(event["text"]); say("assistant",event["text"]); }
+    if(event.type === "app.assistant.result" && event["result"] && typeof event["result"] === "object" && "tool" in event["result"]) {
+      setResult(event["result"] as Result); setExpanded(true);
     }
   };
   const call = useLiveVoice({ url: "/api/assistant-live", prepareStart: async () => {
