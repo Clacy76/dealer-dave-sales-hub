@@ -1,7 +1,7 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { ArrowUpRight, Send, Sparkles, Bell, RefreshCw, Mic, Square, X, Expand } from "lucide-react";
+import { ArrowUpRight, Send, Sparkles, Bell, RefreshCw, Mic, Square, Expand, GraduationCap } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -12,7 +12,8 @@ import { executiveRead } from "@/lib/agents/executive.functions";
 import { EXECUTIVE_TOOLS, factualAd, resolveVehicles, type InventoryFact } from "@/lib/agents/executive";
 import { useOpenExecutiveAssistant, useAssistantName } from "./AssistantDock";
 import portrait from "@/assets/ai-portrait-closer.jpg";
-import { useDictation } from "./useDictation";
+import { useLiveVoice, type LiveEvent } from "@/components/dave/use-live-voice";
+import { ACADEMY_LAUNCH_URL } from "@/lib/academy/launch";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { assistantChat } from "@/lib/agents/assistant.functions";
 import { useAttention } from "./useAttention";
@@ -27,7 +28,7 @@ export function ExecutiveAssistant({ dealershipId, roles }: { dealershipId: stri
   const open = useOpenExecutiveAssistant();
   const name = useAssistantName();
   const [message, setMessage] = useState("");
-  const dictation = useDictation(setMessage);
+
   const [expanded, setExpanded] = useState(false);
   const [reply, setReply] = useState("");
   const [turns, setTurns] = useState<{ role: "you" | "assistant"; text: string }[]>([]);
@@ -47,10 +48,38 @@ export function ExecutiveAssistant({ dealershipId, roles }: { dealershipId: stri
   const [showAttention, setShowAttention] = useState(false);
   const tier = priorities[0]?.tier;
   const greet = () => setTurns(t => t.length ? t : [{ role: "assistant", text: priorities.length ? `Hi, I'm ${name === "Your Assistant" ? "your assistant" : name}. You have ${priorities.length}${attention.data?.limited ? "+" : ""} unresolved item${priorities.length === 1 ? "" : "s"}. Tap the priority button to see them, or ask me anything.` : `Hi, I'm ${name === "Your Assistant" ? "your assistant" : name}. Nothing's waiting on you right now. What can I help you with?` }]);
+  const [voiceSupported, setVoiceSupported] = useState(false);
+  const [caption, setCaption] = useState("");
+  useEffect(() => { setVoiceSupported(Boolean(navigator.mediaDevices?.getUserMedia && window.RTCPeerConnection)); }, []);
+  const onVoiceEvent = (event: LiveEvent) => {
+    if(event.type === "session.input_transcript.delta" || event.type === "session.output_transcript.delta") {
+      if(typeof event.delta === "string") setCaption(previous => (previous + event.delta).slice(-600));
+    }
+    if(event.type === "app.delegation.pending") setCaption("Checking your authorized workspace…");
+    if(event.type === "app.assistant.answer" && typeof event.text === "string") { setCaption(event.text); say("assistant",event.text); }
+    if(event.type === "app.assistant.result" && event.result && typeof event.result === "object" && "tool" in event.result) {
+      setResult(event.result as Result); setExpanded(true);
+    }
+  };
+  const call = useLiveVoice({ url: "/api/assistant-live", prepareStart: async () => {
+    const {data,error}=await supabase.auth.getSession();
+    if(error || !data.session) throw new Error("Sign in to start a conversation.");
+    return {accessToken:data.session.access_token,dealershipId};
+  }, onEvent: onVoiceEvent });
+  const active = call.status === "connecting" || call.status === "connected";
+  const startVoice = () => { setCaption(""); call.start(); };
+  const voiceControl = <div className="space-y-2">
+    <Button type="button" className="min-h-11 w-full gap-2" variant={active ? "destructive" : "default"} disabled={!voiceSupported || call.status === "stopping"} onClick={active ? call.stop : startVoice} aria-label={active ? "End conversation" : "Start voice conversation"} aria-pressed={active}>{active ? <Square className="size-4"/> : <Mic className="size-4"/>}{active ? "End conversation" : call.status === "stopping" ? "Ending conversation…" : "Start conversation"}</Button>
+    <p className="text-xs text-muted-foreground" role="status">{active ? call.status === "connecting" ? "Waiting for microphone permission / connecting…" : "Microphone on · Conversation active" : "Microphone off · Start consents to live microphone audio processing."}</p>
+    {call.playbackBlocked && <Button variant="outline" onClick={call.resumePlayback}>Enable voice playback</Button>}
+    {call.error && <p role="alert" className="text-xs text-destructive">{call.error} You can continue by text.</p>}
+    {!voiceSupported && <p className="text-xs text-muted-foreground">Live voice unavailable in this browser. Type to chat.</p>}
+    {caption && <p aria-live="polite" className="max-h-24 overflow-y-auto text-sm">{caption}</p>}
+  </div>;
   const showPriorities = () => { setShowAttention(priorities.length > 0); setExpanded(true); greet(); };
   async function send(text = message) {
     if (!text.trim() || busyRef.current) return;
-    dictation.stop(); setShowAttention(false); setExpanded(true); setReply(""); greet(); say("you", text.trim());
+    setShowAttention(false); setExpanded(true); setReply(""); greet(); say("you", text.trim());
     busyRef.current = true; setBusy(true); setError(""); setRequest(text); setPicked(null); setReviewLead(false); setResult(null);
     const start = new Date(); start.setHours(0, 0, 0, 0); const end = new Date(start); end.setDate(end.getDate() + 1);
     try {
@@ -78,15 +107,9 @@ export function ExecutiveAssistant({ dealershipId, roles }: { dealershipId: stri
     return <div className="grid gap-4 sm:grid-cols-[220px_minmax(0,1fr)]"><SpotlightPhoto key={`${v.id}/${path}`} path={path} title={title} testInventory={result?.testInventory ?? false}/><div className="min-w-0"><p className="font-semibold">{title}</p><p className="text-xs text-muted-foreground">Stock {v.stock_number ?? "unavailable"} · {v.status}</p>{result?.tool === "marketing" ? <><p className="mt-3 whitespace-pre-wrap text-sm">{factualAd(v)}</p><p className="mt-3 text-xs text-muted-foreground">Facebook connection not verified · No publishing or outbound action.</p><Button asChild variant="outline" size="sm" className="mt-3"><Link to="/c/$dealershipId/marketing" params={{ dealershipId }}>Open marketing review<ArrowUpRight className="size-4"/></Link></Button></> : <Button asChild variant="outline" size="sm" className="mt-3"><Link to="/d/$dealershipId/inventory/$vehicleId" params={{ dealershipId, vehicleId: v.id }}>Open exact vehicle<ArrowUpRight className="size-4"/></Link></Button>}</div></div>;
   }
   const composer = <form className="flex items-end gap-2" onSubmit={e => { e.preventDefault(); void send(); }}>
-    <Textarea aria-label={`Message ${name}`} placeholder={`Ask ${name}…`} rows={2} maxLength={2000} value={message} disabled={dictation.listening || dictation.starting} onChange={e => setMessage(e.target.value)} onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void send(); } }} className="min-w-0 flex-1"/>
-    <Button type="button" variant="outline" aria-label={dictation.listening ? "Stop dictation" : "Start dictation"} title={dictation.supported ? "Dictate a message" : "Dictation unavailable in this browser"} disabled={!dictation.supported || busy || dictation.starting} aria-pressed={dictation.listening} className="size-11 shrink-0 p-0" onClick={() => dictation.listening ? dictation.stop() : dictation.start(message)}>{dictation.listening ? <Square className="size-4"/> : <Mic className="size-4"/>}</Button>
-    <Button type="submit" disabled={busy || !message.trim() || dictation.listening || dictation.starting} aria-label={`Send to ${name}`} className="size-11 shrink-0 p-0"><Send className="size-4"/></Button>
+    <Textarea aria-label={`Message ${name}`} placeholder={`Ask ${name}…`} rows={2} maxLength={2000} value={message} disabled={active} onChange={e => setMessage(e.target.value)} onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void send(); } }} className="min-w-0 flex-1"/>
+    <Button type="submit" disabled={busy || active || !message.trim()} aria-label={`Send to ${name}`} className="size-11 shrink-0 p-0"><Send className="size-4"/></Button>
   </form>;
-  const micState = <div aria-live="polite" className="text-xs text-muted-foreground">
-    {(dictation.listening || dictation.starting) && <div className="flex items-center justify-between gap-2"><span role="status">{dictation.starting ? "Waiting for microphone permission…" : "Listening…"} {dictation.interim}</span><Button variant="ghost" size="sm" aria-label="Cancel dictation" onClick={dictation.cancel}><X className="size-4"/>Cancel</Button></div>}
-    {dictation.error && <p role="alert" className="text-destructive">{dictation.error}</p>}
-    {!dictation.supported && <p>Dictation unavailable in this browser · Type to chat.</p>}
-  </div>;
   return <section aria-label="DealerIQ Executive Assistant" data-attention={tier ?? "none"} className="assistant-attention ai-team-section min-w-0 rounded-lg border border-border">
     <header className="ai-team-heading flex items-center gap-3 px-3 py-2">
       <Button variant="ghost" aria-label={`Open ${name} priorities: ${priorities.length}${attention.data?.limited ? " or more" : ""} unresolved${tier ? `, highest priority ${tier}` : ""}`} onClick={showPriorities} className="assistant-attention-portrait relative size-12 shrink-0 rounded-full p-0">
@@ -97,13 +120,15 @@ export function ExecutiveAssistant({ dealershipId, roles }: { dealershipId: stri
       <Button variant="ghost" size="icon" aria-label="Expand assistant" onClick={() => open?.()}><Expand className="size-4"/></Button>
     </header>
     <div className="space-y-2 px-3 py-3">
-      <AssistantBubble items={priorities} dealershipId={dealershipId} ready={attention.isSuccess && !attention.isError && !attention.data?.limited} blocked={busy || expanded || dictation.listening || dictation.starting || Boolean(message.trim())} onOpen={showPriorities}/>
+      <AssistantBubble items={priorities} dealershipId={dealershipId} ready={attention.isSuccess && !attention.isError && !attention.data?.limited} blocked={busy || expanded || active || Boolean(message.trim())} onOpen={showPriorities}/>
       {priorities.length > 0 && <Button variant="outline" onClick={showPriorities} className="h-auto min-h-11 w-full justify-start whitespace-normal"><Bell className="size-4 shrink-0"/>{priorities.length}{attention.data?.limited ? "+" : ""} unresolved · {tier === "critical" ? "Customer needs a person" : tier === "overdue" ? "Overdue work" : "Upcoming work"}</Button>}
       {attention.isError && <p role="alert" className="text-xs text-destructive">Priority updates unavailable. <Button variant="ghost" size="sm" onClick={() => void attention.refetch()}>Retry</Button></p>}
-      {composer}{micState}
-      <div className="flex flex-wrap gap-2">{(["inventory", "activity", "schedule", "marketing", "lead"] as const).map(tool => <Button key={tool} variant="outline" size="sm" disabled={busy} onClick={() => void send(EXECUTIVE_TOOLS[tool].label)}>{EXECUTIVE_TOOLS[tool].label}</Button>)}</div>
-      <p className="text-xs text-muted-foreground">Dictation only · Full voice conversation not yet available.</p>
+      {voiceControl}{composer}
+      <div className="flex flex-wrap gap-2">{(["academy", "inventory", "activity"] as const).map(tool => <Button key={tool} variant="outline" size="sm" disabled={busy} onClick={() => void send(EXECUTIVE_TOOLS[tool].label)}>{EXECUTIVE_TOOLS[tool].label}</Button>)}</div>
+
     </div>
+    <audio ref={call.audioRef} aria-label="Assistant voice audio" />
+    {active && expanded && <div className="fixed bottom-4 left-1/2 z-[60] -translate-x-1/2"><Button variant="destructive" onClick={call.stop}><Square className="size-4"/>End conversation</Button></div>}
     <Sheet open={expanded} onOpenChange={setExpanded}><SheetContent className="w-full overflow-y-auto sm:max-w-xl"><SheetHeader><SheetTitle>{name}</SheetTitle><SheetDescription>Authorized workspace results · Dave remains customer-facing.</SheetDescription></SheetHeader><div className="space-y-4 py-4">
       {showAttention && <AttentionList items={priorities} dealershipId={dealershipId} manager={attention.data?.manager ?? false} limited={attention.data?.limited ?? false} failed={attention.isError} refresh={() => void attention.refetch()} close={() => setExpanded(false)}/>}
       <div aria-live="polite" className="space-y-3">
@@ -111,6 +136,7 @@ export function ExecutiveAssistant({ dealershipId, roles }: { dealershipId: stri
         {busy && <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground"><RefreshCw className="size-4 motion-safe:animate-spin"/>Checking your authorized workspace…</p>}
         {error && <p role="alert" className="text-sm text-destructive">{error}<Button variant="ghost" size="sm" onClick={() => void send(request)}>Retry</Button></p>}
         {reply && <><Button variant="outline" onClick={() => { setExpanded(false); open?.(); }}>Open full chat &amp; review suggestions<ArrowUpRight className="size-4"/></Button></>}
+        {result?.academy && <div className="space-y-2"><Button asChild><a href={ACADEMY_LAUNCH_URL} target="_blank" rel="noopener noreferrer" onClick={call.stop}><GraduationCap className="size-4"/>Open DealerIQ Academy<ArrowUpRight className="size-4"/></a></Button><p role="status" className="text-sm">{result.academy.message}</p></div>}
         {result && ["inventory", "marketing", "qr"].includes(result.tool) && <>
           {result.tool === "qr" && <p className="text-sm">Select an exact vehicle, then review its existing print tools. No print job has been created.</p>}
           {!vehicle && <><p className="text-sm">{result.vehicles.length ? "Choose the exact vehicle; I won't guess a model or photo." : "No authorized inventory is available. No vehicle facts or images have been invented."}</p><div className="flex max-h-48 flex-col gap-1 overflow-y-auto">{(matches.length ? matches : result.vehicles).map(v => <Button key={v.id} variant="ghost" className="h-auto min-h-11 justify-start whitespace-normal text-left" onClick={() => setPicked(v.id)}>{[v.year, v.make, v.model, v.trim_level].filter(Boolean).join(" ")} · {v.stock_number ?? "No stock"}</Button>)}</div>{result.vehicles.length === 500 && <p className="text-xs text-muted-foreground">Showing the latest 500 vehicles; use Inventory for a full search.</p>}</>}
@@ -127,8 +153,8 @@ export function ExecutiveAssistant({ dealershipId, roles }: { dealershipId: stri
         {result && result.tool === "followup" && <><p className="text-sm">Choose the exact customer to review follow-up; nothing has been sent.</p>{result.customers.filter(c => request.toLowerCase().includes(c.first_name.toLowerCase())).map(c => <Button asChild key={c.id} variant="outline" size="sm"><Link to="/d/$dealershipId/leads/$customerId" params={{ dealershipId, customerId: c.id }}>{c.first_name} {c.last_name}<ArrowUpRight className="size-4"/></Link></Button>)}<Button asChild variant="outline" size="sm"><Link to="/d/$dealershipId/leads" params={{ dealershipId }}>Review customer list<ArrowUpRight className="size-4"/></Link></Button></>}
         {result?.tool === "unavailable" && <p className="text-sm">That action isn't enabled here. I can look up inventory, review customer activity, show appointments, summarize your pipeline or prepare an ad draft. Publishing, outbound contact, payments, deletes and credit decisions are unavailable.</p>}
       </div>
-      {composer}{micState}
-      <details className="text-xs text-muted-foreground"><summary className="cursor-pointer">Availability & limits</summary><div className="mt-2 space-y-2"><p>Priorities reflect unresolved saved records, refreshed every five seconds while visible. The count is unresolved work, not unread messages. Scheduled appointments have no separate confirmation state. Full voice and per-task snooze are unavailable. Read-only lookups do not call a model; general chat uses existing AI access and limits. Lead writes remain blocked pending isolated staging.</p><p>Illustrated identity, not real staff. No customer contact or publication occurs here.</p><Button variant="ghost" size="sm" disabled={!open} onClick={() => open?.()}><Sparkles className="size-4"/>Ask {name}</Button></div></details>
+      {composer}
+      <details className="text-xs text-muted-foreground"><summary className="cursor-pointer">Availability & limits</summary><div className="mt-2 space-y-2"><p>Priorities reflect unresolved saved records, refreshed every five seconds while visible. The count is unresolved work, not unread messages. Scheduled appointments have no separate confirmation state. Voice uses live audio; customer actions remain review-only. Per-task snooze is unavailable. Read-only lookups do not call a model; general chat uses existing AI access and limits. Lead writes remain blocked pending isolated staging.</p><p>Illustrated identity, not real staff. No customer contact or publication occurs here.</p><Button variant="ghost" size="sm" disabled={!open} onClick={() => open?.()}><Sparkles className="size-4"/>Ask {name}</Button></div></details>
     </div></SheetContent></Sheet>
   </section>;
 }
