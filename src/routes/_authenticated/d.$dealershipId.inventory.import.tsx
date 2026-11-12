@@ -68,6 +68,7 @@ function ImportPage() {
   async function onFile(f: File | undefined) {
     if (!f) return;
     setApproved(false);
+    setBackupSha256(null);
     if (dealerSync && f.name !== DEALERSYNC_FILE_NAME) { setFile(null); toast.error(`Choose ${DEALERSYNC_FILE_NAME} for this owner approval.`); return; }
     if (f.size > 10 * 1024 * 1024) { toast.error("File is larger than 10 MB"); return; }
     const text = await f.text();
@@ -78,16 +79,46 @@ function ImportPage() {
     setMapping(autoMap(parsed[0] ?? []));
   }
 
+  async function downloadBackup() {
+    if (!file || !dealerSync) return;
+    setBusy(true);
+    try {
+      const vehicleRecordsSha256 = await vehicleBackupFingerprint(existing);
+      const backup = {
+        format: "dealeriq-hiline-pre-replace-backup-v1",
+        dealershipId,
+        dealership: dealership?.name ?? "HiLine Motors",
+        exportedAt: new Date().toISOString(),
+        sourceFile: file.name,
+        sourceSha256: await sha256(file.text),
+        vehicleRecordsSha256,
+        vehicles: existing,
+      };
+      const url = URL.createObjectURL(new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" }));
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = `HiLineMotors-pre-replace-${new Date().toISOString().replace(/[:.]/g, "-")}.json`;
+      anchor.click();
+      URL.revokeObjectURL(url);
+      setBackupSha256(vehicleRecordsSha256);
+      toast.success(`Backup downloaded with ${existing.length} saved vehicle records.`);
+    } catch (error) { toast.error(error instanceof Error ? error.message : "Backup could not be created."); }
+    finally { setBusy(false); }
+  }
+
   async function commit() {
-    if (!file || scopeErrors.length || result.valid.length === 0 || (dealerSync && !approved)) return;
+    if (!file || scopeErrors.length || result.valid.length === 0 || (dealerSync && (!approved || !backupSha256))) return;
     setBusy(true);
     try {
       let data: string | null = null;
       if (dealerSync) {
         const approvedImport = await runOwnerImport({ data: {
           dealershipId, fileName: file.name, fileText: file.text, mapping,
-          expectedDiff: diff, approved: true,
+          expectedDiff: diff, expectedBackupSha256: backupSha256, approved: true,
         } });
+        if (!approvedImport.replacementComplete) {
+          throw new Error("The vehicle import committed, but the absent-vehicle archive could not be verified. Check Import History, reload for a fresh backup and review before retrying.");
+        }
         data = approvedImport.importId;
       } else {
         const directResult = await supabase.rpc("commit_inventory_import", {
@@ -105,7 +136,7 @@ function ImportPage() {
         data = directResult.data;
       }
       // Separate pending mappings from inventory facts. Never replace a destination on reimport.
-      const mappingRows = result.valid.filter(r => r.data.original_vehicle_url && r.data.external_vehicle_id);
+      const mappingRows = dealerSync ? [] : result.valid.filter(r => r.data.original_vehicle_url && r.data.external_vehicle_id);
       if (mappingRows.length) {
         const { data: stored = [] } = await supabase.from("vehicles").select("id, vin, stock_number").eq("dealership_id", dealershipId);
         let failed = 0;
@@ -129,7 +160,7 @@ function ImportPage() {
       qc.invalidateQueries({ queryKey: ["vehicles", dealershipId] });
       qc.invalidateQueries({ queryKey: ["inventory-imports", dealershipId] });
       qc.invalidateQueries({ queryKey: ["inventory-conflicts", dealershipId] });
-      toast.success("Import finished");
+      toast.success(dealerSync ? `Replacement finished; ${diff.notInFeed} absent vehicle${diff.notInFeed === 1 ? "" : "s"} soft-hidden.` : "Import finished");
       void data;
       nav({ to: "/d/$dealershipId/inventory/imports", params: { dealershipId } });
     } catch (error) { toast.error(error instanceof Error ? error.message : "Import failed. Check import history before retrying."); }
@@ -138,11 +169,11 @@ function ImportPage() {
 
   return (
     <>
-      <PageHeader title={dealerSync ? "Owner DealerSync CSV import" : "Import inventory CSV"} description={`Review inventory for ${dealership?.name ?? "this dealership"} before confirming.`} action={<Link to="/d/$dealershipId/inventory" params={{ dealershipId }} className="text-sm text-primary hover:underline">Back to inventory</Link>} />
+      <PageHeader title={dealerSync ? "Owner DealerSync snapshot replacement" : "Import inventory CSV"} description={`Preview the actual file, download a backup, then explicitly confirm replacement for ${dealership?.name ?? "this dealership"}.`} action={<Link to="/d/$dealershipId/inventory" params={{ dealershipId }} className="text-sm text-primary hover:underline">Back to inventory</Link>} />
 
       {dealerSync && <div className="mb-6 rounded-lg border border-primary bg-card p-4 text-sm">
-        <h2 className="font-semibold">One-time owner approval · automatic sync remains locked</h2>
-        <p className="mt-1 text-muted-foreground">Only Add & update is allowed. The absent saved vehicle, existing vehicle IDs, QR links, leads, assignments and manual overrides are preserved. Source photo URLs are not imported or fetched.</p>
+        <h2 className="font-semibold">HiLine only · one-time owner replacement · automatic sync remains locked</h2>
+        <p className="mt-1 text-muted-foreground">Matched vehicles are updated. Saved vehicles absent from the validated snapshot are soft-hidden from active inventory, never deleted or marked sold. Vehicle IDs, QR links/targets, leads, deals, assignments, manual overrides and stored photos are preserved. Source photo URLs are not imported or fetched.</p>
       </div>}
       <section className="space-y-6">
         <div className="rounded-lg border bg-card p-4">
@@ -161,7 +192,7 @@ function ImportPage() {
                 <label key={f.key} className="text-sm">
                   <span className="block text-muted-foreground">{f.label}</span>
                   <select aria-label={`Column for ${f.label}`} className="h-9 w-full rounded-md border bg-background px-2" value={mapping[f.key] ?? ""}
-                    onChange={(e) => { setApproved(false); setMapping((m) => { const n = { ...m }; if (e.target.value === "") delete n[f.key as ImportField]; else n[f.key as ImportField] = Number(e.target.value); return n; }); }}>
+                    onChange={(e) => { setApproved(false); setBackupSha256(null); setMapping((m) => { const n = { ...m }; if (e.target.value === "") delete n[f.key as ImportField]; else n[f.key as ImportField] = Number(e.target.value); return n; }); }}>
                     <option value="">— not imported —</option>
                     {headers.map((h, i) => <option key={i} value={i}>{h || `Column ${i + 1}`}</option>)}
                   </select>
