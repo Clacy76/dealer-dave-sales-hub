@@ -199,7 +199,7 @@ function ImportPage() {
               {result.valid.length > 10 && <p className="mt-1 text-xs text-muted-foreground">Showing first 10 of {result.valid.length}</p>}
             </div>
 
-            <div className="mt-6 grid gap-4 sm:grid-cols-2">
+            {dealerSync ? <div className="mt-6 rounded-md border bg-muted/40 p-3 text-sm"><b>Add & update only.</b> The {diff.notInFeed} saved vehicle{diff.notInFeed === 1 ? "" : "s"} absent from this file will be left alone.</div> : <div className="mt-6 grid gap-4 sm:grid-cols-2">
               <fieldset className="space-y-2 text-sm">
                 <legend className="font-semibold">Import type</legend>
                 <label className="flex gap-2"><input type="radio" name="mode" checked={mode === "upsert"} onChange={() => setMode("upsert")} /><span><b>Add & update</b> (default). Vehicles not in this file are left alone.</span></label>
@@ -212,8 +212,12 @@ function ImportPage() {
                   {locations.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
                 </select>
               </label>
-            </div>
-            <Button className="mt-6" disabled={busy || result.valid.length === 0 || scopeErrors.length > 0} onClick={commit}>{busy ? "Importing…" : `Import ${result.valid.length} rows`}</Button>
+            </div>}
+            {dealerSync && <label className="mt-5 flex items-start gap-2 rounded-md border p-3 text-sm">
+              <input type="checkbox" className="mt-1" checked={approved} onChange={e => setApproved(e.target.checked)} />
+              <span>I am the dealership owner and approve this one-time import of {result.valid.length} rows: {diff.adds} new and {diff.priceChanges + diff.statusChanges} price/availability updates. I confirmed the column mapping and understand that photo URLs are excluded.</span>
+            </label>}
+            <Button className="mt-6" disabled={busy || result.valid.length === 0 || scopeErrors.length > 0 || (dealerSync && (!approved || result.errors.length > 0 || result.duplicates.length > 0 || diff.conflicts > 0))} onClick={commit}>{busy ? "Importing…" : dealerSync ? `Approve & import ${result.valid.length} rows` : `Import ${result.valid.length} rows`}</Button>
           </div>
         )}
       </section>
