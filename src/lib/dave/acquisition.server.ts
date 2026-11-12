@@ -32,7 +32,9 @@ export async function acquisitionTurn(entry: ShoppingEntry,messages: ServiceMess
       const ctx=await authorizeShopping(entry);
       const {supabaseAdmin:a}=await import('@/integrations/supabase/client.server');
       const settings=await a.from('dave_qr_settings').select('service_trade_enabled').eq('dealership_id',ctx.dealerId).maybeSingle();
-      if(!settings.data?.service_trade_enabled)return 'Service appraisal requests are not enabled here. Nothing was sent; please ask the service desk.';
+      const chatScope=ctx.signChatId?await a.from('dave_qr_chats').select('sign_id').eq('id',ctx.signChatId).eq('dealership_id',ctx.dealerId).maybeSingle():null;
+      const sign=chatScope?.data?await a.from('signage_signs').select('journey').eq('id',chatScope.data.sign_id).eq('dealership_id',ctx.dealerId).maybeSingle():null;
+      if(!settings.data?.service_trade_enabled||sign?.data?.journey!=='service')return 'Service appraisal requests are not enabled here. Nothing was sent; please ask the service desk.';
       const t=tools??deployedTools('sign');
       const chat=await t.get(entry.access);
       if(chat.submitted)return 'Your earlier request is already with the team; I haven’t sent another.';
