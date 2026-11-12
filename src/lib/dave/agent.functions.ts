@@ -22,6 +22,7 @@ const ConfigZ = z.object({
   length: z.enum(["short", "medium", "detailed"]), language: z.enum(LANG_CODES), bilingual: z.boolean(), voiceId: z.string().max(60).nullable(),
   disclosure: z.string().min(10).max(300), stages: z.array(StageZ).min(3).max(9),
   languages: z.array(z.enum(LANG_CODES)).min(1).max(11).optional(), greetings: z.record(z.enum(LANG_CODES), z.string().max(300)).optional(),
+  agingThresholdDays: z.number().int().min(1).max(730).optional(),
 });
 
 export const studioOverview = createServerFn({ method: "POST" })

@@ -8,6 +8,7 @@ export type AgentConfig = {
   disclosure: string; stages: StageCfg[];
   /** Languages customers may use; bilingual = auto-detect and switch among these. */
   languages?: LangCode[]; greetings?: Partial<Record<LangCode, string>>;
+  agingThresholdDays?: number;
 };
 export const REQUIRED: StageKey[] = ["greet", "vehicle", "handoff"];
 export const STAGE_LABEL: Record<StageKey, string> = {
@@ -35,6 +36,7 @@ export function defaultConfig(dealerName = "our dealership"): AgentConfig {
 }
 export function validateConfig(c: AgentConfig): string[] {
   const e: string[] = [];
+  if (c.agingThresholdDays !== undefined && (!Number.isInteger(c.agingThresholdDays) || c.agingThresholdDays < 1 || c.agingThresholdDays > 730)) e.push('Aging threshold must be 1–730 days.');
   if (!c.displayName.trim()) e.push("Display name is required.");
   if (!/\b(AI|artificial|automated|bot|IA)\b/i.test(c.disclosure)) e.push("The disclosure must tell customers they're talking to an AI.");
   for (const k of REQUIRED) if (!c.stages.find((s) => s.key === k)?.enabled) e.push(`"${STAGE_LABEL[k]}" can't be turned off.`);
