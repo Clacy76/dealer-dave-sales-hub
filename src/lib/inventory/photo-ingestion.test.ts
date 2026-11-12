@@ -14,7 +14,7 @@ describe("HiLine private intake", () => {
   });
   it("requires 233 covers", () => { expect(selectPhotoPhase(items, "covers").ready).toBe(true); expect(selectPhotoPhase(items.slice(1), "covers").ready).toBe(false); });
   it("full galleries are a separate 12556-item phase", () => { expect(selectPhotoPhase(items, "galleries")).toMatchObject({ expected: 12556, ready: false }); });
-  it("rejects duplicate covers", () => { expect(() => selectPhotoPhase([items[0], items[0]], "canary")).toThrow(); });
+  it("rejects duplicate covers", () => { const item = { vehicleId: id(1), sourceHash: "a".repeat(64), ordinal: 0 }; expect(() => selectPhotoPhase([item, item], "canary")).toThrow(); });
   it("limits retries to three and concurrency to one", () => { expect(PHOTO_MAX_ATTEMPTS).toBe(3); expect(selectPhotoPhase(items, "canary").concurrency).toBe(1); });
   it("requires exact dealer, phase size and explicit approval", () => {
     const job = { dealershipId: HILINE_PHOTO_DEALERSHIP, providerDealerId: "HiLineMotors", host: "images.dealersync.com", phase: "canary", csvHash: "a".repeat(64), authorizationId: id(1), confirmation: "APPROVE 3 COVER TEST", items: items.slice(0, 3) };

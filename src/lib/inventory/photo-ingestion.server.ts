@@ -42,8 +42,9 @@ async function authenticatedOwner(request: Request) {
   return data.user.id;
 }
 
+type ProposalRpc = { rpc(name: string, args: Record<string, unknown>): PromiseLike<{ data: any; error: unknown }> };
 async function rpc(client: ReturnType<typeof createClient>, name: string, args: Record<string, unknown>) {
-  const result = await client.rpc(name, args);
+  const result = await (client as unknown as ProposalRpc).rpc(name, args);
   if (result.error) throw new Error("Photo operation rejected");
   return result.data;
 }
@@ -80,7 +81,7 @@ export async function handlePhotoIntake(request: Request, kind: "jobs" | "bytes"
     if (!await crypto.subtle.verify("HMAC", hmacKey, signatureBytes, new TextEncoder().encode(receiptSigningText(receipt)))) throw new Error("Invalid sanitizer signature");
     const bytes = await readBoundedBody(request, PHOTO_UPLOAD_BYTES);
     if (!bytes || bytes.length !== receipt.bytes) throw new Error("Byte limit or receipt mismatch");
-    const hash = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))).map(v => v.toString(16).padStart(2, "0")).join("");
+    const hash = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new Uint8Array(bytes).buffer))).map(v => v.toString(16).padStart(2, "0")).join("");
     if (hash !== receipt.contentHash) throw new Error("Byte checksum mismatch");
     const dimensions = jpegDimensions(bytes);
     if (dimensions.width !== receipt.width || dimensions.height !== receipt.height) throw new Error("Dimension receipt mismatch");
