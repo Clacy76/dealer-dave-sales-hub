@@ -33,6 +33,11 @@ For **each rooftop independently**:
 6. After isolated schema/bucket provisioning and synthetic end-to-end validation, provision that source's signing secret through the existing one-time secure flow. Never send credentials in chat or email.
 7. Obtain separate owner approval before source activation, publication or any independent delivery schedule. Missing vehicles remain review-only and photos are not fetched or published by this pipeline.
 
+## Multi-rooftop verification
+
+- 27/27 targeted tests passed at 04:10 UTC, including distinct-dealer enforcement, pending state, credential-field exclusion and prior vAuto/DealerSync isolation checks.
+- Type check passed. Signed-in owner preview displayed Rockwall, Sherman and Richardson forms with independent pending states and the old-file warning, with no page errors. No setup was saved and no source was created.
+
 ## Verification
 
 - 67/67 targeted tests passed at 04:06 UTC: synthetic XML dry-run and signed staging, exact DealerID and duplicate holds, dealer-scoped reads, one-commit behavior, photo non-fetching, DealerSync regressions, onboarding and no-Google-Drive checks.
