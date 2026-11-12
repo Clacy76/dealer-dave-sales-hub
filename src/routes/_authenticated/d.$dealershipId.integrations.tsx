@@ -23,6 +23,8 @@ import { ShadowCsvCheck } from "@/components/feeds/ShadowCsvCheck";
 import { CloudwaysBridgeSetup } from "@/components/feeds/CloudwaysBridgeSetup";
 import { VAutoGroupSetup } from "@/components/feeds/VAutoGroupSetup";
 import { providerVisible, visibleProviders } from "@/lib/feeds/provider-visibility";
+import { PhotoCsvReview } from "@/components/feeds/PhotoCsvReview";
+import { HILINE_PHOTO_DEALERSHIP } from "@/lib/inventory/photo-csv";
 
 export const Route = createFileRoute("/_authenticated/d/$dealershipId/integrations")({
   head: () => pageMeta("Inventory integrations — DealerIQ Platform", "Review dealership-specific inventory providers, authorized CSV mapping, approvals and feed status."),
@@ -85,6 +87,7 @@ function Integrations() {
       {owner && showVAuto && <CloudwaysBridgeSetup dealershipId={dealershipId} sources={visibleSources} onChanged={refresh} provider="vAuto" />}
       {manager && <DirectFeedSetup dealershipId={dealershipId} />}
       {owner && <ShadowCsvCheck dealershipId={dealershipId} />}
+      {owner && dealershipId === HILINE_PHOTO_DEALERSHIP && <PhotoCsvReview key={dealershipId} dealershipId={dealershipId} />}
       <h2 className="mb-3 text-lg font-semibold">Providers</h2>
       <div className="mb-8 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         {providers.map(p => (

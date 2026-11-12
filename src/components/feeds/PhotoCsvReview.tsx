@@ -1,0 +1,61 @@
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
+import { supabase } from "@/integrations/supabase/client";
+import { photoCsvHeaders, reviewPhotoCsv } from "@/lib/inventory/photo-csv";
+
+export function PhotoCsvReview({ dealershipId }: { dealershipId: string }) {
+  const [text, setText] = useState("");
+  const [headers, setHeaders] = useState<string[]>([]);
+  const [columns, setColumns] = useState<string[]>([]);
+  const [separator, setSeparator] = useState("single");
+  const [rights, setRights] = useState(false);
+  const [review, setReview] = useState<ReturnType<typeof reviewPhotoCsv> | null>(null);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  async function choose(file?: File) {
+    setReview(null); setError(""); setColumns([]); setHeaders([]); setText(""); setRights(false);
+    if (!file) return;
+    try {
+      if (file.name !== "dealersync-dealeriq.csv") throw new Error("Choose the same dealersync-dealeriq.csv file.");
+      if (file.size > 10 * 1024 * 1024) throw new Error("CSV exceeds 10 MB.");
+      const contents = await file.text();
+      setHeaders(photoCsvHeaders(contents)); setText(contents);
+    } catch (e) { setError(e instanceof Error ? e.message : "CSV could not be read."); }
+  }
+  async function check() {
+    setBusy(true); setError(""); setReview(null);
+    try {
+      const existing: { id: string; dealership_id: string; vin: string | null; stock_number: string | null }[] = [];
+      for (let offset = 0; ; offset += 1000) {
+        const { data, error: failure } = await supabase.from("vehicles").select("id,dealership_id,vin,stock_number").eq("dealership_id", dealershipId).order("id").range(offset, offset + 999);
+        if (failure) throw new Error("Saved vehicle identities could not be read.");
+        existing.push(...(data ?? []));
+        if (!data || data.length < 1000) break;
+      }
+      setReview(reviewPhotoCsv(text, columns, separator, existing, dealershipId, rights));
+    } catch (e) { setError(e instanceof Error ? e.message : "Photo review failed."); }
+    finally { setBusy(false); }
+  }
+  return <section aria-label="DealerSync photo review" className="mb-8 space-y-4 border-y py-6">
+    <h2 className="text-xl font-semibold">DealerSync photos · Local review</h2>
+    <p className="text-sm text-muted-foreground">The vehicle replacement imports no photos. Re-select the same CSV to check its actual photo columns. The CSV stays in your browser; no images are requested and no saved records change.</p>
+    <Input aria-label="Photo review CSV" type="file" accept=".csv,text/csv" onChange={e => void choose(e.target.files?.[0])} />
+    {!!headers.length && <>
+      <fieldset className="grid gap-2 sm:grid-cols-3"><legend className="mb-2 text-sm">Actual photo URL columns</legend>{headers.map((h, i) => <label key={i} className="flex items-start gap-2 text-sm"><Checkbox checked={columns.includes(h)} onCheckedChange={v => { setColumns(c => v === true ? [...c, h] : c.filter(x => x !== h)); setReview(null); }} />{h}</label>)}</fieldset>
+      <label className="block text-sm">Provider-confirmed URL separator<select aria-label="Photo URL separator" className="ml-2 rounded-md border bg-background p-2" value={separator} onChange={e => { setSeparator(e.target.value); setReview(null); }}><option value="single">One URL per cell</option><option value="|">Pipe |</option><option value=";">Semicolon ;</option><option value=",">Comma ,</option></select></label>
+      <label className="flex items-start gap-2 text-sm"><Checkbox checked={rights} onCheckedChange={v => { setRights(v === true); setReview(null); }} />I confirm HiLine has permission to copy and display photos from the selected source. Each photo host still requires verified approval.</label>
+      <Button onClick={() => void check()} disabled={busy || !columns.length}>{busy ? "Checking…" : "Review photo mapping"}</Button>
+    </>}
+    {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+    {review && <div role="status" className="space-y-2 text-sm">
+      <p>{review.totalRows} rows · {review.matched} matched · {review.unmatched} unmatched · {review.conflicts} conflicts</p>
+      <p>{review.rowsWithUrls} matched vehicles with URLs · {review.urls} HTTPS URL candidates · {review.rejected} rejected · {review.approved} host-and-rights-approved · 0 photos imported</p>
+      <p>Source hosts (not requested): {review.hosts.join(", ") || "None"}</p>
+      <p className="text-warning">Photo downloading blocked: the actual source hosts, redistribution rights and protected image retrieval are not approved yet.</p>
+      {!review.urls && <p>Ask Alex Garcia for a photo-inclusive HiLineMotors export with VIN/stock, exact photo column names, URL delimiter/order, valid HTTPS image URLs, approved photo hosts and copying/display rights—or a separately authorized photo export.</p>}
+    </div>}
+    <p className="text-xs text-muted-foreground">For photos available on your computer now: open the matched vehicle → Upload photos. Existing photos remain unchanged.</p>
+  </section>;
+}
