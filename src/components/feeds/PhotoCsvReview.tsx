@@ -88,6 +88,7 @@ export function PhotoCsvReview({ dealershipId }: { dealershipId: string }) {
         <h3 className="font-semibold">HiLine private photo transfer · Approval pending</h3>
         <p>Recognized source: images.dealersync.com. Owner permission alone does not verify provider terms. No download job is active.</p>
         <div className="flex flex-wrap gap-2">
+          <Button variant="outline" className="h-auto whitespace-normal text-left" onClick={() => download("dealersync-hiline-photo-permission-request.txt", DEALERSYNC_PHOTO_PERMISSION_REQUEST, "text/plain")}>Download DealerSync photo permission request</Button>
           <Button variant="outline" disabled={busy || !rights || review.conflicts > 0 || review.unmatched > 0 || review.rejected > 0} onClick={() => void prepare()}>Prepare private manifest locally</Button>
           <Button disabled>Import photos — blocked</Button>
         </div>
