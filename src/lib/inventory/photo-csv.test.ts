@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { HILINE_PHOTO_DEALERSHIP as id, reviewPhotoCsv } from "./photo-csv";
-const existing = [{ id: "vehicle-1", dealership_id: id, vin: null, stock_number: "A1" }];
+const vehicle = { id: "vehicle-1", dealership_id: id, vin: null, stock_number: "A1" };
+const existing = [vehicle];
 const csv = (value: string) => `DealerID,Stock #,Photos\nHiLineMotors,A1,${value}`;
 const check = (text: string, separator = "single") => reviewPhotoCsv(text, ["Photos"], separator, existing, id, true);
 describe("HiLine local photo review", () => {
@@ -22,7 +23,7 @@ describe("HiLine local photo review", () => {
     expect(() => reviewPhotoCsv(csv(""), ["Photos"], "single", existing, "other", true)).toThrow(/HiLine-only/);
   });
   it("never matches another rooftop's stock", () => {
-    const r = reviewPhotoCsv(csv("https://images.example.com/a.jpg"), ["Photos"], "single", [{ ...existing[0], dealership_id: "other" }], id, true);
+    const r = reviewPhotoCsv(csv("https://images.example.com/a.jpg"), ["Photos"], "single", [{ ...vehicle, dealership_id: "other" }], id, true);
     expect(r.unmatched).toBe(1); expect(r.urls).toBe(0);
   });
   it("rejects duplicate identities", () => {
@@ -30,7 +31,7 @@ describe("HiLine local photo review", () => {
   });
   it("preserves existing records and reports conflicting VIN/stock instead of matching", () => {
     const before = JSON.stringify(existing); check(csv("https://images.example.com/a.jpg")); expect(JSON.stringify(existing)).toBe(before);
-    const r = reviewPhotoCsv("DealerID,VIN,Stock #,Photos\nHiLineMotors,1HGCM82633A004352,A1,https://images.example.com/a.jpg", ["Photos"], "single", [{ ...existing[0], vin: "1HGCM82633A004353" }], id, true);
+    const r = reviewPhotoCsv("DealerID,VIN,Stock #,Photos\nHiLineMotors,1HGCM82633A004352,A1,https://images.example.com/a.jpg", ["Photos"], "single", [{ ...vehicle, vin: "1HGCM82633A004353" }], id, true);
     expect(r.conflicts).toBe(1); expect(r.matched).toBe(0);
   });
 });

@@ -23,7 +23,7 @@ export function reviewPhotoCsv(text: string, selected: string[], separator: stri
   if (!selected.length || selected.some(h => !headers.includes(h))) throw new Error("Select the actual photo URL column(s).");
   if (!["single", "|", ";", ","].includes(separator)) throw new Error("Select the provider-confirmed photo separator.");
   const mapped = autoMap(headers);
-  const validated = validateRows(body, { vin: mapped.vin, stock_number: mapped.stock_number });
+  const validated = validateRows(body, { ...(mapped.vin !== undefined ? { vin: mapped.vin } : {}), ...(mapped.stock_number !== undefined ? { stock_number: mapped.stock_number } : {}) });
   if (validated.errors.length || validated.duplicates.length) throw new Error("VIN/stock rows must be valid and unique.");
   let matched = 0, unmatched = 0, conflicts = 0, rowsWithUrls = 0, urls = 0, rejected = 0, approved = 0;
   const hosts = new Set<string>();
