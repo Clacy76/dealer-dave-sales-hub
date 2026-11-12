@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/WorkspaceShell";
 import { Button } from "@/components/ui/button";
@@ -42,6 +43,7 @@ function ImportPage() {
   const { data: locations = [] } = useQuery(locationsQuery(dealershipId));
   const qc = useQueryClient();
   const nav = useNavigate();
+  const runOwnerImport = useServerFn(importOwnerDealerSyncCsv);
   const [file, setFile] = useState<{ name: string; text: string } | null>(null);
   const [mapping, setMapping] = useState<Mapping>({});
   const [mode, setMode] = useState<"upsert" | "snapshot">("upsert");
@@ -81,7 +83,7 @@ function ImportPage() {
     try {
       let data: string | null = null;
       if (dealerSync) {
-        const approvedImport = await importOwnerDealerSyncCsv({ data: {
+        const approvedImport = await runOwnerImport({ data: {
           dealershipId, fileName: file.name, fileText: file.text, mapping,
           expectedDiff: diff, approved: true,
         } });
