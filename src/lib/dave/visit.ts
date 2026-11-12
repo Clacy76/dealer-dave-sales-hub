@@ -10,6 +10,7 @@ export function planVisit(messages: VisitMessage[], price: number | null): Visit
   for (const m of messages) {
     if (m.role !== 'customer' && m.role !== 'user') { previous = m.body; continue; }
     const t = m.body.trim();
+    if (/\b(?:cancel|don'?t send|do not send|stop (?:the )?request|withdraw)\b/i.test(t)) { declined = true; accepted = false; consent = false; }
     if (/\b(test[ -]?drive|payments?|financ\w*|ready to buy|buy it|appointment|pricing check|check (?:the )?(?:price|savings)|ask (?:the )?team)\b/i.test(t)) interested = true;
     if (/ask the team to verify|desk pricing check/i.test(previous) && /^(yes|yeah|yep|please|sure|go ahead)\b/i.test(t)) { interested = true; pricingOnly = true; accepted = true; }
     if (/\btest[ -]?drive|appointment\b/i.test(t)) pricingOnly = false;
@@ -33,7 +34,11 @@ export function planVisit(messages: VisitMessage[], price: number | null): Visit
     previous = ''; // A question consumes only its immediate customer answer, not later contact details.
   }
   if (!interested || declined) return null;
+  const latest = messages[messages.length - 1];
+  // Do not let remembered consent hijack later vehicle questions or auto-retry failed requests.
+  if (consent && latest && /[?]|\b(?:tell me|what|how|show me)\b/i.test(latest.body)) return null;
   const prefix = price === null ? 'The team can verify the current price and payment options. ' : '';
+  if (!presence && price === null && !accepted) return { reply: prefix + 'Would you like me to ask the team to verify the current price and payment options?' };
   if (!presence) return { reply: prefix + 'Are you physically at the dealership, or planning a visit?' };
   if (!accepted) return { reply: prefix + (presence === 'on_lot' ? "Would you like to test drive it while you're here?" : 'Would you like me to send an appointment request for a test drive?') };
   if (!name) return { reply: 'What name should I give the team?' };
