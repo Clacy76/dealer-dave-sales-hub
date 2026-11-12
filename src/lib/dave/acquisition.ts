@@ -36,11 +36,11 @@ export function planAcquisition(messages: ServiceMessage[], rules: WantedVehicle
     if (!started) { previous = ''; continue; }
     if (/\b(?:don'?t send|do not send|cancel|stop asking)\b/i.test(s)) { declined = true; consent = false; }
     const year = s.match(/\b(19\d{2}|20\d{2})\b/);
-    if (year && (/vehicle year|year is|\b(?:19|20)\d{2}\s+[a-z]/i.test(s))) v.year = Number(year[1]);
+    if (year && (/what year.*vehicle/i.test(previous) || /\byear is\b/i.test(s))) v.year = Number(year[1]);
     if (/what make/i.test(previous) && !skip(s)) v.make = s.slice(0,60);
     if (/what model/i.test(previous) && !skip(s)) v.model = s.slice(0,60);
     const full = s.match(/\b(19\d{2}|20\d{2})\s+([a-z-]+)\s+([a-z0-9-]+)/i);
-    if (full) { v.year = Number(full[1]); v.make = full[2] ?? ''; v.model = full[3] ?? ''; }
+    if (full && !accepted) { v.year = Number(full[1]); v.make = full[2] ?? ''; v.model = full[3] ?? ''; }
     if (/how many miles/i.test(previous) || /\b(?:miles|mileage)\b/i.test(s)) {
       const n = s.match(/\b(\d[\d,]*(?:\.\d+)?)\s*(k)?\b/i);
       if (n) { const count=Number(n[1]?.replace(/,/g,''))*(n[2]?1000:1); if(Number.isInteger(count)&&count>=0&&count<=2000000){v.mileage=count;mileageAnswered=true;} }
@@ -63,6 +63,7 @@ export function planAcquisition(messages: ServiceMessage[], rules: WantedVehicle
     previous = '';
   }
   if (!started) return null;
+  if(consent && /[?]|\b(?:tell me|show me|what features)\b/i.test(messages[messages.length-1]?.body??''))return null;
   if (declined) return { reply: 'Absolutely—no pressure to trade or sell. We can leave it there. What would you like to know while you wait?' };
   if (v.year === null) return { reply: 'Happy to help while you wait. What year is your vehicle?' };
   if (!v.make) return { reply: 'What make is your vehicle?' };

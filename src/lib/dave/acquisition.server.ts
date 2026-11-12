@@ -22,6 +22,8 @@ export async function acquisitionTurn(entry: ShoppingEntry,messages: ServiceMess
   const plan=planAcquisition(messages,rules??await loadWanted(entry));
   if(!plan)return null;
   if(!plan.request)return plan.reply;
+  const lastDave=[...messages].reverse().find(m=>m.role==='dave'||m.role==='assistant');
+  if(lastDave&&/couldn’t send|couldn't send/i.test(lastDave.body)&&! /retry|try again|@|phone/i.test(messages[messages.length-1]?.body??''))return null;
   if(!enabled)return 'Appraisal requests are unavailable right now. Nothing was sent; you can ask the service desk directly.';
   if(entry.kind==='card')return 'Please use your salesperson’s contact form for an appraisal review. I haven’t sent a request; selling without buying is an option.';
   const r=plan.request;
