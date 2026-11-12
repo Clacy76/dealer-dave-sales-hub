@@ -5,7 +5,7 @@ import { decodeSpecs, validVin, vehicleSchema, stickerFields, groundedReply } fr
 
 export const decodeVin = createServerFn({method:'POST'}).inputValidator(i=>z.object({vin:z.string().refine(validVin,'A VIN must contain 17 valid characters.')}).parse(i)).handler(async({data})=>{
   try {
-    const response=await fetch(`https://vpic.nhtsa.dot.gov/api/vehicles/decodevin/${encodeURIComponent(data.vin.toUpperCase())}?format=json`,{signal:AbortSignal.timeout(10000),redirect:'error'});
+    const response=await fetch(`https://vpic.nhtsa.dot.gov/api/vehicles/decodevin/${encodeURIComponent(data.vin.toUpperCase())}?format=json`,{signal:AbortSignal.timeout(10000),redirect:'manual'});
     if(!response.ok)throw new Error('Lookup unavailable');
     const reader=response.body?.getReader(); if(!reader)throw new Error('Empty response');
     let bytes=0;const chunks:Uint8Array[]=[];

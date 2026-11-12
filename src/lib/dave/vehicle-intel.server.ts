@@ -13,7 +13,7 @@ async function decode(v: Veh): Promise<SpecSheet | null> {
   const { data: c } = await a.from("vehicle_spec_sheets").select("vin, specs").eq("vehicle_id", v.id).maybeSingle();
   if (c && c.vin === v.vin.toUpperCase()) return c.specs as SpecSheet;
   try {
-    const r = await fetch(`https://vpic.nhtsa.dot.gov/api/vehicles/DecodeVinValuesExtended/${encodeURIComponent(v.vin.toUpperCase())}?format=json`, { signal: AbortSignal.timeout(6000), redirect: "error" });
+    const r = await fetch(`https://vpic.nhtsa.dot.gov/api/vehicles/DecodeVinValuesExtended/${encodeURIComponent(v.vin.toUpperCase())}?format=json`, { signal: AbortSignal.timeout(6000), redirect: "manual" });
     if (!r.ok) return null;
     const row = ((await r.json()) as { Results?: Record<string, unknown>[] }).Results?.[0];
     if (!row || String(row["ErrorCode"] ?? "").split(",")[0]?.trim() !== "0") return null;
