@@ -47,7 +47,9 @@ function Invite() {
     if (error) { toast.error(error.message); return; }
     await qc.invalidateQueries({ queryKey: ["memberships"] });
     toast.success("You've joined the dealership.");
-    navigate({ to: "/c/$dealershipId", params: { dealershipId: data as string } });
+    const did = data as string;
+    if (inv && (inv.role === "owner" || inv.role === "sales_manager")) navigate({ to: "/d/$dealershipId", params: { dealershipId: did } });
+    else navigate({ to: "/c/$dealershipId", params: { dealershipId: did } });
   }
 
   const inv = preview.data;
@@ -67,11 +69,16 @@ function Invite() {
             <h1 className="text-2xl font-bold">Join {inv.dealership_name}</h1>
             <p className="mt-2 text-muted-foreground">You've been invited as <strong>{ROLE_LABELS[inv.role]}</strong> ({inv.email}).</p>
             <PolicyLinks/>
-            {user ? (
+            {user && user.email?.toLowerCase() !== inv.email.toLowerCase() ? (
+              <div role="alert" className="mt-6 space-y-3 rounded-md border border-warning bg-warning/10 p-3 text-sm">
+                <p>You're signed in as <strong>{user.email}</strong>, but this invitation is for <strong>{inv.email}</strong>.</p>
+                <Button variant="outline" className="w-full" onClick={async () => { qc.clear(); await supabase.auth.signOut(); }}>Sign out and use {inv.email}</Button>
+              </div>
+            ) : user ? (
               <Button className="mt-6 w-full" onClick={accept} disabled={busy}>{busy ? "Joining…" : "Accept invitation"}</Button>
             ) : (
               <Button asChild className="mt-6 w-full">
-                <Link to="/auth" search={{ next: `/invite/${token}` }}>Sign in or create account to accept</Link>
+                <Link to="/auth" search={{ next: `/invite/${token}`, email: inv.email, mode: "signup" }}>Create account or sign in to accept</Link>
               </Button>
             )}
           </>

@@ -12,7 +12,7 @@ import { Label } from "@/components/ui/label";
 import { useDashboardPath } from "@/lib/use-dashboard-path";
 import { safeDashboardNext } from "@/lib/dashboard-navigation";
 
-const searchSchema = z.object({ next: z.string().optional() });
+const searchSchema = z.object({ next: z.string().optional(), email: z.string().max(255).optional(), mode: z.enum(["signin", "signup"]).optional() });
 
 export const Route = createFileRoute("/auth")({
   validateSearch: searchSchema,
@@ -32,11 +32,11 @@ export const Route = createFileRoute("/auth")({
 const safeNext = (n?: string) => (n && n.startsWith("/") && !n.startsWith("//") ? n : "/app");
 
 function AuthPage() {
-  const { next } = Route.useSearch();
+  const { next, email: invitedEmail, mode: initialMode } = Route.useSearch();
   const { user } = useAuth();
   const navigate = useNavigate();
   const dashboard = useDashboardPath();
-  const [mode, setMode] = useState<"signin" | "signup">("signin");
+  const [mode, setMode] = useState<"signin" | "signup">(initialMode ?? "signin");
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
 
@@ -50,7 +50,7 @@ function AuthPage() {
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
-    const email = String(f.get("email") ?? "").trim();
+    const email = String(f.get("email") ?? "").trim().toLowerCase();
     const password = String(f.get("password") ?? "");
     setBusy(true);
     if (mode === "signup") {
@@ -59,7 +59,7 @@ function AuthPage() {
         password,
         options: { emailRedirectTo: window.location.origin + safeNext(next), data: { full_name: String(f.get("name") ?? "") } },
       });
-      if (error) toast.error(error.message);
+      if (error) toast.error(/already registered/i.test(error.message) ? "That email already has an account. Sign in instead." : error.message);
       else setSent(true);
     } else {
       const { error } = await supabase.auth.signInWithPassword({ email, password });
@@ -116,7 +116,7 @@ function AuthPage() {
                 )}
                 <div className="space-y-1.5">
                   <Label htmlFor="email">Email</Label>
-                  <Input id="email" name="email" type="email" required autoComplete="email" />
+                  <Input id="email" name="email" type="email" required autoComplete="email" defaultValue={invitedEmail} />
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="password">Password</Label>
