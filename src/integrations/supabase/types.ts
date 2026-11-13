@@ -4068,6 +4068,7 @@ export type Database = {
       trade_in_submissions: {
         Row: {
           assigned_to: string | null
+          captured_by: string | null
           condition_notes: Json | null
           consent_text: string
           consented_at: string
@@ -4079,6 +4080,7 @@ export type Database = {
           id: string
           photo_paths: string[]
           shots: Json
+          source: string
           staff_note: string | null
           status: string
           updated_at: string
@@ -4086,6 +4088,7 @@ export type Database = {
         }
         Insert: {
           assigned_to?: string | null
+          captured_by?: string | null
           condition_notes?: Json | null
           consent_text: string
           consented_at?: string
@@ -4097,6 +4100,7 @@ export type Database = {
           id?: string
           photo_paths?: string[]
           shots?: Json
+          source?: string
           staff_note?: string | null
           status?: string
           updated_at?: string
@@ -4104,6 +4108,7 @@ export type Database = {
         }
         Update: {
           assigned_to?: string | null
+          captured_by?: string | null
           condition_notes?: Json | null
           consent_text?: string
           consented_at?: string
@@ -4115,6 +4120,7 @@ export type Database = {
           id?: string
           photo_paths?: string[]
           shots?: Json
+          source?: string
           staff_note?: string | null
           status?: string
           updated_at?: string
@@ -5060,6 +5066,20 @@ export type Database = {
         Returns: string
       }
       submit_trade_in: {
+        Args: {
+          _consent_text: string
+          _contact: Json
+          _d: string
+          _disclosures: Json
+          _notes: Json
+          _photos: string[]
+          _shots: Json
+          _submission: string
+          _vehicle: Json
+        }
+        Returns: string
+      }
+      submit_trade_in_staff: {
         Args: {
           _consent_text: string
           _contact: Json
