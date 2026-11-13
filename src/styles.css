@@ -571,10 +571,8 @@
   --capture-glow: 0 0 0 1px color-mix(in oklch, var(--primary) 35%, transparent), 0 12px 32px -14px color-mix(in oklch, var(--primary) 55%, transparent);
 }
 @utility diq-panel {
-  position: relative; border-radius: 0.875rem; background: var(--panel-depth); box-shadow: var(--shadow-card);
-  border: 1px solid transparent; background-clip: padding-box;
-  &::before { content: ""; position: absolute; inset: -1px; z-index: -1; border-radius: inherit; background: var(--metal-silver); opacity: 0.55; }
-  isolation: isolate;
+  border-radius: 0.875rem; border: 1px solid transparent; box-shadow: var(--shadow-card);
+  background: var(--panel-depth) padding-box, var(--metal-silver) border-box;
 }
 @utility diq-eyebrow { font-family: var(--font-display); font-size: 0.7rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--primary); }
 @utility diq-capture { min-height: 3.75rem; font-size: 1.05rem; font-weight: 700; border-radius: 0.875rem; box-shadow: var(--capture-glow); }
