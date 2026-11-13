@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { useServerFn } from '@tanstack/react-start';
-import { AlertTriangle, Barcode, Camera, CameraOff, Check, ImagePlus, Keyboard, Loader2, RotateCcw, WifiOff } from 'lucide-react';
+import { AlertTriangle, Barcode, Camera, CameraOff, Check, ImagePlus, Keyboard, Loader2, Mic, RotateCcw, ScanLine, Square, Volume2, WifiOff } from 'lucide-react';
+import { useDictation } from '@/components/assistant/useDictation';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { validateVin, vinFromScan, type DecodedVehicle } from '@/lib/consumer/vin';
+import { spokenToVin, validateVin, vinFromScan, vinGroups, type DecodedVehicle } from '@/lib/consumer/vin';
 import { decodeVehicleVin, type VinDecodeResult } from '@/lib/consumer/vin.functions';
 import { readVinPhoto } from '@/lib/consumer/trade-in.functions';
 
-export type VinVehicle = { vin: string; year: string; make: string; model: string; trim: string; body: string; engine: string; vinSource: 'barcode' | 'ocr' | 'manual' | 'none'; decoded: boolean };
-type Stage = 'choose' | 'live' | 'confirm' | 'card';
+export type VinVehicle = { vin: string; year: string; make: string; model: string; trim: string; body: string; engine: string; vinSource: 'barcode' | 'ocr' | 'voice' | 'manual' | 'none'; decoded: boolean };
+type Stage = 'choose' | 'scan' | 'speak' | 'live' | 'confirm' | 'card';
 const FORMATS = ['CODE_39', 'CODE_128', 'DATA_MATRIX', 'QR_CODE', 'PDF_417'] as const;
 const CACHE_DAYS = 30;
 
@@ -82,38 +83,47 @@ export function VinStep({ initial, signedIn, startLabel, onDone }: { initial?: P
     {!online && <p role="status" className="flex items-center gap-2 rounded-md border border-warning bg-warning/10 p-3 text-sm"><WifiOff className="size-4" />You're offline. Barcode scanning and typing still work; the VIN lookup will need a connection.</p>}
     {err && <p role="alert" className="rounded-md border border-destructive bg-destructive/10 p-3 text-sm">{err}</p>}
 
-    {stage === 'choose' && <>
-      <div><h3 className="font-display text-lg font-bold">Start with the VIN</h3><p className="text-sm text-muted-foreground">Open the driver door — the VIN label with a barcode is on the door jamb. Or read the plate at the bottom of the windshield on the driver side.</p></div>
-      <Button className="h-14 w-full text-base" onClick={() => { setErr(''); setStage('live'); }}><Barcode className="size-5" />Scan door-jamb barcode</Button>
-      <div className="grid grid-cols-2 gap-2"><Button variant="outline" className="h-12" disabled={!!busy} onClick={() => barcodePhoto.current?.click()}>{busy === 'barcode' ? <Loader2 className="animate-spin" /> : <ImagePlus />}Barcode photo</Button><Button variant="outline" className="h-12" disabled={!!busy} onClick={() => platePhoto.current?.click()}>{busy === 'ocr' ? <Loader2 className="animate-spin" /> : <Camera />}Read dash VIN plate</Button></div>
+    {(stage === 'choose' || stage === 'scan') && <div className="diq-panel space-y-4 p-4">
+      <div><p className="diq-eyebrow">Step 1 · Vehicle ID</p><h3 className="mt-1 font-display text-xl font-bold">Start with the VIN</h3><p className="mt-1 text-sm text-muted-foreground">Find it on the driver door-jamb label (with a barcode) or the plate at the base of the windshield.</p></div>
+      <div role="group" aria-label="How do you want to enter the VIN?" className="grid grid-cols-3 gap-2">
+        <button type="button" className="diq-choice" aria-pressed={stage === 'scan'} onClick={() => { setErr(''); setStage('scan'); }}><ScanLine className="size-6 text-primary" />Scan</button>
+        <button type="button" className="diq-choice" onClick={() => { setErr(''); setStage('speak'); }}><Mic className="size-6 text-primary" />Speak</button>
+        <button type="button" className="diq-choice" onClick={() => { setSource('manual'); setChecked(true); setStage('confirm'); }}><Keyboard className="size-6 text-primary" />Type</button>
+      </div>
+      {stage === 'scan' && <div className="space-y-2">
+        <Button className="diq-capture w-full" onClick={() => { setErr(''); setStage('live'); }}><Barcode className="size-5" />Scan door-jamb barcode</Button>
+        <div className="grid grid-cols-2 gap-2"><Button variant="outline" className="h-12 rounded-lg" disabled={!!busy} onClick={() => barcodePhoto.current?.click()}>{busy === 'barcode' ? <Loader2 className="animate-spin" /> : <ImagePlus />}Barcode photo</Button><Button variant="outline" className="h-12 rounded-lg" disabled={!!busy} onClick={() => platePhoto.current?.click()}>{busy === 'ocr' ? <Loader2 className="animate-spin" /> : <Camera />}Dash VIN plate</Button></div>
+      </div>}
       <input ref={barcodePhoto} type="file" accept="image/*" capture="environment" className="hidden" aria-label="Barcode photo" onChange={e => { void fromBarcodePhoto(e.target.files?.[0]); e.target.value = ''; }} />
       <input ref={platePhoto} type="file" accept="image/*" capture="environment" className="hidden" aria-label="VIN plate photo" onChange={e => { void fromPlatePhoto(e.target.files?.[0]); e.target.value = ''; }} />
-      <Button variant="ghost" className="w-full" onClick={() => { setSource('manual'); setChecked(true); setStage('confirm'); }}><Keyboard />Type the VIN</Button>
-      <button type="button" className="w-full text-center text-xs text-muted-foreground underline" onClick={() => { setDecoded(false); setStage('card'); setSource('none'); }}>Can't find the VIN? Enter details without it</button>
-      <p className="text-xs text-muted-foreground">The camera is used only while scanning. Images are not saved. The VIN is looked up in the public NHTSA database; nothing is shared with a dealership at this step.</p>
-    </>}
+      <button type="button" className="w-full text-center text-sm text-muted-foreground underline underline-offset-4" onClick={() => { setDecoded(false); setStage('card'); setSource('none'); }}>Can't find the VIN? Enter details without it</button>
+      <p className="text-xs text-muted-foreground">Camera and microphone are used only while you scan or speak. Nothing is saved or shared with a dealership at this step; the VIN is checked against NHTSA's public database.</p>
+    </div>}
+
+    {stage === 'speak' && <SpeakVin onResult={t => { const v = spokenToVin(t); setVin(v); setSource('voice'); setChecked(false); setStage('confirm'); if (!validateVin(v).ok) setErr(`We heard “${t.slice(0, 80)}”. Fix the VIN below by typing, or speak it again.`); }} onCancel={() => setStage('choose')} />}
 
     {stage === 'live' && <LiveScan onResult={t => found(t, 'barcode')} onCancel={m => { setStage('choose'); if (m) setErr(m); }} />}
 
-    {stage === 'confirm' && <div className="space-y-3">
+    {stage === 'confirm' && <div className="diq-panel space-y-3 p-4">
       <h3 className="font-display text-lg font-bold">{source === 'manual' ? 'Type the VIN' : 'Check the VIN'}</h3>
-      {source !== 'manual' && <p className="text-sm text-muted-foreground">{source === 'barcode' ? 'Read from the barcode.' : 'Read from the photo.'} Compare every character with the label before continuing — scans can misread.</p>}
+      {source !== 'manual' && <p className="text-sm text-muted-foreground">{source === 'barcode' ? 'Read from the barcode.' : source === 'voice' ? 'From what you said — spoken VINs are easy to mishear.' : 'Read from the photo.'} Compare every character with the label before continuing. You can type to fix it.</p>}
+      {val.ok && source !== 'manual' && <div className="flex items-center gap-2"><p className="flex flex-1 flex-wrap gap-1.5 font-mono text-lg font-bold" aria-label={`VIN reads ${val.vin.split('').join(' ')}`}>{vinGroups(val.vin).map((g, i) => <span key={i} className="rounded-md border border-border bg-muted px-2 py-0.5">{g}</span>)}</p>{typeof speechSynthesis !== 'undefined' && <Button size="icon" variant="outline" className="min-h-11 min-w-11" aria-label="Read the VIN aloud" onClick={() => { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(vinGroups(val.vin).map(g => g.split('').join(' ')).join(', ')); u.rate = 0.8; speechSynthesis.speak(u); }}><Volume2 /></Button>}</div>}
       <Input aria-label="VIN" value={vin} maxLength={18} autoCapitalize="characters" autoComplete="off" spellCheck={false} className="h-12 font-mono text-lg tracking-widest" onChange={e => { setVin(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '')); if (source !== 'manual') setChecked(false); }} placeholder="17 characters" />
       <p className={`text-sm ${val.ok ? 'text-primary' : 'text-muted-foreground'}`}>{vin.length === 0 ? '17 characters, never I, O or Q.' : val.ok ? `Valid VIN${val.checkDigit === 'valid' ? ' · check digit matches' : ''}` : val.error}</p>
       {source !== 'manual' && <label className="flex items-start gap-3 text-sm"><input type="checkbox" className="mt-1" checked={checked} onChange={e => setChecked(e.target.checked)} /><span>I compared this VIN with the label on the vehicle and it matches.</span></label>}
-      <Button className="h-12 w-full" disabled={!val.ok || !checked || busy === 'decode'} onClick={() => void runDecode()}>{busy === 'decode' ? <Loader2 className="animate-spin" /> : <Check />}Confirm VIN & look up vehicle</Button>
+      <Button className="diq-capture w-full" disabled={!val.ok || !checked || busy === 'decode'} onClick={() => void runDecode()}>{busy === 'decode' ? <Loader2 className="animate-spin" /> : <Check />}Confirm VIN & look up vehicle</Button>
       <Button variant="ghost" className="w-full" onClick={() => { setStage('choose'); setErr(''); }}><RotateCcw />Scan again</Button>
     </div>}
 
-    {stage === 'card' && <div className="space-y-3 rounded-md border border-border p-4">
-      <p className="text-xs font-semibold uppercase tracking-wide text-primary">{decoded ? 'Vehicle detected — please confirm' : 'Enter vehicle details'}</p>
+    {stage === 'card' && <div className="diq-panel space-y-3 p-4">
+      <p className="diq-eyebrow">{decoded ? 'Vehicle detected — please confirm' : 'Enter vehicle details'}</p>
       {decoded && <h3 className="font-display text-xl font-bold">{[car.year, car.make, car.model, car.trim].filter(Boolean).join(' ') || 'Details incomplete'}</h3>}
       {source !== 'none' && val.ok && <p className="font-mono text-sm">VIN {val.vin}</p>}
       {decodeErr && <div role="alert" className="flex items-start gap-2 rounded-md border border-warning bg-warning/10 p-3 text-sm"><AlertTriangle className="mt-0.5 size-4 shrink-0" /><span className="flex-1">{decodeErr.message}</span>{decodeErr.kind !== 'invalid' && decodeErr.kind !== 'no_match' && <Button size="sm" variant="outline" disabled={busy === 'decode'} onClick={() => void runDecode()}>{busy === 'decode' ? <Loader2 className="animate-spin" /> : <RotateCcw />}Retry</Button>}</div>}
       {warnings.length > 0 && <ul className="list-disc pl-5 text-xs text-muted-foreground">{warnings.map(w => <li key={w}>{w}</li>)}</ul>}
-      <div className="grid grid-cols-2 gap-2">{(['year', 'make', 'model', 'trim', 'body', 'engine'] as const).map(k => <label key={k} className="text-sm">{{ year: 'Year', make: 'Make', model: 'Model', trim: 'Trim', body: 'Body', engine: 'Engine' }[k]}<Input value={car[k]} maxLength={k === 'year' ? 4 : 80} inputMode={k === 'year' ? 'numeric' : undefined} placeholder={k === 'trim' && decoded && !car.trim ? 'Not provided — optional' : undefined} onChange={e => setCar({ ...car, [k]: e.target.value })} /></label>)}</div>
+      <div className="grid grid-cols-2 gap-2">{(['year', 'make', 'model', 'trim', 'body', 'engine'] as const).map(k => <label key={k} className="text-sm">{{ year: 'Year', make: 'Make', model: 'Model', trim: 'Trim', body: 'Body', engine: 'Engine' }[k]}<Input className="h-11" value={car[k]} maxLength={k === 'year' ? 4 : 80} inputMode={k === 'year' ? 'numeric' : undefined} placeholder={k === 'trim' && decoded && !car.trim ? 'Not provided — optional' : undefined} onChange={e => setCar({ ...car, [k]: e.target.value })} /></label>)}</div>
       {decoded && <p className="text-xs text-muted-foreground">From NHTSA's public VIN database — factory specs only, not installed options or condition. Correct anything that doesn't match.</p>}
-      <Button className="h-12 w-full" disabled={!car.year || !car.make || !car.model} onClick={() => finish(source === 'none' || !val.ok)}>{startLabel}</Button>
+      <Button className="diq-capture w-full" disabled={!car.year || !car.make || !car.model} onClick={() => finish(source === 'none' || !val.ok)}>{startLabel}</Button>
       {(!car.year || !car.make || !car.model) && <p className="text-xs text-muted-foreground">Add year, make and model to continue.</p>}
       <Button variant="ghost" className="w-full" onClick={() => setStage(source === 'none' ? 'choose' : 'confirm')}>Back</Button>
     </div>}
@@ -148,4 +158,21 @@ function LiveScan({ onResult, onCancel }: { onResult: (t: string) => void; onCan
   }, []);
   return <div className="space-y-3"><div className="relative"><video ref={video} muted playsInline className="aspect-[4/3] w-full rounded-md bg-muted object-cover" aria-label="VIN barcode camera preview" /><div className="pointer-events-none absolute inset-x-6 top-1/2 h-16 -translate-y-1/2 rounded border-2 border-primary" /></div>
     <p role="status" className="text-sm text-muted-foreground">{status}</p><Button variant="outline" className="w-full" onClick={() => cb.current.onCancel()}><CameraOff />Stop camera</Button></div>;
+}
+
+/** Hands-free VIN dictation. Produces only a candidate; the caller requires readback + confirmation. */
+function SpeakVin({ onResult, onCancel }: { onResult: (t: string) => void; onCancel: () => void }) {
+  const [text, setText] = useState('');
+  const mic = useDictation(setText, { autoStopMs: 3000, onFinal: t => onResult(t) });
+  useEffect(() => { if (mic.supported) mic.start(''); }, [mic.supported]); // eslint-disable-line react-hooks/exhaustive-deps
+  const live = mic.listening || mic.starting;
+  return <div className="diq-panel space-y-4 p-4" aria-live="polite">
+    <p className="diq-eyebrow">Speak the VIN</p>
+    {!mic.supported ? <p className="text-sm">Voice input isn't available in this browser. Type the VIN or scan it instead.</p> : <>
+      <div className="flex items-center gap-3"><span className={`grid size-14 place-items-center rounded-full ${live ? 'bg-destructive text-destructive-foreground' : 'bg-muted'}`}><Mic className={live ? 'diq-pulse size-6' : 'size-6'} /></span><div><p className="font-semibold">{mic.starting ? 'Starting microphone…' : live ? 'Listening…' : 'Microphone off'}</p><p className="text-sm text-muted-foreground">Say each character clearly, e.g. “one, H, G, Charlie…”. Pause when done.</p></div></div>
+      <p className="min-h-8 rounded-md bg-muted p-2 font-mono text-sm">{[text, mic.interim].filter(Boolean).join(' ') || '…'}</p>
+      {mic.error && <p role="alert" className="text-sm text-destructive">{mic.error}</p>}
+      <div className="grid grid-cols-2 gap-2">{live ? <Button variant="destructive" className="h-12" onClick={() => mic.stop()}><Square />Done</Button> : <Button className="h-12" onClick={() => { setText(''); mic.start(''); }}><RotateCcw />{text ? 'Speak again' : 'Start'}</Button>}<Button variant="outline" className="h-12" onClick={() => { mic.cancel(); onCancel(); }}>Back</Button></div>
+      {!live && text && <Button variant="ghost" className="w-full" onClick={() => onResult(text)}>Use what I said</Button>}</>}
+  </div>;
 }

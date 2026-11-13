@@ -15,3 +15,11 @@ describe('VIN rules', () => {
   });
   it('flags incomplete decodes', () => { const d = parseVpic({ ErrorCode: '1,11', ErrorText: 'Check digit error', ModelYear: '', Make: '' }, 'V'); expect(d.complete).toBe(false); expect(d.year).toBe(''); });
 });
+import { spokenToVin, vinGroups } from './vin';
+describe('spoken VIN', () => {
+  it('maps digits, letters, NATO words and doubles', () => {
+    expect(spokenToVin('one H G charlie mike eight two six three three alpha zero zero four three five two')).toBe('1HGCM82633A004352');
+    expect(spokenToVin('1 hotel golf C M 8 2 6 double 3 A 0 0 4 3 5 2')).toBe('1HGCM82633A004352');
+  });
+  it('reads back in label groups', () => { expect(vinGroups('1HGCM82633A004352')).toEqual(['1HG', 'CM826', '3', '3A', '004352']); });
+});
