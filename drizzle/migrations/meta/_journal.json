@@ -428,6 +428,13 @@
       "when": 1794598452486,
       "tag": "0060_dealer_inspections",
       "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1794602050997,
+      "tag": "0061_security_fixes_roles_stips_appointments_ai_budget",
+      "breakpoints": true
     }
   ]
 }
