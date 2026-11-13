@@ -69,5 +69,5 @@ export function reportText(i: Inspection) {
     if (a.limitations.length) lines.push('', 'Limitations:', ...a.limitations.map(m => `• ${m}`));
   }
   lines.push('', ESTIMATE_NOTICE, DISCLAIMER);
-  return lines.filter(l => l !== '' || true).filter(l => l !== false as unknown).join('\n');
+  return lines.filter((l): l is string => typeof l === 'string').join('\n');
 }
