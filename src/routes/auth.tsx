@@ -24,7 +24,10 @@ export const Route = createFileRoute("/auth")({
       { name: "description", content: "Sign in to your DealerIQ dealership or consultant workspace." },
       { property: "og:title", content: "Sign in — DealerIQ Platform" },
       { property: "og:description", content: "Access your DealerIQ workspace." },
+      { name: "theme-color", content: "#182331" },
+      { name: "apple-mobile-web-app-title", content: "DealerIQ" },
     ],
+    links: [{ rel: "manifest", href: "/manifest.webmanifest" }],
   }),
   component: AuthPage,
 });

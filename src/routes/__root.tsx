@@ -16,6 +16,7 @@ import { AuthProvider } from "@/lib/auth";
 import { PrefsProvider } from "@/lib/i18n";
 import { BOOTSTRAP } from "@/lib/ui-prefs";
 import { Toaster } from "@/components/ui/sonner";
+import { registerAppServiceWorker } from "@/lib/pwa/register";
 
 function NotFoundComponent() {
   return (
@@ -93,6 +94,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         href: appCss,
       },
       { rel: "icon", href: "/favicon.png", type: "image/png" },
+      { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Barlow:wght@400;500;600&display=swap" },
@@ -121,6 +123,7 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  useEffect(() => { registerAppServiceWorker(); }, []);
 
   return (
     <QueryClientProvider client={queryClient}>
