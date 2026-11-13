@@ -1275,6 +1275,85 @@ export type Database = {
           },
         ]
       }
+      dealer_inspections: {
+        Row: {
+          acquisition_candidate: boolean
+          assessed_at: string | null
+          assessment: Json | null
+          auction: Json | null
+          created_at: string
+          created_by: string
+          dealership_id: string
+          id: string
+          mode: string
+          notes: string
+          photos: Json
+          trade_in_id: string | null
+          updated_at: string
+          vehicle: Json
+          vehicle_id: string | null
+          vin: string
+        }
+        Insert: {
+          acquisition_candidate?: boolean
+          assessed_at?: string | null
+          assessment?: Json | null
+          auction?: Json | null
+          created_at?: string
+          created_by?: string
+          dealership_id: string
+          id: string
+          mode?: string
+          notes?: string
+          photos?: Json
+          trade_in_id?: string | null
+          updated_at?: string
+          vehicle?: Json
+          vehicle_id?: string | null
+          vin?: string
+        }
+        Update: {
+          acquisition_candidate?: boolean
+          assessed_at?: string | null
+          assessment?: Json | null
+          auction?: Json | null
+          created_at?: string
+          created_by?: string
+          dealership_id?: string
+          id?: string
+          mode?: string
+          notes?: string
+          photos?: Json
+          trade_in_id?: string | null
+          updated_at?: string
+          vehicle?: Json
+          vehicle_id?: string | null
+          vin?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dealer_inspections_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dealer_inspections_trade_in_id_fkey"
+            columns: ["trade_in_id"]
+            isOneToOne: false
+            referencedRelation: "trade_in_submissions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dealer_inspections_vehicle_id_fkey"
+            columns: ["vehicle_id"]
+            isOneToOne: false
+            referencedRelation: "vehicles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       dealer_programs: {
         Row: {
           active: boolean

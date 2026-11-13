@@ -7,6 +7,7 @@ export function canOpenDealerPath(roles: readonly string[], path: string, base: 
   const suffix = path.slice(base.length);
   if (/^\/deals(?:\/|$)/.test(suffix)) return canDeskDeals(roles);
   if (/^\/(print|inventory-manager|signage)(?:\/|$)/.test(suffix)) return canPrintInventory(roles);
+  if (/^\/inspect(?:\/|$)/.test(suffix)) return true;
   if (canDeskDeals(roles)) return true;
   if (roles.includes("consultant") && /^\/(leads|conversations)(?:\/|$)/.test(suffix)) return true;
   return roles.includes("inventory_staff") && /^\/(inventory|inventory-manager|print|signage)(?:\/|$)/.test(suffix);

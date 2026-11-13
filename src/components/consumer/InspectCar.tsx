@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useServerFn } from '@tanstack/react-start';
 import { Camera, ImagePlus, Trash2, Sparkles, FileDown, Share2, Mic, Send, Volume2, ShieldAlert, Check, X, ScanLine, History, GitCompare, Wrench } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -25,18 +25,24 @@ async function shrink(file: File, max = 1280, quality = 0.72) {
   const out = c.toDataURL('image/jpeg', quality); if (out.length > 900_000) return c.toDataURL('image/jpeg', 0.5); return out;
 }
 
-export function InspectCar({ principal, signedIn, cars }: { principal: string | null; signedIn: boolean; cars: ShoppingCar[] }) {
+export type InspectionStore = { list(): Promise<Inspection[]>; save(i: Inspection): Promise<void>; remove(id: string): Promise<void>; removeAll?: () => Promise<void> };
+const deviceStore = (principal: string | null): InspectionStore => ({ list: () => listInspections(principal), save: i => saveInspection(principal, i), remove: id => deleteInspection(principal, id), removeAll: () => deleteAllInspections(principal) });
+async function asDataUrl(src: string) { if (src.startsWith('data:')) return src; const b = await (await fetch(src)).blob(); return await new Promise<string>((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.onerror = no; r.readAsDataURL(b); }); }
+
+/** Shared inspection engine. Consumer default: device-only storage. Dealer: pass a dealership-scoped `store`, `audience="dealer"` and `extra` panels. */
+export function InspectCar({ principal, signedIn, cars, store: storeProp, audience = 'consumer', newDraft, extra, autoStart, onListChange }: { principal: string | null; signedIn: boolean; cars: ShoppingCar[]; store?: InspectionStore; audience?: 'consumer' | 'dealer'; newDraft?: () => Inspection; extra?: (cur: Inspection, set: (i: Inspection) => void, save: (i: Inspection) => Promise<void>) => ReactNode; autoStart?: boolean; onListChange?: (l: Inspection[]) => void }) {
+  const dealer = audience === 'dealer'; const store = storeProp ?? deviceStore(principal);
   const [list, setList] = useState<Inspection[]>([]), [cur, setCur] = useState<Inspection | null>(null), [view, setView] = useState<'home' | 'edit' | 'report' | 'compare'>('home');
   const [busy, setBusy] = useState(''), [notice, setNotice] = useState(''), [consent, setConsent] = useState(false), [area, setArea] = useState<AreaId>('body'), [pick, setPick] = useState<string[]>([]);
   const [chat, setChat] = useState<{ role: 'You' | 'Dave'; text: string }[]>([]), [q, setQ] = useState(''), [speak, setSpeak] = useState(false);
   const cam = useRef<HTMLInputElement>(null), gal = useRef<HTMLInputElement>(null), sticker = useRef<HTMLInputElement>(null), who = useRef(principal); who.current = principal;
   const assess = useServerFn(assessInspection), ask = useServerFn(inspectionDave), decode = useServerFn(decodeVin), extract = useServerFn(extractSticker); const sendRef = useRef<(t: string) => void>(() => {}); const dict = useDictation(setQ, { autoStopMs: 1800, onFinal: t => sendRef.current(t) });
 
-  const refresh = () => listInspections(principal).then(setList).catch(e => setNotice(e instanceof Error ? e.message : 'Saved inspections could not be loaded.'));
-  useEffect(() => { setCur(null); setView('home'); setChat([]); setPick([]); void refresh(); return () => { window.speechSynthesis?.cancel(); }; }, [principal]); // eslint-disable-line react-hooks/exhaustive-deps
+  const refresh = () => store.list().then(l => { setList(l); onListChange?.(l); }).catch(e => setNotice(e instanceof Error ? e.message : 'Saved inspections could not be loaded.'));
+  useEffect(() => { setCur(null); setView('home'); setChat([]); setPick([]); void refresh(); if (autoStart) start(); return () => { window.speechSynthesis?.cancel(); }; }, [principal]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  async function persist(i: Inspection) { setCur(i); try { await saveInspection(principal, i); await refresh(); } catch (e) { setNotice(e instanceof Error ? e.message : 'Could not save on this device — storage may be full.'); } }
-  function start(from?: ShoppingCar) { const i = blank(); if (from) i.vehicle = { ...i.vehicle, vin: from.vin, year: from.year, make: from.make, model: from.model, trim: from.trim }; setCur(i); setChat([]); setConsent(false); setNotice(''); setView('edit'); }
+  async function persist(i: Inspection) { setCur(i); try { await store.save(i); await refresh(); } catch (e) { setNotice(e instanceof Error ? e.message : 'Could not save on this device — storage may be full.'); } }
+  function start(from?: ShoppingCar) { const i = newDraft ? newDraft() : blank(); if (from) i.vehicle = { ...i.vehicle, vin: from.vin, year: from.year, make: from.make, model: from.model, trim: from.trim }; setCur(i); setChat([]); setConsent(false); setNotice(''); setView('edit'); }
   async function addPhotos(files: FileList | null) {
     if (!files?.length || !cur) return; setNotice('');
     const room = MAX_PHOTOS - cur.photos.length; if (room <= 0) { setNotice(`Up to ${MAX_PHOTOS} photos per inspection. Remove one to add another.`); return; }
@@ -59,14 +65,15 @@ export function InspectCar({ principal, signedIn, cars }: { principal: string | 
     if (!consent) { setNotice('Please agree to send these photos to the AI service first.'); return; }
     setBusy('analyze'); setNotice(''); const actor = principal;
     try {
-      await saveInspection(principal, cur);
-      const r = await assess({ data: { vehicle: cur.vehicle, photos: cur.photos.map(p => ({ area: p.area, image: p.image })) } });
+      await store.save(cur);
+      const photos = await Promise.all(cur.photos.map(async p => ({ area: p.area, image: await asDataUrl(p.image) })));
+      const r = await assess({ data: { vehicle: cur.vehicle, photos } });
       if (who.current !== actor) return;
       if (r.assessment) { await persist({ ...cur, assessment: r.assessment, assessedAt: new Date().toISOString() }); setView('report'); } else setNotice(r.error ?? 'Review failed.');
     } catch { setNotice('The photo review could not reach the server. Check your connection and try again; photos are saved.'); } finally { setBusy(''); }
   }
-  async function remove(id: string) { if (!confirm('Delete this inspection and its photos from this device?')) return; try { await deleteInspection(principal, id); if (cur?.id === id) { setCur(null); setView('home'); } setPick(p => p.filter(x => x !== id)); await refresh(); setNotice('Inspection deleted from this device.'); } catch { setNotice('Delete failed. Try again.'); } }
-  async function removeAll() { if (!confirm('Delete ALL inspections and photos saved on this device for this account?')) return; try { await deleteAllInspections(principal); setCur(null); setView('home'); setPick([]); await refresh(); setNotice('All inspections deleted from this device.'); } catch { setNotice('Delete failed. Try again.'); } }
+  async function remove(id: string) { if (!confirm(dealer ? 'Delete this dealership inspection and its photos?' : 'Delete this inspection and its photos from this device?')) return; try { await store.remove(id); if (cur?.id === id) { setCur(null); setView('home'); } setPick(p => p.filter(x => x !== id)); await refresh(); setNotice('Inspection deleted from this device.'); } catch { setNotice('Delete failed. Try again.'); } }
+  async function removeAll() { if (!confirm('Delete ALL inspections and photos saved on this device for this account?')) return; if (!store.removeAll) return; try { await store.removeAll(); setCur(null); setView('home'); setPick([]); await refresh(); setNotice('All inspections deleted from this device.'); } catch { setNotice('Delete failed. Try again.'); } }
   function pdf(i: Inspection) {
     const w = window.open('', '_blank'); if (!w) { setNotice('Allow pop-ups to save the PDF, or use Share.'); return; }
     const a = i.assessment;
@@ -108,8 +115,9 @@ export function InspectCar({ principal, signedIn, cars }: { principal: string | 
         {cur.photos.length > 0 && <div className="mt-3 grid grid-cols-4 gap-2 sm:grid-cols-8">{cur.photos.map(p => <figure key={p.id} className="relative"><img src={p.image} alt={`${p.area} photo`} className="aspect-square w-full rounded object-cover" /><figcaption className="truncate text-[10px] text-muted-foreground">{p.area}</figcaption><button type="button" aria-label="Remove photo" className="absolute right-0.5 top-0.5 rounded bg-background/90 p-0.5" onClick={() => void persist({ ...cur, photos: cur.photos.filter(x => x.id !== p.id), assessment: null, assessedAt: null })}><X className="size-3" /></button></figure>)}</div>}
         {cur.photos.length > 0 && missing.length > 0 && <p className="mt-2 text-xs text-muted-foreground">Not yet photographed: {missing.map(m => CHECKLIST.find(c => c.id === m)!.label).join(', ')}. Missing areas won't be assessed.</p>}
       </section>
+      {extra?.(cur, setCur, persist)}
       <section className="space-y-3 rounded-md border border-border bg-card p-4"><h3 className="font-semibold">3 · Review</h3>{Disclaimer}
-        <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" checked={consent} onChange={e => setConsent(e.target.checked)} />I agree to send these photos to DealerIQ's AI service for this review. Photos are not kept on the server and are never shared with a dealership. Avoid photographing people or license plates.</label>
+        <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" checked={consent} onChange={e => setConsent(e.target.checked)} />{dealer ? 'Send these dealership photos to DealerIQ\'s AI service for this visual review. Photos stay in your dealership\'s private storage. Avoid photographing people or license plates.' : 'I agree to send these photos to DealerIQ\'s AI service for this review. Photos are not kept on the server and are never shared with a dealership. Avoid photographing people or license plates.'}</label>
         <Button className="h-14 w-full text-base" disabled={!cur.photos.length || !!busy || !consent} onClick={() => void analyze()}><Sparkles />{busy === 'analyze' ? 'Reviewing photos…' : signedIn ? 'Review my photos' : 'Sign in to review photos'}</Button>
         {cur.assessment && <Button variant="outline" className="w-full" onClick={() => setView('report')}>View current report</Button>}
       </section></div>;
@@ -121,6 +129,7 @@ export function InspectCar({ principal, signedIn, cars }: { principal: string | 
       <div className="flex flex-wrap items-center justify-between gap-2"><div><h2 className="font-display text-xl font-bold">{vehicleLabel(cur.vehicle)}</h2><p className="text-xs text-muted-foreground">{cur.photos.length} photos · reviewed {new Date(cur.assessedAt!).toLocaleString()}</p></div>
         <div className="flex flex-wrap gap-2"><Button size="sm" variant="outline" onClick={() => pdf(cur)}><FileDown />PDF</Button><Button size="sm" variant="outline" onClick={() => void share(cur)}><Share2 />Share</Button><Button size="sm" variant="outline" onClick={() => setView('edit')}>Edit photos</Button><Button size="sm" variant="ghost" onClick={() => { setView('home'); void refresh(); }}><X />Close</Button></div></div>
       {Disclaimer}
+      {extra?.(cur, setCur, persist)}
       <section className="rounded-md border border-border bg-card p-4"><p>{a.summary}</p><div className="mt-3 flex flex-wrap gap-2 text-xs">{(['significant', 'moderate', 'minor', 'info'] as const).map(s => <span key={s} className={`rounded px-2 py-1 ${sevClass[s]}`}>{c[s]} {s}</span>)}</div></section>
       {a.areas.length > 0 && <section className="grid gap-2 sm:grid-cols-2">{a.areas.map(x => <div key={x.area} className="rounded-md border border-border p-3 text-sm"><b>{CHECKLIST.find(k => k.id === x.area)!.label}</b> · {condLabel[x.condition]}<p className="text-xs text-muted-foreground">{x.note}</p></div>)}</section>}
       <section><h3 className="mb-2 font-semibold">What the photos show</h3>{a.findings.length ? <ul className="space-y-2">{sortFindings(a.findings).map((f, i) => <li key={i} className="flex gap-3 rounded-md border border-border p-3">{f.photoIndex !== null && cur.photos[f.photoIndex] && <img src={cur.photos[f.photoIndex]!.image} alt="" className="size-14 shrink-0 rounded object-cover" />}<div className="min-w-0 text-sm"><p className="font-semibold">{f.title}</p><p className="text-muted-foreground">{f.detail}</p><p className="mt-1 flex gap-2 text-xs"><span className={`rounded px-1.5 ${sevClass[f.severity]}`}>{f.severity}</span><span>{f.confidence} confidence</span></p></div></li>)}</ul> : <p className="text-sm text-muted-foreground">No visible issues were identified in these photos. That does not mean there are none.</p>}</section>
@@ -145,7 +154,7 @@ export function InspectCar({ principal, signedIn, cars }: { principal: string | 
   }
 
   return <div className="space-y-5">{Notice}
-    <section className="rounded-md border border-primary/40 bg-primary/5 p-5"><h2 className="font-display text-xl font-bold">Inspect this car</h2><p className="mt-1 text-sm text-muted-foreground">Walk around with a guided photo checklist and get a careful visual review — saved privately on this device.</p>
+    <section className="rounded-md border border-primary/40 bg-primary/5 p-5"><h2 className="font-display text-xl font-bold">Inspect this car</h2><p className="mt-1 text-sm text-muted-foreground">{dealer ? 'Guided walkaround photos and a careful visual review — saved privately for your dealership.' : 'Walk around with a guided photo checklist and get a careful visual review — saved privately on this device.'}</p>
       <Button className="mt-4 h-14 w-full text-base sm:w-auto" onClick={() => start()}><Camera />Start inspection</Button></section>
     {Disclaimer}
     <section><div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h3 className="flex items-center gap-2 font-semibold"><History className="size-4" />Saved inspections ({list.length})</h3><div className="flex gap-2"><Button size="sm" variant="outline" disabled={pick.length !== 2} onClick={() => setView('compare')}><GitCompare />Compare{pick.length ? ` (${pick.length}/2)` : ''}</Button>{list.length > 0 && <Button size="sm" variant="ghost" className="text-destructive" onClick={() => void removeAll()}><Trash2 />Delete all</Button>}</div></div>
