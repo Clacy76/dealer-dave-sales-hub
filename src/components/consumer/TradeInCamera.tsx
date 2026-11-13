@@ -3,7 +3,6 @@ import { useServerFn } from '@tanstack/react-start';
 import { AlertTriangle, ArrowRight, Camera, Check, ChevronLeft, ChevronRight, ImagePlus, Loader2, RotateCcw, Send, Share2, SkipForward, Sparkles, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Progress } from '@/components/ui/progress';
 import { supabase } from '@/integrations/supabase/client';
 import { VinStep } from '@/components/consumer/VinStep';
 import { VoiceField } from '@/components/consumer/VoiceField';
