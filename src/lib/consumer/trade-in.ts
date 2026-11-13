@@ -1,3 +1,4 @@
+import { validateVin } from './vin';
 import { z } from 'zod';
 
 /**
@@ -168,7 +169,7 @@ export function readinessIssues(d: TradeDraft): string[] {
   const out: string[] = []; const v = d.vehicle;
   if (!v.year || !v.make || !v.model) out.push('Add year, make and model.');
   if (!v.mileage) out.push('Add the current mileage.');
-  if (v.vin && !VIN_RE.test(v.vin)) out.push('The VIN must be 17 characters (no I, O or Q).');
+  if (v.vin) { const vv = validateVin(v.vin); if (!vv.ok) out.push(vv.error ?? 'Check the VIN.'); }
   const open = (d.followUps ?? []).filter(f => f.status === 'open').length; if (open) out.push(`Take or dismiss (with a reason) ${open} requested close-up${open === 1 ? '' : 's'}.`);
   const p = progress(d); if (p.done < p.total) out.push(`Photograph or skip (with a reason) ${p.total - p.done} more required shot${p.total - p.done === 1 ? '' : 's'}.`);
   if (!d.disclosures.title) out.push('Choose title / loan status.');
