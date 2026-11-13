@@ -24,7 +24,7 @@ const StaffInvitation = ({ dealershipName, roleLabel, inviteUrl, inviterName }: 
 
 export const template = {
   component: StaffInvitation,
-  subject: (d: Record<string, any>) => `You're invited to join ${d.dealershipName ?? 'your dealership'} on DealerIQ`,
+  subject: (d: Record<string, any>) => `You're invited to join ${d['dealershipName'] ?? 'your dealership'} on DealerIQ`,
   displayName: 'Staff invitation',
   previewData: { dealershipName: 'HiLine Motors', roleLabel: 'Salesperson', inviterName: 'Will', inviteUrl: 'https://newlook.dealeriq.co/invite/example' },
 } satisfies TemplateEntry
