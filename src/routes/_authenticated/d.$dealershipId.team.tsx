@@ -1,3 +1,4 @@
+import { emailInvitation } from "@/lib/team/invite-email.functions";
 import { pageMeta } from "@/lib/route-meta";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -40,13 +41,15 @@ function Team() {
     const { data, error } = await supabase
       .from("invitations")
       .insert({ dealership_id: dealershipId, email: String(f.get("email")).trim().toLowerCase(), role: f.get("role") as DealershipRole, invited_by: user.id })
-      .select("token")
+      .select("id, token")
       .single();
     setBusy(false);
     if (error) { toast.error(error.message); return; }
     await supabase.from("audit_events").insert({ dealership_id: dealershipId, actor_id: user.id, action: "invitation.created", entity: "invitation", details: { role: String(f.get("role")) } });
     await navigator.clipboard.writeText(link(data.token)).catch(() => {});
-    toast.success("Invitation created. Link copied — send it to your teammate.");
+    const sent = await emailInvitation({ data: { invitationId: data.id } }).catch(() => ({ ok: false as const, message: "The email couldn't be sent." }));
+    if (sent.ok) toast.success("Invitation emailed. The link is also copied in case you want to text it.");
+    else toast.warning(`Invitation created and link copied. ${sent.message}`);
     form.reset();
     qc.invalidateQueries({ queryKey: ["invitations", dealershipId] });
   }
@@ -136,6 +139,7 @@ function Team() {
                     {i.accepted_at ? <Badge className="bg-success text-success-foreground">Accepted</Badge> : expired ? <Badge variant="secondary">Expired</Badge> : (
                       <>
                         <Button size="sm" variant="outline" onClick={() => navigator.clipboard.writeText(link(i.token)).then(() => toast.success("Link copied"))}><Copy /> Copy link</Button>
+                        <Button size="sm" variant="outline" onClick={async () => { const r = await emailInvitation({ data: { invitationId: i.id, resend: true } }).catch(() => ({ ok: false as const, message: "The email couldn't be sent." })); if (r.ok) toast.success(`Invitation emailed to ${i.email}`); else toast.error(r.message); }}>Email invite</Button>
                         <Button size="sm" variant="ghost" aria-label="Revoke invitation" onClick={() => revoke(i.id)}><Trash2 /></Button>
                       </>
                     )}
