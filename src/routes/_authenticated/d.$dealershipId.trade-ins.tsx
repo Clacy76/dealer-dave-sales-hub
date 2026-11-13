@@ -19,7 +19,7 @@ export const Route = createFileRoute("/_authenticated/d/$dealershipId/trade-ins"
 
 const STATUS = { new: "New", reviewing: "Reviewing", appraisal_scheduled: "Appraisal scheduled", closed: "Closed" } as const;
 type Status = keyof typeof STATUS;
-type Row = { id: string; created_at: string; status: string; assigned_to: string | null; staff_note: string | null; contact: Record<string, string>; vehicle: Record<string, string>; disclosures: Record<string, string>; condition_notes: { summary?: string; visibleDamage?: { shot: string; description: string }[]; odometerReading?: string | null; warningLightsVisible?: string[]; limitations?: string[] } | null; shots: { shot: string; photos: number; skipped: string | null }[]; photo_paths: string[]; consent_text: string; consented_at: string };
+type Row = { id: string; created_at: string; status: string; assigned_to: string | null; staff_note: string | null; contact: Partial<Record<'name' | 'phone' | 'email', string>>; vehicle: Partial<Record<'vin' | 'year' | 'make' | 'model' | 'trim' | 'mileage' | 'color', string>>; disclosures: Partial<Record<'keys' | 'title' | 'lender' | 'payoff' | 'accidents' | 'accidentDetail' | 'warningLights' | 'mechanical' | 'modifications' | 'smoked', string>>; condition_notes: { summary?: string; visibleDamage?: { shot: string; description: string }[]; odometerReading?: string | null; warningLightsVisible?: string[]; limitations?: string[] } | null; shots: { shot: string; photos: number; skipped: string | null }[]; photo_paths: string[]; consent_text: string; consented_at: string };
 
 function TradeIns() {
   const { dealershipId } = Route.useParams();
