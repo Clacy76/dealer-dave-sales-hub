@@ -35,7 +35,7 @@ function TopView({ shot }: { shot: (typeof TRADE_SHOTS)[number] }) {
   const [x, y] = shot.pos, rad = (shot.aim - 90) * Math.PI / 180, ax = x + Math.cos(rad) * 14, ay = y + Math.sin(rad) * 14;
   const hot = shot.id.startsWith('tire') ? { rf: [65, 28], rr: [65, 72], lr: [35, 72], lf: [35, 28] }[shot.id.slice(5) as 'rf'] : null;
   return <svg viewBox="-4 -6 108 112" className="h-44 w-36 shrink-0 rounded-md border border-border bg-muted text-muted-foreground" role="img" aria-label={`Stand at the marked spot and aim the camera as the arrow shows for: ${shot.label}`}>
-    <text x="50" y="-1" textAnchor="middle" fontSize="6" fill="currentColor">FRONT</text>
+    <text x="50" y="25" textAnchor="middle" fontSize="5" fill="currentColor">FRONT</text>
     <rect x="35" y="15" width="30" height="70" rx="9" fill="none" stroke="currentColor" strokeWidth="1.6" />
     <rect x="38" y="30" width="24" height="14" rx="3" fill="none" stroke="currentColor" strokeWidth="1" /><rect x="38" y="62" width="24" height="10" rx="3" fill="none" stroke="currentColor" strokeWidth="1" />
     {[[35, 28], [65, 28], [35, 72], [65, 72]].map(([cx, cy]) => <rect key={`${cx}${cy}`} x={cx! - 3} y={cy! - 6} width="6" height="12" rx="1.5" fill="currentColor" opacity=".5" />)}
