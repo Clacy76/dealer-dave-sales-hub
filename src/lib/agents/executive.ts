@@ -1,5 +1,6 @@
 export const EXECUTIVE_TOOLS = {
   academy: { label: "DealerIQ Academy", mode: "read" },
+  team: { label: "Add salespeople", mode: "review" },
   inventory: { label: "Find vehicle", mode: "read" },
   activity: { label: "Customers talking to Dave", mode: "read" },
   appointments: { label: "Today's appointments", mode: "read" },
@@ -15,6 +16,7 @@ export type ExecutiveTool = keyof typeof EXECUTIVE_TOOLS;
 export function resolveExecutiveTool(message: string): ExecutiveTool {
   const m = message.toLowerCase();
   if (/academy|training|enrolled|certification|course|lesson|learning progress/.test(m)) return "academy";
+  if (/onboard|invite|invitation|new hire|sales team|add (a |my |new )?(sales ?(person|people|rep|man|men)|reps?|staff|team|employee|teammate|consultant)|set (up|people) up|sign (up|on) (my |the )?(sales|staff|team|people|salespeople)/.test(m)) return "team";
   if (/\bbook|schedule/.test(m) && !/publish|delete|payment|credit/.test(m)) return "schedule";
   if (/publish|send (sms|email|text)|delete|payment|credit|finance decision/.test(m)) return "unavailable";
   if (/facebook|\bad\b|marketing/.test(m)) return "marketing";

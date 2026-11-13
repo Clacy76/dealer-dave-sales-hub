@@ -17,5 +17,14 @@ export async function readExecutiveData(sb: SupabaseClient<Database>, userId: st
       sb.from("dealerships").select("name").eq("id", data.dealershipId).single(),
     ]);
     for (const r of [vehicles, conversations, appointments, customers, dealer]) if (r.error) throw new Error("Couldn't read authorized workspace data. Please retry.");
-    return { tool, academy, vehicles: vehicles.data ?? [], conversations: conversations.data ?? [], appointments: appointments.data ?? [], customers: customers.data ?? [], testInventory: /\btest data\b|\bsynthetic\b/i.test(dealer.data?.name ?? "") };
+    let team: { active: number; pending: { email: string; role: string }[]; canInvite: boolean } | null = null;
+    if (tool === "team") {
+      const [m, i] = await Promise.all([
+        sb.from("memberships").select("active").eq("dealership_id", data.dealershipId),
+        sb.from("invitations").select("email, role, accepted_at, expires_at").eq("dealership_id", data.dealershipId).is("accepted_at", null).gt("expires_at", new Date().toISOString()).limit(50),
+      ]);
+      const { data: canInvite } = await sb.rpc("has_dealership_role", { _user_id: userId, _dealership_id: data.dealershipId, _roles: ["owner", "sales_manager"] });
+      team = { active: (m.data ?? []).filter(x => x.active).length, pending: (i.data ?? []).map(x => ({ email: x.email, role: x.role })), canInvite: !!canInvite };
+    }
+    return { tool, academy, team, vehicles: vehicles.data ?? [], conversations: conversations.data ?? [], appointments: appointments.data ?? [], customers: customers.data ?? [], testInventory: /\btest data\b|\bsynthetic\b/i.test(dealer.data?.name ?? "") };
 }
