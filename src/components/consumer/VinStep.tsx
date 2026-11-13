@@ -33,7 +33,7 @@ async function readers() {
  * First step of every walkaround/inspection: scan the door-jamb VIN barcode, read the dash VIN plate (OCR), or type it.
  * Scanned/OCR results always need the person's confirmation; decoded details are shown for review and stay editable.
  */
-export function VinStep({ initial, signedIn, startLabel, onDone }: { initial?: Partial<VinVehicle>; signedIn: boolean; startLabel: string; onDone: (v: VinVehicle) => void }) {
+export function VinStep({ initial, signedIn, startLabel, onDone }: { initial?: Partial<VinVehicle> | undefined; signedIn: boolean; startLabel: string; onDone: (v: VinVehicle) => void }) {
   const [stage, setStage] = useState<Stage>(initial?.vin ? 'confirm' : 'choose');
   const [vin, setVin] = useState(initial?.vin ?? ''), [source, setSource] = useState<VinVehicle['vinSource']>(initial?.vinSource ?? 'manual'), [checked, setChecked] = useState(initial?.vinSource === 'manual' || !!initial?.decoded);
   const [busy, setBusy] = useState(''), [err, setErr] = useState(''), [decodeErr, setDecodeErr] = useState<VinDecodeResult['error']>(null), [warnings, setWarnings] = useState<string[]>([]);
