@@ -69,7 +69,7 @@ export type TradePhoto = { id: string; shot: ShotId; image: string; takenAt: str
 export type FollowUp = { id: string; fromPhoto: string; shot: ShotId; kind: ConcernKind; where: string; prompt: string; status: 'open' | 'done' | 'dismissed'; dismissReason?: string | undefined };
 export type TradeDraft = {
   id: string; createdAt: string; updatedAt: string;
-  vehicle: { vin: string; year: string; make: string; model: string; trim: string; mileage: string; color: string; body: string; engine: string; vinSource: '' | 'barcode' | 'ocr' | 'manual' | 'none'; vinDecoded: '' | 'nhtsa' };
+  vehicle: { vin: string; year: string; make: string; model: string; trim: string; mileage: string; color: string; body: string; engine: string; vinSource: '' | 'barcode' | 'ocr' | 'voice' | 'manual' | 'none'; vinDecoded: '' | 'nhtsa' };
   disclosures: { keys: '' | '1' | '2+' ; title: '' | 'in_hand' | 'lien' | 'lease' | 'unknown'; lender: string; payoff: string; accidents: '' | 'none' | 'yes' | 'unknown'; accidentDetail: string; warningLights: string; mechanical: string; modifications: string; smoked: '' | 'yes' | 'no' };
   photos: TradePhoto[]; skipped: Partial<Record<ShotId, string>>;
   followUps?: FollowUp[] | undefined; extraNotes?: string | undefined;
@@ -195,7 +195,7 @@ export function migrateDraft(d: TradeDraft): TradeDraft {
 /** Plain-text appraisal packet for user-directed sharing. */
 export function packetText(d: TradeDraft): string {
   const v = d.vehicle, x = d.disclosures;
-  const lines = [`TRADE-IN PACKET — ${[v.year, v.make, v.model, v.trim].filter(Boolean).join(' ')}`, `VIN: ${v.vin || 'not provided'}${v.vinSource ? ` (${v.vinSource === 'barcode' ? 'scanned barcode, owner-confirmed' : v.vinSource === 'ocr' ? 'read from plate photo, owner-confirmed' : v.vinSource === 'manual' ? 'typed' : 'no VIN'})` : ''} · ${[v.body, v.engine].filter(Boolean).join(' · ') || ''} · Mileage (self-reported): ${v.mileage || '—'} · Color: ${v.color || '—'}`,
+  const lines = [`TRADE-IN PACKET — ${[v.year, v.make, v.model, v.trim].filter(Boolean).join(' ')}`, `VIN: ${v.vin || 'not provided'}${v.vinSource ? ` (${v.vinSource === 'barcode' ? 'scanned barcode, owner-confirmed' : v.vinSource === 'ocr' ? 'read from plate photo, owner-confirmed' : v.vinSource === 'voice' ? 'spoken, read back and confirmed' : v.vinSource === 'manual' ? 'typed' : 'no VIN'})` : ''} · ${[v.body, v.engine].filter(Boolean).join(' · ') || ''} · Mileage (self-reported): ${v.mileage || '—'} · Color: ${v.color || '—'}`,
     `Keys: ${x.keys || '—'} · Title: ${x.title || '—'}${x.lender ? ` · Lender: ${x.lender}` : ''}${x.payoff ? ` · Payoff estimate (owner): ${x.payoff}` : ''}`,
     `Accidents (self-reported): ${x.accidents || '—'}${x.accidentDetail ? ` — ${x.accidentDetail}` : ''}`,
     x.warningLights && `Warning lights reported: ${x.warningLights}`, x.mechanical && `Known issues: ${x.mechanical}`, x.modifications && `Modifications: ${x.modifications}`, x.smoked && `Smoked in: ${x.smoked}`,
