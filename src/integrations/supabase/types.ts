@@ -5080,6 +5080,7 @@ export type Database = {
           name: string
         }[]
       }
+      trade_in_upload_allowed: { Args: { _name: string }; Returns: boolean }
       update_team_member: {
         Args: {
           _active: boolean
