@@ -61,6 +61,9 @@ export function TradeInCamera({ principal, user, staff }: { principal: string | 
   const [activeFollow, setActiveFollow] = useState<string | null>(null), [dismissWhy, setDismissWhy] = useState('');
   const [privacyOk, setPrivacyOk] = useState(false), [dealers, setDealers] = useState<{ id: string; name: string }[]>([]), [dealerId, setDealerId] = useState(staff?.dealershipId ?? '');
   const [contact, setContact] = useState({ name: '', phone: '', email: staff ? '' : user?.email ?? '' }), [consent, setConsent] = useState(false);
+  const top = useRef<HTMLElement>(null);
+  // Keep the active step in view on phones so people don't scroll past the page header each time.
+  useEffect(() => { if (d) top.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, [d?.id, step]); // eslint-disable-line react-hooks/exhaustive-deps
   const cam = useRef<HTMLInputElement>(null), gal = useRef<HTMLInputElement>(null);
   const notes = useServerFn(tradeConditionNotes), check = useServerFn(checkTradeShot);
 
@@ -168,7 +171,7 @@ export function TradeInCamera({ principal, user, staff }: { principal: string | 
   const reqPos = shot.required ? TRADE_SHOTS.filter(s => s.required).findIndex(s => s.id === shot.id) + 1 : 0;
   const current = activeFollow ? d.followUps?.find(f => f.id === activeFollow) : null;
 
-  return <section className="space-y-5">
+  return <section ref={top} className="scroll-mt-2 space-y-5">
     <div className="flex items-center justify-between gap-2"><Button variant="ghost" size="sm" onClick={() => setD(null)}><ChevronLeft />{staff ? 'Walkarounds' : 'My trade-ins'}</Button><span className="text-xs text-muted-foreground">Saved on this device</span></div>
     <ol className="grid grid-cols-4 gap-1 text-center text-xs">{STEPS.map((s, i) => <li key={s.id}><button type="button" onClick={() => setStep(s.id)} className={`w-full border-b-2 pb-2 ${step === s.id ? 'border-primary font-semibold text-foreground' : 'border-border text-muted-foreground'}`}>{i + 1}. {s.label}</button></li>)}</ol>
     <div><div className="mb-1.5 flex justify-between text-xs"><span className="diq-eyebrow">Walkaround</span><span className="text-muted-foreground">{prog.done} of {prog.total} steps · {d.photos.length} photos</span></div>
