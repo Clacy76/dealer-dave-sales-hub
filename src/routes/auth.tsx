@@ -1,3 +1,4 @@
+import { InstallAppButton } from "@/components/pwa/InstallAppButton";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { BrandLogo } from "@/components/BrandLogo";
 import { useEffect, useState } from "react";
@@ -129,6 +130,7 @@ function AuthPage() {
                   {busy ? "Please wait…" : mode === "signin" ? "Sign in" : "Create account"}
                 </Button>
               </form>
+              <details className="mt-6 border-t border-border pt-4 text-sm"><summary className="cursor-pointer font-semibold">Install the DealerIQ staff app</summary><div className="mt-3"><InstallAppButton label="Install DealerIQ" /></div></details>
               {mode === "signin" && (
                 <button type="button" className="mt-4 block text-sm text-muted-foreground hover:underline" onClick={forgot}>
                   Forgot password?
