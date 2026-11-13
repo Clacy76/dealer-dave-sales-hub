@@ -414,6 +414,13 @@
       "when": 1794596695231,
       "tag": "0058_trade_in_staff_walkaround",
       "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1794596929151,
+      "tag": "0059_trade_in_source_guard",
+      "breakpoints": true
     }
   ]
 }
