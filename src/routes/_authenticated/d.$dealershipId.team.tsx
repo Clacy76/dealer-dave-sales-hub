@@ -29,7 +29,8 @@ function Team() {
   const invites = useQuery({ ...invitationsQuery(dealershipId), enabled: canInvite });
   const [busy, setBusy] = useState(false);
 
-  const link = (token: string) => `${window.location.origin}/invite/${token}`;
+  // Preview hosts require a Lovable login, so invite links always point at the live staff site.
+  const link = (token: string) => `${/(^id-preview--|lovableproject\.com$|^localhost)/.test(window.location.hostname) ? "https://newlook.dealeriq.co" : window.location.origin}/invite/${token}`;
 
   async function invite(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
