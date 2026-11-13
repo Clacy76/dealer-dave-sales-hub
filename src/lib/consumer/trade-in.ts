@@ -181,6 +181,16 @@ export function readinessIssues(d: TradeDraft): string[] {
 export const TRADE_DISCLAIMER = 'This is not an offer or a trade-in value. Photos and AI notes describe only what is visible, and everything you report is self-reported. Final value requires the dealership to inspect and verify the vehicle, title and payoff in person.';
 export const consentText = (dealer: string) => `I agree to share this trade-in packet (photos, vehicle details, my answers, AI condition notes and my contact details) with ${dealer} so its appraisal team can review my trade and contact me about it. I understand this is not an offer, the dealership must verify the vehicle in person, and I can ask the dealership to delete it.`;
 
+export const staffConsentText = (dealer: string, staff: string) => `Captured by ${staff} at ${dealer}. The customer named in this packet told me they agree to ${dealer} storing these trade-in photos, vehicle details, their answers, AI condition notes and their contact details for appraisal of their trade, and understands this is not an offer and the vehicle must be verified in person.`;
+
+const LEGACY_MAP: Record<string, ShotId> = { dashboard: 'odometer', front_seats: 'cabin_front', damage: 'closeups' };
+/** Upgrade drafts saved by the first version (old shot ids, no follow-up queue). */
+export function migrateDraft(d: TradeDraft): TradeDraft {
+  const fix = (id: string) => (LEGACY_MAP[id] ?? id) as ShotId;
+  const skipped: TradeDraft['skipped'] = {}; for (const [k, v] of Object.entries(d.skipped)) skipped[fix(k)] = v;
+  return { ...d, photos: d.photos.map(p => ({ ...p, shot: fix(p.shot) })).filter(p => shotIds.includes(p.shot)), skipped, followUps: d.followUps ?? [], extraNotes: d.extraNotes ?? '' };
+}
+
 /** Plain-text appraisal packet for user-directed sharing. */
 export function packetText(d: TradeDraft): string {
   const v = d.vehicle, x = d.disclosures;
