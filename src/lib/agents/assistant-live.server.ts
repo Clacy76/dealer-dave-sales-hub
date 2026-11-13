@@ -65,9 +65,20 @@ export function getLiveConfig(): LiveConfig {
   return config;
 }
 
+// Preview/edge proxies rewrite Host, so also accept the forwarded host and our own app hosts.
+function trustedLiveOrigin(origin: string, request: Request): boolean {
+  let o: URL;
+  try { o = new URL(origin); } catch { return false; }
+  if (o.origin === new URL(request.url).origin) return true;
+  if (o.protocol !== "https:") return false;
+  const forwarded = request.headers.get("x-forwarded-host")?.split(",")[0]?.trim().toLowerCase();
+  if (forwarded && forwarded === o.host.toLowerCase()) return true;
+  return /^(newlook\.dealeriq\.co|dealer-dave-sales-hub\.lovable\.app|[a-z0-9-]*5255f90f-be74-43ae-a104-bcbbed2984a9[a-z0-9-]*\.(lovable\.app|lovableproject\.com))$/.test(o.hostname);
+}
+
 export function validateLiveUpgrade(request: Request, options: { allowMissingOrigin?: boolean } = {}): Response | null {
   const origin = request.headers.get("origin");
-  if (origin === null ? !options.allowMissingOrigin : origin !== new URL(request.url).origin) {
+  if (origin === null ? !options.allowMissingOrigin : !trustedLiveOrigin(origin, request)) {
     return new Response("Voice connection origin rejected", { status: 403 });
   }
   if (request.method !== "GET" || request.headers.get("upgrade")?.toLowerCase() !== "websocket") {
