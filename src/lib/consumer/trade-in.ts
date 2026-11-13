@@ -64,14 +64,14 @@ export const SKIP_REASONS = ['No visible damage', 'Not safe or able to reach rig
 
 export type PhotoQuality = { ok: boolean; issues: string[]; sharpness: number; brightness: number; width: number; height: number };
 export type ShotCheck = { usable: boolean; issue: string | null; concerns: { kind: ConcernKind; where: string; confidence: 'low' | 'medium' | 'high' }[]; followUp: string | null };
-export type TradePhoto = { id: string; shot: ShotId; image: string; takenAt: string; quality?: PhotoQuality; keptDespite?: string[]; check?: ShotCheck | null };
-export type FollowUp = { id: string; fromPhoto: string; shot: ShotId; kind: ConcernKind; where: string; prompt: string; status: 'open' | 'done' | 'dismissed'; dismissReason?: string };
+export type TradePhoto = { id: string; shot: ShotId; image: string; takenAt: string; quality?: PhotoQuality; keptDespite?: string[] | undefined; check?: ShotCheck | null | undefined };
+export type FollowUp = { id: string; fromPhoto: string; shot: ShotId; kind: ConcernKind; where: string; prompt: string; status: 'open' | 'done' | 'dismissed'; dismissReason?: string | undefined };
 export type TradeDraft = {
   id: string; createdAt: string; updatedAt: string;
   vehicle: { vin: string; year: string; make: string; model: string; trim: string; mileage: string; color: string };
   disclosures: { keys: '' | '1' | '2+' ; title: '' | 'in_hand' | 'lien' | 'lease' | 'unknown'; lender: string; payoff: string; accidents: '' | 'none' | 'yes' | 'unknown'; accidentDetail: string; warningLights: string; mechanical: string; modifications: string; smoked: '' | 'yes' | 'no' };
   photos: TradePhoto[]; skipped: Partial<Record<ShotId, string>>;
-  followUps?: FollowUp[]; extraNotes?: string;
+  followUps?: FollowUp[] | undefined; extraNotes?: string | undefined;
   notes: TradeConditionNotes | null;
   sharedWith: { dealershipId: string; name: string; at: string } | null;
 };
