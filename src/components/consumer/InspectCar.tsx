@@ -30,7 +30,7 @@ export function InspectCar({ principal, signedIn, cars }: { principal: string | 
   const [busy, setBusy] = useState(''), [notice, setNotice] = useState(''), [consent, setConsent] = useState(false), [area, setArea] = useState<AreaId>('body'), [pick, setPick] = useState<string[]>([]);
   const [chat, setChat] = useState<{ role: 'You' | 'Dave'; text: string }[]>([]), [q, setQ] = useState(''), [speak, setSpeak] = useState(false);
   const cam = useRef<HTMLInputElement>(null), gal = useRef<HTMLInputElement>(null), sticker = useRef<HTMLInputElement>(null), who = useRef(principal); who.current = principal;
-  const assess = useServerFn(assessInspection), ask = useServerFn(inspectionDave), decode = useServerFn(decodeVin), extract = useServerFn(extractSticker); const dict = useDictation(setQ);
+  const assess = useServerFn(assessInspection), ask = useServerFn(inspectionDave), decode = useServerFn(decodeVin), extract = useServerFn(extractSticker); const sendRef = useRef<(t: string) => void>(() => {}); const dict = useDictation(setQ, { autoStopMs: 1800, onFinal: t => sendRef.current(t) });
 
   const refresh = () => listInspections(principal).then(setList).catch(e => setNotice(e instanceof Error ? e.message : 'Saved inspections could not be loaded.'));
   useEffect(() => { setCur(null); setView('home'); setChat([]); setPick([]); void refresh(); return () => { window.speechSynthesis?.cancel(); }; }, [principal]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -77,9 +77,10 @@ export function InspectCar({ principal, signedIn, cars }: { principal: string | 
     w.document.close();
   }
   async function share(i: Inspection) { const text = reportText(i); try { if (navigator.share) await navigator.share({ title: `Inspection — ${vehicleLabel(i.vehicle)}`, text }); else { await navigator.clipboard.writeText(text); setNotice('Report copied. You choose who receives it — nothing is sent to a dealership.'); } } catch { /* cancelled */ } }
-  async function send() {
-    if (!cur?.assessment || !q.trim()) return; if (!signedIn) { setNotice('Sign in to ask Dave about your report.'); return; }
-    const text = q.trim(); dict.stop?.(); setQ(''); const history = chat.slice(-12); setChat(c => [...c, { role: 'You', text }]); setBusy('ask');
+  sendRef.current = t => void send(t);
+  async function send(spoken?: string) {
+    const said = (spoken ?? q).trim(); if (!cur?.assessment || !said) return; if (!signedIn) { setNotice('Sign in to ask Dave about your report.'); return; }
+    const text = said; dict.stop?.(); setQ(''); const history = chat.slice(-12); setChat(c => [...c, { role: 'You', text }]); setBusy('ask');
     try { const r = await ask({ data: { vehicle: cur.vehicle, assessment: cur.assessment, question: text, history } }); const reply = r.reply ?? r.error ?? 'No answer.'; setChat(c => [...c, { role: 'Dave', text: reply }]); if (r.reply && speak && window.speechSynthesis) { window.speechSynthesis.cancel(); window.speechSynthesis.speak(new SpeechSynthesisUtterance(r.reply)); } }
     catch { setChat(c => [...c, { role: 'Dave', text: 'I could not answer right now. Your report is unchanged.' }]); } finally { setBusy(''); }
   }
