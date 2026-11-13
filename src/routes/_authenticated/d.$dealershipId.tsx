@@ -32,7 +32,7 @@ function DealershipLayout() {
   if (dealership && !staff && roles.includes("consultant") && consultantPage) {
     const c = `/c/${dealershipId}`;
     return (
-      <WorkspaceShell title={dealership.name} subtitle="Salesperson workspace" nav={[{ to: c, label: "Dashboard" }, { to: `${c}/ai-team`, label: "AI Team" }, { to: `/d/${dealershipId}/leads`, label: "Leads" }, { to: `/d/${dealershipId}/conversations`, label: "Conversations" }, { to: `${c}/inventory`, label: "Inventory" }, { to: `${c}/marketing`, label: "Marketing" }]}>
+      <WorkspaceShell title={dealership.name} subtitle="Salesperson workspace" nav={[{ to: c, label: "Dashboard" }, { to: `${c}/ai-team`, label: "AI Team" }, { to: `/d/${dealershipId}/leads`, label: "Leads" }, { to: `/d/${dealershipId}/inspect`, label: "Inspect Vehicle" }, { to: `/d/${dealershipId}/conversations`, label: "Conversations" }, { to: `${c}/inventory`, label: "Inventory" }, { to: `${c}/marketing`, label: "Marketing" }]}>
         <AssistantDock dealershipId={dealershipId} roles={roles}><Outlet /></AssistantDock>
       </WorkspaceShell>
     );
@@ -47,6 +47,8 @@ function DealershipLayout() {
     { to: `${base}/calendar`, label: "Calendar" },
     { to: `${base}/deals`, label: "Deal Desk" },
     { to: `${base}/trade-ins`, label: "Trade-Ins" },
+    { to: `${base}/inspect`, label: "Inspect Vehicle" },
+    { to: `${base}/inspect?mode=auction`, label: "Auction Evaluation" },
     { to: `${base}/inventory`, label: "Inventory" },
     { to: `${base}/inventory-manager`, label: "Inventory Manager" },
     { to: `${base}/print`, label: "Inventory & Print" },
