@@ -76,6 +76,7 @@ import { Route as ApiPublicRenquestAccessRouteImport } from './routes/api/public
 import { Route as ApiPublicRenquestCapabilitiesRouteImport } from './routes/api/public/renquest/capabilities'
 import { Route as ApiPublicRenquestStatusRouteImport } from './routes/api/public/renquest/status'
 import { Route as ApiPublicStipsUploadRouteImport } from './routes/api/public/stips/upload'
+import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
 import { Route as AuthenticatedCDealershipIdMModuleRouteImport } from './routes/_authenticated/c.$dealershipId.m.$module'
 import { Route as AuthenticatedDDealershipIdDealsIndexRouteImport } from './routes/_authenticated/d.$dealershipId.deals.index'
 import { Route as AuthenticatedDDealershipIdDealsDealIdRouteImport } from './routes/_authenticated/d.$dealershipId.deals.$dealId'
@@ -465,6 +466,12 @@ const ApiPublicStipsUploadRoute = ApiPublicStipsUploadRouteImport.update({
   path: '/api/public/stips/upload',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LovableEmailTransactionalPreviewRoute =
+  LovableEmailTransactionalPreviewRouteImport.update({
+    id: '/lovable/email/transactional/preview',
+    path: '/lovable/email/transactional/preview',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const AuthenticatedCDealershipIdMModuleRoute =
   AuthenticatedCDealershipIdMModuleRouteImport.update({
     id: '/m/$module',
@@ -615,6 +622,7 @@ export interface FileRoutesByFullPath {
   '/api/public/renquest/capabilities': typeof ApiPublicRenquestCapabilitiesRoute
   '/api/public/renquest/status': typeof ApiPublicRenquestStatusRoute
   '/api/public/stips/upload': typeof ApiPublicStipsUploadRoute
+  '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
   '/c/$dealershipId/': typeof AuthenticatedCDealershipIdIndexRoute
   '/d/$dealershipId/': typeof AuthenticatedDDealershipIdIndexRoute
   '/c/$dealershipId/m/$module': typeof AuthenticatedCDealershipIdMModuleRoute
@@ -695,6 +703,7 @@ export interface FileRoutesByTo {
   '/api/public/renquest/capabilities': typeof ApiPublicRenquestCapabilitiesRoute
   '/api/public/renquest/status': typeof ApiPublicRenquestStatusRoute
   '/api/public/stips/upload': typeof ApiPublicStipsUploadRoute
+  '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
   '/c/$dealershipId': typeof AuthenticatedCDealershipIdIndexRoute
   '/d/$dealershipId': typeof AuthenticatedDDealershipIdIndexRoute
   '/c/$dealershipId/m/$module': typeof AuthenticatedCDealershipIdMModuleRoute
@@ -779,6 +788,7 @@ export interface FileRoutesById {
   '/api/public/renquest/capabilities': typeof ApiPublicRenquestCapabilitiesRoute
   '/api/public/renquest/status': typeof ApiPublicRenquestStatusRoute
   '/api/public/stips/upload': typeof ApiPublicStipsUploadRoute
+  '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
   '/_authenticated/c/$dealershipId/': typeof AuthenticatedCDealershipIdIndexRoute
   '/_authenticated/d/$dealershipId/': typeof AuthenticatedDDealershipIdIndexRoute
   '/_authenticated/c/$dealershipId/m/$module': typeof AuthenticatedCDealershipIdMModuleRoute
@@ -863,6 +873,7 @@ export interface FileRouteTypes {
     | '/api/public/renquest/capabilities'
     | '/api/public/renquest/status'
     | '/api/public/stips/upload'
+    | '/lovable/email/transactional/preview'
     | '/c/$dealershipId/'
     | '/d/$dealershipId/'
     | '/c/$dealershipId/m/$module'
@@ -943,6 +954,7 @@ export interface FileRouteTypes {
     | '/api/public/renquest/capabilities'
     | '/api/public/renquest/status'
     | '/api/public/stips/upload'
+    | '/lovable/email/transactional/preview'
     | '/c/$dealershipId'
     | '/d/$dealershipId'
     | '/c/$dealershipId/m/$module'
@@ -1026,6 +1038,7 @@ export interface FileRouteTypes {
     | '/api/public/renquest/capabilities'
     | '/api/public/renquest/status'
     | '/api/public/stips/upload'
+    | '/lovable/email/transactional/preview'
     | '/_authenticated/c/$dealershipId/'
     | '/_authenticated/d/$dealershipId/'
     | '/_authenticated/c/$dealershipId/m/$module'
@@ -1069,6 +1082,7 @@ export interface RootRouteChildren {
   ApiPublicRenquestCapabilitiesRoute: typeof ApiPublicRenquestCapabilitiesRoute
   ApiPublicRenquestStatusRoute: typeof ApiPublicRenquestStatusRoute
   ApiPublicStipsUploadRoute: typeof ApiPublicStipsUploadRoute
+  LovableEmailTransactionalPreviewRoute: typeof LovableEmailTransactionalPreviewRoute
   ApiPublicPhotosHilineBytesRoute: typeof ApiPublicPhotosHilineBytesRoute
   ApiPublicPhotosHilineJobsRoute: typeof ApiPublicPhotosHilineJobsRoute
 }
@@ -1544,6 +1558,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicStipsUploadRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/lovable/email/transactional/preview': {
+      id: '/lovable/email/transactional/preview'
+      path: '/lovable/email/transactional/preview'
+      fullPath: '/lovable/email/transactional/preview'
+      preLoaderRoute: typeof LovableEmailTransactionalPreviewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/c/$dealershipId/m/$module': {
       id: '/_authenticated/c/$dealershipId/m/$module'
       path: '/m/$module'
@@ -1850,6 +1871,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicRenquestCapabilitiesRoute: ApiPublicRenquestCapabilitiesRoute,
   ApiPublicRenquestStatusRoute: ApiPublicRenquestStatusRoute,
   ApiPublicStipsUploadRoute: ApiPublicStipsUploadRoute,
+  LovableEmailTransactionalPreviewRoute: LovableEmailTransactionalPreviewRoute,
   ApiPublicPhotosHilineBytesRoute: ApiPublicPhotosHilineBytesRoute,
   ApiPublicPhotosHilineJobsRoute: ApiPublicPhotosHilineJobsRoute,
 }
