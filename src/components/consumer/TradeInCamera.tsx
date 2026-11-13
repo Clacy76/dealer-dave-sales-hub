@@ -5,8 +5,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Progress } from '@/components/ui/progress';
 import { supabase } from '@/integrations/supabase/client';
-import { decodeVin } from '@/lib/consumer/shopping.functions';
-import { checkTradeShot, readVinPhoto, tradeConditionNotes } from '@/lib/consumer/trade-in.functions';
+import { VinStep } from '@/components/consumer/VinStep';
+import { checkTradeShot, tradeConditionNotes } from '@/lib/consumer/trade-in.functions';
 import { deleteTrade, listTrades, saveTrade } from '@/lib/consumer/trade-in-store';
 import { consentText, emptyDraft, followUpsFor, judgeQuality, MAX_PER_MULTI, MAX_TRADE_PHOTOS, measureGray, migrateDraft, missingChecklist, MULTI_SHOTS, packetText, progress, readinessIssues, ROUTE, shotLabel, SKIP_REASONS, staffConsentText, TRADE_DISCLAIMER, TRADE_SHOTS, VIN_RE, type PhotoQuality, type ShotId, type TradeDraft, type TradePhoto } from '@/lib/consumer/trade-in';
 
@@ -61,8 +61,8 @@ export function TradeInCamera({ principal, user, staff }: { principal: string | 
   const [activeFollow, setActiveFollow] = useState<string | null>(null), [dismissWhy, setDismissWhy] = useState('');
   const [privacyOk, setPrivacyOk] = useState(false), [dealers, setDealers] = useState<{ id: string; name: string }[]>([]), [dealerId, setDealerId] = useState(staff?.dealershipId ?? '');
   const [contact, setContact] = useState({ name: '', phone: '', email: staff ? '' : user?.email ?? '' }), [consent, setConsent] = useState(false);
-  const cam = useRef<HTMLInputElement>(null), gal = useRef<HTMLInputElement>(null), vinCam = useRef<HTMLInputElement>(null);
-  const notes = useServerFn(tradeConditionNotes), readVin = useServerFn(readVinPhoto), decode = useServerFn(decodeVin), check = useServerFn(checkTradeShot);
+  const cam = useRef<HTMLInputElement>(null), gal = useRef<HTMLInputElement>(null);
+  const notes = useServerFn(tradeConditionNotes), check = useServerFn(checkTradeShot);
 
   useEffect(() => { listTrades(store).then(r => setList(r.map(migrateDraft))).catch(e => setNotice(e.message)); setD(null); }, [store]);
   useEffect(() => { if (!user || staff) return; void supabase.rpc('trade_in_dealers').then(({ data }) => setDealers(data ?? [])); }, [user, staff]);
@@ -111,14 +111,6 @@ export function TradeInCamera({ principal, user, staff }: { principal: string | 
   }
   function skip() { if (!skipReason) { setNotice('Choose why you are skipping this step.'); return; } upd(x => ({ ...x, skipped: { ...x.skipped, [shot.id]: skipReason } })); setSkipReason(''); advance(); }
 
-  async function scanVin(file: File | undefined) {
-    if (!file || !d) return; if (!user) { setNotice('Sign in to read the VIN from a photo, or type it.'); return; }
-    setBusy('vin'); try { const r = await readVin({ data: { image: await shrink(file, 1600, 0.85) } }); if (r.vin) { upd(x => ({ ...x, vehicle: { ...x.vehicle, vin: r.vin! } })); setNotice(`Read VIN ${r.vin}. Check every character against the plate.`); } else setNotice(r.error ?? 'No VIN was clearly readable. Type it in.'); } finally { setBusy(''); }
-  }
-  async function decodeIt() {
-    if (!d || !VIN_RE.test(d.vehicle.vin)) { setNotice('Enter a full 17-character VIN first.'); return; }
-    setBusy('decode'); try { const r = await decode({ data: { vin: d.vehicle.vin } }); if (r.car) { const c = r.car; upd(x => ({ ...x, vehicle: { ...x.vehicle, year: c.year || x.vehicle.year, make: c.make || x.vehicle.make, model: c.model || x.vehicle.model, trim: c.trim || x.vehicle.trim } })); setNotice('Filled in from the VIN. Correct anything that does not match the vehicle.'); } else setNotice(r.error ?? 'Lookup failed.'); } finally { setBusy(''); }
-  }
   async function runNotes() {
     if (!d || !user) { setNotice('Sign in to get AI condition notes.'); return; }
     setBusy('notes'); try {
@@ -170,7 +162,7 @@ export function TradeInCamera({ principal, user, staff }: { principal: string | 
   </section>;
 
   const issues = readinessIssues(d), v = d.vehicle, x = d.disclosures, locked = !!d.sharedWith, miss = missingChecklist(d);
-  const setV = (k: keyof TradeDraft['vehicle'], val: string) => upd(t => ({ ...t, vehicle: { ...t.vehicle, [k]: val } }));
+  const setV = (k: 'mileage' | 'color', val: string) => upd(t => ({ ...t, vehicle: { ...t.vehicle, [k]: val } }));
   const setX = <K extends keyof TradeDraft['disclosures']>(k: K, val: TradeDraft['disclosures'][K]) => upd(t => ({ ...t, disclosures: { ...t.disclosures, [k]: val } }));
   const sel = 'mt-1 h-10 w-full rounded-md border border-input bg-background px-3 text-sm';
   const reqPos = shot.required ? TRADE_SHOTS.filter(s => s.required).findIndex(s => s.id === shot.id) + 1 : 0;
@@ -184,16 +176,9 @@ export function TradeInCamera({ principal, user, staff }: { principal: string | 
     {locked && <p className="rounded-md border border-border p-3 text-sm">Sent to {d.sharedWith!.name} on {new Date(d.sharedWith!.at).toLocaleString()}. Changes here stay on this device.</p>}
     {openFollow.length > 0 && step === 'photos' && shot.id !== 'followup' && <button type="button" onClick={() => goTo(TRADE_SHOTS.findIndex(s => s.id === 'followup'))} className="flex w-full items-center gap-2 rounded-md border border-warning bg-warning/10 p-3 text-left text-sm"><AlertTriangle className="size-4 shrink-0" /><span className="flex-1">{openFollow.length} close-up{openFollow.length === 1 ? '' : 's'} requested by the photo check</span><ChevronRight className="size-4" /></button>}
 
-    {step === 'vehicle' && <div className="space-y-4">
-      <div className="flex flex-wrap gap-2"><Button variant="outline" onClick={() => vinCam.current?.click()} disabled={busy === 'vin'}>{busy === 'vin' ? <Loader2 className="animate-spin" /> : <Camera />}Scan VIN plate</Button><Button variant="outline" onClick={() => void decodeIt()} disabled={busy === 'decode'}>Fill from VIN</Button></div>
-      <input ref={vinCam} type="file" accept="image/*" capture="environment" className="hidden" onChange={e => { void scanVin(e.target.files?.[0]); e.target.value = ''; }} />
-      <div className="grid grid-cols-2 gap-3">
-        <label className="col-span-2 text-sm">VIN (check every character)<Input value={v.vin} maxLength={17} autoCapitalize="characters" onChange={e => setV('vin', e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))} /></label>
-        {(['year', 'make', 'model', 'trim', 'mileage', 'color'] as const).map(k => <label key={k} className="text-sm">{{ year: 'Year', make: 'Make', model: 'Model', trim: 'Trim', mileage: 'Mileage', color: 'Color' }[k]}<Input value={v[k]} inputMode={k === 'year' || k === 'mileage' ? 'numeric' : undefined} maxLength={k === 'year' ? 4 : 60} onChange={e => setV(k, k === 'mileage' ? e.target.value.replace(/[^0-9]/g, '') : e.target.value)} /></label>)}
-      </div>
-      <Button className="w-full" onClick={() => setStep('photos')}>Start the walkaround<ChevronRight /></Button>
-    </div>}
-
+    {step === 'vehicle' && (locked ? <p className="rounded-md border border-border p-3 text-sm">{[v.year, v.make, v.model, v.trim].filter(Boolean).join(' ')} · VIN {v.vin || 'not provided'}</p>
+      : <VinStep key={d.id} signedIn={!!user} startLabel="Looks right — start the walkaround" initial={v.vinSource ? { ...v, vinSource: v.vinSource || 'manual', decoded: v.vinDecoded === 'nhtsa' } : undefined}
+        onDone={r => { upd(t => ({ ...t, vehicle: { ...t.vehicle, vin: r.vin, year: r.year, make: r.make, model: r.model, trim: r.trim, body: r.body, engine: r.engine, vinSource: r.vinSource, vinDecoded: r.decoded ? 'nhtsa' : '' } })); setStep('photos'); goTo(0); }} />)}
     {step === 'photos' && <div className="space-y-4">
       <div className="rounded-md border border-border p-3">
         <p className="text-sm font-semibold text-primary">{shot.required ? `${reqPos} of ${requiredTotal}` : 'Optional'}</p>
