@@ -102,5 +102,5 @@ export function packetText(d: TradeDraft): string {
     x.warningLights && `Warning lights reported: ${x.warningLights}`, x.mechanical && `Known issues: ${x.mechanical}`, x.modifications && `Modifications: ${x.modifications}`, x.smoked && `Smoked in: ${x.smoked}`,
     `Photos: ${d.photos.length}. Skipped: ${Object.entries(d.skipped).filter(([, r]) => r).map(([s, r]) => `${s} (${r})`).join(', ') || 'none'}`,
     d.notes && `AI visible-condition notes: ${d.notes.summary}`, ...(d.notes?.visibleDamage.map(x2 => `- ${x2.shot}: ${x2.description}`) ?? []), '', TRADE_DISCLAIMER];
-  return lines.filter(l => l !== false && l !== null && l !== undefined && l !== '' || l === '').join('\n');
+  return lines.filter((l): l is string => typeof l === 'string').join('\n');
 }
