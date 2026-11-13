@@ -31,6 +31,7 @@ function ConsultantLayout() {
     { to: `/d/${dealershipId}/leads`, label: "Leads" },
     { to: `/d/${dealershipId}/conversations`, label: "Conversations" },
     { to: `${base}/calendar`, label: "Calendar" },
+    { to: `/d/${dealershipId}/trade-ins`, label: "Trade-Ins" },
     ...(canDeskDeals(roles) ? [{ to: `/d/${dealershipId}/deals`, label: "Deal Desk" }] : []),
     { to: `${base}/inventory`, label: "Inventory" },
     { to: `${base}/marketing`, label: "Marketing" },
