@@ -421,6 +421,13 @@
       "when": 1794596929151,
       "tag": "0059_trade_in_source_guard",
       "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1794598452486,
+      "tag": "0060_dealer_inspections",
+      "breakpoints": true
     }
   ]
 }
