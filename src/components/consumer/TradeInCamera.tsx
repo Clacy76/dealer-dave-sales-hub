@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useServerFn } from '@tanstack/react-start';
-import { Camera, Check, ChevronLeft, ChevronRight, ImagePlus, Loader2, RotateCcw, Send, Share2, SkipForward, Sparkles, Trash2 } from 'lucide-react';
+import { AlertTriangle, ArrowRight, Camera, Check, ChevronLeft, ChevronRight, ImagePlus, Loader2, RotateCcw, Send, Share2, SkipForward, Sparkles, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Progress } from '@/components/ui/progress';
 import { supabase } from '@/integrations/supabase/client';
 import { decodeVin } from '@/lib/consumer/shopping.functions';
-import { readVinPhoto, tradeConditionNotes } from '@/lib/consumer/trade-in.functions';
+import { checkTradeShot, readVinPhoto, tradeConditionNotes } from '@/lib/consumer/trade-in.functions';
 import { deleteTrade, listTrades, saveTrade } from '@/lib/consumer/trade-in-store';
-import { consentText, emptyDraft, MAX_PER_MULTI, MAX_TRADE_PHOTOS, MULTI_SHOTS, packetText, progress, readinessIssues, SKIP_REASONS, TRADE_DISCLAIMER, TRADE_SHOTS, VIN_RE, type ShotId, type TradeDraft } from '@/lib/consumer/trade-in';
+import { consentText, emptyDraft, followUpsFor, judgeQuality, MAX_PER_MULTI, MAX_TRADE_PHOTOS, measureGray, migrateDraft, missingChecklist, MULTI_SHOTS, packetText, progress, readinessIssues, ROUTE, shotLabel, SKIP_REASONS, staffConsentText, TRADE_DISCLAIMER, TRADE_SHOTS, VIN_RE, type PhotoQuality, type ShotId, type TradeDraft, type TradePhoto } from '@/lib/consumer/trade-in';
 
 async function shrink(file: File, max = 1280, quality = 0.72) {
   if (!file.type.startsWith('image/')) throw new Error('Choose a photo.');
@@ -20,13 +20,30 @@ async function shrink(file: File, max = 1280, quality = 0.72) {
 }
 async function smaller(dataUrl: string) { const b = await (await fetch(dataUrl)).blob(); return shrink(new File([b], 'p.jpg', { type: 'image/jpeg' }), 900, 0.6); }
 
-/** Simple framing guide: where the vehicle/part should sit in the shot. */
-function Framing({ shot }: { shot: ShotId }) {
-  const close = shot.startsWith('tire') || ['vin', 'dashboard', 'damage', 'other'].includes(shot);
-  return <svg viewBox="0 0 160 90" className="h-20 w-36 shrink-0 rounded-md border border-border bg-muted text-primary" aria-hidden>
-    <rect x="6" y="6" width="148" height="78" rx="4" fill="none" stroke="currentColor" strokeDasharray="4 3" strokeWidth="1.2" />
-    {close ? <circle cx="80" cy="45" r="30" fill="none" stroke="currentColor" strokeWidth="2.5" /> :
-      <><path d="M22 60 L36 40 Q44 32 62 32 L104 32 Q118 32 126 42 L140 52 L140 62 L22 62 Z" fill="none" stroke="currentColor" strokeWidth="2.5" /><circle cx="48" cy="64" r="8" fill="none" stroke="currentColor" strokeWidth="2.5" /><circle cx="116" cy="64" r="8" fill="none" stroke="currentColor" strokeWidth="2.5" /></>}
+/** On-device quality check: sharpness (Laplacian variance) and brightness on a 256px grayscale copy. */
+async function measure(dataUrl: string): Promise<PhotoQuality> {
+  const img = new Image(); img.src = dataUrl; await img.decode();
+  const r = 256 / Math.max(img.naturalWidth, img.naturalHeight), w = Math.max(8, Math.round(img.naturalWidth * r)), h = Math.max(8, Math.round(img.naturalHeight * r));
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const ctx = c.getContext('2d'); if (!ctx) return judgeQuality({ sharpness: 999, brightness: 128, width: img.naturalWidth, height: img.naturalHeight });
+  ctx.drawImage(img, 0, 0, w, h); const px = ctx.getImageData(0, 0, w, h).data; const g = new Float32Array(w * h);
+  for (let i = 0; i < g.length; i++) g[i] = 0.299 * px[i * 4]! + 0.587 * px[i * 4 + 1]! + 0.114 * px[i * 4 + 2]!;
+  return judgeQuality({ ...measureGray(g, w, h), width: img.naturalWidth, height: img.naturalHeight });
+}
+
+/** Top-down walkaround diagram: car outline, where to stand (dot) and which way to point the camera (arrow). */
+function TopView({ shot }: { shot: (typeof TRADE_SHOTS)[number] }) {
+  const [x, y] = shot.pos, rad = (shot.aim - 90) * Math.PI / 180, ax = x + Math.cos(rad) * 14, ay = y + Math.sin(rad) * 14;
+  const hot = shot.id.startsWith('tire') ? { rf: [65, 28], rr: [65, 72], lr: [35, 72], lf: [35, 28] }[shot.id.slice(5) as 'rf'] : null;
+  return <svg viewBox="-4 -6 108 112" className="h-44 w-36 shrink-0 rounded-md border border-border bg-muted text-muted-foreground" role="img" aria-label={`Stand at the marked spot and aim the camera as the arrow shows for: ${shot.label}`}>
+    <text x="50" y="-1" textAnchor="middle" fontSize="6" fill="currentColor">FRONT</text>
+    <rect x="35" y="15" width="30" height="70" rx="9" fill="none" stroke="currentColor" strokeWidth="1.6" />
+    <rect x="38" y="30" width="24" height="14" rx="3" fill="none" stroke="currentColor" strokeWidth="1" /><rect x="38" y="62" width="24" height="10" rx="3" fill="none" stroke="currentColor" strokeWidth="1" />
+    {[[35, 28], [65, 28], [35, 72], [65, 72]].map(([cx, cy]) => <rect key={`${cx}${cy}`} x={cx! - 3} y={cy! - 6} width="6" height="12" rx="1.5" fill="currentColor" opacity=".5" />)}
+    {hot && <circle cx={hot[0]} cy={hot[1]} r="9" fill="none" className="stroke-warning" strokeWidth="2" />}
+    {shot.area === 'interior' && <rect x="38" y="30" width="24" height="42" rx="3" className="fill-primary/20" />}
+    <line x1={x} y1={y} x2={ax} y2={ay} className="stroke-primary" strokeWidth="2.5" markerEnd="url(#tv-arrow)" />
+    <circle cx={x} cy={y} r="4.5" className="fill-primary" />
+    <defs><marker id="tv-arrow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" className="fill-primary" /></marker></defs>
   </svg>;
 }
 
