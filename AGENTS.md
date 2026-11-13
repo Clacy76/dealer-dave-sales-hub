@@ -12,8 +12,6 @@
 ## Architecture rules
 - CRM voice uses shared Dave media and authenticated read-only SDK relay; Academy launch never passes CRM tokens or invents progress.
 - Month-End Push is a manager-authorized read-only audience preview with explicit browser-session draft controls; no campaign writes or dispatch until durable shared follow-up leases, suppression/dedupe and provider reconciliation pass isolated validation.
-- Dave visit text/live delegation shares `visit.server.ts`, calling only deployed atomic QR submission; missing contact/selected-car contracts fail closed rather than use privileged multi-write workarounds. Comparable ranking in `aging.ts` uses dealer arrival dates and published Dave config after hard filters; unverified towing is excluded from confirmed matches.
-- Service acquisition uses pure `acquisition.ts` plus shared `acquisition.server.ts` across text/voice; wanted criteria reuse versioned dealer config and only existing atomic submission contracts route consented appraisal requests, so no guessed demand or new privileged write bypass exists.
 - Photo CSV review is local metadata-only with exact HiLine identity matching and default-empty host/rights approvals; auto-splitting only recognizes boundaries before URL starts or string JSON arrays, diagnostics use static redacted structures and never upgrade HTTP. No remote images are fetched until a protected egress and provenance persistence contract exists.
 - HiLine photo transfer uses owner-local manifests, isolated Python/Pillow pinned-TLS sanitization and signed authenticated byte-only intake; proposal RPCs serialize leases, append private photos and reconcile deterministic objects. Intake is code-locked until written provider terms, isolated validation and explicit activation; no runtime source fetch or shared schema application by preparation.
 - Integration provider visibility uses an explicit dealership-ID allowlist in provider-visibility.ts; provider preparation stays separate from database authorization and feed activation, avoiding name-based scope and shared-backend changes.
@@ -48,13 +46,13 @@
 - Clear and cancel permission-scoped queries before exposing a new auth principal and before sign-out; browser caches are outside database RLS.
 - Anonymous document bodies must be capped by received bytes before multipart parsing; Content-Length alone is not an enforceable limit.
 - Follow-up task completion requires a confirmed successful insert; a rejected task write must never be marked sent.
-- Release gates in `src/lib/release-gates.ts` hard-disable unsafe public document intake, QR submission, live feeds and dispatch until security prerequisites pass; secrets cannot bypass these locks.
+- Release gates in `src/lib/release-gates.ts` hard-disable unsafe public document intake, live feeds and dispatch until security prerequisites pass; public vehicle-QR submission was owner-enabled Nov 10 2026 (`CUSTOMER_QR_SUBMISSION_ENABLED`); secrets cannot bypass these locks.
 - Remediation SQL lives as unapplied proposals in `docs/remediation`, outside migration journals; shared-backend safety requires isolated validation before applying through the migration tool.
 - Repeat QR inquiry vehicle context reads RLS-visible submitted chat facts until a nullable immutable conversation vehicle FK is deployed; explicit no-selection never inherits a prior customer vehicle.
 - Feed hostname syntax is not SSRF protection; exact allowlists remain default empty and direct network fetch is blocked until a verified DNS/connected-IP enforcing egress path exists.
 - Executive dashboard tools are read-only; unsafe shared-backend writes stay blocked.
 - Dealer programs/protection products: dealer-scoped tables; Dave applies special APR only via server-checked `rateProgramFor`. Dashboard layout uses per-user/dashboard profiles.ui_prefs with serialized saves and a local cache; appearance saves preserve layouts and save failures stay visible.
 - Customer vehicle proofs use browser-only Demo Inventory Manager fixtures; public vehicle fallback exposes resolver fields only, with no privileged inventory bridge. Customer budget math uses pure monthlyPayment with explicit assumptions; live credit/rate/capture requires approved server contracts.
-- Renquest rules: `src/lib/renquest/AGENTS.md`; consumer rules: `src/lib/consumer/AGENTS.md`.
+- Renquest rules: `src/lib/renquest/AGENTS.md`; consumer rules: `src/lib/consumer/AGENTS.md`; Dave visit and service acquisition rules: `src/lib/dave/AGENTS.md`.
 - Documentation hub content lives in `src/lib/docs/catalog.ts` (guides, topics, audience filter); PDFs/screenshots are lovable-assets pointers, so hub role-filtering is convenience only, not access control.
 - Onboarding rules live in `src/lib/onboarding/AGENTS.md`; prepared setup is not provider approval or activation. Drive review rules live in `src/lib/feeds/AGENTS.md`; audit evidence never authorizes ingestion.
