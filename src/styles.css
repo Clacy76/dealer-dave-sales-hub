@@ -563,3 +563,27 @@
 .dashboard-home .editorial-kpis.kpis-stacked > * > :is(span.text-2xl, p.text-2xl) { flex-shrink: 0; }
 .dash-block-editing { outline: 2px dashed var(--primary); outline-offset: 4px; border-radius: 8px; cursor: grab; }
 .dash-drop-target { min-height: 48px; border-radius: 8px; background: color-mix(in oklab, var(--primary) 10%, transparent); }
+
+/* DealerIQ premium capture surfaces (VIN, walkaround, inspection): silver-metal edge, dimensional panel, segmented tracker. */
+:root {
+  --metal-silver: linear-gradient(135deg, oklch(0.97 0.004 250) 0%, oklch(0.78 0.01 250) 28%, oklch(0.94 0.005 250) 52%, oklch(0.62 0.012 250) 78%, oklch(0.88 0.006 250) 100%);
+  --panel-depth: linear-gradient(180deg, color-mix(in oklch, var(--card) 96%, var(--foreground)) 0%, var(--card) 55%, color-mix(in oklch, var(--card) 92%, var(--background)) 100%);
+  --capture-glow: 0 0 0 1px color-mix(in oklch, var(--primary) 35%, transparent), 0 12px 32px -14px color-mix(in oklch, var(--primary) 55%, transparent);
+}
+@utility diq-panel {
+  position: relative; border-radius: 0.875rem; background: var(--panel-depth); box-shadow: var(--shadow-card);
+  border: 1px solid transparent; background-clip: padding-box;
+  &::before { content: ""; position: absolute; inset: -1px; z-index: -1; border-radius: inherit; background: var(--metal-silver); opacity: 0.55; }
+  isolation: isolate;
+}
+@utility diq-eyebrow { font-family: var(--font-display); font-size: 0.7rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--primary); }
+@utility diq-capture { min-height: 3.75rem; font-size: 1.05rem; font-weight: 700; border-radius: 0.875rem; box-shadow: var(--capture-glow); }
+@utility diq-choice {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.35rem; min-height: 5.25rem; border-radius: 0.875rem;
+  border: 1px solid var(--border); background: var(--panel-depth); font-weight: 600; font-size: 0.9rem; transition: box-shadow .15s, border-color .15s;
+  &:hover, &:focus-visible { border-color: var(--primary); box-shadow: var(--capture-glow); outline: none; }
+  &[aria-pressed="true"] { border-color: var(--primary); box-shadow: var(--capture-glow); }
+}
+@utility diq-mic-live { box-shadow: 0 0 0 3px color-mix(in oklch, var(--destructive) 35%, transparent); }
+@keyframes diq-pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .35; transform: scale(.8); } }
+@utility diq-pulse { animation: diq-pulse 1.1s ease-in-out infinite; @media (prefers-reduced-motion: reduce) { animation: none; } }
