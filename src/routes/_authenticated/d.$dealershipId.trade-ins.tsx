@@ -65,7 +65,7 @@ function TradeIns() {
 
 function Detail({ row, onNote }: { row: Row; onNote: (n: string) => void }) {
   const [urls, setUrls] = useState<Record<string, string>>({}), [note, setNote] = useState(row.staff_note ?? "");
-  useEffect(() => { void supabase.storage.from("trade-in-photos").createSignedUrls(row.photo_paths, 3600).then(({ data }) => setUrls(Object.fromEntries((data ?? []).filter(d => d.signedUrl).map(d => [d.path ?? "", d.signedUrl])))); }, [row.photo_paths]);
+  useEffect(() => { void supabase.storage.from("trade-in-photos").createSignedUrls(row.photo_paths, 3600).then(({ data }) => setUrls(Object.fromEntries((data ?? []).flatMap(d => d.signedUrl ? [[d.path ?? "", d.signedUrl] as const] : [])))); }, [row.photo_paths]);
   const x = row.disclosures, label = (s: string) => TRADE_SHOTS.find(t => t.id === s)?.label ?? s;
   return <div className="mt-4 space-y-4">
     <p className="rounded-md border border-warning bg-warning/10 p-3 text-sm">{TRADE_DISCLAIMER}</p>
