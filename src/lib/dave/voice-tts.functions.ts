@@ -47,6 +47,8 @@ export const daveSpeakChat = createServerFn({ method: "POST" })
     // Per-chat paid voice budget, counted atomically in the database.
     const budget = await publicClient().rpc("vehicle_chat_voice_use", { _secret: data.secret, _kind: "tts" });
     if (budget.error || budget.data !== true) return { ok: false as const };
+    // Dealership-wide and platform-wide hourly paid voice budget.
+    try { await (await import("./shopping.server")).admitPublicAi({ kind: "vehicle", access: data.secret }, "voice"); } catch { return { ok: false as const }; }
     try { return { ok: true as const, ...(await synth(data.text, data.settings)) }; }
     catch (e) { console.error("dave tts", e instanceof Error ? e.message : e); return { ok: false as const }; }
   });

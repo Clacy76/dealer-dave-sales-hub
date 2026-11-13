@@ -25,6 +25,7 @@ export const cardShoppingTurn = createServerFn({method:'POST'}).inputValidator(d
   const acquisitionReply=await acquisitionTurn({kind:'card',access:data.token},[...data.history,{role:'customer',body:data.message}]);
   const service=acquisitionReply??serviceDiscovery(data.message) ?? colorPivotReply(r.preferences.hasColorAlternatives,false);
   const intel=data.selected?(await import('./vehicle-intel.server')).vehicleIntel:null;
+  if(!service&&data.history.filter(m=>m.role==='customer').length>=15)throw new Error('This chat reached its limit. Tap Talk to the team to continue.');
   if(!service)await (await import('./shopping.server')).admitPublicAi({kind:'card',access:data.token},'text');
   const answer=service?null:await generateResponse({model:'openai/gpt-6-astra',reasoning:{effort:'low'},instructions:daveSalesPrompt(r.ctx.dealer,'en'),input:JSON.stringify({ENTRY:{kind:'salesperson card',salesperson:r.ctx.salesperson},VEHICLE:r.active,INTEL:intel?await intel(data.selected??''):null,NEEDS:needsContext(needsFromMessages([...data.history,{role:'customer',body:data.message}]),r.active,r.vehicles,true),SHOPPING:r.vehicles,PREFERENCES:r.preferences,recent:data.history.map(m=>({...m,body:redactCreditScore(m.body)})),shopper:redactCreditScore(data.message)})});
   const text=service??answer?.output.flatMap(i=>i.type==='message'?i.content.flatMap(c=>c.type==='output_text'?[c.text]:[]):[]).join('')??'';
