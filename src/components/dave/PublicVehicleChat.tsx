@@ -97,7 +97,7 @@ export function PublicVehicleChat({ token }: { token: string }) {
   async function ensureChat(): Promise<{ secret: string; greeting: string } | null> {
     if (secretRef.current) return { secret: secretRef.current, greeting: "" };
     const r = await start({ data: { token, lang } });
-    secretRef.current = r.secret; setSecret(r.secret);
+    secretRef.current = r.secret; setSecret(r.secret); rememberChatSecret(r.secret);
     return r;
   }
   async function beginText() {
