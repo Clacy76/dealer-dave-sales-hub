@@ -1,3 +1,4 @@
+import { InstallAppButton } from "@/components/pwa/InstallAppButton";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { BrandLogo } from "@/components/BrandLogo";
 import { useEffect, useState } from "react";
@@ -24,7 +25,10 @@ export const Route = createFileRoute("/auth")({
       { name: "description", content: "Sign in to your DealerIQ dealership or consultant workspace." },
       { property: "og:title", content: "Sign in — DealerIQ Platform" },
       { property: "og:description", content: "Access your DealerIQ workspace." },
+      { name: "theme-color", content: "#182331" },
+      { name: "apple-mobile-web-app-title", content: "DealerIQ" },
     ],
+    links: [{ rel: "manifest", href: "/manifest.webmanifest" }],
   }),
   component: AuthPage,
 });
@@ -126,6 +130,7 @@ function AuthPage() {
                   {busy ? "Please wait…" : mode === "signin" ? "Sign in" : "Create account"}
                 </Button>
               </form>
+              <details className="mt-6 border-t border-border pt-4 text-sm"><summary className="cursor-pointer font-semibold">Install the DealerIQ staff app</summary><div className="mt-3"><InstallAppButton label="Install DealerIQ" /></div></details>
               {mode === "signin" && (
                 <button type="button" className="mt-4 block text-sm text-muted-foreground hover:underline" onClick={forgot}>
                   Forgot password?
