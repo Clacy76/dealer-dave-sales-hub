@@ -1,3 +1,4 @@
+import { emailInvitation } from "@/lib/team/invite-email.functions";
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -27,11 +28,12 @@ export function TeamOnboardingPanel({ dealershipId, roles }: { dealershipId: str
     const clean = email.trim().toLowerCase();
     if (pending.some(i => i.email.toLowerCase() === clean)) { toast.error("That person already has an open invitation. Copy it below."); return; }
     setBusy(true);
-    const { data, error } = await supabase.from("invitations").insert({ dealership_id: dealershipId, email: clean, role, invited_by: u.user.id }).select("token").single();
+    const { data, error } = await supabase.from("invitations").insert({ dealership_id: dealershipId, email: clean, role, invited_by: u.user.id }).select("id, token").single();
     setBusy(false);
     if (error || !data) { toast.error(error?.message ?? "Invitation failed."); return; }
     await supabase.from("audit_events").insert({ dealership_id: dealershipId, actor_id: u.user.id, action: "invitation.created", entity: "invitation", details: { role, source: "assistant" } });
     const link = inviteLink(data.token); setCreated(link);
+    void emailInvitation({ data: { invitationId: data.id } }).then(r => r.ok ? toast.success("Invitation emailed") : toast.warning(r.message)).catch(() => toast.warning("The email couldn't be sent. Copy the link for now."));
     await navigator.clipboard.writeText(link).catch(() => {});
     toast.success("Invitation created. Link copied."); setEmail("");
     void qc.invalidateQueries({ queryKey: ["invitations", dealershipId] });
