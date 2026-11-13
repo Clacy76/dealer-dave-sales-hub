@@ -22,7 +22,7 @@ describe('trade-in packet rules', () => {
     expect(extractVin('no vin here')).toBeNull();
   });
   it('drops out-of-range photo references from AI notes', () => {
-    const n = parseConditionNotes(JSON.stringify({ summary: 's', observations: [], visibleDamage: [{ shot: 'damage', description: 'scratch', photoIndex: 9 }], odometerReading: null, warningLightsVisible: [], limitations: [] }), 2);
+    const n = parseConditionNotes(JSON.stringify({ summary: 's', observations: [], visibleDamage: [{ shot: 'closeups', description: 'scratch', photoIndex: 9 }], odometerReading: null, warningLightsVisible: [], limitations: [] }), 2);
     expect(n.visibleDamage[0]!.photoIndex).toBeNull();
   });
 });
