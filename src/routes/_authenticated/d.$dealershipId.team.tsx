@@ -12,6 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { invitationsQuery, teamQuery } from "@/lib/queries";
 import { useWorkspace } from "@/lib/use-workspace";
+import { inviteLink } from "@/lib/team/invite-link";
 import { ROLE_LABELS, isManager, type DealershipRole } from "@/lib/modules";
 
 export const Route = createFileRoute("/_authenticated/d/$dealershipId/team")({
@@ -29,8 +30,7 @@ function Team() {
   const invites = useQuery({ ...invitationsQuery(dealershipId), enabled: canInvite });
   const [busy, setBusy] = useState(false);
 
-  // Preview hosts require a Lovable login, so invite links always point at the live staff site.
-  const link = (token: string) => `${/(^id-preview--|lovableproject\.com$|^localhost)/.test(window.location.hostname) ? "https://newlook.dealeriq.co" : window.location.origin}/invite/${token}`;
+  const link = (token: string) => inviteLink(token);
 
   async function invite(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
