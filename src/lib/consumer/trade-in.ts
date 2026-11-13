@@ -1,3 +1,4 @@
+import { validateVin } from './vin';
 import { z } from 'zod';
 
 /**
@@ -68,7 +69,7 @@ export type TradePhoto = { id: string; shot: ShotId; image: string; takenAt: str
 export type FollowUp = { id: string; fromPhoto: string; shot: ShotId; kind: ConcernKind; where: string; prompt: string; status: 'open' | 'done' | 'dismissed'; dismissReason?: string | undefined };
 export type TradeDraft = {
   id: string; createdAt: string; updatedAt: string;
-  vehicle: { vin: string; year: string; make: string; model: string; trim: string; mileage: string; color: string };
+  vehicle: { vin: string; year: string; make: string; model: string; trim: string; mileage: string; color: string; body: string; engine: string; vinSource: '' | 'barcode' | 'ocr' | 'manual' | 'none'; vinDecoded: '' | 'nhtsa' };
   disclosures: { keys: '' | '1' | '2+' ; title: '' | 'in_hand' | 'lien' | 'lease' | 'unknown'; lender: string; payoff: string; accidents: '' | 'none' | 'yes' | 'unknown'; accidentDetail: string; warningLights: string; mechanical: string; modifications: string; smoked: '' | 'yes' | 'no' };
   photos: TradePhoto[]; skipped: Partial<Record<ShotId, string>>;
   followUps?: FollowUp[] | undefined; extraNotes?: string | undefined;
@@ -77,7 +78,7 @@ export type TradeDraft = {
 };
 export const emptyDraft = (id: string, now: string): TradeDraft => ({
   id, createdAt: now, updatedAt: now,
-  vehicle: { vin: '', year: '', make: '', model: '', trim: '', mileage: '', color: '' },
+  vehicle: { vin: '', year: '', make: '', model: '', trim: '', mileage: '', color: '', body: '', engine: '', vinSource: '', vinDecoded: '' },
   disclosures: { keys: '', title: '', lender: '', payoff: '', accidents: '', accidentDetail: '', warningLights: '', mechanical: '', modifications: '', smoked: '' },
   photos: [], skipped: {}, followUps: [], extraNotes: '', notes: null, sharedWith: null,
 });
@@ -168,7 +169,7 @@ export function readinessIssues(d: TradeDraft): string[] {
   const out: string[] = []; const v = d.vehicle;
   if (!v.year || !v.make || !v.model) out.push('Add year, make and model.');
   if (!v.mileage) out.push('Add the current mileage.');
-  if (v.vin && !VIN_RE.test(v.vin)) out.push('The VIN must be 17 characters (no I, O or Q).');
+  if (v.vin) { const vv = validateVin(v.vin); if (!vv.ok) out.push(vv.error ?? 'Check the VIN.'); }
   const open = (d.followUps ?? []).filter(f => f.status === 'open').length; if (open) out.push(`Take or dismiss (with a reason) ${open} requested close-up${open === 1 ? '' : 's'}.`);
   const p = progress(d); if (p.done < p.total) out.push(`Photograph or skip (with a reason) ${p.total - p.done} more required shot${p.total - p.done === 1 ? '' : 's'}.`);
   if (!d.disclosures.title) out.push('Choose title / loan status.');
@@ -188,13 +189,13 @@ const LEGACY_MAP: Record<string, ShotId> = { dashboard: 'odometer', front_seats:
 export function migrateDraft(d: TradeDraft): TradeDraft {
   const fix = (id: string) => (LEGACY_MAP[id] ?? id) as ShotId;
   const skipped: TradeDraft['skipped'] = {}; for (const [k, v] of Object.entries(d.skipped)) skipped[fix(k)] = v;
-  return { ...d, photos: d.photos.map(p => ({ ...p, shot: fix(p.shot) })).filter(p => shotIds.includes(p.shot)), skipped, followUps: d.followUps ?? [], extraNotes: d.extraNotes ?? '' };
+  return { ...d, vehicle: { ...emptyDraft('', '').vehicle, ...d.vehicle }, photos: d.photos.map(p => ({ ...p, shot: fix(p.shot) })).filter(p => shotIds.includes(p.shot)), skipped, followUps: d.followUps ?? [], extraNotes: d.extraNotes ?? '' };
 }
 
 /** Plain-text appraisal packet for user-directed sharing. */
 export function packetText(d: TradeDraft): string {
   const v = d.vehicle, x = d.disclosures;
-  const lines = [`TRADE-IN PACKET — ${[v.year, v.make, v.model, v.trim].filter(Boolean).join(' ')}`, `VIN: ${v.vin || 'not provided'} · Mileage (self-reported): ${v.mileage || '—'} · Color: ${v.color || '—'}`,
+  const lines = [`TRADE-IN PACKET — ${[v.year, v.make, v.model, v.trim].filter(Boolean).join(' ')}`, `VIN: ${v.vin || 'not provided'}${v.vinSource ? ` (${v.vinSource === 'barcode' ? 'scanned barcode, owner-confirmed' : v.vinSource === 'ocr' ? 'read from plate photo, owner-confirmed' : v.vinSource === 'manual' ? 'typed' : 'no VIN'})` : ''} · ${[v.body, v.engine].filter(Boolean).join(' · ') || ''} · Mileage (self-reported): ${v.mileage || '—'} · Color: ${v.color || '—'}`,
     `Keys: ${x.keys || '—'} · Title: ${x.title || '—'}${x.lender ? ` · Lender: ${x.lender}` : ''}${x.payoff ? ` · Payoff estimate (owner): ${x.payoff}` : ''}`,
     `Accidents (self-reported): ${x.accidents || '—'}${x.accidentDetail ? ` — ${x.accidentDetail}` : ''}`,
     x.warningLights && `Warning lights reported: ${x.warningLights}`, x.mechanical && `Known issues: ${x.mechanical}`, x.modifications && `Modifications: ${x.modifications}`, x.smoked && `Smoked in: ${x.smoked}`,

@@ -34,7 +34,7 @@ export type Finding = z.infer<typeof findingSchema>;
 
 export type InspectionPhoto = { id: string; area: AreaId; image: string; name: string };
 export type Inspection = {
-  id: string; createdAt: string; vehicle: { vin: string; year: string; make: string; model: string; trim: string; mileage: string };
+  id: string; createdAt: string; vehicle: { vin: string; year: string; make: string; model: string; trim: string; mileage: string; body?: string | undefined; engine?: string | undefined; vinSource?: 'barcode' | 'ocr' | 'manual' | 'none' | undefined; vinDecoded?: boolean | undefined };
   photos: InspectionPhoto[]; assessment: Assessment | null; assessedAt: string | null;
 };
 
