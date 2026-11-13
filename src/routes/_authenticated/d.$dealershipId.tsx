@@ -46,6 +46,7 @@ function DealershipLayout() {
     { to: `${base}/conversations`, label: "Conversations" },
     { to: `${base}/calendar`, label: "Calendar" },
     { to: `${base}/deals`, label: "Deal Desk" },
+    { to: `${base}/trade-ins`, label: "Trade-Ins" },
     { to: `${base}/inventory`, label: "Inventory" },
     { to: `${base}/inventory-manager`, label: "Inventory Manager" },
     { to: `${base}/print`, label: "Inventory & Print" },
