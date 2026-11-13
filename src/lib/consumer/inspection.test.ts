@@ -12,7 +12,7 @@ describe('inspection assessment parsing', () => {
   });
   it('accepts fenced JSON and sorts by severity', () => {
     const a = parseAssessment('```json\n' + JSON.stringify({ ...base, findings: [{ area: 'body', title: 'a', detail: '', severity: 'minor', confidence: 'low', photoIndex: null }, { area: 'body', title: 'b', detail: '', severity: 'significant', confidence: 'low', photoIndex: null }] }) + '\n```', 1);
-    expect(sortFindings(a.findings)[0].title).toBe('b'); expect(severityCounts(a)).toEqual({ info: 0, minor: 1, moderate: 0, significant: 1 });
+    expect(sortFindings(a.findings)[0]?.title).toBe('b'); expect(severityCounts(a)).toEqual({ info: 0, minor: 1, moderate: 0, significant: 1 });
   });
   it('lists checklist areas without photos and always includes the disclaimer in shared text', () => {
     expect(missingAreas([{ id: '1', area: 'tires', image: '', name: '' }])).not.toContain('tires');
