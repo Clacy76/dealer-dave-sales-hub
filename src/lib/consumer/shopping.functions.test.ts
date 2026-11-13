@@ -21,7 +21,7 @@ describe('bounded fixed-host VIN lookup', () => {
     const result = await decodeVin({ data: { vin: '1HGCM82633A004352' } });
     expect(result.car?.make).toBe('HONDA'); expect(result.error).toBeNull();
     expect(fetch.mock.calls[0]?.[0]).toBe('https://vpic.nhtsa.dot.gov/api/vehicles/decodevin/1HGCM82633A004352?format=json');
-    expect(fetch.mock.calls[0]?.[1].redirect).toBe('error');
+    expect(fetch.mock.calls[0]?.[1].redirect).toBe('manual');
     expect(fetch.mock.calls[0]?.[1].signal).toBeInstanceOf(AbortSignal);
   });
   it('invalid VIN never reaches the network', async () => {
