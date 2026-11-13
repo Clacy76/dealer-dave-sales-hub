@@ -1432,6 +1432,7 @@ export type Database = {
           print_paper_size: string
           slug: string
           timezone: string
+          trade_in_intake_enabled: boolean
           updated_at: string
           website: string | null
         }
@@ -1455,6 +1456,7 @@ export type Database = {
           print_paper_size?: string
           slug: string
           timezone?: string
+          trade_in_intake_enabled?: boolean
           updated_at?: string
           website?: string | null
         }
@@ -1478,6 +1480,7 @@ export type Database = {
           print_paper_size?: string
           slug?: string
           timezone?: string
+          trade_in_intake_enabled?: boolean
           updated_at?: string
           website?: string | null
         }
@@ -4062,6 +4065,71 @@ export type Database = {
           },
         ]
       }
+      trade_in_submissions: {
+        Row: {
+          assigned_to: string | null
+          condition_notes: Json | null
+          consent_text: string
+          consented_at: string
+          consumer_user_id: string
+          contact: Json
+          created_at: string
+          dealership_id: string
+          disclosures: Json
+          id: string
+          photo_paths: string[]
+          shots: Json
+          staff_note: string | null
+          status: string
+          updated_at: string
+          vehicle: Json
+        }
+        Insert: {
+          assigned_to?: string | null
+          condition_notes?: Json | null
+          consent_text: string
+          consented_at?: string
+          consumer_user_id: string
+          contact?: Json
+          created_at?: string
+          dealership_id: string
+          disclosures?: Json
+          id?: string
+          photo_paths?: string[]
+          shots?: Json
+          staff_note?: string | null
+          status?: string
+          updated_at?: string
+          vehicle?: Json
+        }
+        Update: {
+          assigned_to?: string | null
+          condition_notes?: Json | null
+          consent_text?: string
+          consented_at?: string
+          consumer_user_id?: string
+          contact?: Json
+          created_at?: string
+          dealership_id?: string
+          disclosures?: Json
+          id?: string
+          photo_paths?: string[]
+          shots?: Json
+          staff_note?: string | null
+          status?: string
+          updated_at?: string
+          vehicle?: Json
+        }
+        Relationships: [
+          {
+            foreignKeyName: "trade_in_submissions_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_roles: {
         Row: {
           id: string
@@ -4850,6 +4918,10 @@ export type Database = {
         Args: { _dealership_id: string; _name: string }
         Returns: string
       }
+      set_trade_in_intake: {
+        Args: { _d: string; _enabled: boolean }
+        Returns: undefined
+      }
       set_vehicle_destination: {
         Args: {
           _dealership_id: string
@@ -4986,6 +5058,27 @@ export type Database = {
           _token: string
         }
         Returns: string
+      }
+      submit_trade_in: {
+        Args: {
+          _consent_text: string
+          _contact: Json
+          _d: string
+          _disclosures: Json
+          _notes: Json
+          _photos: string[]
+          _shots: Json
+          _submission: string
+          _vehicle: Json
+        }
+        Returns: string
+      }
+      trade_in_dealers: {
+        Args: never
+        Returns: {
+          id: string
+          name: string
+        }[]
       }
       update_team_member: {
         Args: {
