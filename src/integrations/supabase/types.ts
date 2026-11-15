@@ -5427,12 +5427,20 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      photo_transfer_mark_canary_passed: {
+        Args: { p_dealership: string }
+        Returns: Json
+      }
       photo_transfer_pause: {
         Args: { p_job: string; p_owner: string }
         Returns: Json
       }
       photo_transfer_prepare: {
         Args: { p_owner: string; p_receipt: Json }
+        Returns: Json
+      }
+      photo_transfer_retry_failed: {
+        Args: { p_job: string; p_owner: string }
         Returns: Json
       }
       photo_transfer_review: {
