@@ -244,7 +244,7 @@
 :root[data-palette="royal"] { --brand-h: 262; --brand-c: 0.19; --side-h: 264; --side-c: 0.12; --acc-h: 85; --acc-c: 0.16; }
 :root[data-palette="plum"] { --brand-h: 305; --brand-c: 0.15; --side-h: 310; --side-c: 0.06; --acc-h: 300; --acc-c: 0.08; }
 :root[data-palette] {
-  --primary: oklch(0.55 var(--brand-c) var(--brand-h));
+  --primary: oklch(0.51 var(--brand-c) var(--brand-h));
   --ring: var(--primary);
   --chart-1: var(--primary);
   --sidebar: oklch(0.2 var(--side-c) var(--side-h));
@@ -616,7 +616,7 @@
 }
 .workspace-content { color: var(--foreground); }
 .dashboard-photo-canvas .workspace-content { background: var(--canvas-paper); }
-.dashboard-photo-canvas .editorial-home { --muted-foreground: var(--muted-foreground); }
+.dashboard-photo-canvas .editorial-home { --muted-foreground: var(--canvas-muted); }
 .ai-team-section { background: var(--card); }
 input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), textarea, select, [role="combobox"] {
   background-color: var(--background); color: var(--foreground); border-color: var(--input);
