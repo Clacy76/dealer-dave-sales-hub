@@ -94,6 +94,7 @@ import { Route as AuthenticatedDDealershipIdMModuleRouteImport } from './routes/
 import { Route as ApiPublicPhotosHilineBytesRouteImport } from './routes/api/public/photos/hiline/bytes'
 import { Route as ApiPublicPhotosHilineJobsRouteImport } from './routes/api/public/photos/hiline/jobs'
 import { Route as ApiPublicPhotosHilineSourceRouteImport } from './routes/api/public/photos/hiline/source'
+import { Route as ApiPublicPhotosHilineBridgeOpRouteImport } from './routes/api/public/photos/hiline/bridge/$op'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -577,6 +578,12 @@ const ApiPublicPhotosHilineSourceRoute =
     path: '/api/public/photos/hiline/source',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicPhotosHilineBridgeOpRoute =
+  ApiPublicPhotosHilineBridgeOpRouteImport.update({
+    id: '/api/public/photos/hiline/bridge/$op',
+    path: '/api/public/photos/hiline/bridge/$op',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -663,6 +670,7 @@ export interface FileRoutesByFullPath {
   '/d/$dealershipId/deals/': typeof AuthenticatedDDealershipIdDealsIndexRoute
   '/d/$dealershipId/inventory/': typeof AuthenticatedDDealershipIdInventoryIndexRoute
   '/d/$dealershipId/leads/': typeof AuthenticatedDDealershipIdLeadsIndexRoute
+  '/api/public/photos/hiline/bridge/$op': typeof ApiPublicPhotosHilineBridgeOpRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -747,6 +755,7 @@ export interface FileRoutesByTo {
   '/d/$dealershipId/deals': typeof AuthenticatedDDealershipIdDealsIndexRoute
   '/d/$dealershipId/inventory': typeof AuthenticatedDDealershipIdInventoryIndexRoute
   '/d/$dealershipId/leads': typeof AuthenticatedDDealershipIdLeadsIndexRoute
+  '/api/public/photos/hiline/bridge/$op': typeof ApiPublicPhotosHilineBridgeOpRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -835,6 +844,7 @@ export interface FileRoutesById {
   '/_authenticated/d/$dealershipId/deals/': typeof AuthenticatedDDealershipIdDealsIndexRoute
   '/_authenticated/d/$dealershipId/inventory/': typeof AuthenticatedDDealershipIdInventoryIndexRoute
   '/_authenticated/d/$dealershipId/leads/': typeof AuthenticatedDDealershipIdLeadsIndexRoute
+  '/api/public/photos/hiline/bridge/$op': typeof ApiPublicPhotosHilineBridgeOpRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -923,6 +933,7 @@ export interface FileRouteTypes {
     | '/d/$dealershipId/deals/'
     | '/d/$dealershipId/inventory/'
     | '/d/$dealershipId/leads/'
+    | '/api/public/photos/hiline/bridge/$op'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -1007,6 +1018,7 @@ export interface FileRouteTypes {
     | '/d/$dealershipId/deals'
     | '/d/$dealershipId/inventory'
     | '/d/$dealershipId/leads'
+    | '/api/public/photos/hiline/bridge/$op'
   id:
     | '__root__'
     | '/'
@@ -1094,6 +1106,7 @@ export interface FileRouteTypes {
     | '/_authenticated/d/$dealershipId/deals/'
     | '/_authenticated/d/$dealershipId/inventory/'
     | '/_authenticated/d/$dealershipId/leads/'
+    | '/api/public/photos/hiline/bridge/$op'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -1125,6 +1138,7 @@ export interface RootRouteChildren {
   ApiPublicPhotosHilineBytesRoute: typeof ApiPublicPhotosHilineBytesRoute
   ApiPublicPhotosHilineJobsRoute: typeof ApiPublicPhotosHilineJobsRoute
   ApiPublicPhotosHilineSourceRoute: typeof ApiPublicPhotosHilineSourceRoute
+  ApiPublicPhotosHilineBridgeOpRoute: typeof ApiPublicPhotosHilineBridgeOpRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -1724,6 +1738,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicPhotosHilineSourceRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/photos/hiline/bridge/$op': {
+      id: '/api/public/photos/hiline/bridge/$op'
+      path: '/api/public/photos/hiline/bridge/$op'
+      fullPath: '/api/public/photos/hiline/bridge/$op'
+      preLoaderRoute: typeof ApiPublicPhotosHilineBridgeOpRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -1942,6 +1963,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicPhotosHilineBytesRoute: ApiPublicPhotosHilineBytesRoute,
   ApiPublicPhotosHilineJobsRoute: ApiPublicPhotosHilineJobsRoute,
   ApiPublicPhotosHilineSourceRoute: ApiPublicPhotosHilineSourceRoute,
+  ApiPublicPhotosHilineBridgeOpRoute: ApiPublicPhotosHilineBridgeOpRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
