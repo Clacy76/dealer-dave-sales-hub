@@ -7,7 +7,7 @@ export const dailyPolicySchema = z.object({
   addNew: z.boolean(), presentAvailable: z.boolean(), flagMissing: z.boolean(),
   photos: z.enum(["off", "covers", "galleries"]), autoApprove: z.boolean(),
   confirmation: z.string().max(100),
-}).strict().refine(d => !d.enabled || d.confirmation === "ENABLE DAILY HILINE SYNC", "Daily policy confirmation required")
+}).strict().refine(d => !d.enabled || d.confirmation === (d.autoApprove ? "ENABLE DAILY HILINE SYNC AND AUTO APPROVE PHOTOS" : "ENABLE DAILY HILINE SYNC"), "Daily policy confirmation required")
   .refine(d => !d.autoApprove || d.confirmation === "ENABLE DAILY HILINE SYNC AND AUTO APPROVE PHOTOS", "Separate automatic display approval required");
 
 export function prepareDailyRows(text: string, headers: string[], mapping: Record<string, string>) {
