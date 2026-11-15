@@ -623,3 +623,34 @@ select option { background: var(--popover); color: var(--popover-foreground); }
 .workspace-sidebar :is(svg, span), .workspace-toolbar :is(svg, span) { opacity: 1; }
 .photo-review-surface { color: var(--foreground); }
 .assistant-speech-bubble :is(button, svg) { color: var(--card-foreground); }
+
+/* Typography-only overlay repair. No surface, imagery or geometry overrides. */
+:root {
+  --overlay-text: #17212B;
+  --overlay-text-halo: #F5F7FA;
+  --overlay-text-shadow: 0 1px 1px var(--overlay-text-halo), 0 -1px 1px var(--overlay-text-halo), 1px 0 1px var(--overlay-text-halo), -1px 0 1px var(--overlay-text-halo), 0 0 3px var(--overlay-text-halo);
+}
+:root[data-theme="dark"] {
+  --overlay-text: #F5F7FA;
+  --overlay-text-halo: #17212B;
+}
+.photo-review-surface :is(p, label, legend),
+.dashboard-photo-canvas .editorial-home :is(p, span, label, li, time).text-muted-foreground,
+.dashboard-photo-canvas .editorial-home > p[role="alert"],
+.dashboard-photo-canvas .editorial-home [role="status"].text-xs {
+  color: var(--overlay-text);
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.5;
+  opacity: 1;
+  text-shadow: var(--overlay-text-shadow);
+}
+.photo-review-surface p { font-size: 18px; }
+.photo-review-surface :is(h2, h3) {
+  color: var(--overlay-text);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.5;
+  opacity: 1;
+  text-shadow: var(--overlay-text-shadow);
+}

@@ -64,8 +64,8 @@ export function PhotoCsvReview({ dealershipId }: { dealershipId: string }) {
   }
   return <section aria-label="DealerSync photo review" className="photo-review-surface mb-8 space-y-4 border-y py-6">
     <h2 className="text-xl font-semibold">DealerSync photos · Local review</h2>
-    <p className="text-sm text-muted-foreground">DealerSync photo download, storage and display permission confirmed November 13 by Alex Garcia, as reported by Curtis Lacy. No provider rate restrictions. Photos have not been imported.</p>
-    <p className="text-sm text-muted-foreground">The vehicle replacement imports no photos. Re-select the same CSV to check its actual photo columns. The CSV stays in your browser; no images are requested and no saved records change.</p>
+    <p>DealerSync photo download, storage and display permission confirmed November 13 by Alex Garcia, as reported by Curtis Lacy. No provider rate restrictions. Photos have not been imported.</p>
+    <p>The vehicle replacement imports no photos. Re-select the same CSV to check its actual photo columns. The CSV stays in your browser; no images are requested and no saved records change.</p>
     <Input aria-label="Photo review CSV" type="file" accept=".csv,text/csv" onChange={e => void choose(e.target.files?.[0])} />
     {!!headers.length && <>
       <fieldset className="grid gap-2 sm:grid-cols-3"><legend className="mb-2 text-sm">Actual photo URL columns</legend>{headers.map((h, i) => <label key={i} className="flex items-start gap-2 text-sm"><Checkbox checked={columns.includes(h)} onCheckedChange={v => { setColumns(c => v === true ? [...c, h] : c.filter(x => x !== h)); setReview(null); }} />{h}</label>)}</fieldset>
@@ -92,11 +92,11 @@ export function PhotoCsvReview({ dealershipId }: { dealershipId: string }) {
           <Button variant="outline" disabled={busy || !rights || review.conflicts > 0 || review.unmatched > 0 || review.rejected > 0} onClick={() => void prepare()}>Prepare private manifest locally</Button>
           <Button disabled>Import photos — blocked</Button>
         </div>
-        <p className="text-xs text-muted-foreground">The downloaded manifest contains private source URLs. Keep it private; do not paste it into chat. Preparing it does not fetch photos or change saved records.</p>
+        <p>The downloaded manifest contains private source URLs. Keep it private; do not paste it into chat. Preparing it does not fetch photos or change saved records.</p>
         {transferStatus && <p>Owner {transferStatus.owner} · {transferStatus.photoRows} saved photos · Source rights confirmed · {transferStatus.state}: current feed access, isolated retrieval/storage and durable import receipts pending.</p>}
       </div>}
     </div>}
     <PhotoImportPreparation key={`${columns.join("|")}/${separator}/${rights}`} manifest={manifest} />
-    <p className="text-xs text-muted-foreground">For photos available on your computer now: open the matched vehicle → Upload photos. Existing photos remain unchanged.</p>
+    <p>For photos available on your computer now: open the matched vehicle → Upload photos. Existing photos remain unchanged.</p>
   </section>;
 }
