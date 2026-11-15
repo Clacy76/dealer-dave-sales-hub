@@ -7,6 +7,7 @@ import { PHOTO_BULK_INTAKE_ENABLED, PHOTO_CANARY_INTAKE_ENABLED, selectCanaryIte
 export const DEALERSYNC_RIGHTS_REFERENCE = "DealerSync written permission — Alex Garcia, November 13, 2026";
 type Ctx = { supabase: any; userId: string };
 export type CanaryItem = { id: string; jobId: string; state: string; attempts: number; error: string | null; width: number | null; height: number | null; bytes: number | null; thumb: string | null; vehicle: string; vin: string; stock: string };
+export type CanaryStatus = { gates: { canary: boolean; bulk: boolean }; key: { key_id: string; label: string; registered_at: string; last_used_at: string | null } | null; authorization: { id: string; reference: string; expiresAt: string } | null; receipt: { id: string; csvHash: string; receivedAt: string; modifiedAt: string; rows: number; matched: number; unmatched: number; absent: number; urlCount: number } | null; jobs: CanaryJob[] };
 export type CanaryJob = { id: string; phase: string; state: string; created_at: string; reviewed_at: string | null; items: CanaryItem[] };
 type LooseRpc = { rpc(name: string, args: Record<string, unknown>): PromiseLike<{ data: any; error: unknown }> };
 
@@ -24,7 +25,7 @@ async function adminRpc(name: string, args: Record<string, unknown>) {
 /** Owner-only status read under RLS, plus short-lived private thumbnails for committed canary photos. */
 export const getPhotoCanaryStatus = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => {
+  .handler(async ({ context }): Promise<CanaryStatus> => {
     const ctx = context as unknown as Ctx;
     await requireHiLineOwner(ctx);
     const sb = ctx.supabase;
@@ -39,7 +40,7 @@ export const getPhotoCanaryStatus = createServerFn({ method: "GET" })
     const vehicleIds = [...new Set((items.data ?? []).map((i: { vehicle_id: string }) => i.vehicle_id))];
     const vehicles = vehicleIds.length ? await sb.from("vehicles").select("id,vin,stock_number,year,make,model").in("id", vehicleIds) : { data: [] };
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const withThumbs: CanaryItem[] = await Promise.all((items.data ?? []).map(async (i: any): Promise<CanaryItem> => {
+    const withThumbs: CanaryItem[] = await Promise.all(((items.data ?? []) as any[]).map(async (i: any): Promise<CanaryItem> => {
       let thumb: string | null = null;
       if (i.state === "committed" && typeof i.storage_path === "string" && i.storage_path.startsWith(`${HILINE_PHOTO_DEALERSHIP}/`)) {
         const signed = await supabaseAdmin.storage.from("vehicle-photos").createSignedUrl(i.storage_path, 600);
@@ -54,7 +55,7 @@ export const getPhotoCanaryStatus = createServerFn({ method: "GET" })
       key: (key.data ?? null) as { key_id: string; label: string; registered_at: string; last_used_at: string | null } | null,
       authorization: auth.data ? { id: auth.data.id, reference: auth.data.rights_reference, expiresAt: auth.data.expires_at } : null,
       receipt: receipt.data ? { id: receipt.data.id, csvHash: receipt.data.content_sha256, receivedAt: receipt.data.received_at, modifiedAt: receipt.data.source_modified_at, rows: review?.rows ?? 0, matched: review?.matched ?? 0, unmatched: review?.unmatched ?? 0, absent: review?.absent ?? 0, urlCount: review?.urlCount ?? 0 } : null,
-      jobs: (jobs.data ?? []).map((j: any): CanaryJob => ({ id: j.id, phase: j.phase, state: j.state, created_at: j.created_at, reviewed_at: j.reviewed_at, items: withThumbs.filter(i => i.jobId === j.id) })),
+      jobs: ((jobs.data ?? []) as any[]).map((j: any): CanaryJob => ({ id: j.id, phase: j.phase, state: j.state, created_at: j.created_at, reviewed_at: j.reviewed_at, items: withThumbs.filter(i => i.jobId === j.id) })),
     };
   });
 
