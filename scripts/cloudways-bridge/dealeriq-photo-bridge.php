@@ -268,11 +268,15 @@ function diq_cmd_photos(array $c): void {
 if (PHP_SAPI === 'cli' && realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
     diq_require_ext();
     $c = diq_config();
-    match ($argv[1] ?? '') {
+    // Some hosts set register_argc_argv=Off, leaving $argv empty; fall back to $_SERVER and an env override.
+    $diqArgs = $GLOBALS['argv'] ?? $_SERVER['argv'] ?? [];
+    $diqCmd = strtolower(trim((string)($diqArgs[1] ?? getenv('DEALERIQ_BRIDGE_CMD') ?: '')));
+    if ($diqCmd === '' && !ini_get('register_argc_argv')) diq_fail("This server's PHP has register_argc_argv=Off, so the command word was not received. Run: php -d register_argc_argv=1 dealeriq-photo-bridge.php keygen   (or: DEALERIQ_BRIDGE_CMD=keygen php dealeriq-photo-bridge.php)");
+    match ($diqCmd) {
         'keygen' => diq_keygen($c),
         'ping' => diq_cmd_ping($c),
         'source' => diq_cmd_source($c),
         'photos' => diq_cmd_photos($c),
-        default => diq_fail('Usage: php dealeriq-photo-bridge.php keygen|ping|source|photos'),
+        default => diq_fail('Usage: php dealeriq-photo-bridge.php keygen|ping|source|photos (received: "' . $diqCmd . '")'),
     };
 }
