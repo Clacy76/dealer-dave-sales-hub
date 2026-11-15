@@ -263,10 +263,12 @@ function diq_cmd_tick(array $c): void {
     $s = is_file($file) ? (json_decode((string)file_get_contents($file), true) ?: []) : [];
     $now = new DateTimeImmutable('now');
     if (diq_daily_due($now, $s['day'] ?? null) && time() >= ($s['retryAt'] ?? 0)) {
+        $s['retryAt'] = time() + 900;
+        file_put_contents($file, json_encode($s), LOCK_EX); chmod($file, 0600);
         $res = diq_cmd_daily($c);
         if (in_array($res['state'] ?? '', ['synced', 'already_synced', 'disabled'], true)) {
             $s['day'] = $now->setTimezone(new DateTimeZone('America/Chicago'))->format('Y-m-d');
-            $s['workUntil'] = time() + 7200;
+            $s['workUntil'] = ($res['state'] ?? '') === 'disabled' ? 0 : time() + 20 * 3600;
         } else $s['retryAt'] = time() + 900;
         file_put_contents($file, json_encode($s), LOCK_EX); chmod($file, 0600);
     }

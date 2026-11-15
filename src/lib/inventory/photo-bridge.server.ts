@@ -129,6 +129,9 @@ export async function handlePhotoBridge(request: Request, rawOp: string) {
         if (vehicle.error) throw new Error("Vehicle lookup failed");
         return Response.json({ ...lease, phase: job.phase, vin: vehicle.data.vin, stock: vehicle.data.stock_number });
       }
+      const waiting = await admin.from("photo_transfer_items").select("id").eq("dealership_id", HILINE_PHOTO_DEALERSHIP).in("state", ["queued", "leased", "stored"]).limit(1);
+      if (waiting.error) throw new Error("Photo queue status unavailable");
+      if (waiting.data?.length) return Response.json({ state: "waiting_retry" });
       return Response.json({ state: "idle" });
     }
     if (op === "fail") {
