@@ -5,7 +5,7 @@ return [
     // Absolute OS path of the DealerSync delivery. Confirm with: ls -l <path>
     'sourcePath' => '/home/master/applications/cudggbtdfk/public_html/data/dealersync-dealeriq.csv',
     // DealerIQ address that serves the bridge endpoints (stable preview address until publishing is approved).
-    'baseUrl' => 'https://project--5255f90f-be74-43ae-a104-bcbbed2984a9-dev.lovable.app',
+    'baseUrl' => 'https://newlook.dealeriq.co',
     // Ed25519 private key file, created by `keygen` with 0600 permissions. Never copy it anywhere.
     'keyFile' => __DIR__ . '/private/bridge.key',
     'stateDir' => __DIR__ . '/state',

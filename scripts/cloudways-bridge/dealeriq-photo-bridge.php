@@ -236,6 +236,49 @@ function diq_cmd_source(array $c): void {
     flock($lock, LOCK_UN);
 }
 
+/** Daily receiver is separate from source: source always remains photo-only. */
+function diq_cmd_daily(array $c): array {
+    $lock = diq_lock($c);
+    $csv = diq_read_csv($c);
+    $modified = gmdate('Y-m-d\TH:i:s\Z', $csv['modified']);
+    [$code, $json] = diq_post($c, 'daily', $csv['body'], 'text/csv; charset=utf-8', ['X-Source-Modified-At: ' . $modified], $modified);
+    flock($lock, LOCK_UN);
+    if ($code !== 200) diq_fail("Daily sync rejected (HTTP {$code}); check DealerIQ daily status.", 2);
+    diq_say('Daily sync: ' . ($json['state'] ?? 'unknown') . '; new photo items ' . ($json['queued'] ?? 0));
+    return $json ?? [];
+}
+
+function diq_daily_due(DateTimeImmutable $now, ?string $completedDay): bool {
+    $local = $now->setTimezone(new DateTimeZone('America/Chicago'));
+    // Spring-forward has no 02:35: run at the first available minute after it (03:00).
+    return $local->format('H:i') >= '02:35' && $local->format('H:i') < '06:00' && $completedDay !== $local->format('Y-m-d');
+}
+
+/** Called each minute, but idle ticks make NO HTTP requests and download NO photos. */
+function diq_cmd_tick(array $c): void {
+    if (!is_dir($c['stateDir'])) mkdir($c['stateDir'], 0700, true);
+    $tick = fopen($c['stateDir'] . '/tick.lock', 'c');
+    if (!$tick || !flock($tick, LOCK_EX | LOCK_NB)) return;
+    $file = $c['stateDir'] . '/daily.json';
+    $s = is_file($file) ? (json_decode((string)file_get_contents($file), true) ?: []) : [];
+    $now = new DateTimeImmutable('now');
+    if (diq_daily_due($now, $s['day'] ?? null) && time() >= ($s['retryAt'] ?? 0)) {
+        $res = diq_cmd_daily($c);
+        if (in_array($res['state'] ?? '', ['synced', 'already_synced', 'disabled'], true)) {
+            $s['day'] = $now->setTimezone(new DateTimeZone('America/Chicago'))->format('Y-m-d');
+            $s['workUntil'] = time() + 7200;
+        } else $s['retryAt'] = time() + 900;
+        file_put_contents($file, json_encode($s), LOCK_EX); chmod($file, 0600);
+    }
+    if (time() < ($s['workUntil'] ?? 0)) {
+        diq_cmd_photos($c);
+        if (is_file($c['stateDir'] . '/photos-idle')) {
+            $s['workUntil'] = 0; file_put_contents($file, json_encode($s), LOCK_EX);
+        }
+    }
+    flock($tick, LOCK_UN);
+}
+
 function diq_cmd_photos(array $c): void {
     $lock = diq_lock($c);
     $csv = diq_read_csv($c);
@@ -245,7 +288,12 @@ function diq_cmd_photos(array $c): void {
     for ($n = 0; $n < max(1, min(1000, (int)$c['photoLimitPerRun'])) && time() < $deadline; $n++) {
         [$code, $lease] = diq_post($c, 'claim', '{}', 'application/json');
         if ($code !== 200 || !is_array($lease)) { diq_say("Claim failed (HTTP {$code}); will try next run."); break; }
-        if (($lease['state'] ?? '') !== 'leased') { diq_say('No approved photo waiting (' . ($lease['state'] ?? 'unknown') . ').'); break; }
+        if (($lease['state'] ?? '') !== 'leased') {
+            diq_say('No approved photo waiting (' . ($lease['state'] ?? 'unknown') . ').');
+            if (($lease['state'] ?? '') === 'idle') touch($c['stateDir'] . '/photos-idle');
+            break;
+        }
+        if (is_file($c['stateDir'] . '/photos-idle')) unlink($c['stateDir'] . '/photos-idle');
         $fail = function (string $why) use ($c, $lease, &$failed) {
             $failed++;
             diq_post($c, 'fail', json_encode(['itemId' => $lease['itemId'], 'leaseToken' => $lease['leaseToken'], 'code' => $why]), 'application/json');
@@ -277,7 +325,9 @@ if (PHP_SAPI === 'cli' && realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE
         'keygen' => diq_keygen($c),
         'ping' => diq_cmd_ping($c),
         'source' => diq_cmd_source($c),
+        'daily' => diq_cmd_daily($c),
+        'tick' => diq_cmd_tick($c),
         'photos' => diq_cmd_photos($c),
-        default => diq_fail('Usage: php dealeriq-photo-bridge.php keygen|ping|source|photos (received: "' . $diqCmd . '")'),
+        default => diq_fail('Usage: php dealeriq-photo-bridge.php keygen|ping|source|photos|daily|tick (received: "' . $diqCmd . '")'),
     };
 }

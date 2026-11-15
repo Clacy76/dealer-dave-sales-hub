@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { DailySyncPolicy } from "./DailySyncPolicy";
 import { approvePhotoCanary, controlPhotoJob, markPhotoCanaryPassed, queuePhotoPhase, getPhotoCanaryStatus, recordPhotoRights, registerPhotoBridgeKey, revokePhotoBridgeKey } from "@/lib/inventory/photo-canary.functions";
 
 type Status = Awaited<ReturnType<typeof getPhotoCanaryStatus>>;
@@ -115,6 +116,7 @@ export function PhotoBridgeCanaryPanel() {
         </div>}
       </li>}
     </ol>}
+    <DailySyncPolicy />
     <div className="flex flex-wrap gap-2"><Button variant="outline" disabled={busy} onClick={() => void refresh()}>Refresh status</Button></div>
     {error && <p role="alert" className="text-destructive">{error}</p>}
     <p>Photos stay private until you approve them for display. Cars missing from the feed are never hidden or deleted.</p>
