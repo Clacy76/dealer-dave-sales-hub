@@ -53,5 +53,5 @@ export function dealerScopeErrors(headers: string[], rows: string[][], expected:
 }
 
 export function photoColumns(headers: string[]) {
-  return headers.filter(h => /^(photos?|images?|photo[\s_-]*urls?|image[\s_-]*urls?|picture[\s_-]*urls?)$/i.test(h.trim()));
+  return headers.filter(h => /^(photos?|images?|photo[\s_-]*urls?(?:[\s_-]*list)?|image[\s_-]*urls?|picture[\s_-]*urls?)$/i.test(h.trim()));
 }
