@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BRIDGE_SKEW_SECONDS, bridgeCanonical, bridgeKeyId, bridgePhaseAllowed, base64ToBytes, parseBridgeHeaders, selectCanaryItems, sha256Hex, verifyBridgeSignature } from "./photo-bridge";
+import { BRIDGE_SKEW_SECONDS, bridgeCanonical, bridgeKeyId, bridgePhaseAllowed, buildCoverItems, buildGalleryBatches, base64ToBytes, parseBridgeHeaders, selectCanaryItems, sha256Hex, verifyBridgeSignature } from "./photo-bridge";
 import { jpegDimensions, photoReceiptSchema } from "./photo-ingestion";
 
 // Produced by scripts/cloudways-bridge/test.php with real PHP sodium + GD (cross-language interop fixture).
@@ -36,10 +36,22 @@ describe("Cloudways bridge protocol", () => {
     expect(photoReceiptSchema.safeParse({ jobId: crypto.randomUUID(), itemId: crypto.randomUUID(), leaseToken: crypto.randomUUID(), contentHash: "a".repeat(64), width: 64, height: 48, bytes: 10, sanitizer: "other" }).success).toBe(false);
   });
 
-  it("serves only the three-car test; full covers and galleries stay locked", () => {
+  it("serves only known phases (database still requires owner-passed test and typed approval)", () => {
     expect(bridgePhaseAllowed("canary")).toBe(true);
-    expect(bridgePhaseAllowed("covers")).toBe(false);
-    expect(bridgePhaseAllowed("galleries")).toBe(false);
+    expect(bridgePhaseAllowed("covers")).toBe(true);
+    expect(bridgePhaseAllowed("galleries")).toBe(true);
+    expect(bridgePhaseAllowed("delete")).toBe(false);
+  });
+  it("builds covers for available cars only and galleries in bounded 10-car batches", () => {
+    const h = (n: number) => n.toString(16).padStart(64, "0");
+    const items = Array.from({ length: 25 }, (_, v) => [0, 1, 2].map(o => ({ vehicleId: `v${String(v).padStart(2, "0")}`, vin: "", stock: "", sourceHash: h(v * 10 + o + 1), ordinal: o }))).flat();
+    const available = new Set(items.map(i => i.vehicleId).filter(id => id !== "v03"));
+    const covers = buildCoverItems(items, available);
+    expect(covers).toHaveLength(24);
+    expect(covers.every(c => c.ordinal === 0)).toBe(true);
+    const batches = buildGalleryBatches(items, available);
+    expect(batches.map(b => b.length)).toEqual([20, 20, 8]);
+    expect(batches.flat().some(i => i.ordinal === 0 || i.vehicleId === "v03")).toBe(false);
   });
 
   it("picks exactly three distinct vehicles' cover photos", () => {
