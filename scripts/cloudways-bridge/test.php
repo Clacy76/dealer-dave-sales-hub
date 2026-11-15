@@ -3,6 +3,12 @@ declare(strict_types=1);
 // Offline tests for dealeriq-photo-bridge.php. No network, no real feed. Run: php -d zend.assertions=1 -d assert.exception=1 test.php
 require __DIR__ . '/dealeriq-photo-bridge.php';
 
+assert(!diq_daily_due(new DateTimeImmutable('2026-11-16T08:34:00Z'), null), 'winter before 02:35 not due');
+assert(diq_daily_due(new DateTimeImmutable('2026-11-16T08:35:00Z'), null), 'winter 02:35 CST due');
+assert(diq_daily_due(new DateTimeImmutable('2026-07-16T07:35:00Z'), null), 'summer 02:35 CDT due');
+assert(!diq_daily_due(new DateTimeImmutable('2026-07-16T07:35:00Z'), '2026-07-16'), 'once per Central day');
+assert(diq_daily_due(new DateTimeImmutable('2027-03-14T08:00:00Z'), null), 'missing spring 02:35 runs at 03:00');
+
 $dir = sys_get_temp_dir() . '/diq-bridge-test-' . bin2hex(random_bytes(4));
 mkdir($dir, 0700, true);
 $c = ['keyFile' => "$dir/private/bridge.key", 'stateDir' => "$dir/state"];

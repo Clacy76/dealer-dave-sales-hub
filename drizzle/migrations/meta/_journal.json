@@ -477,6 +477,20 @@
       "when": 1794772620816,
       "tag": "0067_photo_bulk_phases",
       "breakpoints": true
+    },
+    {
+      "idx": 68,
+      "version": "7",
+      "when": 1794775015140,
+      "tag": "0068_hiline_daily_owner_policy",
+      "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "7",
+      "when": 1794775043039,
+      "tag": "0069_hiline_daily_delta_photos",
+      "breakpoints": true
     }
   ]
 }

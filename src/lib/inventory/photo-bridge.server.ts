@@ -4,6 +4,7 @@ import { HILINE_PHOTO_DEALERSHIP } from "./photo-csv";
 import { PHOTO_UPLOAD_BYTES, jpegDimensions, photoReceiptSchema } from "./photo-ingestion";
 import { persistSanitizedPhoto, type PhotoIntakePorts } from "./photo-ingestion.server";
 import { verifyPhotoSource } from "./photo-source";
+import { centralDeliveryDay, prepareDailyRows } from "./daily-sync";
 import { BRIDGE_OPS, BRIDGE_SANITIZER, bridgeCanonical, bridgePhaseAllowed, parseBridgeHeaders, sha256Hex, verifyBridgeSignature, type BridgeOp } from "./photo-bridge";
 
 export const HILINE_PHOTO_SOURCE_ID = "b263d5d7-9659-488f-939d-7d558c1d2297";
@@ -77,11 +78,11 @@ async function ownedItem(admin: Admin, itemId: string) {
 export async function handlePhotoBridge(request: Request, rawOp: string) {
   if (!(BRIDGE_OPS as readonly string[]).includes(rawOp)) return Response.json({ error: "Unknown operation" }, { status: 404 });
   const op = rawOp as BridgeOp;
-  const limit = op === "source" ? SOURCE_LIMIT : op === "bytes" ? PHOTO_UPLOAD_BYTES : 4096;
+  const limit = op === "source" || op === "daily" ? SOURCE_LIMIT : op === "bytes" ? PHOTO_UPLOAD_BYTES : 4096;
   const body = await readBoundedBody(request, limit);
   if (!body) return Response.json({ error: "Request too large" }, { status: 413 });
   const receiptHeader = op === "bytes" ? request.headers.get("x-photo-receipt") ?? "" : "";
-  const extra = op === "source" ? request.headers.get("x-source-modified-at") ?? "" : receiptHeader;
+  const extra = op === "source" || op === "daily" ? request.headers.get("x-source-modified-at") ?? "" : receiptHeader;
   const { supabaseAdmin: admin } = await import("@/integrations/supabase/client.server");
   try {
     await authenticate(admin, request, op, body, extra);
@@ -90,22 +91,50 @@ export async function handlePhotoBridge(request: Request, rawOp: string) {
     return Response.json({ error: "Bridge authentication unavailable" }, { status: 503 });
   }
   try {
+    if (op === "daily") {
+      const policy = await admin.from("feed_daily_policies").select("enabled").eq("source_id", HILINE_PHOTO_SOURCE_ID).maybeSingle();
+      if (policy.error) throw new Error("Daily policy unavailable");
+      if (!policy.data?.enabled) return Response.json({ state: "disabled" });
+      if (!centralDeliveryDay(extra)) {
+        await admin.from("feed_daily_policies").update({ last_error: "Waiting for today's Central-time DealerSync delivery; no inventory changed" }).eq("source_id", HILINE_PHOTO_SOURCE_ID);
+        return Response.json({ state: "waiting_for_delivery" });
+      }
+      if (!request.headers.get("content-type")?.startsWith("text/csv")) throw new Error("CSV required");
+      const held = await holdPhotoSource(admin, body, extra, null);
+      const saved = await admin.from("feed_source_activation").select("headers,mapping").eq("source_id", HILINE_PHOTO_SOURCE_ID).single();
+      if (saved.error) throw new Error("Mapping unavailable");
+      const headers = z.array(z.string()).parse(saved.data.headers);
+      const mapping = z.record(z.string(), z.string()).parse(saved.data.mapping);
+      const rows = prepareDailyRows(new TextDecoder("utf-8", { fatal: true }).decode(body), headers, mapping);
+      const result = await call(admin, "commit_hiline_daily", { p_source: HILINE_PHOTO_SOURCE_ID, p_receipt: held.receiptId, p_rows: rows });
+      // Refresh exact VIN+stock proofs after newly inserted vehicles, then queue only unseen hashes.
+      const refreshed = await holdPhotoSource(admin, body, extra, null);
+      const photos = await call(admin, "queue_hiline_daily_photos", { p_source: HILINE_PHOTO_SOURCE_ID, p_receipt: refreshed.receiptId });
+      return Response.json({ ...result, ...photos });
+    }
     if (op === "ping") return Response.json({ state: "bridge_key_accepted", dealership: "HiLineMotors", canary: bridgePhaseAllowed("canary"), bulk: bridgePhaseAllowed("covers") });
     if (op === "source") {
       if (!request.headers.get("content-type")?.startsWith("text/csv")) throw new Error("CSV required");
       return Response.json(await holdPhotoSource(admin, body, extra, null));
     }
     if (op === "claim") {
-      const jobs = await admin.from("photo_transfer_jobs").select("id,owner_id,phase,state").eq("dealership_id", HILINE_PHOTO_DEALERSHIP).in("state", ["queued", "running"]).order("created_at").limit(20);
+      const jobs = await admin.from("photo_transfer_jobs").select("id,owner_id,phase,state,daily_source_id").eq("dealership_id", HILINE_PHOTO_DEALERSHIP).in("state", ["queued", "running", "partial"]).order("created_at").limit(500);
       if (jobs.error) throw new Error("Job lookup failed");
       for (const job of jobs.data ?? []) {
         if (!bridgePhaseAllowed(job.phase)) continue;
+        if (job.daily_source_id) {
+          const policy = await admin.from("feed_daily_policies").select("enabled,photos,owner_id").eq("source_id", job.daily_source_id).maybeSingle();
+          if (!policy.data?.enabled || policy.data.photos === "off" || policy.data.owner_id !== job.owner_id) continue;
+        }
         const lease = await call(admin, "photo_transfer_claim", { p_owner: job.owner_id, p_job: job.id });
         if (lease?.state !== "leased") { if (lease?.state === "busy") return Response.json({ state: "busy" }); continue; }
         const vehicle = await admin.from("vehicles").select("vin,stock_number").eq("id", lease.vehicleId).eq("dealership_id", HILINE_PHOTO_DEALERSHIP).single();
         if (vehicle.error) throw new Error("Vehicle lookup failed");
         return Response.json({ ...lease, phase: job.phase, vin: vehicle.data.vin, stock: vehicle.data.stock_number });
       }
+      const waiting = await admin.from("photo_transfer_items").select("id").eq("dealership_id", HILINE_PHOTO_DEALERSHIP).in("state", ["queued", "leased", "stored"]).limit(1);
+      if (waiting.error) throw new Error("Photo queue status unavailable");
+      if (waiting.data?.length) return Response.json({ state: "waiting_retry" });
       return Response.json({ state: "idle" });
     }
     if (op === "fail") {
@@ -138,6 +167,10 @@ export async function handlePhotoBridge(request: Request, rawOp: string) {
     };
     return Response.json(await persistSanitizedPhoto(ports, receipt, body, job.owner_id));
   } catch {
+    if (op === "daily") {
+      await admin.from("feed_daily_policies").update({ last_error: "Daily sync failed: inspect mapping, identity, delivery or photo authorization" }).eq("source_id", HILINE_PHOTO_SOURCE_ID);
+      await admin.from("audit_events").insert({ dealership_id: HILINE_PHOTO_DEALERSHIP, action: "feed.daily_failed", entity: "feed_source", entity_id: HILINE_PHOTO_SOURCE_ID, details: { error: "Daily bridge sync rejected; inventory transaction not confirmed" } });
+    }
     // Never echo source URLs, database errors or identities.
     return Response.json({ error: "Bridge operation rejected; check owner job status" }, { status: 422 });
   }
