@@ -40,5 +40,18 @@ php dealeriq-photo-bridge.php photos    # stores 3 cover photos privately
 Refresh the panel: the three stored covers appear with VIN and stock. Click
 **Approve these 3 for vehicle galleries** only if they are correct.
 
+## All cars (after the three-car test is approved)
+1. Upload the new `dealeriq-photo-bridge.php` over the old one. In `config.php`, set `'photoLimitPerRun' => 300,` and add `'runSeconds' => 240,`.
+2. Run `php -d register_argc_argv=1 dealeriq-photo-bridge.php source` once. This refreshes the unmatched and missing car lists in DealerIQ.
+3. In DealerIQ, confirm the test, type the approval phrase and queue covers. Then run `photos` by hand once and check the panel.
+4. Turn on the schedule (Cloudways → Application → Cron Job Management → Advanced). Both lines use the flock lock and only process photos the owner has approved:
+```
+15 7 * * * cd /home/master/applications/cudggbtdfk/private_html/dealeriq-bridge && php -d register_argc_argv=1 dealeriq-photo-bridge.php source >> state/bridge.log 2>&1
+*/5 * * * * cd /home/master/applications/cudggbtdfk/private_html/dealeriq-bridge && php -d register_argc_argv=1 dealeriq-photo-bridge.php photos >> state/bridge.log 2>&1
+```
+5. When covers finish, approve them for display, then queue full galleries and approve each finished batch. Failed photos retry up to three times, waiting longer each time (1, 4 and 16 minutes). After that, the panel lists them by car and offers Retry.
+
+The bridge never edits or moves the DealerSync CSV, and it never deletes or hides cars. A new daily CSV only adds photos the owner queues.
+
 ## Not yet enabled
 Full 237-car covers, galleries and the daily cron are deliberately locked until the three test photos are reviewed.
