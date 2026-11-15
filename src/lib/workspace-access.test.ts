@@ -1,6 +1,20 @@
 import { describe, it, expect } from "vitest";
-import { canDeskDeals, canPrintInventory, canOpenDealerPath } from "./workspace-access";
+import { canDeskDeals, canPrintInventory, canOpenDealerPath, isConsultantDealerPath } from "./workspace-access";
 describe("role-specific workspaces", () => {
+  it("consultants can reach Trade-Ins and Inspect Vehicle through both layout checks", () => {
+    for (const suffix of ["/trade-ins", "/inspect"]) {
+      expect(canOpenDealerPath(["consultant"], "/d/x" + suffix, "/d/x")).toBe(true);
+      expect(isConsultantDealerPath("/d/x" + suffix, "/d/x")).toBe(true);
+      expect(canOpenDealerPath([], "/d/x" + suffix, "/d/x")).toBe(false);
+    }
+  });
+  it("shared consultant paths do not grant management or another dealership shell", () => {
+    for (const suffix of ["/deals", "/settings", "/team", "/integrations", "/trade-ins-admin", "/inspect-admin"]) {
+      expect(isConsultantDealerPath("/d/x" + suffix, "/d/x")).toBe(false);
+      expect(canOpenDealerPath(["consultant"], "/d/x" + suffix, "/d/x")).toBe(false);
+    }
+    expect(isConsultantDealerPath("/d/other/inspect", "/d/x")).toBe(false);
+  });
   it("salespeople cannot open desking or printing tools", () => {
     expect(canDeskDeals(["consultant"])).toBe(false);
     expect(canPrintInventory(["consultant"])).toBe(false);
