@@ -50,6 +50,16 @@ def run(origin, job_id, folder, activated, limit, interval, transport=request):
     for _ in range(limit):
         claim = transport(origin, '/api/public/photos/hiline/jobs', token, json.dumps({'action':'claim','jobId':job_id}).encode(), {'Content-Type':'application/json'})
         if claim.get('state') != 'leased': return claim.get('state')
+        try:
+            upload_claim(origin, claim, folder, token, secret, transport)
+        except Exception:
+            failure = {k: claim[k] for k in ('jobId', 'itemId', 'leaseToken')}
+            failure['action'] = 'fail'
+            transport(origin, '/api/public/photos/hiline/jobs', token, json.dumps(failure).encode(), {'Content-Type': 'application/json'})
+        time.sleep(interval)
+    return 'bounded_batch_complete'
+
+def upload_claim(origin, claim, folder, token, secret, transport):
         vehicle = str(uuid.UUID(claim['vehicleId']))
         digest = claim['sourceHash']
         if len(digest)!=64 or any(c not in '0123456789abcdef' for c in digest): raise ValueError('Digest rejected')
@@ -67,8 +77,6 @@ def run(origin, job_id, folder, activated, limit, interval, transport=request):
         signature = hmac.new(secret.encode(), signing_text(r).encode(), hashlib.sha256).hexdigest()
         result = transport(origin, '/api/public/photos/hiline/bytes', token, data, {'Content-Type':'image/jpeg','X-Photo-Receipt':json.dumps(r,separators=(',',':')),'X-Photo-Signature':signature})
         if result.get('state') not in ('committed_private','already_committed'): raise ValueError('Unconfirmed completion')
-        time.sleep(interval)
-    return 'bounded_batch_complete'
 
 if __name__ == '__main__':
     parser=argparse.ArgumentParser()
