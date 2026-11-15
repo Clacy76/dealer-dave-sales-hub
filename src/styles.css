@@ -593,11 +593,6 @@
   --success: oklch(0.43 0.09 155);
   --success-foreground: oklch(0.99 0 0);
   --input: oklch(0.57 0.012 250);
-  --canvas-paper: var(--card);
-  --canvas-photo-veil: oklch(0.98 0.002 250 / 0.72);
-  --dashboard-glass: var(--card);
-  --shell-photo-tint: color-mix(in oklab, var(--shell-sidebar) 90%, transparent);
-  --shell-toolbar-glass: var(--shell-header);
 }
 :root[data-theme="dark"] {
   --warning: oklch(0.84 0.12 85);
@@ -607,17 +602,15 @@
   --destructive: oklch(0.76 0.14 27);
   --destructive-foreground: oklch(0.18 0.015 27);
   --input: oklch(0.64 0.012 250);
-  --canvas-paper: var(--card);
-  --canvas-photo-veil: oklch(0.12 0.012 250 / 0.82);
   --kpi-blue: oklch(0.79 0.1 250);
   --kpi-teal: oklch(0.8 0.1 190);
   --kpi-green: oklch(0.8 0.1 152);
   --kpi-purple: oklch(0.8 0.1 295);
 }
 .workspace-content { color: var(--foreground); }
-.dashboard-photo-canvas .workspace-content { background: var(--canvas-paper); }
+.dashboard-photo-canvas .workspace-content { background: transparent; }
 .dashboard-photo-canvas .editorial-home { --muted-foreground: var(--canvas-muted); }
-.ai-team-section { background: var(--card); }
+.ai-team-section { background: color-mix(in oklab, var(--card) 93%, transparent); }
 input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), textarea, select, [role="combobox"] {
   background-color: var(--background); color: var(--foreground); border-color: var(--input);
 }
@@ -628,4 +621,5 @@ select option { background: var(--popover); color: var(--popover-foreground); }
 }
 :is(input, textarea, select, button, a):focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
 .workspace-sidebar :is(svg, span), .workspace-toolbar :is(svg, span) { opacity: 1; }
-.photo-review-surface { background: var(--card); color: var(--card-foreground); padding-inline: 1rem; }
+.photo-review-surface { color: var(--foreground); }
+.assistant-speech-bubble :is(button, svg) { color: var(--card-foreground); }
