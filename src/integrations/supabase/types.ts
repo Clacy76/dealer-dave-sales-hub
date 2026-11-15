@@ -3402,6 +3402,71 @@ export type Database = {
           },
         ]
       }
+      photo_bridge_keys: {
+        Row: {
+          dealership_id: string
+          id: string
+          key_id: string
+          label: string
+          last_used_at: string | null
+          public_key: string
+          registered_at: string
+          registered_by: string
+          revoked_at: string | null
+          revoked_by: string | null
+        }
+        Insert: {
+          dealership_id: string
+          id?: string
+          key_id: string
+          label?: string
+          last_used_at?: string | null
+          public_key: string
+          registered_at?: string
+          registered_by: string
+          revoked_at?: string | null
+          revoked_by?: string | null
+        }
+        Update: {
+          dealership_id?: string
+          id?: string
+          key_id?: string
+          label?: string
+          last_used_at?: string | null
+          public_key?: string
+          registered_at?: string
+          registered_by?: string
+          revoked_at?: string | null
+          revoked_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "photo_bridge_keys_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      photo_bridge_nonces: {
+        Row: {
+          key_id: string
+          nonce: string
+          seen_at: string
+        }
+        Insert: {
+          key_id: string
+          nonce: string
+          seen_at?: string
+        }
+        Update: {
+          key_id?: string
+          nonce?: string
+          seen_at?: string
+        }
+        Relationships: []
+      }
       photo_transfer_authorizations: {
         Row: {
           active: boolean
@@ -5316,6 +5381,10 @@ export type Database = {
         }
         Returns: string
       }
+      photo_transfer_authorize: {
+        Args: { p_dealership: string; p_rights: string }
+        Returns: Json
+      }
       photo_transfer_claim: {
         Args: { p_job: string; p_owner: string }
         Returns: Json
@@ -5426,6 +5495,10 @@ export type Database = {
           title: string
         }[]
       }
+      register_photo_bridge_key: {
+        Args: { p_dealership: string; p_label?: string; p_public_key: string }
+        Returns: Json
+      }
       renquest_admin_revoke_guard: {
         Args: { _is_owner: boolean; _other_admins: number }
         Returns: string
@@ -5468,6 +5541,7 @@ export type Database = {
           vehicle_title: string
         }[]
       }
+      revoke_photo_bridge_key: { Args: { p_dealership: string }; Returns: Json }
       save_feed_source_activation: {
         Args: {
           _consent_confirmed: boolean

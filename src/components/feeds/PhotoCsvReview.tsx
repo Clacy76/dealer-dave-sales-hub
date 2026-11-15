@@ -8,6 +8,8 @@ import { useServerFn } from "@tanstack/react-start";
 import { getOwnerPhotoTransferStatus } from "@/lib/inventory/photo-transfer.functions";
 import { preparePhotoTransfer } from "@/lib/inventory/photo-transfer";
 import { PhotoImportPreparation } from "./PhotoImportPreparation";
+import { PhotoBridgeCanaryPanel } from "./PhotoBridgeCanaryPanel";
+import { HILINE_PHOTO_DEALERSHIP } from "@/lib/inventory/photo-csv";
 
 export function PhotoCsvReview({ dealershipId }: { dealershipId: string }) {
   const [text, setText] = useState("");
@@ -66,6 +68,7 @@ export function PhotoCsvReview({ dealershipId }: { dealershipId: string }) {
     <h2 className="text-xl font-semibold">DealerSync photos · Local review</h2>
     <p>DealerSync photo download, storage and display permission confirmed November 13 by Alex Garcia, as reported by Curtis Lacy. No provider rate restrictions. Photos have not been imported.</p>
     <p>The vehicle replacement imports no photos. Re-select the same CSV to check its actual photo columns. The CSV stays in your browser; no images are requested and no saved records change.</p>
+    {dealershipId === HILINE_PHOTO_DEALERSHIP && <PhotoBridgeCanaryPanel />}
     <Input aria-label="Photo review CSV" type="file" accept=".csv,text/csv" onChange={e => void choose(e.target.files?.[0])} />
     {!!headers.length && <>
       <fieldset className="grid gap-2 sm:grid-cols-3"><legend className="mb-2 text-sm">Actual photo URL columns</legend>{headers.map((h, i) => <label key={i} className="flex items-start gap-2 text-sm"><Checkbox checked={columns.includes(h)} onCheckedChange={v => { setColumns(c => v === true ? [...c, h] : c.filter(x => x !== h)); setReview(null); }} />{h}</label>)}</fieldset>

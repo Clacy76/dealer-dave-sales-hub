@@ -32,7 +32,7 @@ export const photoReceiptSchema = z.object({
   jobId: z.string().uuid(), itemId: z.string().uuid(), leaseToken: z.string().uuid(),
   contentHash: digest, width: z.number().int().min(16).max(12000), height: z.number().int().min(16).max(12000),
   bytes: z.number().int().min(1).max(PHOTO_UPLOAD_BYTES),
-  sanitizer: z.literal("pillow-rgb-jpeg-v1"),
+  sanitizer: z.enum(["pillow-rgb-jpeg-v1", "php-gd-rgb-jpeg-v1"]),
 }).strict().refine(r => r.width * r.height <= 24_000_000, "Pixel limit");
 export type PhotoReceipt = z.infer<typeof photoReceiptSchema>;
 

@@ -1,20 +1,37 @@
 <?php
 declare(strict_types=1);
-require __DIR__ . '/dealersync-push.php';
+// Offline tests for dealeriq-photo-bridge.php. No network, no real feed. Run: php -d zend.assertions=1 -d assert.exception=1 test.php
+require __DIR__ . '/dealeriq-photo-bridge.php';
 
-$dir = sys_get_temp_dir() . '/dealeriq-bridge-test-' . bin2hex(random_bytes(4));
-if (!mkdir($dir, 0700, true)) throw new RuntimeException('Fixture setup failed');
-$file = $dir . '/dealersync-dealeriq.csv';
-$csv = "DealerID,VIN,Stock,Year,Make,Model\r\nHiLineMotors,1HGCM82633A004352,A1,2003,Honda,Accord\r\n";
-file_put_contents($file, $csv);
-$headers = ['DealerID','VIN','Stock','Year','Make','Model'];
-$read = bridge_read_stable_csv($file, $headers, 0, 0);
-assert($read['body'] === $csv);
-assert($read['sha256'] === hash('sha256', $csv));
-assert(bridge_delivery_id($read['sha256']) === bridge_delivery_id(hash('sha256', $csv)));
-assert(bridge_signature('fixture-only', '1800000000', $csv) === hash_hmac('sha256', '1800000000.' . $csv, 'fixture-only'));
-assert(strlen(bridge_signature('fixture-only', '1800000000', $csv)) === 64);
+$dir = sys_get_temp_dir() . '/diq-bridge-test-' . bin2hex(random_bytes(4));
+mkdir($dir, 0700, true);
+$c = ['keyFile' => "$dir/private/bridge.key", 'stateDir' => "$dir/state"];
+ob_start(); diq_keygen($c); $out = ob_get_clean();
+preg_match('~^([A-Za-z0-9+/]{43}=)$~m', $out, $m);
+assert(isset($m[1]), 'public key printed');
+assert((fileperms($c['keyFile']) & 0777) === 0600, 'key 0600');
+assert((fileperms(dirname($c['keyFile'])) & 0777) === 0700, 'dir 0700');
+$sk = diq_secret_key($c);
+$pk = base64_decode($m[1]);
+assert(sodium_crypto_sign_publickey_from_secretkey($sk) === $pk);
+$msg = diq_canonical('/api/public/photos/hiline/bridge/ping', 1800000000, 'abcdefabcdefabcdef', '{}', '');
+assert(sodium_crypto_sign_verify_detached(sodium_crypto_sign_detached($msg, $sk), $msg, $pk));
+assert(diq_key_id($sk) === substr(hash('sha256', $pk), 0, 16));
 
-unlink($file);
-rmdir($dir);
-echo "PASS byte-preserving read, exact headers, deterministic delivery and HMAC fixture\n";
+$cell = 'https://images.dealersync.com/a/1.jpg|https://images.dealersync.com/a/2.jpg| https://images.dealersync.com/a/1.jpg';
+assert(diq_photo_tokens($cell) === ['https://images.dealersync.com/a/1.jpg', 'https://images.dealersync.com/a/2.jpg']);
+$rows = [['DealerId','VIN','Stock #','Photo Url List'], ['HiLineMotors','1HGCM82633A004352','A1',$cell]];
+assert(diq_find_photo_url($rows, '1HGCM82633A004352', 'a1', 1, hash('sha256', 'https://images.dealersync.com/a/2.jpg')) === 'https://images.dealersync.com/a/2.jpg');
+assert(diq_find_photo_url($rows, '1HGCM82633A004352', 'A1', 1, str_repeat('0', 64)) === null, 'hash mismatch rejected');
+assert(diq_find_photo_url($rows, '1HGCM82633A004352', 'B9', 0, hash('sha256', 'https://images.dealersync.com/a/1.jpg')) === null, 'stock must match');
+assert(diq_download('https://evil.example.com/x.jpg') === null && diq_download('http://images.dealersync.com/x.jpg') === null, 'host/scheme pinned');
+
+$im = imagecreatetruecolor(3000, 2000); imagefill($im, 0, 0, imagecolorallocate($im, 30, 90, 160));
+ob_start(); imagejpeg($im, null, 90); $raw = ob_get_clean();
+$raw = "\xFF\xD8\xFF\xE1\x00\x08Exif\x00\x00" . substr($raw, 2); // inject EXIF
+$s = diq_sanitize($raw);
+assert($s !== null && $s['width'] === 2400 && $s['height'] === 1600, 'downscaled');
+assert(!str_contains($s['bytes'], 'Exif') && !str_contains($s['bytes'], 'CREATOR'), 'metadata stripped');
+file_put_contents("$dir/out.jpg", $s['bytes']);
+fwrite(STDOUT, json_encode(['publicKey' => $m[1], 'message' => $msg, 'signature' => base64_encode(sodium_crypto_sign_detached($msg, $sk)), 'jpeg' => "$dir/out.jpg"]) . "\n");
+echo "PASS keygen perms, Ed25519 signing, token mirror, VIN+stock+hash lookup, host pinning, sanitize+strip\n";

@@ -463,6 +463,13 @@
       "when": 1794766418751,
       "tag": "0065_photo_intake_explicit_privileges",
       "breakpoints": true
+    },
+    {
+      "idx": 66,
+      "version": "7",
+      "when": 1794767498867,
+      "tag": "0066_photo_bridge_keys_and_replay",
+      "breakpoints": true
     }
   ]
 }
