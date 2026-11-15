@@ -25,7 +25,7 @@ describe("DealerSync direct snapshot protection", () => {
     // Synthetic identities and paths, not the unavailable November 15 source file.
     const rows = Array.from({ length: 237 }, (_, i) => ({ vin: `1HGCM8263${String(i).padStart(8, "0")}`, stock_number: `TEST${i}`, price: null, status: "available" }));
     const text = "DealerId,VIN,Stock,Year,Make,Model,Photo Url List\n" + rows.map((r, i) => {
-      const count = i === 0 ? 36 : i === 1 ? 87 : i < 161 ? 54 : 53;
+      const count = i === 0 ? 36 : i === 1 ? 87 : i < 159 ? 54 : 53;
       return `HiLineMotors,${r.vin},${r.stock_number},2003,Honda,Accord,${Array.from({ length: count }, (_, j) => `https://images.dealersync.com/test-${i}/${j}.jpg`).join("|")}`;
     }).join("\n");
     const r = review(text, { ...setup, photosAuthorized: true }, rows.slice(0, 233));

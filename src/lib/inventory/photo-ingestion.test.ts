@@ -10,7 +10,7 @@ const ports = (): PhotoIntakePorts => ({ claim: vi.fn(), prepare: vi.fn().mockRe
 describe("HiLine private intake", () => {
   it("accepts current 237 covers and all 12735 gallery items beyond the stale 12556 limit", () => {
     const covers = Array.from({ length: 237 }, (_, n) => ({ vehicleId: id(n + 1), sourceHash: n.toString(16).padStart(64, "0"), ordinal: 0 }));
-    const gallery = covers.flatMap((c, n) => Array.from({ length: n === 0 ? 36 : n === 1 ? 87 : n < 161 ? 54 : 53 }, (_, ordinal) => ({ ...c, ordinal, sourceHash: (n * 100 + ordinal).toString(16).padStart(64, "0") })));
+    const gallery = covers.flatMap((c, n) => Array.from({ length: n === 0 ? 36 : n === 1 ? 87 : n < 159 ? 54 : 53 }, (_, ordinal) => ({ ...c, ordinal, sourceHash: (n * 100 + ordinal).toString(16).padStart(64, "0") })));
     const base = { dealershipId: HILINE_PHOTO_DEALERSHIP, providerDealerId: "HiLineMotors", host: "images.dealersync.com", csvHash: "a".repeat(64), authorizationId: id(1) };
     expect(selectPhotoPhase(covers, "covers")).toMatchObject({ selected: 237, expected: 237, ready: true });
     expect(photoJobSchema.safeParse({ ...base, phase: "covers", confirmation: "APPROVE CURRENT FEED COVERS", items: covers }).success).toBe(true);
