@@ -1,0 +1,2 @@
+# Deal authority
+- `capabilities.ts` is an isolated executable policy specification, not live authorization; integrate only after matching database policies, scoped grants, limits and audited transitions pass isolated validation, so frontend checks never imply security completion.
