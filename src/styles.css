@@ -612,12 +612,12 @@
 .dashboard-photo-canvas .editorial-home { --muted-foreground: var(--canvas-muted); }
 .ai-team-section { background: color-mix(in oklab, var(--card) 93%, transparent); }
 input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), textarea, select, [role="combobox"] {
-  background-color: var(--background); color: var(--foreground); border-color: var(--input);
+  color: var(--foreground); border-color: var(--input);
 }
 input::placeholder, textarea::placeholder { color: var(--muted-foreground); opacity: 1; }
 select option { background: var(--popover); color: var(--popover-foreground); }
 :is(button, input, textarea, select):disabled, [role="menuitem"][data-disabled], [role="option"][data-disabled] {
-  opacity: 1; color: var(--muted-foreground); background-color: var(--muted); background-image: none;
+  opacity: 1; color: var(--muted-foreground);
 }
 :is(input, textarea, select, button, a):focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
 .workspace-sidebar :is(svg, span), .workspace-toolbar :is(svg, span) { opacity: 1; }
@@ -635,7 +635,9 @@ select option { background: var(--popover); color: var(--popover-foreground); }
   --overlay-text-halo: #17212B;
 }
 .photo-review-surface :is(p, label, legend),
-.dashboard-photo-canvas .editorial-home :is(p, span, label, li, time).text-muted-foreground,
+.workspace-content :is(p, span, label, li, time).text-muted-foreground:not(.sr-only),
+.workspace-content :is(p, label, legend):not(.sr-only),
+.workspace-content :is(input, textarea, select, [role="combobox"]),
 .dashboard-photo-canvas .editorial-home > p[role="alert"],
 .dashboard-photo-canvas .editorial-home [role="status"].text-xs {
   color: var(--overlay-text);
