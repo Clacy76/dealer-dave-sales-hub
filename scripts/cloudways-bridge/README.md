@@ -49,6 +49,15 @@ Refresh the panel: the three stored covers appear with VIN and stock. Click
 
 The bridge never edits or moves the DealerSync CSV, and it never deletes or hides cars. `source` still only stores/compares the feed; `daily` is the separate policy-authorized inventory operation.
 
+## If approved batches are queued but `tick` is silent
+
+Upload the current `dealeriq-photo-bridge.php`; older versions only processed photos after a cron-started `daily`, not after a manual `daily` or a newly approved gallery batch. Keep `config.php`, `private/bridge.key`, `state/` and the existing cron unchanged. To process one bounded batch immediately with the already-installed compatible bridge, run:
+```sh
+cd /home/master/applications/cudggbtdfk/private_html/dealeriq-bridge
+php -d register_argc_argv=1 dealeriq-photo-bridge.php photos
+```
+The current script also discovers approved batches every five minutes while idle and arms photo work after a manual `daily`.
+
 ## Daily inventory + delta photos at 02:35 America/Chicago
 
 These files are prepared in the project, not installed remotely. Publish the new DealerIQ code before using `daily`/`tick`; the older production receiver does not support them.
