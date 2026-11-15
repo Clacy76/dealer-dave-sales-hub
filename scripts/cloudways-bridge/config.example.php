@@ -13,6 +13,7 @@ return [
     'minAgeSeconds' => 300,
     'stableSeconds' => 5,
     'maxBytes' => 15 * 1024 * 1024,
-    // Photos processed per `photos` run. Only the owner-approved three-car test is served right now.
-    'photoLimitPerRun' => 3,
+    // Max photos per `photos` run and max seconds per run (cron runs every 5 minutes; keep runSeconds below 270).
+    'photoLimitPerRun' => 300,
+    'runSeconds' => 240,
 ];
