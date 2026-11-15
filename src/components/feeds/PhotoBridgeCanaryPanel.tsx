@@ -23,7 +23,7 @@ export function PhotoBridgeCanaryPanel() {
   const statusRef = useRef(statusFn);
   statusRef.current = statusFn;
   const refresh = useCallback(async () => {
-    try { setStatus(await statusRef.current()); setError(""); } catch { setError("Bridge status could not be read. Owner access is required."); }
+    try { const next = await statusRef.current(); console.info("[bridge-panel] status", JSON.stringify(next).slice(0, 200)); setStatus(next); setError(""); } catch (e) { console.warn("[bridge-panel] failed", e); setError("Bridge status could not be read. Owner access is required."); }
   }, []);
   useEffect(() => { void refresh(); }, [refresh]);
 
