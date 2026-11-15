@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { IMPORT_FIELDS } from "@/lib/inventory/csv";
 import { autoMapFeed, mappingToNames, parseFeed } from "@/lib/feeds/parse";
-import { reviewInventorySnapshot, SNAPSHOT_MAX_BYTES } from "@/lib/feeds/snapshot";
+import { reviewInventorySnapshot, resolvePhotoColumn, SNAPSHOT_MAX_BYTES } from "@/lib/feeds/snapshot";
 import { getStagedFeedStatus, saveStagedFeedReview } from "@/lib/feeds/staged-feed.functions";
 
 type Provider = "DealerSync" | "vAuto";
@@ -73,7 +73,7 @@ export function CloudwaysBridgeSetup({ dealershipId, sources, onChanged, provide
       const parsed = parseFeed(await next.text(), format);
       setHeaders(parsed.headers);
       setMapping(mappingToNames(autoMapFeed(parsed.headers), parsed.headers));
-      setPhotoColumn(parsed.headers.find(h => /photo|image|picture|img/i.test(h)) ?? "");
+      setPhotoColumn(resolvePhotoColumn(parsed.headers, provider) || parsed.headers.find(h => /photo|image|picture|img/i.test(h)) || "");
     } catch (e) { setHeaders([]); setMapping({}); setMessage(e instanceof Error ? e.message : "Feed file could not be parsed"); }
   }
 
@@ -101,7 +101,7 @@ export function CloudwaysBridgeSetup({ dealershipId, sources, onChanged, provide
     try {
       await saveReview({ data: {
         sourceId: selected, dealershipId, provider, providerDealerId: dealerId.trim(),
-        fileName: fileName.trim(), format, headers, mapping, imageColumn: photoColumn,
+        fileName: fileName.trim(), format, headers, mapping, imageColumn: resolvePhotoColumn(headers, provider, photoColumn),
         minRows: Number(minRows), maxMissingPercent: Number(maxMissing), fullSnapshotConfirmed: true,
         consent: true, photosAuthorized,
       } });
@@ -140,7 +140,7 @@ export function CloudwaysBridgeSetup({ dealershipId, sources, onChanged, provide
         <label className="text-sm">{format.toUpperCase()} file<Input aria-label={`${provider} mapping file`} type="file" accept={format === "csv" ? ".csv,text/csv" : ".xml,application/xml,text/xml"} onChange={e => void choose(e.target.files?.[0] ?? null)} /></label>
         <label className="text-sm">Exact provider DealerID<Input value={dealerId} placeholder={provider === "vAuto" ? "Required from authorized sample" : undefined} onChange={e => { setDealerId(e.target.value); resetReview(); }} /></label>
         <label className="text-sm">Source last modified<Input type="datetime-local" value={modified} onChange={e => setModified(e.target.value)} /></label>
-        <label className="text-sm">Photo column (provenance only)<select className="mt-1 block h-9 w-full rounded-md border bg-background p-2" value={photoColumn} onChange={e => setPhotoColumn(e.target.value)}><option value="">None</option>{headers.map(h => <option key={h} value={h}>{h}</option>)}</select></label>
+        <label className="text-sm">Photo column (provenance only)<select className="mt-1 block h-9 w-full rounded-md border bg-background p-2" value={photoColumn} onChange={e => { setPhotoColumn(e.target.value); resetReview(); }}><option value="">Auto-detect exact DealerSync header</option>{headers.map(h => <option key={h} value={h}>{h}</option>)}</select></label>
         <label className="text-sm">Minimum valid rows<Input type="number" min={1} max={5000} value={minRows} onChange={e => setMinRows(e.target.value)} /></label>
         <label className="text-sm">Maximum missing %<Input type="number" min={0} max={25} step="0.1" value={maxMissing} onChange={e => setMaxMissing(e.target.value)} /></label>
       </div>
@@ -148,7 +148,7 @@ export function CloudwaysBridgeSetup({ dealershipId, sources, onChanged, provide
       <div className="space-y-2 text-sm">
         <label className="flex items-start gap-2"><Checkbox checked={fullConfirmed} onCheckedChange={v => { setFullConfirmed(v === true); resetReview(); }} />This is the complete active inventory for this rooftop, not a partial or changing export.</label>
         <label className="flex items-start gap-2"><Checkbox checked={consent} onCheckedChange={v => { setConsent(v === true); resetReview(); }} />I authorize this {provider}-to-DealerIQ rooftop delivery and mapping review.</label>
-        <label className="flex items-start gap-2"><Checkbox checked={photosAuthorized} onCheckedChange={v => setPhotosAuthorized(v === true)} />Photo URLs are authorized for provenance. They are never fetched or published by this pipeline.</label>
+        <label className="flex items-start gap-2"><Checkbox checked={photosAuthorized} onCheckedChange={v => { setPhotosAuthorized(v === true); resetReview(); }} />Photo URLs are authorized for provenance. They are never fetched or published by this pipeline.</label>
       </div>
       <div className="flex flex-wrap gap-3"><Button variant="outline" disabled={busy} onClick={runReview}>Validate local {format.toUpperCase()} · no import</Button><Button disabled={busy || !review?.snapshotValidated} onClick={save}>Save owner mapping · keep inactive</Button></div>
       {review && <div className="text-sm" role="status"><p><b>{review.snapshotValidated ? "Clean dry-run · not activation" : "Held"}</b> · {review.validRows}/{review.totalRows} valid · {review.duplicates} duplicates · {review.headers.length} columns</p><p>{review.diff.adds} new · {review.diff.priceChanges} price changes · {review.diff.same} unchanged · {review.diff.notInFeed} absent · {review.diff.conflicts} conflicts · {review.photoUrls} photo URLs counted</p>{review.blockers.length > 0 && <ul className="list-disc pl-5 text-destructive">{review.blockers.map(b => <li key={b}>{b}</li>)}</ul>}</div>}

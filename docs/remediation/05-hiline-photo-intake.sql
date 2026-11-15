@@ -63,7 +63,7 @@ DECLARE j uuid; a public.photo_transfer_authorizations; i jsonb; n integer; sele
 BEGIN
  selected_phase:=p_manifest->>'phase'; n:=jsonb_array_length(p_manifest->'items');
  IF (p_manifest->>'dealershipId')::uuid<>dealer OR p_manifest->>'providerDealerId'<>'HiLineMotors' OR p_manifest->>'host'<>'images.dealersync.com' OR NOT public.has_dealership_role(p_owner,dealer,ARRAY['owner']::public.dealership_role[]) THEN RAISE EXCEPTION 'Scope rejected'; END IF;
- IF selected_phase NOT IN ('canary','covers','galleries') OR n NOT BETWEEN 1 AND 12556 OR (selected_phase='canary' AND n<>3) OR p_manifest->>'confirmation'<>(CASE selected_phase WHEN 'canary' THEN 'APPROVE 3 COVER TEST' WHEN 'covers' THEN 'APPROVE 233 COVERS' ELSE 'APPROVE FULL GALLERIES' END) THEN RAISE EXCEPTION 'Phase rejected'; END IF;
+ IF selected_phase NOT IN ('canary','covers','galleries') OR n NOT BETWEEN 1 AND 500000 OR (selected_phase='canary' AND n<>3) OR (SELECT count(DISTINCT value->>'vehicleId') FROM jsonb_array_elements(p_manifest->'items'))>5000 OR p_manifest->>'confirmation'<>(CASE selected_phase WHEN 'canary' THEN 'APPROVE 3 COVER TEST' WHEN 'covers' THEN 'APPROVE CURRENT FEED COVERS' ELSE 'APPROVE FULL GALLERIES' END) THEN RAISE EXCEPTION 'Phase rejected'; END IF;
  SELECT * INTO STRICT a FROM public.photo_transfer_authorizations WHERE id=(p_manifest->>'authorizationId')::uuid FOR UPDATE;
  IF NOT a.active OR a.expires_at<=now() OR a.dealership_id<>dealer OR (selected_phase<>'canary' AND NOT a.isolated_test_passed) THEN RAISE EXCEPTION 'Rights/test blocked'; END IF;
  -- Worst-case budget is reviewed per phase; actual committed bytes also checked under the authorization lock.

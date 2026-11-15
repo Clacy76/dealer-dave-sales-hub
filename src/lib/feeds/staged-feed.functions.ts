@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { LIVE_FEED_INGESTION_ENABLED, requireReleaseGate } from "@/lib/release-gates";
 import { checkedHeaderMapping, headerFingerprint, stagedReviewSchema } from "./staged";
+import { resolvePhotoColumn } from "./snapshot";
 
 type Ctx = { supabase: import("@supabase/supabase-js").SupabaseClient<import("@/integrations/supabase/types").Database>; userId: string; claims: Record<string, unknown> };
 
@@ -61,12 +62,13 @@ export const saveStagedFeedReview = createServerFn({ method: "POST" })
     const source = await requireOwner(context, data.sourceId, data.dealershipId);
     if (source.transport !== "webhook_push" || (source.format !== "csv" && source.format !== "xml") || source.format !== data.format || source.import_mode !== "snapshot") throw new Error("Use a matching signed CSV or XML push source in full-snapshot mode");
     checkedHeaderMapping(data.headers, data.mapping);
-    if (data.imageColumn && !data.headers.includes(data.imageColumn)) throw new Error("Selected photo column is missing");
+    const imageColumn = resolvePhotoColumn(data.headers, data.provider, data.imageColumn);
+    if (imageColumn && !data.headers.includes(imageColumn)) throw new Error("Selected photo column is missing");
     const headerSha256 = await headerFingerprint(data.headers);
     const { error } = await context.supabase.rpc("save_feed_source_activation" as never, {
       _source_id: data.sourceId, _provider: data.provider, _provider_dealer_id: data.providerDealerId,
       _file_name: data.fileName, _format: data.format, _headers: data.headers, _header_sha256: headerSha256,
-      _mapping: data.mapping, _image_column: data.imageColumn, _min_rows: data.minRows,
+      _mapping: data.mapping, _image_column: imageColumn, _min_rows: data.minRows,
       _max_missing_percent: data.maxMissingPercent, _full_snapshot_confirmed: data.fullSnapshotConfirmed,
       _consent_confirmed: data.consent, _photos_authorized: data.photosAuthorized,
     } as never);

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { snapshotSetupSchema, reviewInventorySnapshot, mapImageUrls } from "./snapshot";
+import { snapshotSetupSchema, reviewInventorySnapshot, mapImageUrls, resolvePhotoColumn } from "./snapshot";
 
 const setup = snapshotSetupSchema.parse({ dealershipId: "18e41ad9-fe06-407b-9533-d02c7c1830b9", provider: "DealerSync", providerDealerId: "HiLineMotors", consent: true, fullSnapshotConfirmed: true });
 const now = Date.parse("2026-11-12T01:16:00Z");
@@ -9,6 +9,31 @@ const existing = [{ vin: "1HGCM82633A004352", stock_number: "A1", price: null, s
 const review = (text = csv, options = setup, rows = existing, time = stamp) => reviewInventorySnapshot(text, options, rows, time, now);
 
 describe("DealerSync direct snapshot protection", () => {
+  it("prefers the exact Photo Url List header, preserves explicit mappings and never guesses vAuto", () => {
+    expect(resolvePhotoColumn(["Photo Count", "Photo Url List"], "DealerSync")).toBe("Photo Url List");
+    expect(resolvePhotoColumn(["Photo Url List", "Images"], "DealerSync", "Images")).toBe("Images");
+    expect(resolvePhotoColumn(["Photo Url List"], "vAuto")).toBe("");
+  });
+  it("keeps all 87 pipe-delimited images in their original gallery order", () => {
+    const urls = Array.from({ length: 87 }, (_, i) => `https://images.dealersync.com/${i}.jpg`);
+    expect(mapImageUrls(urls.join("|"))).toEqual({ urls, rejected: 0 });
+  });
+  it("accepts exactly 100 photos per vehicle", () => {
+    expect(mapImageUrls(Array.from({ length: 100 }, (_, i) => `https://images.dealersync.com/${i}.jpg`).join("|")).urls).toHaveLength(100);
+  });
+  it("counts a synthetic 237-row / 12735-image snapshot and reconciles 233 old rows without writing", () => {
+    // Synthetic identities and paths, not the unavailable November 15 source file.
+    const rows = Array.from({ length: 237 }, (_, i) => ({ vin: `1HGCM8263${String(i).padStart(8, "0")}`, stock_number: `TEST${i}`, price: null, status: "available" }));
+    const text = "DealerId,VIN,Stock,Year,Make,Model,Photo Url List\n" + rows.map((r, i) => {
+      const count = i === 0 ? 36 : i === 1 ? 87 : i < 159 ? 54 : 53;
+      return `HiLineMotors,${r.vin},${r.stock_number},2003,Honda,Accord,${Array.from({ length: count }, (_, j) => `https://images.dealersync.com/test-${i}/${j}.jpg`).join("|")}`;
+    }).join("\n");
+    const r = review(text, { ...setup, photosAuthorized: true }, rows.slice(0, 233));
+    expect(r.totalRows).toBe(237); expect(r.validRows).toBe(237); expect(r.photoUrls).toBe(12735);
+    expect(r.diff).toMatchObject({ adds: 4, same: 233, notInFeed: 0, conflicts: 0 });
+    expect(r.photoMappings).toHaveLength(237); expect(r.snapshotValidated).toBe(true);
+    expect(r.inventoryWritten).toBe(false); expect(r.photosImported).toBe(false);
+  });
   it("preserves 54 gallery URLs instead of truncating at 40", () => {
     const urls = Array.from({length:54},(_,i)=>`https://images.dealersync.com/${i}`);
     expect(mapImageUrls(JSON.stringify(urls))).toEqual({urls,rejected:0});
