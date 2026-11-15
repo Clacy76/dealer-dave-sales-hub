@@ -258,6 +258,7 @@ function diq_cmd_daily(array $c): array {
     [$code, $json] = diq_post($c, 'daily', $csv['body'], 'text/csv; charset=utf-8', ['X-Source-Modified-At: ' . $modified], $modified);
     flock($lock, LOCK_UN);
     if ($code !== 200) diq_fail("Daily sync rejected (HTTP {$code}); check DealerIQ daily status.", 2);
+    if (!is_dir($c['stateDir'])) mkdir($c['stateDir'], 0700, true);
     $file = $c['stateDir'] . '/daily.json';
     $s = is_file($file) ? (json_decode((string)file_get_contents($file), true) ?: []) : [];
     $now = time();
