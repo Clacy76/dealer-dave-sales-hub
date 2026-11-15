@@ -622,3 +622,4 @@ select option { background: var(--popover); color: var(--popover-foreground); }
 :is(input, textarea, select, button, a):focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
 .workspace-sidebar :is(svg, span), .workspace-toolbar :is(svg, span) { opacity: 1; }
 .photo-review-surface { color: var(--foreground); }
+.assistant-speech-bubble :is(button, svg) { color: var(--card-foreground); }
