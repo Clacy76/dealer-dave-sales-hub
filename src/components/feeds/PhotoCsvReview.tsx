@@ -62,7 +62,7 @@ export function PhotoCsvReview({ dealershipId }: { dealershipId: string }) {
     } catch (e) { setError(e instanceof Error ? e.message : "Photo review failed."); }
     finally { setBusy(false); }
   }
-  return <section aria-label="DealerSync photo review" className="mb-8 space-y-4 border-y py-6">
+  return <section aria-label="DealerSync photo review" className="photo-review-surface mb-8 space-y-4 border-y py-6">
     <h2 className="text-xl font-semibold">DealerSync photos · Local review</h2>
     <p className="text-sm text-muted-foreground">DealerSync photo download, storage and display permission confirmed November 13 by Alex Garcia, as reported by Curtis Lacy. No provider rate restrictions. Photos have not been imported.</p>
     <p className="text-sm text-muted-foreground">The vehicle replacement imports no photos. Re-select the same CSV to check its actual photo columns. The CSV stays in your browser; no images are requested and no saved records change.</p>

@@ -1,4 +1,5 @@
 # Roadmap
+- [ ] Complete exhaustive platform contrast audit across all routes, palettes and populated/modal states; shared repair and 12-route Day/Night ratio checks, mobile integrations, actual theme/reload persistence and six preference tests passed. See docs/contrast-audit-2026-11-15.md; no full WCAG certification or publication claimed.
 - [ ] Implement clarified Owner/GM/GSM/Sales Manager/F&I server permissions and consultant submit/status projection — executable isolated specification and six rule tests added; live role grants/policies/limits/audits remain blocked by unconfirmed hosted isolation. Shared manager helper unchanged.
 - [x] Reconcile unapplied staging proposal with installed inactive-review contract: removed obsolete duplicate table/save function; 59 targeted TS and 10 Python tests passed, build OK. No hosted schema/storage provisioning or real-photo canary executed.
 - [x] Nov 15 17:22 readback confirms HiLine saved review: DealerSync / HiLineMotors, exact Photo Url List, 29 headers, inactive with no activation actor/time. Staging receipts/photo jobs remain absent; no import or activation executed.
