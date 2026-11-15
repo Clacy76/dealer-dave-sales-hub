@@ -31,3 +31,9 @@ Curtis reports Alex Garcia's November 13 written confirmation: download/store/di
 Upload the current `dealersync-dealeriq.csv` privately, or securely provision the approved read-only feed pickup. Do not paste credentials or private source URLs into chat. Then validate actual headers and exact identities, provision/validate the existing intake in isolation, run a three-cover canary, inspect the resulting real galleries and recheck counts before any deployment or scheduling.
 
 Owner review screen (preview changes not published): https://newlook.dealeriq.co/d/18e41ad9-fe06-407b-9533-d02c7c1830b9/integrations
+
+## Tests actually run
+- 73 affected TypeScript tests passed; 10 isolated Python tests passed. No real image network request or storage write.
+- Signed-in owner screen checked at desktop and 390px mobile; source-rights confirmation visible, no horizontal overflow or browser page errors. Intake returned 503 as expected.
+- Latest automatic compilation entry: build OK at 16:42:49 UTC. Earlier errors were corrected.
+- Modified SQL proposal was not applied or rerun against a disposable database this turn. Real source/storage/gallery end-to-end remains unverified.
