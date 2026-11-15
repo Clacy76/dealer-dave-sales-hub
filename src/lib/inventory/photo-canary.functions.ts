@@ -66,7 +66,7 @@ export const registerPhotoBridgeKey = createServerFn({ method: "POST" })
     // line that still includes surrounding text as long as exactly one 44-character key is present.
     const raw = String((d as { publicKey?: unknown } | null)?.publicKey ?? "").slice(0, 2000);
     const compact = raw.replace(/[\s\u200B-\u200D\uFEFF\u00A0]/g, "");
-    const found = /^[A-Za-z0-9+/]{43}=$/.test(compact) ? [compact] : (raw.match(/[A-Za-z0-9+/]{43}=/g) ?? []);
+    const found = /^[A-Za-z0-9+/]{43}=$/.test(compact) ? [compact] : (compact.match(/[A-Za-z0-9+/]{43}=/g) ?? []);
     if (found.length !== 1) throw new Error("Paste only the 44-character public key line (it ends with =).");
     return { publicKey: found[0] };
   })
