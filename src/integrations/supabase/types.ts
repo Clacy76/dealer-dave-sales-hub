@@ -5597,6 +5597,10 @@ export type Database = {
           title: string
         }[]
       }
+      queue_hiline_daily_photos: {
+        Args: { p_receipt: string; p_source: string }
+        Returns: Json
+      }
       register_photo_bridge_key: {
         Args: { p_dealership: string; p_label?: string; p_public_key: string }
         Returns: Json
