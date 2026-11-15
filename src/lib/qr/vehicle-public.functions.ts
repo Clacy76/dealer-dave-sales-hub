@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { isQrToken } from "./safe-target";
-import { publicVehicleView, type PublicVehicleView } from "./vehicle-public";
+import { publicVehicleView, vehiclePhotosVisible, type PublicVehicleView } from "./vehicle-public";
 
 /** Public: safe display fields for an available vehicle by permanent token. Price only when the dealer marked it public; photos only if approved. */
 export const qrVehicleDetails = createServerFn({ method: "GET" })
@@ -13,6 +13,7 @@ export const qrVehicleDetails = createServerFn({ method: "GET" })
     const a = supabaseAdmin as any;
     const { data: v } = await a.from("vehicles").select("id, dealership_id, year, make, model, trim_level, vin, stock_number, mileage, price, msrp, exterior_color, interior_color, condition, status, engine, transmission, drivetrain, fuel_type, listed_options, public_visible").eq("public_token", data.token).maybeSingle();
     if (!v) return null;
+    if (!vehiclePhotosVisible(v)) return publicVehicleView(v, []);
     const { data: photos } = await a.from("vehicle_photos").select("storage_path").eq("vehicle_id", v.id).eq("dealership_id", v.dealership_id).eq("approved", true).order("position").limit(6);
     const urls: string[] = [];
     const prefix = `${v.dealership_id}/${v.id}/`;

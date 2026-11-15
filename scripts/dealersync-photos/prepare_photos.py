@@ -14,6 +14,7 @@ import time
 from pathlib import Path
 from urllib.parse import urlsplit
 from PIL import Image
+from PIL import ImageOps
 
 HOST = "images.dealersync.com"
 DEALER = "18e41ad9-fe06-407b-9533-d02c7c1830b9"
@@ -74,8 +75,10 @@ def sanitize(data, mime):
         w, h = img.size
         if min(w, h) < 16 or max(w, h) > 12000 or w * h > 24_000_000: raise ValueError("Image dimension limit")
         img.load()
-        clean = Image.new("RGB", img.size)
-        clean.paste(img.convert("RGB"))
+        oriented = ImageOps.exif_transpose(img)
+        clean = Image.new("RGB", oriented.size)
+        clean.paste(oriented.convert("RGB"))
+        w, h = clean.size
         out = io.BytesIO(); clean.save(out, "JPEG", quality=88)
         if len(out.getvalue()) > MAX_BYTES: raise ValueError("Sanitized image exceeds byte limit")
         return out.getvalue(), w, h
@@ -98,12 +101,20 @@ def run(manifest, output, approved, limit):
             saved = json.loads(receipt.read_text())
             if hashlib.sha256(target.read_bytes()).hexdigest() == saved.get("contentHash"): continue
         try:
-            (data, w, h), ip = retrieve(source)
+            for attempt in range(3):
+                try:
+                    (data, w, h), ip = retrieve(source)
+                    break
+                except Exception:
+                    if attempt == 2: raise
+                    time.sleep(2 ** attempt)
             tmp = target.with_suffix(".part"); tmp.write_bytes(data); tmp.replace(target)
             record = {"vehicleId": vehicle, "sourceHash": digest, "contentHash": hashlib.sha256(data).hexdigest(), "ordinal": item["ordinal"], "width": w, "height": h, "bytes": len(data), "host": HOST, "connectedIp": ip, "approvedForPublic": False}
             tmp = receipt.with_suffix(".part"); tmp.write_text(json.dumps(record)); tmp.replace(receipt)
+            folder.joinpath(digest + ".failure.json").unlink(missing_ok=True)
         except Exception:
             failures += 1  # Never emit source URL, provider error or identity.
+            folder.joinpath(digest + ".failure.json").write_text(json.dumps({"sourceHash": digest, "ordinal": item["ordinal"], "attempts": 3, "errorCode": "SOURCE_OR_SANITIZATION_FAILED"}))
         time.sleep(0.5)  # sequential, <=2 requests/second; rerun resumes completed receipts.
     return failures
 

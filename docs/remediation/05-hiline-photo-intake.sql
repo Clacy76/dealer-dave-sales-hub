@@ -63,7 +63,7 @@ DECLARE j uuid; a public.photo_transfer_authorizations; i jsonb; n integer; sele
 BEGIN
  selected_phase:=p_manifest->>'phase'; n:=jsonb_array_length(p_manifest->'items');
  IF (p_manifest->>'dealershipId')::uuid<>dealer OR p_manifest->>'providerDealerId'<>'HiLineMotors' OR p_manifest->>'host'<>'images.dealersync.com' OR NOT public.has_dealership_role(p_owner,dealer,ARRAY['owner']::public.dealership_role[]) THEN RAISE EXCEPTION 'Scope rejected'; END IF;
- IF selected_phase NOT IN ('canary','covers','galleries') OR n<>(CASE selected_phase WHEN 'canary' THEN 3 WHEN 'covers' THEN 233 ELSE 12556 END) OR p_manifest->>'confirmation'<>(CASE selected_phase WHEN 'canary' THEN 'APPROVE 3 COVER TEST' WHEN 'covers' THEN 'APPROVE 233 COVERS' ELSE 'APPROVE FULL GALLERIES' END) THEN RAISE EXCEPTION 'Phase rejected'; END IF;
+ IF selected_phase NOT IN ('canary','covers','galleries') OR n NOT BETWEEN 1 AND 12556 OR (selected_phase='canary' AND n<>3) OR p_manifest->>'confirmation'<>(CASE selected_phase WHEN 'canary' THEN 'APPROVE 3 COVER TEST' WHEN 'covers' THEN 'APPROVE 233 COVERS' ELSE 'APPROVE FULL GALLERIES' END) THEN RAISE EXCEPTION 'Phase rejected'; END IF;
  SELECT * INTO STRICT a FROM public.photo_transfer_authorizations WHERE id=(p_manifest->>'authorizationId')::uuid FOR UPDATE;
  IF NOT a.active OR a.expires_at<=now() OR a.dealership_id<>dealer OR (selected_phase<>'canary' AND NOT a.isolated_test_passed) THEN RAISE EXCEPTION 'Rights/test blocked'; END IF;
  -- Worst-case budget is reviewed per phase; actual committed bytes also checked under the authorization lock.
@@ -151,7 +151,7 @@ BEGIN
  SELECT * INTO STRICT i FROM public.photo_transfer_items WHERE id=p_item FOR UPDATE;
  j:=public.photo_transfer_guard(p_owner,i.job_id);
  IF i.state='committed' THEN RETURN jsonb_build_object('state','committed'); END IF;
- IF i.lease_token<>p_lease THEN RAISE EXCEPTION 'Lease rejected'; END IF;
+ IF i.lease_token<>p_lease OR i.lease_until<=now() OR i.state NOT IN ('leased','stored') THEN RAISE EXCEPTION 'Lease rejected'; END IF;
  UPDATE public.photo_transfer_items SET state=CASE WHEN attempts>=3 THEN 'failed' ELSE 'queued' END,error_code='UPLOAD_OR_COMMIT_UNCONFIRMED',retry_at=now()+interval '30 seconds'*attempts,lease_until=NULL WHERE id=i.id;
  RETURN jsonb_build_object('state','retry_recorded');
 END $$;

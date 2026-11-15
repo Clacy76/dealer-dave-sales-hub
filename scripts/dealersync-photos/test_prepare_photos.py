@@ -8,6 +8,16 @@ from PIL import Image
 import prepare_photos as p
 
 class PhotoSafety(unittest.TestCase):
+    def test_retries_and_records_redacted_failure_then_resumes(self):
+        source = "https://images.dealersync.com/private-source"
+        digest = hashlib.sha256(source.encode()).hexdigest()
+        manifest = {"dealershipId":p.DEALER,"providerDealerId":"HiLineMotors","host":p.HOST,"items":[{"vehicleId":"00000000-0000-4000-8000-000000000001","sourceUrl":source,"sourceHash":digest,"ordinal":0}]}
+        with tempfile.TemporaryDirectory() as folder, patch.object(p,"retrieve",side_effect=ValueError("private error")) as fetch, patch.object(p.time,"sleep"):
+            self.assertEqual(p.run(manifest,Path(folder),True,3),1)
+            self.assertEqual(fetch.call_count,3)
+            record = next(Path(folder).glob("*/*.failure.json")).read_text()
+            self.assertNotIn(source,record); self.assertNotIn("private error",record)
+            self.assertIn('"attempts": 3',record)
     def test_dns_private_and_mixed_blocked(self):
         for ips in [["127.0.0.1"], ["93.184.216.34", "10.0.0.1"]]:
             with patch.object(p.socket, "getaddrinfo", return_value=[(0,0,0,0,(ip,443)) for ip in ips]):

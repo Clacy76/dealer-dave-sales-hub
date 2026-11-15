@@ -2,6 +2,7 @@ import { z } from "zod";
 import { parseFeed, mappingFromNames, autoMapFeed, mappingToNames } from "./parse";
 import { validateRows } from "@/lib/inventory/csv";
 import { dealerScopeErrors, inventoryDiff, type InventoryIdentity } from "@/lib/inventory/review";
+import { diagnosePhotoCell } from "@/lib/inventory/photo-csv";
 
 export const SNAPSHOT_VERSION = "2026-11-12.v1";
 export const SNAPSHOT_MAX_BYTES = 15 * 1024 * 1024;
@@ -20,9 +21,11 @@ export type SnapshotSetup = z.infer<typeof snapshotSetupSchema>;
 
 /** Provenance only: never fetched, rendered or promoted to approved vehicle photos. */
 export function mapImageUrls(raw: string): { urls: string[]; rejected: number } {
-  const tokens = raw.split(/[|;\n]/).map(s => s.trim()).filter(Boolean);
-  const urls: string[] = []; let rejected = Math.max(0, tokens.length - 40);
-  for (const token of tokens.slice(0, 40)) {
+  const tokens = diagnosePhotoCell(raw).tokens;
+  const urls: string[] = []; let rejected = 0;
+  // Fail the complete cell rather than silently losing gallery photos after the old 40-item cap.
+  if (tokens.length > 100) return { urls, rejected: tokens.length };
+  for (const token of tokens) {
     try {
       const u = new URL(token);
       if (u.protocol !== "https:" || u.username || u.password || u.port || u.hash || u.search || token.length > 2000 || !u.hostname.includes(".") || /^\d/.test(u.hostname) || /(?:^|\.)(localhost|local|internal)$/.test(u.hostname)) throw new Error("Unsafe URL");

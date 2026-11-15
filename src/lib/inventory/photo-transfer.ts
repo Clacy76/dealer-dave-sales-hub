@@ -4,7 +4,7 @@ import { safeFeedUrl } from "../feeds/security";
 
 export const DEALERSYNC_PHOTO_HOST = "images.dealersync.com";
 export const PHOTO_TRANSFER_LIMITS = { perVehicle: 100, batch: 6, bytes: 10 * 1024 * 1024, pixels: 24_000_000, timeoutSeconds: 20 } as const;
-// Explicit code release gate, not a checkbox/secret. No verified provider contract or durable receipt exists yet.
+// Rights confirmed; secure source access, isolated durable validation and deployment remain required.
 export const PRIVATE_PHOTO_IMPORT_ENABLED = false;
 type Identity = { id: string; dealership_id: string; vin: string | null; stock_number: string | null };
 
@@ -21,6 +21,7 @@ export async function preparePhotoTransfer(text: string, columns: string[], exis
   const headers = photoCsvHeaders(text);
   if (!columns.length || columns.some(c => !headers.includes(c)) || new Set(headers).size !== headers.length) throw new Error("Select actual unique photo headers.");
   const body = parseCSV(text).slice(1);
+  if (body.some(row => row.length !== headers.length)) throw new Error("Incomplete CSV row; transfer blocked.");
   const dealerIndex = headers.findIndex(h => /^dealer[\s_-]*id$/i.test(h.trim()));
   if (!body.length || body.length > 5000 || dealerIndex < 0 || body.some(r => r[dealerIndex]?.trim() !== "HiLineMotors")) throw new Error("Exact HiLineMotors DealerID required on every row.");
   const mapping = autoMap(headers);
@@ -33,7 +34,7 @@ export async function preparePhotoTransfer(text: string, columns: string[], exis
     const vin = normalize(row.data.vin), stock = normalize(row.data.stock_number);
     const a = vin ? scoped.filter(v => normalize(v.vin) === vin) : [];
     const b = stock ? scoped.filter(v => normalize(v.stock_number) === stock) : [];
-    if (a.length > 1 || b.length > 1 || (a[0] && b[0] && a[0].id !== b[0].id) || (!a[0] && b[0]?.vin && vin && normalize(b[0].vin) !== vin)) throw new Error("Vehicle identity conflict; transfer blocked.");
+    if (a.length > 1 || b.length > 1 || (a[0] && b[0] && a[0].id !== b[0].id) || (a[0]?.stock_number && stock && normalize(a[0].stock_number) !== stock) || (!a[0] && b[0]?.vin && vin && normalize(b[0].vin) !== vin)) throw new Error("Vehicle identity conflict; transfer blocked.");
     const vehicle = a[0] ?? b[0];
     if (!vehicle) throw new Error("Unmatched vehicle; transfer blocked.");
     const cells = body[row.row_number - 2] ?? [];

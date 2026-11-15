@@ -2,8 +2,11 @@ import { autoMap, parseCSV, validateRows } from "./csv";
 import { approvedFeedUrl, safeFeedUrl } from "../feeds/security";
 
 export const HILINE_PHOTO_DEALERSHIP = "18e41ad9-fe06-407b-9533-d02c7c1830b9";
-// No host or redistribution permission has been verified. Never populated from user input.
-export const PHOTO_SOURCE_APPROVALS: Readonly<Record<string, { hosts: readonly string[]; rightsReference: string }>> = {};
+// Owner-reported written DealerSync confirmation; source scope is not a retrieval/release gate.
+export const DEALERSYNC_PHOTO_RIGHTS = { confirmedOn: "2026-11-13", contact: "Alex Garcia", download: true, store: true, display: true, providerRateLimit: null, validity: "Until dealer deletion or vehicle sale/removal" } as const;
+export const PHOTO_SOURCE_APPROVALS: Readonly<Record<string, { hosts: readonly string[]; rightsReference: string }>> = {
+  [HILINE_PHOTO_DEALERSHIP]: { hosts: ["images.dealersync.com"], rightsReference: "DealerSync Alex Garcia written confirmation 2026-11-13, reported by Curtis Lacy" },
+};
 type Identity = { id: string; dealership_id: string; vin: string | null; stock_number: string | null };
 
 const labels = { single: "Single URL", pipe: "Pipe |", semicolon: "Semicolon ;", comma: "Comma ,", newline: "Newlines", json: "JSON array", other: "Other / malformed" };
@@ -132,7 +135,7 @@ export function reviewPhotoCsv(text: string, selected: string[], separator: stri
         : schemes.other > 0
           ? "Some cells have unsupported syntax. Ask DealerSync for the Photo Url List format/delimiter and explicit HTTPS URLs; do not share raw URLs."
           : urls > 0
-            ? "HTTPS candidates were found. Source-host verification, copying/display rights and protected retrieval are still required; no photos were imported."
+            ? "HTTPS candidates were found. DealerSync rights are confirmed for images.dealersync.com; protected retrieval, durable storage and tested activation remain required. No photos were imported."
             : "No accepted HTTPS candidates yet. Review scheme and rejection counts; this does not establish that photos are missing.";
   return { totalRows: body.length, matched, unmatched, conflicts, rowsWithUrls, urls, rejected, approved, hosts: [...hosts].sort(), columns: selected, schemes, formats, reasons, httpsReasons, structures: [...structures], recommendation, imported: 0, downloadEnabled: false as const };
 }

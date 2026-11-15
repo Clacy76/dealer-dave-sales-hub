@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import { z } from "zod";
 import { readBoundedBody } from "../stips/bounded-body";
 import { HILINE_PHOTO_DEALERSHIP } from "./photo-csv";
 import { PHOTO_BYTE_INGESTION_ENABLED, PHOTO_UPLOAD_BYTES, jpegDimensions, photoJobSchema, photoReceiptSchema, receiptSigningText } from "./photo-ingestion";
@@ -51,7 +52,7 @@ async function rpc(client: ReturnType<typeof createClient>, name: string, args: 
 
 export async function handlePhotoIntake(request: Request, kind: "jobs" | "bytes") {
   // Checked before reading body, auth, storage or database: impossible to execute this turn.
-  if (!PHOTO_BYTE_INGESTION_ENABLED) return Response.json({ state: "BLOCKED", reason: "Written provider terms, isolated validation and final activation required" }, { status: 503 });
+  if (!PHOTO_BYTE_INGESTION_ENABLED) return Response.json({ state: "BLOCKED", reason: "Provider rights confirmed; isolated source/storage validation and tested activation required" }, { status: 503 });
   try {
     const ownerId = await authenticatedOwner(request);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -66,6 +67,10 @@ export async function handlePhotoIntake(request: Request, kind: "jobs" | "bytes"
         return Response.json(await rpc(client, "photo_transfer_create", { p_owner: ownerId, p_manifest: job }));
       }
       if (!/^[a-f0-9-]{36}$/.test(body.jobId ?? "")) throw new Error("Invalid job");
+      if (body.action === "fail") {
+        const failure = z.object({ action: z.literal("fail"), jobId: z.string().uuid(), itemId: z.string().uuid(), leaseToken: z.string().uuid() }).strict().parse(body);
+        return Response.json(await rpc(client, "photo_transfer_fail", { p_owner: ownerId, p_item: failure.itemId, p_lease: failure.leaseToken, p_code: "SOURCE_OR_UPLOAD_UNCONFIRMED" }));
+      }
       if (!["claim", "status", "pause", "review"].includes(body.action)) throw new Error("Invalid action");
       if (body.action === "review" && body.confirmation !== "APPROVE PRIVATE PHOTOS FOR DISPLAY") throw new Error("Explicit review required");
       return Response.json(await rpc(client, `photo_transfer_${body.action}`, { p_owner: ownerId, p_job: body.jobId }));

@@ -4,6 +4,12 @@ import { HILINE_PHOTO_DEALERSHIP as id } from "./photo-csv";
 const existing = [{ id: "vehicle-1", dealership_id: id, vin: null, stock_number: "A1" }];
 const csv = (urls: string, dealer = "HiLineMotors") => `DealerID,Stock #,Photo Url List\n${dealer},A1,${urls}`;
 describe("private HiLine photo transfer preparation", () => {
+  it("rejects a stale stock number even when VIN matches", async () => {
+    await expect(preparePhotoTransfer("DealerID,VIN,Stock #,Photo Url List\nHiLineMotors,1HGCM82633A004352,B2,https://images.dealersync.com/a", ["Photo Url List"], [{ id: "vehicle-1", dealership_id: id, stock_number: "A1", vin: "1HGCM82633A004352" }], id)).rejects.toThrow(/identity conflict/);
+  });
+  it("rejects incomplete photo rows", async () => {
+    await expect(preparePhotoTransfer("DealerID,Stock #,Photo Url List\nHiLineMotors,A1", ["Photo Url List"], existing, id)).rejects.toThrow(/Incomplete/);
+  });
   it("deduplicates per vehicle/source URL and preserves source order without writes", async () => {
     const before = JSON.stringify(existing);
     const r = await preparePhotoTransfer(csv("https://images.dealersync.com/a|https://images.dealersync.com/a|https://images.dealersync.com/b"), ["Photo Url List"], existing, id);

@@ -9,6 +9,14 @@ const existing = [{ vin: "1HGCM82633A004352", stock_number: "A1", price: null, s
 const review = (text = csv, options = setup, rows = existing, time = stamp) => reviewInventorySnapshot(text, options, rows, time, now);
 
 describe("DealerSync direct snapshot protection", () => {
+  it("preserves 54 gallery URLs instead of truncating at 40", () => {
+    const urls = Array.from({length:54},(_,i)=>`https://images.dealersync.com/${i}`);
+    expect(mapImageUrls(JSON.stringify(urls))).toEqual({urls,rejected:0});
+    expect(mapImageUrls(urls.join(","))).toEqual({urls,rejected:0});
+  });
+  it("rejects an oversized gallery without silently dropping items", () => {
+    expect(mapImageUrls(Array.from({length:101},(_,i)=>`https://images.dealersync.com/${i}`).join("|"))).toEqual({urls:[],rejected:101});
+  });
   it("validates a full HiLine snapshot without changing inventory", () => { const r = review(); expect(r.snapshotValidated).toBe(true); expect(r.inventoryWritten).toBe(false); expect(r.missingAction).toBe("review_only"); expect(existing[0]?.vin).toBe("1HGCM82633A004352"); });
   it("rejects another rooftop even with valid vehicles", () => { expect(review(csv.replace("HiLineMotors", "OtherDealer")).snapshotValidated).toBe(false); });
   it("requires exact dealer identity rather than guessing from folder", () => { expect(review(csv.replace("DealerID", "Provider")).blockers).toContain("An exact DealerID column is required before automatic import."); });
