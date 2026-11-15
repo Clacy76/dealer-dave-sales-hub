@@ -19,6 +19,12 @@ export const snapshotSetupSchema = z.object({
 });
 export type SnapshotSetup = z.infer<typeof snapshotSetupSchema>;
 
+/** Exact known DealerSync header wins; never guess a provider schema from similar labels. */
+export function resolvePhotoColumn(headers: string[], provider: string, selected = "") {
+  if (selected) return selected;
+  return provider === "DealerSync" && headers.includes("Photo Url List") ? "Photo Url List" : "";
+}
+
 /** Provenance only: never fetched, rendered or promoted to approved vehicle photos. */
 export function mapImageUrls(raw: string): { urls: string[]; rejected: number } {
   const tokens = diagnosePhotoCell(raw).tokens;
@@ -63,8 +69,9 @@ export function reviewInventorySnapshot(text: string, setup: SnapshotSetup, exis
   if (diff.conflicts) blockers.push("VIN/stock identity conflict with saved inventory.");
   const missingPercent = existing.length ? diff.notInFeed / existing.length * 100 : 0;
   if (missingPercent > setup.maxMissingPercent) blockers.push("Missing-vehicle percentage exceeds the dealer threshold.");
-  const imageIndex = setup.imageColumn ? parsed.headers.indexOf(setup.imageColumn) : -1;
-  if (setup.imageColumn && imageIndex < 0) blockers.push("The mapped photo column is missing.");
+  const imageColumn = resolvePhotoColumn(parsed.headers, setup.provider, setup.imageColumn);
+  const imageIndex = imageColumn ? parsed.headers.indexOf(imageColumn) : -1;
+  if (imageColumn && imageIndex < 0) blockers.push("The mapped photo column is missing.");
   const photos = parsed.rows.map((r, i) => ({ row: i + 2, ...mapImageUrls(imageIndex >= 0 ? r[imageIndex] ?? "" : "") }));
   return { headers: parsed.headers, mapping: names, totalRows: parsed.rows.length, validRows: result.valid.length, errors: [...scopeErrors, ...result.errors].slice(0, 50), duplicates: result.duplicates.length, diff, missingPercent, blockers, snapshotValidated: blockers.length === 0, photoUrls: photos.reduce((n, p) => n + p.urls.length, 0), rejectedPhotoUrls: photos.reduce((n, p) => n + p.rejected, 0), photoMappings: setup.photosAuthorized ? photos.filter(p => p.urls.length) : [], photosImported: false as const, inventoryWritten: false as const, missingAction: "review_only" as const };
 }

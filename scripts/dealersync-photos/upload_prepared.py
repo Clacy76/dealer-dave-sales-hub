@@ -84,6 +84,6 @@ if __name__ == '__main__':
     parser.add_argument('--activate-after-isolated-approval',action='store_true')
     parser.add_argument('--limit',type=int,default=3); parser.add_argument('--approved-interval-seconds',type=float,required=True)
     args=parser.parse_args()
-    if not 1<=args.limit<=12556 or args.approved_interval_seconds<0.5: raise SystemExit('Invalid bounded configuration')
+    if not 1<=args.limit<=500000 or args.approved_interval_seconds<0.5: raise SystemExit('Invalid bounded configuration')
     try: print(run(args.origin,args.job_id,args.folder,args.activate_after_isolated_approval,args.limit,args.approved_interval_seconds))
     except Exception: raise SystemExit('Upload blocked or incomplete; inspect owner job status. No credentials or private source paths logged.')

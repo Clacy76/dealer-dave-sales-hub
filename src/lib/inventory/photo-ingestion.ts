@@ -3,7 +3,8 @@ import { HILINE_PHOTO_DEALERSHIP } from "./photo-csv";
 
 // Deliberate code gate: secrets, browser controls and owner attestation cannot unlock it.
 export const PHOTO_BYTE_INGESTION_ENABLED = false;
-export const PHOTO_PHASE_LIMITS = { canary: 3, covers: 233, galleries: 12556 } as const;
+// Capacity limits, not expected inventory totals; actual phases derive from their manifest.
+export const PHOTO_PHASE_LIMITS = { canary: 3, covers: 5000, galleries: 500000 } as const;
 export const PHOTO_UPLOAD_BYTES = 10 * 1024 * 1024;
 export const PHOTO_MAX_ATTEMPTS = 3;
 export const PHOTO_CONCURRENCY = 1;
@@ -13,12 +14,13 @@ export const photoJobSchema = z.object({
   dealershipId: z.literal(HILINE_PHOTO_DEALERSHIP), providerDealerId: z.literal("HiLineMotors"),
   host: z.literal("images.dealersync.com"), phase: z.enum(["canary", "covers", "galleries"]),
   csvHash: digest, authorizationId: z.string().uuid(),
-  confirmation: z.enum(["APPROVE 3 COVER TEST", "APPROVE 233 COVERS", "APPROVE FULL GALLERIES"]),
-  items: z.array(photoItemSchema).min(1).max(12556),
+  confirmation: z.enum(["APPROVE 3 COVER TEST", "APPROVE CURRENT FEED COVERS", "APPROVE FULL GALLERIES"]),
+  items: z.array(photoItemSchema).min(1).max(PHOTO_PHASE_LIMITS.galleries),
 }).strict().superRefine((job, ctx) => {
-  const expected = { canary: "APPROVE 3 COVER TEST", covers: "APPROVE 233 COVERS", galleries: "APPROVE FULL GALLERIES" };
+  const expected = { canary: "APPROVE 3 COVER TEST", covers: "APPROVE CURRENT FEED COVERS", galleries: "APPROVE FULL GALLERIES" };
   if (job.confirmation !== expected[job.phase]) ctx.addIssue({ code: "custom", message: "Phase confirmation mismatch" });
   if (job.phase === "canary" && job.items.length !== 3) ctx.addIssue({ code: "custom", message: "Three reviewed covers required" });
+  if (new Set(job.items.map(i => i.vehicleId)).size > PHOTO_PHASE_LIMITS.covers) ctx.addIssue({ code: "custom", message: "Vehicle capacity exceeded" });
   const keys = job.items.map(i => `${i.vehicleId}/${i.sourceHash}`);
   if (new Set(keys).size !== keys.length) ctx.addIssue({ code: "custom", message: "Duplicate source identity" });
   const positions = job.items.map(i => `${i.vehicleId}/${i.ordinal}`);
@@ -39,6 +41,7 @@ export function selectPhotoPhase(items: z.infer<typeof photoItemSchema>[], phase
   const parsed = items.map(i => photoItemSchema.parse({ vehicleId: i.vehicleId, sourceHash: i.sourceHash, ordinal: i.ordinal }));
   const selected = phase === "galleries" ? parsed : parsed.filter(i => i.ordinal === 0);
   const result = phase === "canary" ? selected.slice(0, 3) : selected;
+  if (result.length > PHOTO_PHASE_LIMITS[phase]) throw new Error("Photo phase capacity exceeded");
   const keys = result.map(i => `${i.vehicleId}/${i.sourceHash}`);
   if (new Set(keys).size !== result.length || (phase !== "galleries" && new Set(result.map(i => i.vehicleId)).size !== result.length)) throw new Error("Duplicate source/cover identity");
   const expected = phase === "canary" ? 3 : selected.length;

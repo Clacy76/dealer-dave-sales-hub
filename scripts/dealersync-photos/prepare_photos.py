@@ -124,7 +124,7 @@ if __name__ == "__main__":
     parser.add_argument("--provider-rights-and-owner-approved", action="store_true")
     parser.add_argument("--limit", type=int, default=3)
     args = parser.parse_args()
-    if not 1 <= args.limit <= 12556: raise SystemExit("Invalid limit")
+    if not 1 <= args.limit <= 500000: raise SystemExit("Invalid limit")
     try:
         failures = run(json.loads(args.manifest.read_text()), args.output, args.provider_rights_and_owner_approved, args.limit)
         print("Completed local preparation; failures:", failures)
