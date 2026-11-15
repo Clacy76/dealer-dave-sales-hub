@@ -87,7 +87,7 @@ function Integrations() {
       {owner && showVAuto && <CloudwaysBridgeSetup dealershipId={dealershipId} sources={visibleSources} onChanged={refresh} provider="vAuto" />}
       {manager && <DirectFeedSetup dealershipId={dealershipId} />}
       {owner && <ShadowCsvCheck dealershipId={dealershipId} />}
-      {owner && dealershipId === HILINE_PHOTO_DEALERSHIP && <PhotoCsvReview key={dealershipId} dealershipId={dealershipId} />}
+      {owner && dealershipId === HILINE_PHOTO_DEALERSHIP && <PhotoCsvReview key={`photo-${dealershipId}`} dealershipId={dealershipId} />}
       <h2 className="mb-3 text-lg font-semibold">Providers</h2>
       <div className="mb-8 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         {providers.map(p => (
@@ -119,7 +119,7 @@ function Integrations() {
       <h2 className="mb-3 text-lg font-semibold">Your feeds</h2>
       {visibleSources.length === 0 ? <p className="mb-8 text-sm text-muted-foreground">No feeds yet. CSV upload under Inventory keeps working in the meantime.</p>
         : <div className="space-y-6">{visibleSources.map(s => <SourceCard key={s.id} source={s} dealershipId={dealershipId} manager={manager} owner={owner} onChange={refresh} />)}</div>}
-      {visibleSources.length === 0 && <FeedAssistant key={dealershipId} dealershipId={dealershipId} provider={selectedProvider ?? "custom"} />}
+      {visibleSources.length === 0 && <FeedAssistant key={`assistant-${dealershipId}`} dealershipId={dealershipId} provider={selectedProvider ?? "custom"} />}
     </>
   );
 }
