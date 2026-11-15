@@ -95,7 +95,10 @@ export async function handlePhotoBridge(request: Request, rawOp: string) {
       const policy = await admin.from("feed_daily_policies").select("enabled").eq("source_id", HILINE_PHOTO_SOURCE_ID).maybeSingle();
       if (policy.error) throw new Error("Daily policy unavailable");
       if (!policy.data?.enabled) return Response.json({ state: "disabled" });
-      if (!centralDeliveryDay(extra)) return Response.json({ state: "waiting_for_delivery" });
+      if (!centralDeliveryDay(extra)) {
+        await admin.from("feed_daily_policies").update({ last_error: "Waiting for today's Central-time DealerSync delivery; no inventory changed" }).eq("source_id", HILINE_PHOTO_SOURCE_ID);
+        return Response.json({ state: "waiting_for_delivery" });
+      }
       if (!request.headers.get("content-type")?.startsWith("text/csv")) throw new Error("CSV required");
       const held = await holdPhotoSource(admin, body, extra, null);
       const saved = await admin.from("feed_source_activation").select("headers,mapping").eq("source_id", HILINE_PHOTO_SOURCE_ID).single();
