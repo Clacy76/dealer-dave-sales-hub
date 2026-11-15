@@ -1635,6 +1635,100 @@ export type Database = {
           },
         ]
       }
+      feed_delivery_receipts: {
+        Row: {
+          attempts: number
+          bytes: number
+          content_sha256: string
+          created_at: string
+          dealership_id: string
+          delivery_id: string
+          id: string
+          import_id: string | null
+          last_error: string | null
+          lease_expires_at: string | null
+          lease_token: string | null
+          object_path: string
+          processing_started_at: string | null
+          received_at: string
+          retry_after: string | null
+          review: Json
+          source_id: string
+          source_modified_at: string
+          status: string
+          stored_at: string | null
+          updated_at: string
+        }
+        Insert: {
+          attempts?: number
+          bytes: number
+          content_sha256: string
+          created_at?: string
+          dealership_id: string
+          delivery_id: string
+          id?: string
+          import_id?: string | null
+          last_error?: string | null
+          lease_expires_at?: string | null
+          lease_token?: string | null
+          object_path: string
+          processing_started_at?: string | null
+          received_at?: string
+          retry_after?: string | null
+          review?: Json
+          source_id: string
+          source_modified_at: string
+          status?: string
+          stored_at?: string | null
+          updated_at?: string
+        }
+        Update: {
+          attempts?: number
+          bytes?: number
+          content_sha256?: string
+          created_at?: string
+          dealership_id?: string
+          delivery_id?: string
+          id?: string
+          import_id?: string | null
+          last_error?: string | null
+          lease_expires_at?: string | null
+          lease_token?: string | null
+          object_path?: string
+          processing_started_at?: string | null
+          received_at?: string
+          retry_after?: string | null
+          review?: Json
+          source_id?: string
+          source_modified_at?: string
+          status?: string
+          stored_at?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "feed_delivery_receipts_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "feed_delivery_receipts_import_id_fkey"
+            columns: ["import_id"]
+            isOneToOne: false
+            referencedRelation: "inventory_imports"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "feed_delivery_receipts_source_id_fkey"
+            columns: ["source_id"]
+            isOneToOne: false
+            referencedRelation: "feed_sources"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       feed_runs: {
         Row: {
           content_sha256: string | null
@@ -3301,6 +3395,233 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "notifications_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      photo_transfer_authorizations: {
+        Row: {
+          active: boolean
+          byte_budget: number
+          dealership_id: string
+          expires_at: string
+          id: string
+          isolated_test_passed: boolean
+          requests_per_second: number
+          rights_reference: string
+          verified_at: string
+          verified_by: string
+        }
+        Insert: {
+          active?: boolean
+          byte_budget: number
+          dealership_id: string
+          expires_at: string
+          id?: string
+          isolated_test_passed?: boolean
+          requests_per_second: number
+          rights_reference: string
+          verified_at?: string
+          verified_by: string
+        }
+        Update: {
+          active?: boolean
+          byte_budget?: number
+          dealership_id?: string
+          expires_at?: string
+          id?: string
+          isolated_test_passed?: boolean
+          requests_per_second?: number
+          rights_reference?: string
+          verified_at?: string
+          verified_by?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "photo_transfer_authorizations_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      photo_transfer_events: {
+        Row: {
+          actor_id: string
+          created_at: string
+          dealership_id: string
+          event: string
+          id: string
+          job_id: string
+        }
+        Insert: {
+          actor_id: string
+          created_at?: string
+          dealership_id: string
+          event: string
+          id?: string
+          job_id: string
+        }
+        Update: {
+          actor_id?: string
+          created_at?: string
+          dealership_id?: string
+          event?: string
+          id?: string
+          job_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "photo_transfer_events_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "photo_transfer_jobs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      photo_transfer_items: {
+        Row: {
+          attempts: number
+          byte_count: number | null
+          committed_at: string | null
+          content_hash: string | null
+          dealership_id: string
+          error_code: string | null
+          height: number | null
+          id: string
+          job_id: string
+          lease_token: string | null
+          lease_until: string | null
+          ordinal: number
+          photo_id: string | null
+          retry_at: string | null
+          sanitizer: string | null
+          source_hash: string
+          state: string
+          storage_path: string | null
+          vehicle_id: string
+          width: number | null
+        }
+        Insert: {
+          attempts?: number
+          byte_count?: number | null
+          committed_at?: string | null
+          content_hash?: string | null
+          dealership_id: string
+          error_code?: string | null
+          height?: number | null
+          id?: string
+          job_id: string
+          lease_token?: string | null
+          lease_until?: string | null
+          ordinal: number
+          photo_id?: string | null
+          retry_at?: string | null
+          sanitizer?: string | null
+          source_hash: string
+          state?: string
+          storage_path?: string | null
+          vehicle_id: string
+          width?: number | null
+        }
+        Update: {
+          attempts?: number
+          byte_count?: number | null
+          committed_at?: string | null
+          content_hash?: string | null
+          dealership_id?: string
+          error_code?: string | null
+          height?: number | null
+          id?: string
+          job_id?: string
+          lease_token?: string | null
+          lease_until?: string | null
+          ordinal?: number
+          photo_id?: string | null
+          retry_at?: string | null
+          sanitizer?: string | null
+          source_hash?: string
+          state?: string
+          storage_path?: string | null
+          vehicle_id?: string
+          width?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "photo_transfer_items_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "photo_transfer_jobs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "photo_transfer_items_photo_id_fkey"
+            columns: ["photo_id"]
+            isOneToOne: false
+            referencedRelation: "vehicle_photos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "photo_transfer_items_vehicle_id_fkey"
+            columns: ["vehicle_id"]
+            isOneToOne: false
+            referencedRelation: "vehicles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      photo_transfer_jobs: {
+        Row: {
+          authorization_id: string
+          created_at: string
+          csv_hash: string
+          dealership_id: string
+          id: string
+          manifest_hash: string
+          owner_id: string
+          phase: string
+          reviewed_at: string | null
+          state: string
+        }
+        Insert: {
+          authorization_id: string
+          created_at?: string
+          csv_hash: string
+          dealership_id: string
+          id?: string
+          manifest_hash: string
+          owner_id: string
+          phase: string
+          reviewed_at?: string | null
+          state?: string
+        }
+        Update: {
+          authorization_id?: string
+          created_at?: string
+          csv_hash?: string
+          dealership_id?: string
+          id?: string
+          manifest_hash?: string
+          owner_id?: string
+          phase?: string
+          reviewed_at?: string | null
+          state?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "photo_transfer_jobs_authorization_id_fkey"
+            columns: ["authorization_id"]
+            isOneToOne: false
+            referencedRelation: "photo_transfer_authorizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "photo_transfer_jobs_dealership_id_fkey"
             columns: ["dealership_id"]
             isOneToOne: false
             referencedRelation: "dealerships"
@@ -4994,6 +5315,64 @@ export type Database = {
           _when?: string
         }
         Returns: string
+      }
+      photo_transfer_claim: {
+        Args: { p_job: string; p_owner: string }
+        Returns: Json
+      }
+      photo_transfer_commit: {
+        Args: { p_item: string; p_lease: string; p_owner: string }
+        Returns: Json
+      }
+      photo_transfer_create: {
+        Args: { p_manifest: Json; p_owner: string }
+        Returns: Json
+      }
+      photo_transfer_fail: {
+        Args: {
+          p_code: string
+          p_item: string
+          p_lease: string
+          p_owner: string
+        }
+        Returns: Json
+      }
+      photo_transfer_guard: {
+        Args: { p_job: string; p_owner: string }
+        Returns: {
+          authorization_id: string
+          created_at: string
+          csv_hash: string
+          dealership_id: string
+          id: string
+          manifest_hash: string
+          owner_id: string
+          phase: string
+          reviewed_at: string | null
+          state: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "photo_transfer_jobs"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      photo_transfer_pause: {
+        Args: { p_job: string; p_owner: string }
+        Returns: Json
+      }
+      photo_transfer_prepare: {
+        Args: { p_owner: string; p_receipt: Json }
+        Returns: Json
+      }
+      photo_transfer_review: {
+        Args: { p_job: string; p_owner: string }
+        Returns: Json
+      }
+      photo_transfer_status: {
+        Args: { p_job: string; p_owner: string }
+        Returns: Json
       }
       platform_admin_claim: { Args: { _token: string }; Returns: Json }
       platform_admin_grant: { Args: { _email: string }; Returns: Json }

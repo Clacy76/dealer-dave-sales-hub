@@ -442,6 +442,27 @@
       "when": 1794762990575,
       "tag": "0062_inactive_owner_feed_mapping",
       "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "7",
+      "when": 1794766232817,
+      "tag": "0063_capture_existing_platform_mfa_guard",
+      "breakpoints": true
+    },
+    {
+      "idx": 64,
+      "version": "7",
+      "when": 1794766387045,
+      "tag": "0064_shared_photo_intake_provisioning",
+      "breakpoints": true
+    },
+    {
+      "idx": 65,
+      "version": "7",
+      "when": 1794766418751,
+      "tag": "0065_photo_intake_explicit_privileges",
+      "breakpoints": true
     }
   ]
 }

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { readBoundedBody } from "../stips/bounded-body";
 import { HILINE_PHOTO_DEALERSHIP } from "./photo-csv";
 import { PHOTO_BYTE_INGESTION_ENABLED, PHOTO_UPLOAD_BYTES, jpegDimensions, photoJobSchema, photoReceiptSchema, receiptSigningText } from "./photo-ingestion";
+import { verifyPhotoSource } from './photo-source';
 
 export type PhotoIntakePorts = {
   claim(jobId: string, ownerId: string): Promise<unknown>;
@@ -50,14 +51,42 @@ async function rpc(client: ReturnType<typeof createClient>, name: string, args: 
   return result.data;
 }
 
-export async function handlePhotoIntake(request: Request, kind: "jobs" | "bytes") {
+export async function handlePhotoIntake(request: Request, kind: "jobs" | "bytes" | "source") {
   // Checked before reading body, auth, storage or database: impossible to execute this turn.
-  if (!PHOTO_BYTE_INGESTION_ENABLED) return Response.json({ state: "BLOCKED", reason: "Provider rights confirmed; isolated source/storage validation and tested activation required" }, { status: 503 });
+  if (!PHOTO_BYTE_INGESTION_ENABLED) return Response.json({ state: "BLOCKED", reason: "Private intake tables provisioned; secure Cloudways source access, sanitizer secret and tested canary activation required" }, { status: 503 });
   try {
     const ownerId = await authenticatedOwner(request);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     // Untyped proposal adapter is isolated here; generated live schema is deliberately unchanged.
     const client = supabaseAdmin as unknown as ReturnType<typeof createClient>;
+    if (kind === 'source') {
+      const sourceId = 'b263d5d7-9659-488f-939d-7d558c1d2297';
+      const source = await supabaseAdmin.from('feed_sources').select('dealership_id,status').eq('id', sourceId).single();
+      const saved = await supabaseAdmin.from('feed_source_activation').select('headers,active,photos_authorized,reviewed_by').eq('source_id', sourceId).single();
+      if (source.error || source.data?.dealership_id !== HILINE_PHOTO_DEALERSHIP || source.data.status !== 'draft' || saved.error || saved.data?.active || !saved.data?.photos_authorized || saved.data.reviewed_by !== ownerId) throw new Error('Inactive owner-reviewed source required');
+      const headers = z.array(z.string()).parse(saved.data.headers);
+      const bytes = await readBoundedBody(request, 10 * 1024 * 1024);
+      if (!bytes) return Response.json({ error: 'CSV too large' }, { status: 413 });
+      const modified = request.headers.get('x-source-modified-at') ?? '';
+      if (!Number.isFinite(Date.parse(modified)) || Date.parse(modified) > Date.now() || Date.now() - Date.parse(modified) > 48 * 60 * 60 * 1000) throw new Error('Fresh source timestamp required');
+      const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+      const vehicles = await supabaseAdmin.from('vehicles').select('id,vin,stock_number,status').eq('dealership_id', HILINE_PHOTO_DEALERSHIP).limit(5001);
+      if (vehicles.error || !vehicles.data || vehicles.data.length > 5000) throw new Error('Inventory readback failed');
+      const proof = await verifyPhotoSource(text, headers, vehicles.data);
+      const hash = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new Uint8Array(bytes).buffer))).map(v => v.toString(16).padStart(2, '0')).join('');
+      const deliveryId = `photo-${hash}`;
+      const path = `${HILINE_PHOTO_DEALERSHIP}/${sourceId}/${deliveryId}/${hash}.csv`;
+      const put = await supabaseAdmin.storage.from('feed-quarantine').upload(path, bytes, { contentType: 'text/csv', upsert: false });
+      if (put.error) {
+        const prior = await supabaseAdmin.storage.from('feed-quarantine').download(path);
+        if (prior.error || !prior.data || prior.data.size !== bytes.length) throw new Error('Private CSV storage unconfirmed');
+        const priorHash = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', await prior.data.arrayBuffer()))).map(v => v.toString(16).padStart(2, '0')).join('');
+        if (priorHash !== hash) throw new Error('Stored CSV conflicts');
+      }
+      const record = await supabaseAdmin.from('feed_delivery_receipts').upsert({ source_id: sourceId, dealership_id: HILINE_PHOTO_DEALERSHIP, delivery_id: deliveryId, content_sha256: hash, bytes: bytes.length, object_path: path, source_modified_at: new Date(modified).toISOString(), status: 'held', stored_at: new Date().toISOString(), review: proof }, { onConflict: 'source_id,content_sha256' }).select('id').single();
+      if (record.error) throw new Error('Source receipt unconfirmed');
+      return Response.json({ state: 'photo_source_held', receiptId: record.data.id, csvHash: hash, rows: proof.rows, matched: proof.matched, unmatched: proof.unmatched, absent: proof.absent, urlCount: proof.urlCount });
+    }
     if (kind === "jobs") {
       const bytes = await readBoundedBody(request, 2 * 1024 * 1024);
       if (!bytes) return Response.json({ error: "Request too large" }, { status: 413 });

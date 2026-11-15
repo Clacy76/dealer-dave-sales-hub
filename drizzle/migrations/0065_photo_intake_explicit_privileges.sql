@@ -1,0 +1,3 @@
+REVOKE ALL ON TABLE public.feed_delivery_receipts,public.photo_transfer_authorizations,public.photo_transfer_jobs,public.photo_transfer_items,public.photo_transfer_events FROM PUBLIC,anon,authenticated;
+GRANT SELECT ON TABLE public.feed_delivery_receipts,public.photo_transfer_authorizations,public.photo_transfer_jobs,public.photo_transfer_items,public.photo_transfer_events TO authenticated;
+GRANT ALL ON TABLE public.feed_delivery_receipts,public.photo_transfer_authorizations,public.photo_transfer_jobs,public.photo_transfer_items,public.photo_transfer_events TO service_role;

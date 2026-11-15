@@ -40,7 +40,7 @@ describe("HiLine private intake", () => {
   it("ambiguous commit retains durable bytes and records retry", async () => { const p = ports(); vi.mocked(p.commit).mockRejectedValue(new Error("timeout")); await expect(persistSanitizedPhoto(p, receipt, new Uint8Array([1]), id(4))).rejects.toThrow(); expect(p.fail).toHaveBeenCalledOnce(); });
   it("both real endpoints are locked before body reading", async () => {
     expect(PHOTO_BYTE_INGESTION_ENABLED).toBe(false);
-    for (const kind of ["jobs", "bytes"] as const) {
+    for (const kind of ["jobs", "bytes", "source"] as const) {
       const request = new Request("http://localhost/intake", { method: "POST", body: "not parsed" });
       expect((await handlePhotoIntake(request, kind)).status).toBe(503); expect(request.bodyUsed).toBe(false);
     }
