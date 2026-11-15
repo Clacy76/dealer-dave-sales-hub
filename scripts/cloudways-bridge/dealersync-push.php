@@ -2,7 +2,7 @@
 <?php
 declare(strict_types=1);
 
-/** Read-only DealerSync CSV -> signed DealerIQ HTTPS bridge. No source/legacy writes. */
+/** DEPRECATED: targets the locked /api/public/feeds receiver. Use dealeriq-photo-bridge.php instead. Do not install or schedule. */
 const BRIDGE_MAX_BYTES = 15728640;
 
 function bridge_fail(string $message, int $code = 1): void {
@@ -111,6 +111,7 @@ function bridge_post(array $config, array $file): array {
 }
 
 function bridge_main(): void {
+    bridge_fail('Deprecated bridge. Use dealeriq-photo-bridge.php (see README.md).', 2);
     $config = bridge_config();
     if (!is_dir($config['stateDir']) && !@mkdir($config['stateDir'], 0700, true) && !is_dir($config['stateDir'])) bridge_fail('Private state directory cannot be created.', 75);
     $lock = fopen($config['stateDir'] . '/bridge.lock', 'c');
