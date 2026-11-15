@@ -22,7 +22,7 @@
 - 13 existing inventory/photo TypeScript tests passed.
 - Preview build OK.
 - Signed-in browser verification on HiLine Integrations showed `Policy enabled · Last inventory success 11/15/2026, 9:29:23 PM`, no daily error alert and no page errors. Clicking Refresh issued separate live `getPhotoCanaryStatus` and `getDailySyncPolicy` requests.
-- Publication of the UI refresh was requested for https://newlook.dealeriq.co. Deployment completion is checked separately.
+- Published verification at https://newlook.dealeriq.co passed: home HTTP 200; signed-in Refresh issued both live status requests, showed the 21:29:23 success, no daily error alert and no page errors.
 
 ## Remaining external step and honest progress
 The patched PHP file must replace the copy in `/home/master/applications/cudggbtdfk/private_html/dealeriq-bridge/`. Preserve `config.php`, the existing private key, state and cron. No key rotation or SFTP password is needed. The existing installed bridge can process one bounded batch immediately with `php -d register_argc_argv=1 dealeriq-photo-bridge.php photos`.
