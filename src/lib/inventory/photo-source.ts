@@ -30,6 +30,8 @@ export async function verifyPhotoSource(text: string, expectedHeaders: string[],
     matched++;
     for (const [ordinal, url] of urls.entries()) photoItems.push({ vehicleId: vehicle.id, vin, stock, sourceHash: await sha256(url), ordinal });
   }
-  const absent = existing.filter(v => v.status === 'available' && !seenVin.has(normalize(v.vin))).length;
-  return { photoIdentityVerified: true, photoItems, unmatchedRows, rows: rows.length, matched, unmatched, absent, urlCount };
+  const absentCars = existing.filter(v => v.status === 'available' && !seenVin.has(normalize(v.vin)));
+  const absent = absentCars.length;
+  const absentRows = absentCars.slice(0, 200).map(v => ({ vin: normalize(v.vin), stock: normalize(v.stock_number) }));
+  return { photoIdentityVerified: true, photoItems, unmatchedRows, absentRows, rows: rows.length, matched, unmatched, absent, urlCount };
 }
