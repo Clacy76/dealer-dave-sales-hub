@@ -12,8 +12,8 @@ describe("HiLine private intake", () => {
     const selection = selectPhotoPhase(items.flatMap(i => [i, { ...i, ordinal: 1, sourceHash: "f".repeat(64) }]), "canary");
     expect(selection.selected).toBe(3); expect(selection.items.map(i => i.vehicleId)).toEqual([id(1), id(2), id(3)]);
   });
-  it("requires 233 covers", () => { expect(selectPhotoPhase(items, "covers").ready).toBe(true); expect(selectPhotoPhase(items.slice(1), "covers").ready).toBe(false); });
-  it("full galleries are a separate 12556-item phase", () => { expect(selectPhotoPhase(items, "galleries")).toMatchObject({ expected: 12556, ready: false }); });
+  it("uses current cover counts rather than the historical 233", () => { expect(selectPhotoPhase(items.slice(1), "covers")).toMatchObject({ selected: 232, expected: 232, ready: true }); expect(selectPhotoPhase([], "covers").ready).toBe(false); });
+  it("uses actual gallery counts rather than the historical 12556", () => { expect(selectPhotoPhase(items, "galleries")).toMatchObject({ expected: 233, ready: true }); });
   it("rejects duplicate covers", () => { const item = { vehicleId: id(1), sourceHash: "a".repeat(64), ordinal: 0 }; expect(() => selectPhotoPhase([item, item], "canary")).toThrow(); });
   it("limits retries to three and concurrency to one", () => { expect(PHOTO_MAX_ATTEMPTS).toBe(3); expect(selectPhotoPhase(items, "canary").concurrency).toBe(1); });
   it("requires exact dealer, phase size and explicit approval", () => {

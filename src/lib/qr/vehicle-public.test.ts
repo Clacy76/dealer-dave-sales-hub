@@ -9,6 +9,14 @@ describe("public vehicle view", () => {
   });
   it("never exposes internal ids", () => { expect(JSON.stringify(publicVehicleView(base, []))).not.toContain("secret"); });
   it("marks sold vehicles unavailable", () => { expect(publicVehicleView({ ...base, status: "sold" }, []).available).toBe(false); });
+  it.each(["sold", "hidden", "deleted", "removed", "archived"])("hides unavailable %s galleries without deleting history", status => {
+    const v = publicVehicleView({ ...base, public_visible: true, status }, ["https://example.com/photo"]);
+    expect(v.available).toBe(false); expect(v.photos).toEqual([]);
+  });
+  it("displays approved supplied photos only for publicly visible available vehicles", () => {
+    expect(publicVehicleView({ ...base, public_visible: true }, ["photo"]).photos).toEqual(["photo"]);
+    expect(publicVehicleView({ ...base, public_visible: false }, ["photo"]).photos).toEqual([]);
+  });
   it("dedupes options and never estimates missing fields", () => {
     expect(parseOptions(base.listed_options)).toEqual(["Sunroof", "Nav"]);
     const v = publicVehicleView({ ...base, mileage: null, price: 0, public_visible: true }, []);

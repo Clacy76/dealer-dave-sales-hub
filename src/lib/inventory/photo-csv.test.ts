@@ -1,10 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { diagnosePhotoCell, HILINE_PHOTO_DEALERSHIP as id, reviewPhotoCsv } from "./photo-csv";
+import { DEALERSYNC_PHOTO_RIGHTS, diagnosePhotoCell, HILINE_PHOTO_DEALERSHIP as id, reviewPhotoCsv } from "./photo-csv";
 const vehicle = { id: "vehicle-1", dealership_id: id, vin: null, stock_number: "A1" };
 const existing = [vehicle];
 const csv = (value: string) => `DealerID,Stock #,Photos\nHiLineMotors,A1,${value}`;
 const check = (text: string, separator = "single") => reviewPhotoCsv(text, ["Photos"], separator, existing, id, true);
 describe("HiLine local photo review", () => {
+  it("records November 13 download/store/display permission without a provider rate limit", () => {
+    expect(DEALERSYNC_PHOTO_RIGHTS).toMatchObject({ confirmedOn: "2026-11-13", download: true, store: true, display: true, providerRateLimit: null });
+  });
+  it("approves only the confirmed DealerSync source without unlocking downloads", () => {
+    const r = check(csv("https://images.dealersync.com/a"));
+    expect(r.approved).toBe(1); expect(r.downloadEnabled).toBe(false);
+    expect(check(csv("https://unapproved.example/a")).approved).toBe(0);
+  });
   it("counts selected photo URLs without importing or approving unknown hosts", () => {
     const r = check(csv("https://images.example.com/one.jpg|https://images.example.com/two.jpg"), "|");
     expect(r.matched).toBe(1); expect(r.urls).toBe(2); expect(r.approved).toBe(0); expect(r.imported).toBe(0); expect(r.downloadEnabled).toBe(false);

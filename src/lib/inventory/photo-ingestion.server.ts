@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import { z } from "zod";
 import { readBoundedBody } from "../stips/bounded-body";
 import { HILINE_PHOTO_DEALERSHIP } from "./photo-csv";
 import { PHOTO_BYTE_INGESTION_ENABLED, PHOTO_UPLOAD_BYTES, jpegDimensions, photoJobSchema, photoReceiptSchema, receiptSigningText } from "./photo-ingestion";
