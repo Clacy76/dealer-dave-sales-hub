@@ -300,6 +300,7 @@ function diq_cmd_tick(array $c): void {
 
 function diq_cmd_photos(array $c): void {
     $lock = diq_lock($c);
+    if (is_file($c['stateDir'] . '/photos-idle')) unlink($c['stateDir'] . '/photos-idle');
     $csv = diq_read_csv($c);
     $rows = diq_parse_rows($csv['body']);
     $done = 0; $failed = 0;
