@@ -1711,6 +1711,96 @@ export type Database = {
           },
         ]
       }
+      feed_source_activation: {
+        Row: {
+          activated_at: string | null
+          activated_by: string | null
+          active: boolean
+          consent_confirmed: boolean
+          created_at: string
+          dealership_id: string
+          file_name: string
+          format: string
+          full_snapshot_confirmed: boolean
+          header_sha256: string
+          headers: Json
+          image_column: string
+          mapping: Json
+          max_missing_percent: number
+          min_rows: number
+          photos_authorized: boolean
+          provider: string
+          provider_dealer_id: string
+          reviewed_at: string
+          reviewed_by: string
+          source_id: string
+          updated_at: string
+        }
+        Insert: {
+          activated_at?: string | null
+          activated_by?: string | null
+          active?: boolean
+          consent_confirmed?: boolean
+          created_at?: string
+          dealership_id: string
+          file_name: string
+          format?: string
+          full_snapshot_confirmed?: boolean
+          header_sha256: string
+          headers: Json
+          image_column?: string
+          mapping?: Json
+          max_missing_percent?: number
+          min_rows?: number
+          photos_authorized?: boolean
+          provider: string
+          provider_dealer_id: string
+          reviewed_at?: string
+          reviewed_by: string
+          source_id: string
+          updated_at?: string
+        }
+        Update: {
+          activated_at?: string | null
+          activated_by?: string | null
+          active?: boolean
+          consent_confirmed?: boolean
+          created_at?: string
+          dealership_id?: string
+          file_name?: string
+          format?: string
+          full_snapshot_confirmed?: boolean
+          header_sha256?: string
+          headers?: Json
+          image_column?: string
+          mapping?: Json
+          max_missing_percent?: number
+          min_rows?: number
+          photos_authorized?: boolean
+          provider?: string
+          provider_dealer_id?: string
+          reviewed_at?: string
+          reviewed_by?: string
+          source_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "feed_source_activation_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "feed_source_activation_source_id_fkey"
+            columns: ["source_id"]
+            isOneToOne: true
+            referencedRelation: "feed_sources"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       feed_source_secrets: {
         Row: {
           credential: string | null
@@ -4998,6 +5088,54 @@ export type Database = {
           target_url: string
           vehicle_title: string
         }[]
+      }
+      save_feed_source_activation: {
+        Args: {
+          _consent_confirmed: boolean
+          _file_name: string
+          _format: string
+          _full_snapshot_confirmed: boolean
+          _header_sha256: string
+          _headers: Json
+          _image_column: string
+          _mapping: Json
+          _max_missing_percent: number
+          _min_rows: number
+          _photos_authorized: boolean
+          _provider: string
+          _provider_dealer_id: string
+          _source_id: string
+        }
+        Returns: {
+          activated_at: string | null
+          activated_by: string | null
+          active: boolean
+          consent_confirmed: boolean
+          created_at: string
+          dealership_id: string
+          file_name: string
+          format: string
+          full_snapshot_confirmed: boolean
+          header_sha256: string
+          headers: Json
+          image_column: string
+          mapping: Json
+          max_missing_percent: number
+          min_rows: number
+          photos_authorized: boolean
+          provider: string
+          provider_dealer_id: string
+          reviewed_at: string
+          reviewed_by: string
+          source_id: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "feed_source_activation"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       set_assistant_name: {
         Args: { _dealership_id: string; _name: string }

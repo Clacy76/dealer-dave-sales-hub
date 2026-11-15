@@ -435,6 +435,13 @@
       "when": 1794602050997,
       "tag": "0061_security_fixes_roles_stips_appointments_ai_budget",
       "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1794762990575,
+      "tag": "0062_inactive_owner_feed_mapping",
+      "breakpoints": true
     }
   ]
 }
