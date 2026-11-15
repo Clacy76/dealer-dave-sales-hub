@@ -19,6 +19,7 @@ export function PhotoBridgeCanaryPanel() {
   const queueFn = useServerFn(queuePhotoPhase);
   const [phaseConfirm, setPhaseConfirm] = useState("");
   const [status, setStatus] = useState<Status | null>(null);
+  const [dailyRefreshKey, setDailyRefreshKey] = useState(0);
   const [publicKey, setPublicKey] = useState("");
   const [confirm, setConfirm] = useState("");
   const [busy, setBusy] = useState(false);

@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { getDailySyncPolicy, saveDailySyncPolicy } from "@/lib/inventory/daily-sync.functions";
 
-export function DailySyncPolicy() {
+export function DailySyncPolicy({ refreshKey = 0 }: { refreshKey?: number }) {
   const get = useServerFn(getDailySyncPolicy), save = useServerFn(saveDailySyncPolicy);
   const [p, setP] = useState({ enabled: false, updatePrice: true, updateMileage: true, addNew: false, presentAvailable: false, flagMissing: false, photos: "covers" as "off" | "covers" | "galleries", autoApprove: false, confirmation: "" });
   const [status, setStatus] = useState<Awaited<ReturnType<typeof getDailySyncPolicy>>>(null);
