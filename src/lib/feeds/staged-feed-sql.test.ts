@@ -7,7 +7,7 @@ const php = readFileSync("scripts/cloudways-bridge/dealersync-push.php", "utf8")
 describe("isolated feed staging proposal and bridge package", () => {
   it("keeps schema as an unapplied isolated-staging proposal", () => { expect(sql).toContain("PROPOSAL ONLY"); expect(sql).toContain("isolated staging backend"); });
   it("grants every new public table before enabling RLS", () => {
-    for (const table of ["feed_source_activation", "feed_delivery_receipts"]) {
+    for (const table of ["feed_delivery_receipts"]) {
       expect(sql.indexOf(`GRANT SELECT ON public.${table}`)).toBeGreaterThan(sql.indexOf(`CREATE TABLE public.${table}`));
       expect(sql.indexOf(`GRANT SELECT ON public.${table}`)).toBeLessThan(sql.indexOf(`ALTER TABLE public.${table} ENABLE ROW LEVEL SECURITY`));
       expect(sql).toContain(`GRANT ALL ON public.${table} TO service_role`);
@@ -17,8 +17,9 @@ describe("isolated feed staging proposal and bridge package", () => {
     expect(sql).toContain("UNIQUE (source_id, delivery_id)"); expect(sql).toContain("UNIQUE (source_id, content_sha256)");
     expect(sql).toContain("lease_token IS DISTINCT FROM _lease_token"); expect(sql).toContain("FOR UPDATE");
   });
-  it("makes every mapping edit inactive and restricts activation to service role", () => {
-    expect(sql).toContain("photos_authorized=EXCLUDED.photos_authorized,active=false");
+  it("preserves installed inactive mapping save and restricts activation to service role", () => {
+    expect(sql).not.toMatch(/CREATE(?: OR REPLACE)? FUNCTION public\.save_feed_source_activation/);
+    expect(sql).not.toMatch(/CREATE TABLE public\.feed_source_activation/);
     expect(sql).toContain("REVOKE ALL ON FUNCTION public.set_feed_source_activation_active");
   });
   it("does not delete, archive, sell or mutate photos and relationships", () => {
@@ -28,7 +29,7 @@ describe("isolated feed staging proposal and bridge package", () => {
     expect(sql).toContain("missing_since for review");
   });
   it("keeps CSV/XML activation and object paths bound to each source format", () => {
-    expect(sql).toContain("format IN ('csv','xml')"); expect(sql).toContain("s.format<>_format");
+    expect(sql).toContain("s.format NOT IN ('csv','xml')");
     expect(sql).toContain("s.format<>a.format"); expect(sql).toContain("||'.'||a.format");
   });
   it("bridge opens the source read-only and signs exact bytes", () => {
