@@ -5,7 +5,7 @@
  */
 export const BRIDGE_PROTOCOL = "DIQ-BRIDGE-1";
 export const BRIDGE_SKEW_SECONDS = 300;
-export const BRIDGE_OPS = ["ping", "source", "claim", "bytes", "fail"] as const;
+export const BRIDGE_OPS = ["ping", "source", "daily", "claim", "bytes", "fail"] as const;
 export type BridgeOp = (typeof BRIDGE_OPS)[number];
 export const BRIDGE_SANITIZER = "php-gd-rgb-jpeg-v1";
 
