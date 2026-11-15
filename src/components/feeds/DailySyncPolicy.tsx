@@ -4,12 +4,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { getDailySyncPolicy, saveDailySyncPolicy } from "@/lib/inventory/daily-sync.functions";
 
-export function DailySyncPolicy() {
+export function DailySyncPolicy({ refreshKey = 0 }: { refreshKey?: number }) {
   const get = useServerFn(getDailySyncPolicy), save = useServerFn(saveDailySyncPolicy);
   const [p, setP] = useState({ enabled: false, updatePrice: true, updateMileage: true, addNew: false, presentAvailable: false, flagMissing: false, photos: "covers" as "off" | "covers" | "galleries", autoApprove: false, confirmation: "" });
   const [status, setStatus] = useState<Awaited<ReturnType<typeof getDailySyncPolicy>>>(null);
   const [error, setError] = useState(""), [busy, setBusy] = useState(false);
-  useEffect(() => { void get().then(r => { setStatus(r); if (r) setP(v => ({ ...v, enabled: r.enabled, updatePrice: r.update_price, updateMileage: r.update_mileage, addNew: r.add_new, presentAvailable: r.present_available, flagMissing: r.flag_missing, photos: r.photos as typeof v.photos, autoApprove: r.auto_approve })); }).catch(() => setError("Daily status unavailable")); }, [get]);
+  useEffect(() => { void get().then(r => { setStatus(r); if (r) setP(v => ({ ...v, enabled: r.enabled, updatePrice: r.update_price, updateMileage: r.update_mileage, addNew: r.add_new, presentAvailable: r.present_available, flagMissing: r.flag_missing, photos: r.photos as typeof v.photos, autoApprove: r.auto_approve })); }).catch(() => setError("Daily status unavailable")); }, [get, refreshKey]);
   const phrase = p.autoApprove ? "ENABLE DAILY HILINE SYNC AND AUTO APPROVE PHOTOS" : "ENABLE DAILY HILINE SYNC";
   const needsConfirmation = p.enabled || p.autoApprove;
   const confirmationMatches = p.confirmation === phrase;

@@ -49,6 +49,15 @@ Refresh the panel: the three stored covers appear with VIN and stock. Click
 
 The bridge never edits or moves the DealerSync CSV, and it never deletes or hides cars. `source` still only stores/compares the feed; `daily` is the separate policy-authorized inventory operation.
 
+## If approved batches are queued but `tick` is silent
+
+Upload the current `dealeriq-photo-bridge.php`; older versions only processed photos after a cron-started `daily`, not after a manual `daily` or a newly approved gallery batch. Keep `config.php`, `private/bridge.key`, `state/` and the existing cron unchanged. To process one bounded batch immediately with the already-installed compatible bridge, run:
+```sh
+cd /home/master/applications/cudggbtdfk/private_html/dealeriq-bridge
+php -d register_argc_argv=1 dealeriq-photo-bridge.php photos
+```
+The current script also discovers approved batches every five minutes while idle and arms photo work after a manual `daily`.
+
 ## Daily inventory + delta photos at 02:35 America/Chicago
 
 These files are prepared in the project, not installed remotely. Publish the new DealerIQ code before using `daily`/`tick`; the older production receiver does not support them.
@@ -75,7 +84,7 @@ Verify DealerIQ last-success/error and inventory/photo counts. This command actu
 ```cron
 * * * * * cd /home/master/applications/cudggbtdfk/private_html/dealeriq-bridge && php -d register_argc_argv=1 dealeriq-photo-bridge.php tick >> state/bridge.log 2>&1
 ```
-Cron wakes 1,440 times/day locally, but idle ticks make no HTTP requests. The PHP runner checks America/Chicago, independent of the Cloudways cron timezone. At 02:35 it starts a daily run, then drains bounded photo batches only while work remains (up to 20 hours/day); existing retry deadlines/leases apply. Complete galleries may take multiple days. Spring-forward has no 02:35; that day starts at 03:00. Fall-back still runs once per local day. A stale/missing delivery retries every 15 minutes until 06:00, never imports yesterday's file. Errors are in the owner panel/activity log and private bridge log; no email/SMS alert provider is configured by this change.
+Cron wakes 1,440 times/day locally. Idle local ticks make no HTTP requests; a lightweight signed queue discovery runs every five minutes so owner-approved manual gallery batches are discovered too. The PHP runner checks America/Chicago, independent of the Cloudways cron timezone. At 02:35 it starts a daily run, then drains bounded photo batches while work remains (up to 20 hours/day); existing retry deadlines/leases apply. Running `daily` manually arms the same photo worker. Complete galleries may take multiple days. Spring-forward has no 02:35; that day starts at 03:00. Fall-back still runs once per local day. A stale/missing delivery retries every 15 minutes until 06:00, never imports yesterday's file. Errors are in the owner panel/activity log and private bridge log; no email/SMS alert provider is configured by this change.
 
 **Delivery prerequisite:** historical provider timing was approximately 03:33 Central, later than the requested 02:35. Current Cloudways delivery time has not been verified remotely. For a guaranteed fresh 02:35 pickup, delivery must finish and be stable by 02:30; otherwise this runner waits for it. Do not change legacy delivery yourself without the provider/owner's confirmation.
 

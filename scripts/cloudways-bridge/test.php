@@ -8,6 +8,16 @@ assert(diq_daily_due(new DateTimeImmutable('2026-11-16T08:35:00Z'), null), 'wint
 assert(diq_daily_due(new DateTimeImmutable('2026-07-16T07:35:00Z'), null), 'summer 02:35 CDT due');
 assert(!diq_daily_due(new DateTimeImmutable('2026-07-16T07:35:00Z'), '2026-07-16'), 'once per Central day');
 assert(diq_daily_due(new DateTimeImmutable('2027-03-14T08:00:00Z'), null), 'missing spring 02:35 runs at 03:00');
+$armed = diq_daily_result_state([], 'synced', '2026-11-15', 1000);
+assert($armed['day'] === '2026-11-15' && $armed['workUntil'] === 73000, 'manual daily arms photo work');
+$armedAgain = diq_daily_result_state([], 'already_synced', '2026-11-15', 1000);
+assert($armedAgain['workUntil'] === 73000, 'idempotent daily also arms photo work');
+assert(diq_daily_result_state([], 'disabled', '2026-11-15', 1000)['workUntil'] === 0, 'disabled daily does not process daily photos');
+$waiting = diq_daily_result_state([], 'waiting_for_delivery', '2026-11-15', 1000);
+assert(!isset($waiting['day']) && $waiting['retryAt'] === 1900, 'stale delivery waits without marking success');
+assert(diq_photo_poll_due(['workUntil' => 1001, 'nextQueueCheck' => 5000], 1000), 'active work continues each minute');
+assert(diq_photo_poll_due(['workUntil' => 0, 'nextQueueCheck' => 1000], 1000), 'idle worker discovers owner-approved batches');
+assert(!diq_photo_poll_due(['workUntil' => 0, 'nextQueueCheck' => 1001], 1000), 'idle local tick makes no HTTP request');
 
 $dir = sys_get_temp_dir() . '/diq-bridge-test-' . bin2hex(random_bytes(4));
 mkdir($dir, 0700, true);

@@ -19,6 +19,7 @@ export function PhotoBridgeCanaryPanel() {
   const queueFn = useServerFn(queuePhotoPhase);
   const [phaseConfirm, setPhaseConfirm] = useState("");
   const [status, setStatus] = useState<Status | null>(null);
+  const [dailyRefreshKey, setDailyRefreshKey] = useState(0);
   const [publicKey, setPublicKey] = useState("");
   const [confirm, setConfirm] = useState("");
   const [busy, setBusy] = useState(false);
@@ -116,8 +117,8 @@ export function PhotoBridgeCanaryPanel() {
         </div>}
       </li>}
     </ol>}
-    <DailySyncPolicy />
-    <div className="flex flex-wrap gap-2"><Button variant="outline" disabled={busy} onClick={() => void refresh()}>Refresh status</Button></div>
+    <DailySyncPolicy refreshKey={dailyRefreshKey} />
+    <div className="flex flex-wrap gap-2"><Button variant="outline" disabled={busy} onClick={() => { setDailyRefreshKey(v => v + 1); void refresh(); }}>Refresh status</Button></div>
     {error && <p role="alert" className="text-destructive">{error}</p>}
     <p>Photos stay private until you approve them for display. Cars missing from the feed are never hidden or deleted.</p>
   </div>;

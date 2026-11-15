@@ -236,6 +236,20 @@ function diq_cmd_source(array $c): void {
     flock($lock, LOCK_UN);
 }
 
+function diq_daily_result_state(array $s, string $state, string $centralDay, int $now): array {
+    if (in_array($state, ['synced', 'already_synced', 'disabled'], true)) {
+        $s['day'] = $centralDay;
+        // Manual `daily` must arm the same photo worker as a cron-started daily run.
+        $s['workUntil'] = $state === 'disabled' ? 0 : $now + 20 * 3600;
+    } else $s['retryAt'] = $now + 900;
+    return $s;
+}
+
+function diq_photo_poll_due(array $s, int $now): bool {
+    // Active work continues each minute. An idle bridge discovers newly approved batches every five minutes.
+    return $now < ($s['workUntil'] ?? 0) || $now >= ($s['nextQueueCheck'] ?? 0);
+}
+
 /** Daily receiver is separate from source: source always remains photo-only. */
 function diq_cmd_daily(array $c): array {
     $lock = diq_lock($c);
@@ -244,6 +258,12 @@ function diq_cmd_daily(array $c): array {
     [$code, $json] = diq_post($c, 'daily', $csv['body'], 'text/csv; charset=utf-8', ['X-Source-Modified-At: ' . $modified], $modified);
     flock($lock, LOCK_UN);
     if ($code !== 200) diq_fail("Daily sync rejected (HTTP {$code}); check DealerIQ daily status.", 2);
+    if (!is_dir($c['stateDir'])) mkdir($c['stateDir'], 0700, true);
+    $file = $c['stateDir'] . '/daily.json';
+    $s = is_file($file) ? (json_decode((string)file_get_contents($file), true) ?: []) : [];
+    $now = time();
+    $s = diq_daily_result_state($s, (string)($json['state'] ?? ''), (new DateTimeImmutable('now'))->setTimezone(new DateTimeZone('America/Chicago'))->format('Y-m-d'), $now);
+    file_put_contents($file, json_encode($s), LOCK_EX); chmod($file, 0600);
     diq_say('Daily sync: ' . ($json['state'] ?? 'unknown') . '; new photo items ' . ($json['queued'] ?? 0));
     return $json ?? [];
 }
@@ -254,7 +274,7 @@ function diq_daily_due(DateTimeImmutable $now, ?string $completedDay): bool {
     return $local->format('H:i') >= '02:35' && $local->format('H:i') < '06:00' && $completedDay !== $local->format('Y-m-d');
 }
 
-/** Called each minute, but idle ticks make NO HTTP requests and download NO photos. */
+/** Local ticks are idle; a signed queue discovery runs every five minutes when no work is active. */
 function diq_cmd_tick(array $c): void {
     if (!is_dir($c['stateDir'])) mkdir($c['stateDir'], 0700, true);
     $tick = fopen($c['stateDir'] . '/tick.lock', 'c');
@@ -265,24 +285,23 @@ function diq_cmd_tick(array $c): void {
     if (diq_daily_due($now, $s['day'] ?? null) && time() >= ($s['retryAt'] ?? 0)) {
         $s['retryAt'] = time() + 900;
         file_put_contents($file, json_encode($s), LOCK_EX); chmod($file, 0600);
-        $res = diq_cmd_daily($c);
-        if (in_array($res['state'] ?? '', ['synced', 'already_synced', 'disabled'], true)) {
-            $s['day'] = $now->setTimezone(new DateTimeZone('America/Chicago'))->format('Y-m-d');
-            $s['workUntil'] = ($res['state'] ?? '') === 'disabled' ? 0 : time() + 20 * 3600;
-        } else $s['retryAt'] = time() + 900;
-        file_put_contents($file, json_encode($s), LOCK_EX); chmod($file, 0600);
+        diq_cmd_daily($c);
+        $s = is_file($file) ? (json_decode((string)file_get_contents($file), true) ?: []) : [];
     }
-    if (time() < ($s['workUntil'] ?? 0)) {
+    if (diq_photo_poll_due($s, time())) {
+        $s['nextQueueCheck'] = time() + 300;
+        $s['workUntil'] = time() + 20 * 3600;
+        file_put_contents($file, json_encode($s), LOCK_EX); chmod($file, 0600);
         diq_cmd_photos($c);
-        if (is_file($c['stateDir'] . '/photos-idle')) {
-            $s['workUntil'] = 0; file_put_contents($file, json_encode($s), LOCK_EX);
-        }
+        if (is_file($c['stateDir'] . '/photos-idle')) $s['workUntil'] = 0;
+        file_put_contents($file, json_encode($s), LOCK_EX); chmod($file, 0600);
     }
     flock($tick, LOCK_UN);
 }
 
 function diq_cmd_photos(array $c): void {
     $lock = diq_lock($c);
+    if (is_file($c['stateDir'] . '/photos-idle')) unlink($c['stateDir'] . '/photos-idle');
     $csv = diq_read_csv($c);
     $rows = diq_parse_rows($csv['body']);
     $done = 0; $failed = 0;
