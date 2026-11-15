@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -20,9 +20,11 @@ export function PhotoBridgeCanaryPanel() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
+  const statusRef = useRef(statusFn);
+  statusRef.current = statusFn;
   const refresh = useCallback(async () => {
-    try { setStatus(await statusFn()); setError(""); } catch { setError("Bridge status could not be read. Owner access is required."); }
-  }, [statusFn]);
+    try { setStatus(await statusRef.current()); setError(""); } catch { setError("Bridge status could not be read. Owner access is required."); }
+  }, []);
   useEffect(() => { void refresh(); }, [refresh]);
 
   async function run(action: () => Promise<unknown>, failure: string) {
