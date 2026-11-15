@@ -5,7 +5,7 @@ const existing = [{ id: "vehicle-1", dealership_id: id, vin: null, stock_number:
 const csv = (urls: string, dealer = "HiLineMotors") => `DealerID,Stock #,Photo Url List\n${dealer},A1,${urls}`;
 describe("private HiLine photo transfer preparation", () => {
   it("rejects a stale stock number even when VIN matches", async () => {
-    await expect(preparePhotoTransfer("DealerID,VIN,Stock #,Photo Url List\nHiLineMotors,1HGCM82633A004352,B2,https://images.dealersync.com/a", ["Photo Url List"], [{ ...existing[0], vin: "1HGCM82633A004352" }], id)).rejects.toThrow(/identity conflict/);
+    await expect(preparePhotoTransfer("DealerID,VIN,Stock #,Photo Url List\nHiLineMotors,1HGCM82633A004352,B2,https://images.dealersync.com/a", ["Photo Url List"], [{ id: "vehicle-1", dealership_id: id, stock_number: "A1", vin: "1HGCM82633A004352" }], id)).rejects.toThrow(/identity conflict/);
   });
   it("rejects incomplete photo rows", async () => {
     await expect(preparePhotoTransfer("DealerID,Stock #,Photo Url List\nHiLineMotors,A1", ["Photo Url List"], existing, id)).rejects.toThrow(/Incomplete/);
