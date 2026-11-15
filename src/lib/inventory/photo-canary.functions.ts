@@ -61,12 +61,25 @@ export const getPhotoCanaryStatus = createServerFn({ method: "GET" })
 
 export const registerPhotoBridgeKey = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ publicKey: z.string().trim().regex(/^[A-Za-z0-9+/]{43}=$/, "Paste the 44-character public key printed by the bridge") }).parse(d))
+  .inputValidator((d: unknown) => {
+    // Web SSH terminals often add line breaks, spaces or invisible characters when copying; strip them, and accept a pasted
+    // line that still includes surrounding text as long as exactly one 44-character key is present.
+    const raw = String((d as { publicKey?: unknown } | null)?.publicKey ?? "").slice(0, 2000);
+    const compact = raw.replace(/[\s\u200B-\u200D\uFEFF\u00A0]/g, "");
+    const found = /^[A-Za-z0-9+/]{43}=$/.test(compact) ? [compact] : (compact.match(/[A-Za-z0-9+/]{43}=/g) ?? []);
+    if (found.length !== 1) throw new Error("Paste only the 44-character public key line (it ends with =).");
+    return { publicKey: found[0] };
+  })
   .handler(async ({ context, data }) => {
     const ctx = context as unknown as Ctx;
     await requireHiLineOwner(ctx);
     const { data: result, error } = await ctx.supabase.rpc("register_photo_bridge_key", { p_dealership: HILINE_PHOTO_DEALERSHIP, p_public_key: data.publicKey, p_label: "Cloudways bridge" });
-    if (error) throw new Error("Bridge key was not accepted");
+    if (error) {
+      const m = error.message ?? "";
+      throw new Error(m.includes("Invalid public key") ? "That is not a valid bridge public key; paste the 44-character line printed by keygen."
+        : m.includes("reused") ? "This key was revoked earlier and cannot be reused; run keygen again after deleting private/bridge.key."
+        : m.includes("Owner required") ? "Only a HiLine owner can register the bridge key." : "Bridge key was not accepted; please retry.");
+    }
     return result as { keyId: string; state: string };
   });
 
