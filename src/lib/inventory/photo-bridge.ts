@@ -9,9 +9,10 @@ export const BRIDGE_OPS = ["ping", "source", "claim", "bytes", "fail"] as const;
 export type BridgeOp = (typeof BRIDGE_OPS)[number];
 export const BRIDGE_SANITIZER = "php-gd-rgb-jpeg-v1";
 
-/** Canary is the only phase the bridge may serve; covers/galleries stay code-locked until canary evidence is reviewed. */
+/** Bridge may serve covers/galleries only for jobs the database already accepted (owner-passed canary, typed approval). */
 export const PHOTO_CANARY_INTAKE_ENABLED = true;
-export const PHOTO_BULK_INTAKE_ENABLED = false;
+export const PHOTO_BULK_INTAKE_ENABLED = true;
+export const GALLERY_VEHICLES_PER_JOB = 10;
 export const bridgePhaseAllowed = (phase: string) => phase === "canary" ? PHOTO_CANARY_INTAKE_ENABLED : (phase === "covers" || phase === "galleries") && PHOTO_BULK_INTAKE_ENABLED;
 
 export type BridgeHeaders = { keyId: string; timestamp: number; nonce: string; signature: Uint8Array };
@@ -70,4 +71,24 @@ export function selectCanaryItems(items: ProvenItem[]) {
   }
   if (picked.length !== 3) throw new Error("Three VIN-matched vehicles with photos are required");
   return picked.map(i => ({ vehicleId: i.vehicleId, sourceHash: i.sourceHash, ordinal: 0 }));
+}
+
+type PhaseItem = { vehicleId: string; sourceHash: string; ordinal: number };
+/** Covers: ordinal 0 for each available, VIN+stock-proven vehicle. Already-stored photos are skipped by the database. */
+export function buildCoverItems(items: ProvenItem[], available: ReadonlySet<string>): PhaseItem[] {
+  const seen = new Set<string>(); const out: PhaseItem[] = [];
+  for (const i of items) if (i.ordinal === 0 && available.has(i.vehicleId) && !seen.has(i.vehicleId) && /^[a-f0-9]{64}$/.test(i.sourceHash)) { seen.add(i.vehicleId); out.push({ vehicleId: i.vehicleId, sourceHash: i.sourceHash, ordinal: 0 }); }
+  return out;
+}
+/** Galleries: ordinals 1..99, grouped into bounded per-vehicle batches so each job stays small and independently retryable. */
+export function buildGalleryBatches(items: ProvenItem[], available: ReadonlySet<string>, perJob = GALLERY_VEHICLES_PER_JOB): PhaseItem[][] {
+  const byVehicle = new Map<string, PhaseItem[]>();
+  for (const i of items) {
+    if (i.ordinal < 1 || i.ordinal > 99 || !available.has(i.vehicleId) || !/^[a-f0-9]{64}$/.test(i.sourceHash)) continue;
+    const list = byVehicle.get(i.vehicleId) ?? []; list.push({ vehicleId: i.vehicleId, sourceHash: i.sourceHash, ordinal: i.ordinal }); byVehicle.set(i.vehicleId, list);
+  }
+  const vehicles = [...byVehicle.keys()].sort();
+  const batches: PhaseItem[][] = [];
+  for (let k = 0; k < vehicles.length; k += perJob) batches.push(vehicles.slice(k, k + perJob).flatMap(v => byVehicle.get(v)!.sort((a, b) => a.ordinal - b.ordinal)));
+  return batches;
 }

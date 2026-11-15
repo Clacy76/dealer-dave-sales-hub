@@ -31,7 +31,7 @@ function diq_config(): array {
     $local = getenv('DEALERIQ_BRIDGE_ALLOW_LOCAL_TEST') === '1' && ($u['host'] ?? '') === 'localhost';
     if (!$u || (($u['scheme'] ?? '') !== 'https' && !$local) || isset($u['user']) || isset($u['query']) || (isset($u['path']) && $u['path'] !== '/')) diq_fail('baseUrl must be a plain https origin.');
     if (str_contains($c['sourcePath'], 'CONFIRM')) diq_fail('Set the confirmed absolute sourcePath first.');
-    return $c + ['expectedHeaderCount' => 29, 'minAgeSeconds' => 300, 'stableSeconds' => 5, 'maxBytes' => 15728640, 'photoLimitPerRun' => 3];
+    return $c + ['expectedHeaderCount' => 29, 'minAgeSeconds' => 300, 'stableSeconds' => 5, 'maxBytes' => 15728640, 'photoLimitPerRun' => 3, 'runSeconds' => 240];
 }
 
 function diq_require_ext(): void {
@@ -241,9 +241,10 @@ function diq_cmd_photos(array $c): void {
     $csv = diq_read_csv($c);
     $rows = diq_parse_rows($csv['body']);
     $done = 0; $failed = 0;
-    for ($n = 0; $n < max(1, min(50, (int)$c['photoLimitPerRun'])); $n++) {
+    $deadline = time() + max(30, min(1500, (int)($c['runSeconds'] ?? 240)));
+    for ($n = 0; $n < max(1, min(1000, (int)$c['photoLimitPerRun'])) && time() < $deadline; $n++) {
         [$code, $lease] = diq_post($c, 'claim', '{}', 'application/json');
-        if ($code !== 200 || !is_array($lease)) diq_fail("Claim failed (HTTP {$code}).", 75);
+        if ($code !== 200 || !is_array($lease)) { diq_say("Claim failed (HTTP {$code}); will try next run."); break; }
         if (($lease['state'] ?? '') !== 'leased') { diq_say('No approved photo waiting (' . ($lease['state'] ?? 'unknown') . ').'); break; }
         $fail = function (string $why) use ($c, $lease, &$failed) {
             $failed++;
@@ -258,7 +259,7 @@ function diq_cmd_photos(array $c): void {
         if ($img === null) { $fail('IMAGE_REJECTED'); continue; }
         $receipt = json_encode(['jobId' => $lease['jobId'], 'itemId' => $lease['itemId'], 'leaseToken' => $lease['leaseToken'], 'contentHash' => hash('sha256', $img['bytes']), 'width' => $img['width'], 'height' => $img['height'], 'bytes' => strlen($img['bytes']), 'sanitizer' => DIQ_SANITIZER], JSON_UNESCAPED_SLASHES);
         [$code, $res] = diq_post($c, 'bytes', $img['bytes'], 'image/jpeg', ['X-Photo-Receipt: ' . $receipt], $receipt);
-        if ($code === 200 && in_array($res['state'] ?? '', ['committed_private', 'already_committed'], true)) { $done++; diq_say("Stock {$lease['stock']} cover stored privately ({$img['width']}x{$img['height']})."); }
+        if ($code === 200 && in_array($res['state'] ?? '', ['committed_private', 'already_committed'], true)) { $done++; diq_say("Stock {$lease['stock']} photo " . ((int)$lease['ordinal'] + 1) . " stored privately ({$img['width']}x{$img['height']})."); }
         else diq_say("Stock {$lease['stock']}: upload not confirmed (HTTP {$code}); DealerIQ recorded a retry.");
     }
     diq_say("Run finished: {$done} stored, {$failed} failed. Owner reviews photos in DealerIQ before display.");
