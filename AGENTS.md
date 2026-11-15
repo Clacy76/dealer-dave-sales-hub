@@ -23,6 +23,7 @@
 - Unbuilt modules render `ModulePlaceholder` with their phase/status from `src/lib/modules.ts`; never present a planned feature as working.
 - Authenticated pages live under `src/routes/_authenticated` with `ssr: false` because the session is browser-held.
 - Dealership workspace is `/d/$dealershipId`, consultant workspace is `/c/$dealershipId`, platform admin is `/admin`.
+- Shared consultant dealer pages use the same path classifier for access and shell selection, preventing allowed tools from falling through to the management-only shell; database authorization remains unchanged.
 - Inventory imports commit only through the `commit_inventory_import` RPC (atomic, idempotent, VIN-then-stock matching, conflicts recorded not applied, `manual_overrides` respected); never delete or mark sold from a missing record — only flag `missing_since` after a clean complete snapshot.
 - Vehicle `id` and `public_token` are permanent; the public `/v/$token` resolver (security-definer `resolve_vehicle_qr`) redirects only to a verified dealer-matched https destination or shows a fallback, so printed QR stays valid across platform changes.
 - Vehicle photos live in the private `vehicle-photos` bucket at `<dealership_id>/<vehicle_id>/<file>`; public display only for `approved` photos via a server-side path.
