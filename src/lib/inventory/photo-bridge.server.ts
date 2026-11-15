@@ -85,6 +85,12 @@ export async function handlePhotoBridge(request: Request, rawOp: string) {
   const extra = op === "source" || op === "daily" ? request.headers.get("x-source-modified-at") ?? "" : receiptHeader;
   const { supabaseAdmin: admin } = await import("@/integrations/supabase/client.server");
   try {
+    await authenticate(admin, request, op, body, extra);
+  } catch (e) {
+    if (e instanceof BridgeAuthError) return Response.json({ error: e.message }, { status: 401 });
+    return Response.json({ error: "Bridge authentication unavailable" }, { status: 503 });
+  }
+  try {
     if (op === "daily") {
       const policy = await admin.from("feed_daily_policies").select("enabled").eq("source_id", HILINE_PHOTO_SOURCE_ID).maybeSingle();
       if (policy.error) throw new Error("Daily policy unavailable");
@@ -103,12 +109,6 @@ export async function handlePhotoBridge(request: Request, rawOp: string) {
       const photos = await call(admin, "queue_hiline_daily_photos", { p_source: HILINE_PHOTO_SOURCE_ID, p_receipt: refreshed.receiptId });
       return Response.json({ ...result, ...photos });
     }
-    await authenticate(admin, request, op, body, extra);
-  } catch (e) {
-    if (e instanceof BridgeAuthError) return Response.json({ error: e.message }, { status: 401 });
-    return Response.json({ error: "Bridge authentication unavailable" }, { status: 503 });
-  }
-  try {
     if (op === "ping") return Response.json({ state: "bridge_key_accepted", dealership: "HiLineMotors", canary: bridgePhaseAllowed("canary"), bulk: bridgePhaseAllowed("covers") });
     if (op === "source") {
       if (!request.headers.get("content-type")?.startsWith("text/csv")) throw new Error("CSV required");
