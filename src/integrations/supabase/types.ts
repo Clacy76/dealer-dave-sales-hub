@@ -1635,6 +1635,85 @@ export type Database = {
           },
         ]
       }
+      feed_daily_policies: {
+        Row: {
+          add_new: boolean
+          auto_approve: boolean
+          dealership_id: string
+          enabled: boolean
+          flag_missing: boolean
+          last_error: string | null
+          last_hash: string | null
+          last_import_id: string | null
+          last_success_at: string | null
+          owner_id: string
+          photos: string
+          present_available: boolean
+          source_id: string
+          update_mileage: boolean
+          update_price: boolean
+          updated_at: string
+        }
+        Insert: {
+          add_new?: boolean
+          auto_approve?: boolean
+          dealership_id: string
+          enabled?: boolean
+          flag_missing?: boolean
+          last_error?: string | null
+          last_hash?: string | null
+          last_import_id?: string | null
+          last_success_at?: string | null
+          owner_id: string
+          photos?: string
+          present_available?: boolean
+          source_id: string
+          update_mileage?: boolean
+          update_price?: boolean
+          updated_at?: string
+        }
+        Update: {
+          add_new?: boolean
+          auto_approve?: boolean
+          dealership_id?: string
+          enabled?: boolean
+          flag_missing?: boolean
+          last_error?: string | null
+          last_hash?: string | null
+          last_import_id?: string | null
+          last_success_at?: string | null
+          owner_id?: string
+          photos?: string
+          present_available?: boolean
+          source_id?: string
+          update_mileage?: boolean
+          update_price?: boolean
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "feed_daily_policies_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "feed_daily_policies_last_import_id_fkey"
+            columns: ["last_import_id"]
+            isOneToOne: false
+            referencedRelation: "inventory_imports"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "feed_daily_policies_source_id_fkey"
+            columns: ["source_id"]
+            isOneToOne: true
+            referencedRelation: "feed_sources"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       feed_delivery_receipts: {
         Row: {
           attempts: number
@@ -3645,6 +3724,7 @@ export type Database = {
           authorization_id: string
           created_at: string
           csv_hash: string
+          daily_source_id: string | null
           dealership_id: string
           id: string
           manifest_hash: string
@@ -3657,6 +3737,7 @@ export type Database = {
           authorization_id: string
           created_at?: string
           csv_hash: string
+          daily_source_id?: string | null
           dealership_id: string
           id?: string
           manifest_hash: string
@@ -3669,6 +3750,7 @@ export type Database = {
           authorization_id?: string
           created_at?: string
           csv_hash?: string
+          daily_source_id?: string | null
           dealership_id?: string
           id?: string
           manifest_hash?: string
@@ -3684,6 +3766,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "photo_transfer_authorizations"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "photo_transfer_jobs_daily_source_id_fkey"
+            columns: ["daily_source_id"]
+            isOneToOne: false
+            referencedRelation: "feed_daily_policies"
+            referencedColumns: ["source_id"]
           },
           {
             foreignKeyName: "photo_transfer_jobs_dealership_id_fkey"
@@ -5161,6 +5250,10 @@ export type Database = {
         }
         Returns: string
       }
+      commit_hiline_daily: {
+        Args: { p_receipt: string; p_rows: Json; p_source: string }
+        Returns: Json
+      }
       commit_inventory_import: {
         Args: {
           _dealership_id: string
@@ -5412,6 +5505,7 @@ export type Database = {
           authorization_id: string
           created_at: string
           csv_hash: string
+          daily_source_id: string | null
           dealership_id: string
           id: string
           manifest_hash: string
@@ -5598,6 +5692,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      save_hiline_daily_policy: { Args: { p_policy: Json }; Returns: Json }
       set_assistant_name: {
         Args: { _dealership_id: string; _name: string }
         Returns: string
