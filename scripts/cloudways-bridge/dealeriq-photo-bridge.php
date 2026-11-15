@@ -20,7 +20,7 @@ const DIQ_MAX_UPLOAD = 10485760;
 const DIQ_MAX_EDGE = 2400;
 
 function diq_fail(string $m, int $code = 1): never { fwrite(STDERR, "DealerIQ bridge: {$m}\n"); exit($code); }
-function diq_say(string $m): void { fwrite(STDOUT, "DealerIQ bridge: {$m}\n"); }
+function diq_say(string $m): void { echo "DealerIQ bridge: {$m}\n"; }
 
 function diq_config(): array {
     $path = getenv('DEALERIQ_BRIDGE_CONFIG') ?: __DIR__ . '/config.php';
@@ -53,7 +53,7 @@ function diq_keygen(array $c): void {
     chmod($file, 0600);
     sodium_memzero($secret); sodium_memzero($pair);
     diq_say('Private key saved (0600). Paste this PUBLIC key into DealerIQ → HiLine → Integrations → Cloudways photo bridge:');
-    fwrite(STDOUT, base64_encode($public) . "\n");
+    echo base64_encode($public) . "\n";
 }
 
 function diq_secret_key(array $c): string {
