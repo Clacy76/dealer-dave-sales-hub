@@ -46,9 +46,10 @@ export const getStagedFeedStatus = createServerFn({ method: "POST" })
     const activationResult = await db.from("feed_source_activation").select("source_id,provider,provider_dealer_id,file_name,format,headers,header_sha256,mapping,image_column,min_rows,max_missing_percent,full_snapshot_confirmed,consent_confirmed,photos_authorized,active,reviewed_by,reviewed_at").eq("source_id", source.id).maybeSingle();
     if (activationResult.error) return { releaseLocked: !LIVE_FEED_INGESTION_ENABLED, stagingSchemaReady: false, source: { id: source.id, name: source.name, status: source.status, hasWebhookSecret: source.has_webhook_secret }, activation: null, receipts: [] };
     const receiptResult = await db.from("feed_delivery_receipts").select("id,delivery_id,content_sha256,status,bytes,source_modified_at,received_at,attempts,import_id,last_error").eq("source_id", source.id).order("received_at", { ascending: false }).limit(10);
-    if (receiptResult.error) throw new Error("Receipt status is unavailable");
+    // Mapping-only provisioning intentionally does not create delivery tables.
+    if (receiptResult.error && !["42P01", "PGRST205"].includes((receiptResult.error as { code?: string }).code ?? "")) throw new Error("Receipt status is unavailable");
     return {
-      releaseLocked: !LIVE_FEED_INGESTION_ENABLED, stagingSchemaReady: true,
+      releaseLocked: !LIVE_FEED_INGESTION_ENABLED, stagingSchemaReady: !receiptResult.error,
       source: { id: source.id, name: source.name, status: source.status, hasWebhookSecret: source.has_webhook_secret },
       activation: activationResult.data ? activationSummary.parse(activationResult.data) : null,
       receipts: z.array(safeReceipt).parse(receiptResult.data ?? []),
