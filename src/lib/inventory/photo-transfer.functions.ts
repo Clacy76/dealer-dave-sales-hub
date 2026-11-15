@@ -13,5 +13,7 @@ export const getOwnerPhotoTransferStatus = createServerFn({ method: "GET" })
     if (error || !owner) throw new Error("Verified HiLine owner access required.");
     const { count, error: failure } = await context.supabase.from("vehicle_photos").select("id", { count: "exact", head: true }).eq("dealership_id", data.dealershipId);
     if (failure) throw new Error("Photo status could not be checked.");
-    return { owner: "ASSIGNED" as const, photoRows: count ?? 0, state: "BLOCKED" as const, providerRightsVerified: true, providerRights: DEALERSYNC_PHOTO_RIGHTS, protectedRetrievalVerified: false, durableReceiptsReady: false, limits: PHOTO_TRANSFER_LIMITS };
+    const receipts = await context.supabase.from('feed_delivery_receipts').select('id', { head: true, count: 'exact' }).eq('dealership_id', data.dealershipId);
+    const jobs = await context.supabase.from('photo_transfer_jobs').select('id', { head: true, count: 'exact' }).eq('dealership_id', data.dealershipId);
+    return { owner: "ASSIGNED" as const, photoRows: count ?? 0, state: "BLOCKED" as const, providerRightsVerified: true, providerRights: DEALERSYNC_PHOTO_RIGHTS, protectedRetrievalVerified: false, durableReceiptsReady: !receipts.error && !jobs.error, limits: PHOTO_TRANSFER_LIMITS };
   });
