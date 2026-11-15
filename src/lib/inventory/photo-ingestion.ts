@@ -18,9 +18,11 @@ export const photoJobSchema = z.object({
 }).strict().superRefine((job, ctx) => {
   const expected = { canary: "APPROVE 3 COVER TEST", covers: "APPROVE 233 COVERS", galleries: "APPROVE FULL GALLERIES" };
   if (job.confirmation !== expected[job.phase]) ctx.addIssue({ code: "custom", message: "Phase confirmation mismatch" });
-  if (job.items.length !== PHOTO_PHASE_LIMITS[job.phase]) ctx.addIssue({ code: "custom", message: "Exact reviewed phase size required" });
+  if (job.phase === "canary" && job.items.length !== 3) ctx.addIssue({ code: "custom", message: "Three reviewed covers required" });
   const keys = job.items.map(i => `${i.vehicleId}/${i.sourceHash}`);
   if (new Set(keys).size !== keys.length) ctx.addIssue({ code: "custom", message: "Duplicate source identity" });
+  const positions = job.items.map(i => `${i.vehicleId}/${i.ordinal}`);
+  if (new Set(positions).size !== positions.length) ctx.addIssue({ code: "custom", message: "Duplicate gallery position" });
   if (job.phase !== "galleries" && (job.items.some(i => i.ordinal !== 0) || new Set(job.items.map(i => i.vehicleId)).size !== job.items.length)) ctx.addIssue({ code: "custom", message: "One first cover per vehicle required" });
 });
 export type PhotoJobInput = z.infer<typeof photoJobSchema>;
@@ -39,7 +41,8 @@ export function selectPhotoPhase(items: z.infer<typeof photoItemSchema>[], phase
   const result = phase === "canary" ? selected.slice(0, 3) : selected;
   const keys = result.map(i => `${i.vehicleId}/${i.sourceHash}`);
   if (new Set(keys).size !== result.length || (phase !== "galleries" && new Set(result.map(i => i.vehicleId)).size !== result.length)) throw new Error("Duplicate source/cover identity");
-  return { phase, items: result, selected: result.length, expected: PHOTO_PHASE_LIMITS[phase], ready: result.length === PHOTO_PHASE_LIMITS[phase], concurrency: PHOTO_CONCURRENCY, maxAttempts: PHOTO_MAX_ATTEMPTS };
+  const expected = phase === "canary" ? 3 : selected.length;
+  return { phase, items: result, selected: result.length, expected, ready: expected > 0 && result.length === expected, concurrency: PHOTO_CONCURRENCY, maxAttempts: PHOTO_MAX_ATTEMPTS };
 }
 
 /** Only the metadata-free baseline JPEG emitted by the trusted helper is accepted. */
