@@ -13,6 +13,7 @@ export async function verifyPhotoSource(text: string, expectedHeaders: string[],
   if ([dealer, vinIndex, stockIndex, photos].some(i => i < 0) || rows.length < 3 || rows.length > 5000) throw new Error('Required source fields missing');
   const seenVin = new Set<string>(), seenStock = new Set<string>();
   const photoItems: { vehicleId: string; vin: string; stock: string; sourceHash: string; ordinal: number }[] = [];
+  const unmatchedRows: { vin: string; stock: string; reason: 'no_saved_car' | 'saved_car_not_available' }[] = [];
   let unmatched = 0, matched = 0, urlCount = 0;
   for (const row of rows) {
     const vin = normalize(row[vinIndex]), stock = normalize(row[stockIndex]);
@@ -24,11 +25,11 @@ export async function verifyPhotoSource(text: string, expectedHeaders: string[],
     const urls = [...new Set(diagnosePhotoCell(row[photos] ?? '').tokens.map(canonicalDealerSyncPhoto))];
     if (urls.length > 100) throw new Error('Per-vehicle photo capacity exceeded');
     urlCount += urls.length;
-    if (!vehicle || vehicle.status !== 'available') { unmatched++; continue; }
+    if (!vehicle || vehicle.status !== 'available') { unmatched++; unmatchedRows.push({ vin, stock, reason: vehicle ? 'saved_car_not_available' : 'no_saved_car' }); continue; }
     if (normalize(vehicle.vin) !== vin || normalize(vehicle.stock_number) !== stock) throw new Error('VIN and stock must both match');
     matched++;
     for (const [ordinal, url] of urls.entries()) photoItems.push({ vehicleId: vehicle.id, vin, stock, sourceHash: await sha256(url), ordinal });
   }
   const absent = existing.filter(v => v.status === 'available' && !seenVin.has(normalize(v.vin))).length;
-  return { photoIdentityVerified: true, photoItems, rows: rows.length, matched, unmatched, absent, urlCount };
+  return { photoIdentityVerified: true, photoItems, unmatchedRows, rows: rows.length, matched, unmatched, absent, urlCount };
 }
