@@ -18,6 +18,9 @@ export function RequireTwoStep({ children }: { children: ReactNode }) {
   async function refresh() {
     const aal = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
     if (aal.data?.currentLevel === "aal2") { setS({ level: "aal2" }); return; }
+    const { data: u } = await supabase.auth.getUser();
+    const role = u.user ? await supabase.from("user_roles").select("role").eq("user_id", u.user.id).eq("role", "platform_admin").maybeSingle() : null;
+    if (!role?.data) { setS({ level: "aal2" }); return; } // non-admins see the page's own denial
     const f = await supabase.auth.mfa.listFactors();
     const totp = f.data?.totp?.find((x) => x.status === "verified");
     setS(totp ? { level: "challenge", factorId: totp.id } : { level: "enroll" });
