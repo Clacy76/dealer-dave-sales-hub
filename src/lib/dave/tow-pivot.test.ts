@@ -19,6 +19,6 @@ describe('Hiline towing pivot', () => {
     expect(vehicleFit({ title: '2019 Ford F-350', body: 'Pickup' }, n)).toBe('verify');
   });
   it('store counts report trucks even when filters empty the list', () => {
-    expect(storeBodyCounts(lot, 'h').truck).toBe(2);
+    expect(storeBodyCounts(lot, 'h')['truck']).toBe(2);
   });
 });
