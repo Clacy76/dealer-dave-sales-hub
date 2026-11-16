@@ -1,1 +1,2 @@
 - DealerIQ product branding uses `src/components/BrandLogo.tsx` (full silver "DealerIQ Platform" logo; car-only `BrandIcon` for compact spots) so dealer logos and Renquest branding stay separate.
+- Sales Tower dashboard theme (`tower/`) is a per-user `ui_prefs.dashboardTheme` view over RLS reads; it reuses `Spotlight` for customer detail and pure `src/lib/tower/tally.ts`, so no new forms, schema or permissions.
