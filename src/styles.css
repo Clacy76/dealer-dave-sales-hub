@@ -778,3 +778,6 @@ html[data-dash-style="tower"] .workspace-sidebar::before, html[data-dash-style="
 .workspace-content .sales-tower .tower-middle > *, .workspace-content .sales-tower .tower-lower > * { min-width: 0; }
 @media (max-width: 640px) { .workspace-content .sales-tower .tower-book-title { white-space: normal; } .workspace-content .sales-tower .tower-keys { padding-left: 70px; } }
 .workspace-content .sales-tower .tower-tag { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+
+.workspace-content .sales-tower .tower-stat-link { cursor: pointer; text-align: center; transition: transform .12s ease, box-shadow .12s ease; }
+.workspace-content .sales-tower .tower-stat-link:hover, .workspace-content .sales-tower .tower-stat-link:focus-visible { transform: translateY(-2px); outline: 2px solid var(--primary); outline-offset: 2px; }
