@@ -34,7 +34,7 @@ async function call(store: ProvisionStore, raw: string, o: { secret?: string; ts
   const h = await signProvisioning(o.secret ?? SECRET, raw, o.ts ?? NOW, o.nonce ?? nonce());
   const req = new Request(`https://newlook.dealeriq.co${PROVISIONING_PATH}`, { method: "POST", headers: h, body: o.tamper ? raw.replace("Test", "Evil") : raw });
   const res = await handleProvisioning(req, { secret: SECRET, origin: "https://newlook.dealeriq.co", store, nowSeconds: () => NOW });
-  return { status: res.status, json: await res.json() as Record<string, unknown> };
+  return { status: res.status, json: await res.json() as { ok?: boolean; error?: string; dealership_id?: string | null; replay?: boolean; status?: string; claim_url?: string | null } };
 }
 
 describe("registration provisioning receiver", () => {
