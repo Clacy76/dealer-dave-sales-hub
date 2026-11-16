@@ -58,8 +58,9 @@ export type LangId = (typeof LANGS)[number]["id"];
 export const isLang = (v: unknown): v is LangId => LANGS.some((l) => l.id === v);
 export const dirOf = (l: LangId) => LANGS.find((x) => x.id === l)?.dir ?? "ltr";
 
+export type DashboardTheme = "modern" | "tower";
 export type CustomColors = { main: string; second: string };
-export type UiPrefs = { theme?: ThemeMode; palette?: PaletteId | "custom"; custom?: CustomColors; lang?: LangId; dashboardLayouts?: Record<string, DashLayout> };
+export type UiPrefs = { theme?: ThemeMode; palette?: PaletteId | "custom"; custom?: CustomColors; lang?: LangId; dashboardTheme?: DashboardTheme; dashboardLayouts?: Record<string, DashLayout> };
 const KEY = "diq-ui-prefs";
 
 export function readLocal(): UiPrefs {
@@ -73,6 +74,7 @@ export function sanitize(v: unknown): UiPrefs {
   if (c && isHex(c["main"]) && isHex(c["second"])) out.custom = { main: c["main"], second: c["second"] };
   if (isPalette(o["palette"]) || (o["palette"] === "custom" && out.custom)) out.palette = o["palette"] as PaletteId | "custom";
   if (isLang(o["lang"])) out.lang = o["lang"];
+  if (o["dashboardTheme"] === "modern" || o["dashboardTheme"] === "tower") out.dashboardTheme = o["dashboardTheme"];
   const layouts = o["dashboardLayouts"];
   if (layouts && typeof layouts === "object" && !Array.isArray(layouts)) {
     out.dashboardLayouts = Object.fromEntries(Object.entries(layouts).filter(([scope, value]) => (scope === "c" || scope === "d") && value && typeof value === "object").map(([scope, value]) => [scope, normalizeLayout(value)]));
