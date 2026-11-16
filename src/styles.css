@@ -665,7 +665,7 @@ select option { background: var(--popover); color: var(--popover-foreground); }
   --tw-marker-blue: oklch(0.42 0.2 262); --tw-marker-red: oklch(0.55 0.21 27); --tw-rule: oklch(0.72 0.07 240);
 }
 .dash-style-toggle { display: inline-flex; border-radius: 10px; padding: 3px; background: url("./assets/tower/chrome.jpg") center/cover, oklch(0.85 0.005 250); box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.8), 0 2px 6px oklch(0 0 0 / 0.35); border: 1px solid oklch(0.6 0.01 250); }
-.dash-style-toggle button { min-height: 38px; padding: 0 18px; border-radius: 8px; font: 600 16px "Roboto Slab", serif; color: var(--tw-ink); }
+.dash-style-toggle button, .dash-style-toggle a { display: inline-flex; align-items: center; min-height: 38px; padding: 0 18px; border-radius: 8px; font: 600 16px "Roboto Slab", serif; color: var(--tw-ink); }
 .dash-style-toggle button[aria-checked="true"] { background: linear-gradient(var(--tw-navy), var(--tw-navy-2)); color: oklch(0.98 0 0); box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.2); }
 
 /* Shell skin */
