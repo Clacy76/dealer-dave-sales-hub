@@ -4910,6 +4910,66 @@ export type Database = {
           },
         ]
       }
+      team_roster_entries: {
+        Row: {
+          created_at: string
+          created_by: string
+          dealership_id: string
+          email: string | null
+          full_name: string
+          id: string
+          import_batch: string
+          invitation_id: string | null
+          phone: string | null
+          role: Database["public"]["Enums"]["dealership_role"]
+          source_file: string | null
+          status: string
+        }
+        Insert: {
+          created_at?: string
+          created_by: string
+          dealership_id: string
+          email?: string | null
+          full_name: string
+          id?: string
+          import_batch: string
+          invitation_id?: string | null
+          phone?: string | null
+          role?: Database["public"]["Enums"]["dealership_role"]
+          source_file?: string | null
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          dealership_id?: string
+          email?: string | null
+          full_name?: string
+          id?: string
+          import_batch?: string
+          invitation_id?: string | null
+          phone?: string | null
+          role?: Database["public"]["Enums"]["dealership_role"]
+          source_file?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "team_roster_entries_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "team_roster_entries_invitation_id_fkey"
+            columns: ["invitation_id"]
+            isOneToOne: false
+            referencedRelation: "invitations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       trade_in_submissions: {
         Row: {
           assigned_to: string | null
@@ -5658,6 +5718,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      import_team_roster: {
+        Args: { _dealership_id: string; _rows: Json; _source_file?: string }
+        Returns: Json
+      }
       invitation_preview: {
         Args: { _token: string }
         Returns: {
@@ -5960,6 +6024,10 @@ export type Database = {
         }[]
       }
       revoke_photo_bridge_key: { Args: { p_dealership: string }; Returns: Json }
+      roster_create_invitations: {
+        Args: { _dealership_id: string; _entry_ids: string[] }
+        Returns: Json
+      }
       save_feed_source_activation: {
         Args: {
           _consent_confirmed: boolean
