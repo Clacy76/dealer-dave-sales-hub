@@ -4,6 +4,17 @@ import { addendumTotals, parseAddendumCSV } from './addendum';
 import { designPreset, validateDesign, validateLayout, paginate, effectiveBleed, syncQr } from './model';
 
 describe('Avery presets', () => {
+  it('94215 uses the Avery six-label Letter sheet and preserves its product number', () => {
+    const a = AVERY_PRESETS.find((p) => p.id === '94215');
+    expect(a).toBeDefined();
+    if (!a) throw new Error('Missing Avery 94215');
+    expect([a.labelW, a.labelH, a.columns, a.rows, a.marginX, a.marginY]).toEqual([101.6, 84.666, 2, 3, 3.968, 12.7]);
+    const layout = presetLayout(a);
+    expect(layout).toMatchObject({ productId: '94215', gapX: 4.762, gapY: 0 });
+    const template = designPreset(a.use, a.labelW, a.labelH);
+    expect(validateLayout(layout, template)).toEqual([]);
+    expect(paginate(Array.from({ length: 13 }, (_, i) => i), template, layout).map((page) => page.length)).toEqual([6, 6, 1]);
+  });
   it('5160 is 1" x 2-5/8", 3 x 10, 0.5" top / 3/16" side margins', () => {
     const a = AVERY_PRESETS.find((p) => p.id === '5160')!;
     expect([a.labelW, a.labelH, a.columns, a.rows, a.marginY, a.marginX]).toEqual([66.675, 25.4, 3, 10, 12.7, 4.762]);
