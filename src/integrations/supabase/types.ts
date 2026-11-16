@@ -4374,6 +4374,47 @@ export type Database = {
         }
         Relationships: []
       }
+      sales_goals: {
+        Row: {
+          dealership_id: string
+          id: string
+          month: number
+          units: number
+          updated_at: string
+          updated_by: string
+          user_id: string | null
+          year: number
+        }
+        Insert: {
+          dealership_id: string
+          id?: string
+          month: number
+          units: number
+          updated_at?: string
+          updated_by: string
+          user_id?: string | null
+          year: number
+        }
+        Update: {
+          dealership_id?: string
+          id?: string
+          month?: number
+          units?: number
+          updated_at?: string
+          updated_by?: string
+          user_id?: string | null
+          year?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sales_goals_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       sales_tasks: {
         Row: {
           assigned_to: string
