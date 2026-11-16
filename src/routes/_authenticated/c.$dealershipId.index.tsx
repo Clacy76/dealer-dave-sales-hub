@@ -75,9 +75,8 @@ function Home() {
   const style = prefs.dashboardTheme ?? "modern";
   const toggle = <DashboardThemeToggle value={style} onChange={(v) => update({ dashboardTheme: v })} />;
   if (style === "tower") return (
-    <div className="mx-auto max-w-[1500px] space-y-3 pb-24 pt-3">
-      <div className="flex justify-end">{toggle}</div>
-      <SalesTower dealershipId={dealershipId} dealershipName={dealership?.name ?? "Dealership"} roles={roles} me={user.id} scope="c" />
+    <div className="pb-24">
+      <SalesTower toggle={toggle} dealershipId={dealershipId} dealershipName={dealership?.name ?? "Dealership"} roles={roles} me={user.id} scope="c" />
     </div>
   );
   return (
