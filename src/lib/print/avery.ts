@@ -24,6 +24,7 @@ export const AVERY_PRESETS: AveryPreset[] = [
   p('5160', '5160 / 8160 / 5260', 'Address labels 1" × 2-5/8" (30 per sheet)', 2.625, 1, 10, 3, 0.1875, 0.5, 2.75, 1, 'qr-label'),
   p('5163', '5163 / 8163 / 5263', 'Shipping labels 2" × 4" (10 per sheet)', 4, 2, 5, 2, 0.15625, 0.5, 4.1875, 2, 'qr-label'),
   p('5164', '5164 / 8164', 'Shipping labels 3-1/3" × 4" (6 per sheet)', 4, 10 / 3, 3, 2, 0.15625, 0.5, 4.1875, 10 / 3, 'sticker'),
+  p('94215', '94215', 'Presta rectangle stickers 3-1/3" × 4" (6 per sheet)', 4, 10 / 3, 3, 2, 0.15625, 0.5, 4.1875, 10 / 3, 'sticker'),
   p('5126', '5126 / 8126', 'Half-sheet labels 5-1/2" × 8-1/2" (2 per sheet)', 8.5, 5.5, 2, 1, 0, 0, 8.5, 5.5, 'sticker'),
   p('5165', '5165 / 8165', 'Full-sheet label 8-1/2" × 11" (window addendum)', 8.5, 11, 1, 1, 0, 0, 8.5, 11, 'addendum'),
 ];
