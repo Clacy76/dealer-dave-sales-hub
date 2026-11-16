@@ -71,3 +71,17 @@ describe('text/voice parity', () => {
     expect(needsContext(emptyNeeds, regal, [], true).activeVehicleFit).toBeNull();
   });
 });
+
+describe('launch rule: 10,000 lb truck towing', () => {
+  const n = updateNeeds('I need a truck that can tow 10,000 lbs');
+  it('extracts 10,000 lb', () => expect(n.towLbs).toBe(10000));
+  it('never offers a Buick Regal', () => {
+    expect(vehicleFit({ title: '2018 Buick Regal Sportback', body: 'sedan' }, n)).toBe('mismatch');
+    const ctx = needsContext(n, { title: '2018 Buick Regal', body: 'sedan' }, [{ title: '2018 Buick Regal', body: 'sedan' }, { title: '2021 Ford F-250 XLT', body: 'truck' }], true);
+    expect(ctx.activeVehicleFit).toBe('mismatch');
+    expect(ctx.candidates.map(c => c.title)).toEqual(['2021 Ford F-250 XLT']);
+  });
+  it('a truck is only a verify-possibility, never a confirmed fit', () => expect(vehicleFit({ title: '2021 Ford F-250', body: 'truck' }, n)).toBe('verify'));
+  it('mid-size SUVs are excluded above 9,000 lb', () => expect(vehicleFit({ title: '2022 Dodge Durango', body: 'suv' }, n)).toBe('mismatch'));
+  it('no candidates when inventory lookup failed', () => expect(needsContext(n, null, [{ title: 'F-250', body: 'truck' }], false).candidates).toEqual([]));
+});
