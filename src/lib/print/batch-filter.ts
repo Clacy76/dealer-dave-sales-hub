@@ -8,7 +8,7 @@ const cmp = (a: string, b: string) => a.localeCompare(b, undefined, { numeric: t
 function options(values: (string | null | undefined)[]) {
   const m = new Map<string, Map<string, number>>();
   for (const v of values) { const k = normKey(v); if (!k) continue; const s = m.get(k) ?? new Map(); s.set(label(v), (s.get(label(v)) ?? 0) + 1); m.set(k, s); }
-  return [...m].map(([value, s]) => ({ value, label: [...s].sort((a, b) => b[1] - a[1] || cmp(a[0], b[0]))[0][0] })).sort((a, b) => cmp(a.label, b.label));
+  return [...m].map(([value, s]) => ({ value, label: [...s].sort((a, b) => b[1] - a[1] || cmp(a[0], b[0]))[0]?.[0] ?? value })).sort((a, b) => cmp(a.label, b.label));
 }
 export const makeOptions = (vs: readonly BatchVehicle[]) => options(vs.map(v => v.make));
 export const modelOptions = (vs: readonly BatchVehicle[], make: string) => make ? options(vs.filter(v => normKey(v.make) === make).map(v => v.model)) : [];
