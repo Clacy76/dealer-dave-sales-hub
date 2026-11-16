@@ -59,7 +59,13 @@ function Dashboard() {
   return (
     <div className="dashboard-home editorial-home mx-auto max-w-[1400px] space-y-6">
       <header className="pt-3">
-        <div className="flex justify-end">{toggle}</div>
+        <div className="flex flex-wrap justify-end gap-2">
+          <div role="radiogroup" aria-label="View as" className="dash-style-toggle">
+            <button type="button" role="radio" aria-checked>{roles.includes("owner") ? "Owner / Manager" : "Manager"}</button>
+            <Link to="/c/$dealershipId" params={{ dealershipId }} role="radio" aria-checked={false}>Salesperson</Link>
+          </div>
+          {toggle}
+        </div>
         <p className="text-xs text-muted-foreground">DealerIQ 2.0 · {dealership?.name}</p>
         <h1 className="mt-2 text-3xl font-semibold">{t("nav.dashboard")}</h1>
         <p className="mt-2 text-sm text-muted-foreground">{t("home.welcome")}</p>
