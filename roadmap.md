@@ -87,3 +87,6 @@
 - [x] D.A.I.V.E. Nov 18 launch sprint audit + towing fix (open: live QR chat + device voice test need owner OK)
 - [x] Pre-fill dealership setup from registration link (Option A)
 - [x] Verify which of Curtis's emails holds super admin
+- [x] Registration-to-Platform receiver (signed endpoint, admin review)
+- [ ] Shared secret DIQ_PROVISIONING_SECRET (waits on Curtis)
+- [ ] Sender change in DealerIQ website project (other project)
