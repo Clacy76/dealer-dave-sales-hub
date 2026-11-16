@@ -18,7 +18,7 @@ describe('Regal -> truck / 10,000 lbs', () => {
   });
   it('drops the regal keyword but never presents unverified towing as a confirmed hard match', () => {
     expect(filtersOf(truckTurn)).toMatchObject({text:'',body:'truck',towRequired:true});
-    expect(filterShoppingInventory(lot, 'd1', filtersOf(truckTurn))).toEqual([]);
+    expect(filterShoppingInventory(lot, 'd1', filtersOf(truckTurn)).map(v => v.token).sort()).toEqual(['b', 'c']); // pickups shown as towing-to-verify, never an empty "no trucks" list
     const r = filterShoppingInventory(lot, 'd1', {...filtersOf(truckTurn),towRequired:false}).map(v => v.token);
     expect(r.sort()).toEqual(['b', 'c']); // Explicitly unverified possibilities remain separate from matches.
   });
