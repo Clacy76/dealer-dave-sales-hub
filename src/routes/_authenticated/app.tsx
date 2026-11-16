@@ -11,9 +11,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useDashboardPath } from "@/lib/use-dashboard-path";
+import { parseSetupPrefill, type SetupPrefill } from "@/lib/onboarding/setup-prefill";
 
 export const Route = createFileRoute("/_authenticated/app")({
-  validateSearch: (search: Record<string, unknown>): { switch?: boolean } => ({ switch: search['switch'] === true || search['switch'] === "true" }),
+  validateSearch: (search: Record<string, unknown>): { switch?: boolean } & Partial<Record<"setup" | "dealer" | "dealer_type" | "phone" | "website" | "city" | "state", string>> => {
+    const p = parseSetupPrefill(search);
+    return { switch: search['switch'] === true || search['switch'] === "true", setup: p.setup ? "1" : undefined, dealer: p.dealer, dealer_type: p.dealerType, phone: p.phone, website: p.website, city: p.city, state: p.state };
+  },
   head: () => ({
     meta: [
       { property: "og:type", content: "website" },
@@ -37,7 +41,9 @@ function WorkspacePicker() {
   const admin = useQuery(isPlatformAdminQuery(user?.id ?? ""));
   const dashboard = useDashboardPath();
   const search = Route.useSearch();
-  const [creating, setCreating] = useState(false);
+  const prefill: SetupPrefill = parseSetupPrefill(search);
+  const stay = search.switch || prefill.setup;
+  const [creating, setCreating] = useState(prefill.setup);
   const [busy, setBusy] = useState(false);
 
   const grouped = new Map<string, { name: string; roles: DealershipRole[] }>();
@@ -48,8 +54,8 @@ function WorkspacePicker() {
   }
 
   useEffect(() => {
-    if (!search.switch && dashboard.ready && dashboard.path !== "/app") navigate({ to: dashboard.path, replace: true });
-  }, [search.switch, dashboard.ready, dashboard.path, navigate]);
+    if (!stay && dashboard.ready && dashboard.path !== "/app") navigate({ to: dashboard.path, replace: true });
+  }, [stay, dashboard.ready, dashboard.path, navigate]);
 
   async function create(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -76,8 +82,8 @@ function WorkspacePicker() {
     navigate({ to: "/d/$dealershipId/onboarding", params: { dealershipId: data as string } });
   }
 
-  if (!search.switch && dashboard.error) return <p role="alert" className="p-8 text-destructive">Couldn't open your dashboard. Refresh to try again.</p>;
-  if (!search.switch && (!dashboard.ready || dashboard.path !== "/app")) return <p role="status" className="p-8 text-muted-foreground">Opening your dashboard…</p>;
+  if (!stay && dashboard.error) return <p role="alert" className="p-8 text-destructive">Couldn't open your dashboard. Refresh to try again.</p>;
+  if (!stay && (!dashboard.ready || dashboard.path !== "/app")) return <p role="status" className="p-8 text-muted-foreground">Opening your dashboard…</p>;
   return (
     <div className="min-h-screen">
       <header className="border-b bg-card">
@@ -154,19 +160,20 @@ function WorkspacePicker() {
         {creating && (
           <form onSubmit={create} className="mt-8 space-y-6 rounded-lg border bg-card p-6 shadow-card">
             <h2 className="text-xl font-bold">Set up a dealership</h2>
+            {prefill.setup && <p className="text-sm text-muted-foreground">We filled in what you entered at registration. Check it, then create your dealership. You will be its owner.</p>}
             <div className="grid gap-4 md:grid-cols-2">
-              <Field name="name" label="Dealership name" required />
+              <Field name="name" label="Dealership name" required defaultValue={prefill.dealer} />
               <div className="space-y-1.5">
                 <Label htmlFor="dealer_type">Type</Label>
-                <select id="dealer_type" name="dealer_type" className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm">
+                <select id="dealer_type" name="dealer_type" defaultValue={prefill.dealerType ?? "independent"} className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm">
                   <option value="independent">Independent</option>
                   <option value="franchise">Franchise store</option>
                   <option value="group_store">Dealership group store</option>
                 </select>
               </div>
-              <Field name="phone" label="Main phone" type="tel" />
+              <Field name="phone" label="Main phone" type="tel" defaultValue={prefill.phone} />
               <Field name="email" label="Contact email" type="email" />
-              <Field name="website" label="Website" type="url" placeholder="https://" />
+              <Field name="website" label="Website" type="url" placeholder="https://" defaultValue={prefill.website} />
               <div className="space-y-1.5">
                 <Label htmlFor="timezone">Timezone</Label>
                 <select id="timezone" name="timezone" defaultValue="America/Chicago" className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm">
@@ -180,9 +187,9 @@ function WorkspacePicker() {
             <div className="grid gap-4 md:grid-cols-2">
               <Field name="location" label="Location name" placeholder="Main Store" />
               <Field name="address" label="Street address" />
-              <Field name="city" label="City" />
+              <Field name="city" label="City" defaultValue={prefill.city} />
               <div className="grid grid-cols-2 gap-4">
-                <Field name="state" label="State" maxLength={2} />
+                <Field name="state" label="State" maxLength={2} defaultValue={prefill.state} />
                 <Field name="postal" label="ZIP" />
               </div>
             </div>

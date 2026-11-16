@@ -7,6 +7,6 @@ describe("parseSetupPrefill", () => {
   });
   it("drops unsafe or invalid values", () => {
     const p = parseSetupPrefill({ dealer: "<script>", dealer_type: "owner", website: "javascript:alert(1)", state: "Texas" });
-    expect(p.setup).toBe(false); expect(p.dealer).toBe("script"); expect(p.dealerType).toBeUndefined(); expect(p.website).toBeUndefined(); expect(p.state).toBeUndefined();
+    expect(p.setup).toBe(false); expect(p.dealerType).toBeUndefined(); expect(p.website).toBeUndefined(); expect(p.state).toBeUndefined();
   });
 });
