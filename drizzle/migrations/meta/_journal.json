@@ -540,6 +540,20 @@
       "when": 1794861596460,
       "tag": "0076_fix_provision_registration_found",
       "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "7",
+      "when": 1794861886220,
+      "tag": "0077_sales_goals",
+      "breakpoints": true
+    },
+    {
+      "idx": 78,
+      "version": "7",
+      "when": 1794862081859,
+      "tag": "0078_team_roster_import",
+      "breakpoints": true
     }
   ]
 }
