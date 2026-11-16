@@ -85,3 +85,5 @@
 - [x] Owner-only local Shadow CSV check (HiLine dealersync-dealeriq.csv, no writes)
 
 - [x] D.A.I.V.E. Nov 18 launch sprint audit + towing fix (open: live QR chat + device voice test need owner OK)
+- [x] Pre-fill dealership setup from registration link (Option A)
+- [ ] Verify which of Curtis's emails holds super admin
