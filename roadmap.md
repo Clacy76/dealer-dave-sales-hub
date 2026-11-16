@@ -90,3 +90,6 @@
 - [x] Registration-to-Platform receiver (signed endpoint, admin review)
 - [ ] Shared secret DIQ_PROVISIONING_SECRET (waits on Curtis)
 - [ ] Sender change in DealerIQ website project (other project)
+- [ ] Fix super admin access denied for Google sign-in
+- [ ] Owner/manager/salesperson view switcher on dealer dashboard
+- [ ] Clickable Sales Tower tiles (units, goal, appointments, follow-ups)
