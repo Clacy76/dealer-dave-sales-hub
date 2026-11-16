@@ -109,9 +109,15 @@ export async function shoppingInventory(entry: ShoppingEntry, filters: ShoppingF
   return { ctx, vehicles: choices.map(({ dealerId: _d, status: _s, missing: _m, publicVisible: _p, ...v }) => v), active, total: match.length, complete, liveVerified: !ctx.test && freshFeed && freshRows, feedSuccess: success, preferences, agingThresholdDays: threshold, timezone: dealer.data?.timezone ?? 'dealership local time' };
 }
 /** Per-dealership hourly budget for anonymous paid AI calls; call immediately before any paid model request. */
-export async function admitPublicAi(entry: ShoppingEntry, kind: 'text' | 'voice'): Promise<void> {
+export async function admitPublicAi(entry: ShoppingEntry, kind: 'text' | 'voice' | 'live'): Promise<void> {
   const ctx = await authorizeShopping(entry);
+  const { DAVE_COST_ESTIMATE, hourlyKind } = await import('./ai-budget');
+  const meter = kind === 'voice' ? 'tts' : kind;
   const { supabaseAdmin: a } = await import('@/integrations/supabase/client.server');
-  const r = await (a as unknown as { rpc: (n: string, x: Record<string, unknown>) => PromiseLike<{ data: unknown; error: unknown }> }).rpc('public_ai_admit', { _dealership: ctx.dealerId, _kind: kind });
+  const rpc = (a as unknown as { rpc: (n: string, x: Record<string, unknown>) => PromiseLike<{ data: unknown; error: unknown }> }).rpc.bind(a);
+  const r = await rpc('public_ai_admit', { _dealership: ctx.dealerId, _kind: hourlyKind(meter) });
   if (r.error || r.data !== true) throw new Error('Dave is busy right now. Too many requests; please try again shortly or tap Talk to the team.');
+  // Per-dealer monthly budget: at the cap paid AI stops and Dave falls back (free voice / leave details).
+  const b = await rpc('dave_budget_admit', { _dealership: ctx.dealerId, _kind: meter, _est: DAVE_COST_ESTIMATE[meter] });
+  if (b.error || b.data === 'capped') throw new Error('Dave is busy right now. Please leave your details or tap Talk to the team.');
 }
