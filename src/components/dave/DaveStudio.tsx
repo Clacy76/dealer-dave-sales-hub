@@ -54,6 +54,7 @@ function Studio({ d, dealershipId }: { d: any; dealershipId: string }) {
           <div key={l as string} className="rounded-xl border border-sidebar-border px-3 py-2"><p className={cn("font-display text-2xl font-bold", t as string)}>{v as any}</p><p className="text-[11px] text-sidebar-foreground">{l as string}</p></div>))}
       </div>
 
+      <p className="text-base"><Link className="font-semibold text-primary underline" to="/d/$dealershipId/signage" params={{dealershipId}}>Open Dealership QR (Showroom Dave)</Link> to print a store-wide QR that opens this assistant with no login or car selection.</p>
       <QrCampaignSettings dealer={dealershipId} manager={true}/>
       <CollapsiblePanel id="dave-persona" title="Persona & greeting" icon={<UserRound className="size-5" />} tone="blue" summary={`${cfg.displayName} · ${cfg.tone} · ${cfg.length} replies · ${(cfg.languages?.length ? cfg.languages : ["en", "es"]).length} languages${cfg.bilingual ? " · auto-detect" : ""}`}>
         <div className="grid gap-3 md:grid-cols-2">

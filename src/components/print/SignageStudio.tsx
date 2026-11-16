@@ -2,7 +2,7 @@ import {useEffect,useState} from 'react';import {useQuery,useQueryClient} from '
 import {supabase} from '@/integrations/supabase/client';import type {Database,Json} from '@/integrations/supabase/types';import {useWorkspace} from '@/lib/use-workspace';import {Button} from '@/components/ui/button';import {Input} from '@/components/ui/input';
 import {SIGN_SIZES,SIGN_PRESETS,signPreset,signErrors,signPermissions,signPdf,type SignDesign,type SignSize} from '@/lib/print/signage';import {renderSign} from '@/lib/print/signage-render';import {downloadBlob,qrPng,qrSvg} from '@/lib/print/render';
 import banners from '@/assets/signage/sign-banners.jpg.asset.json';import aframe from '@/assets/signage/sign-aframe.jpg.asset.json';
-import {Link} from '@tanstack/react-router';import {QrCampaignSettings} from '@/components/dave/QrCampaignSettings';
+import {Link} from '@tanstack/react-router';import {QrCampaignSettings} from '@/components/dave/QrCampaignSettings';import {DealershipDaveQr} from '@/components/print/DealershipDaveQr';
 type Sign=Database['public']['Tables']['signage_signs']['Row'];
 export function SignageStudio({dealer}:{dealer:string}){
  const {roles,dealership,user}=useWorkspace(dealer);const perms=signPermissions(roles);const qc=useQueryClient();
@@ -23,6 +23,7 @@ export function SignageStudio({dealer}:{dealer:string}){
  async function destinationSave(e:React.FormEvent<HTMLFormElement>){e.preventDefault();const f=new FormData(e.currentTarget);const value=(k:string)=>String(f.get(k)??'').trim();const {error}=await supabase.from('signage_destinations').insert({dealership_id:dealer,name:value('name'),kind:value('kind'),url:value('url')||null,card_id:value('card')||null,approved:f.get('approved')==='on',provenance:value('provenance')});if(error){toast.error(error.message);return;}await refresh();toast.success('Destination saved. Approval is your verification, not a live provider connection.');}
  if(query.isError)return <p role="alert" className="text-destructive">Signage could not be loaded.</p>;
  return <div className="space-y-6">
+ <DealershipDaveQr dealer={dealer}/>
  <div className="flex flex-wrap gap-2">{([['design','Gallery & designer'],['destinations','QR destinations'],['history','History & scans']] as const).map(([id,label])=><Button key={id} variant={tab===id?'default':'outline'} onClick={()=>setTab(id)}>{label}</Button>)}</div>
  <QrCampaignSettings dealer={dealer} manager={perms.approve}/>
  {tab==='design'&&<>

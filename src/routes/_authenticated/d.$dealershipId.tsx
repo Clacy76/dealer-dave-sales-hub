@@ -52,6 +52,7 @@ function DealershipLayout() {
     { to: `${base}/inventory`, label: "Inventory" },
     { to: `${base}/inventory-manager`, label: "Inventory Manager" },
     { to: `${base}/print`, label: "Inventory & Print" },
+    { to: `${base}/signage`, label: "Dealership QR & Signs" },
     { to: `${base}/stips`, label: "Stipulations" },
     { to: `${base}/lenders`, label: "Lenders" },
     { to: `${base}/dave`, label: "Dave Agent Studio" },
