@@ -93,4 +93,4 @@
 - [x] Fix super admin access denied for Google sign-in
 - [x] Owner/manager/salesperson view switcher on dealer dashboard
 - [x] Clickable Sales Tower tiles (units, goal, appointments, follow-ups)
-- [ ] Sales team roster upload (PDF/XLSX/XLS/CSV) with preview, duplicates, separate send-invites
+- [ ] Sales team roster upload: database part done; file reading, preview screen and links from onboarding/Team still to build (credits ran out)
