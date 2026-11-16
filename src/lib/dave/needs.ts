@@ -50,7 +50,9 @@ export type Fit = 'fits' | 'verify' | 'mismatch';
 export function vehicleFit(v: { title: string; body: string | null; seats?: number | null }, n: CustomerNeeds): Fit {
   if (n.body && !matchesBody(n.body, v)) return 'mismatch';
   if (n.minSeats && v.seats != null && v.seats < n.minSeats) return 'mismatch';
-  if (n.towLbs && !matchesBody('truck', v) && !/\b(suburban|tahoe|yukon|expedition|sequoia|armada|durango|grand cherokee|wagoneer|navigator|escalade)\b/i.test(v.title)) return 'mismatch';
+  // Above ~9,000 lb no SUV in the allowlist is a realistic candidate; only trucks stay 'verify'.
+  const towSuv = /\b(suburban|tahoe|yukon|expedition|sequoia|armada|durango|grand cherokee|wagoneer|navigator|escalade)\b/i;
+  if (n.towLbs && !matchesBody('truck', v) && (n.towLbs > 9000 || !towSuv.test(v.title))) return 'mismatch';
   if (n.towLbs || (n.minSeats && v.seats == null)) return 'verify';
   return 'fits';
 }
