@@ -48,9 +48,19 @@ function Dashboard() {
     { label: "Open leads", value: counts.data?.leads },
   ];
 
+  const { prefs, update } = usePrefs();
+  const style = prefs.dashboardTheme ?? "modern";
+  const toggle = <DashboardThemeToggle value={style} onChange={(v) => update({ dashboardTheme: v })} />;
+  if (style === "tower") return (
+    <div className="mx-auto max-w-[1500px] space-y-3 pb-24 pt-3">
+      <div className="flex justify-end">{toggle}</div>
+      <SalesTower dealershipId={dealershipId} dealershipName={dealership?.name ?? "Dealership"} roles={roles} me={user.id} scope="d" />
+    </div>
+  );
   return (
     <div className="dashboard-home editorial-home mx-auto max-w-[1400px] space-y-6">
       <header className="pt-3">
+        <div className="flex justify-end">{toggle}</div>
         <p className="text-xs text-muted-foreground">DealerIQ 2.0 · {dealership?.name}</p>
         <h1 className="mt-2 text-3xl font-semibold">{t("nav.dashboard")}</h1>
         <p className="mt-2 text-sm text-muted-foreground">{t("home.welcome")}</p>
