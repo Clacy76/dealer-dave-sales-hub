@@ -1,6 +1,6 @@
 // Pre-fill for the "Set up a dealership" form from a registration link.
 // Values are suggestions only: nothing is created until the signed-in user submits.
-export type SetupPrefill = { setup: boolean; dealer?: string; dealerType?: "independent" | "franchise" | "group_store"; phone?: string; website?: string; city?: string; state?: string };
+export type SetupPrefill = { setup: boolean; dealer: string | undefined; dealerType: "independent" | "franchise" | "group_store" | undefined; phone: string | undefined; website: string | undefined; city: string | undefined; state: string | undefined };
 const TYPES = ["independent", "franchise", "group_store"] as const;
 const clean = (v: unknown, max: number) => {
   if (typeof v !== "string" && typeof v !== "number") return undefined;
