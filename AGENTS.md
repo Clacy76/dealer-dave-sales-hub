@@ -59,4 +59,4 @@
 - Renquest rules: `src/lib/renquest/AGENTS.md`; consumer rules: `src/lib/consumer/AGENTS.md`; Dave visit and service acquisition rules: `src/lib/dave/AGENTS.md`.
 - Documentation hub content lives in `src/lib/docs/catalog.ts` (guides, topics, audience filter); PDFs/screenshots are lovable-assets pointers, so hub role-filtering is convenience only, not access control.
 - Onboarding rules live in `src/lib/onboarding/AGENTS.md`; prepared setup is not provider approval or activation. Drive review rules live in `src/lib/feeds/AGENTS.md`; audit evidence never authorizes ingestion.
-- Sales Tower dashboard theme (`src/components/tower`) is a per-user `ui_prefs.dashboardTheme` view over existing RLS reads; its board reuses `Spotlight` for customer detail and tallies delivered units via pure `src/lib/tower/tally.ts`, so no new forms, schema or permissions.
+- Sales Tower theme: per-user view over RLS reads reusing `Spotlight`; avoids new schema/permissions.
