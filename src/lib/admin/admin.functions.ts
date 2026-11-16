@@ -27,7 +27,7 @@ export const deleteDealership = createServerFn({method:"POST"})
   .middleware([requireSupabaseAuth])
   .inputValidator(d=>z.object({id:z.string().uuid(),confirm:z.string().max(20),reason:z.string().max(300).optional()}).parse(d))
   .handler(async ({data,context})=>{
-    const {error}=await context.supabase.rpc("platform_dealership_delete",{_dealership_id:data.id,_confirm:data.confirm.trim().toLowerCase(),_reason:data.reason??undefined});
+    const {error}=await context.supabase.rpc("platform_dealership_delete",{_dealership_id:data.id,_confirm:data.confirm.trim().toLowerCase(),...(data.reason?{_reason:data.reason}:{})});
     if(error){console.error("dealership delete failed",error.message);return {ok:false as const,error:friendly(error.message)};}
     return {ok:true as const};
   });
