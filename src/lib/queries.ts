@@ -8,11 +8,12 @@ export const myMembershipsQuery = (userId: string) =>
     queryFn: async () => {
       const { data, error } = await supabase
         .from("memberships")
-        .select("id, role, active, dealership_id, dealerships(id, name, dealer_type, onboarding_completed)")
+        .select("id, role, active, dealership_id, dealerships(id, name, dealer_type, onboarding_completed, deleted_at)")
         .eq("user_id", userId)
         .eq("active", true);
       if (error) throw error;
-      return data;
+      // Deleted (soft-deleted) dealerships never appear in active lists, even for platform admins who can still read them.
+      return (data ?? []).filter((m) => m.dealerships && !m.dealerships.deleted_at);
     },
   });
 

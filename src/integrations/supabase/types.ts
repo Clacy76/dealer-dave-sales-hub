@@ -1567,6 +1567,9 @@ export type Database = {
           dave_greeting: string | null
           dealer_type: string
           default_language: string
+          deleted_at: string | null
+          deleted_by: string | null
+          deletion_reason: string | null
           email: string | null
           id: string
           inventory_source: string
@@ -1591,6 +1594,9 @@ export type Database = {
           dave_greeting?: string | null
           dealer_type?: string
           default_language?: string
+          deleted_at?: string | null
+          deleted_by?: string | null
+          deletion_reason?: string | null
           email?: string | null
           id?: string
           inventory_source?: string
@@ -1615,6 +1621,9 @@ export type Database = {
           dave_greeting?: string | null
           dealer_type?: string
           default_language?: string
+          deleted_at?: string | null
+          deleted_by?: string | null
+          deletion_reason?: string | null
           email?: string | null
           id?: string
           inventory_source?: string
@@ -5369,6 +5378,7 @@ export type Database = {
         Returns: string
       }
       dave_qr_context: { Args: { _sign_token: string }; Returns: Json }
+      dave_qr_context_core: { Args: { _sign_token: string }; Returns: Json }
       dave_qr_inventory: {
         Args: { _criteria?: Json; _page?: number; _secret: string }
         Returns: Json
@@ -5400,6 +5410,10 @@ export type Database = {
       deal_paperwork_transition: {
         Args: { _action: string; _doc: string; _mode?: string }
         Returns: string
+      }
+      dealership_is_active: {
+        Args: { _dealership_id: string }
+        Returns: boolean
       }
       find_customer_duplicate: {
         Args: { _dealership_id: string; _email: string; _phone: string }
@@ -5637,6 +5651,31 @@ export type Database = {
         Args: { _confirm: string; _user_id: string }
         Returns: Json
       }
+      platform_dealership_delete: {
+        Args: { _confirm: string; _dealership_id: string; _reason?: string }
+        Returns: Json
+      }
+      platform_dealership_directory: {
+        Args: never
+        Returns: {
+          created_at: string
+          customers: number
+          dealer_type: string
+          deleted_at: string
+          deletion_reason: string
+          feeds: number
+          id: string
+          name: string
+          onboarding_completed: boolean
+          timezone: string
+          users: number
+          vehicles: number
+        }[]
+      }
+      platform_dealership_restore: {
+        Args: { _confirm: string; _dealership_id: string }
+        Returns: Json
+      }
       platform_owner_set: {
         Args: { _confirm: string; _owner: boolean; _user_id: string }
         Returns: Json
@@ -5709,7 +5748,24 @@ export type Database = {
           target_url: string
         }[]
       }
+      resolve_general_qr_core: {
+        Args: { _token: string }
+        Returns: {
+          dealer_name: string
+          sign_name: string
+          target_url: string
+        }[]
+      }
       resolve_vehicle_qr: {
+        Args: { _ref?: string; _source?: string; _token: string }
+        Returns: {
+          available: boolean
+          dealership_name: string
+          target_url: string
+          vehicle_title: string
+        }[]
+      }
+      resolve_vehicle_qr_core: {
         Args: { _ref?: string; _source?: string; _token: string }
         Returns: {
           available: boolean
@@ -5968,6 +6024,10 @@ export type Database = {
       vehicle_chat_claim: { Args: { _secrets: string[] }; Returns: number }
       vehicle_chat_get: { Args: { _secret: string }; Returns: Json }
       vehicle_chat_start: {
+        Args: { _lang?: string; _token: string }
+        Returns: Json
+      }
+      vehicle_chat_start_core: {
         Args: { _lang?: string; _token: string }
         Returns: Json
       }

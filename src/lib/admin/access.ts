@@ -11,3 +11,9 @@ export function delegatedAccess(roles: string[], action: "billing" | "owner_gran
   if (action === "billing" || action === "owner_grant") return roles.includes("owner");
   return roles.includes("owner") || roles.includes("sales_manager");
 }
+/** Short ID typed to confirm a dealership deletion; distinguishes duplicate names. Must match the database RPC (left(id,8)). */
+export const dealershipConfirmCode = (id: string) => id.slice(0, 8);
+export function deleteConfirmationValid(id: string, typed: string) {
+  return typed.trim().toLowerCase() === dealershipConfirmCode(id).toLowerCase() && typed.trim().length === 8;
+}
+export const restoreConfirmationValid = (typed: string) => typed.trim() === "RESTORE";
