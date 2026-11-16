@@ -14,7 +14,7 @@ import { useDashboardPath } from "@/lib/use-dashboard-path";
 import { parseSetupPrefill, type SetupPrefill } from "@/lib/onboarding/setup-prefill";
 
 export const Route = createFileRoute("/_authenticated/app")({
-  validateSearch: (search: Record<string, unknown>): { switch?: boolean } & Partial<Record<"setup" | "dealer" | "dealer_type" | "phone" | "website" | "city" | "state", string>> => {
+  validateSearch: (search: Record<string, unknown>): { switch?: boolean } & Partial<Record<"setup" | "dealer" | "dealer_type" | "phone" | "website" | "city" | "state", string | undefined>> => {
     const p = parseSetupPrefill(search);
     return { switch: search['switch'] === true || search['switch'] === "true", setup: p.setup ? "1" : undefined, dealer: p.dealer, dealer_type: p.dealerType, phone: p.phone, website: p.website, city: p.city, state: p.state };
   },
