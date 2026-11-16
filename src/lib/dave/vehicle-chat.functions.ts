@@ -67,7 +67,7 @@ export const vehicleChatTurn = createServerFn({ method: "POST" })
         model: "openai/gpt-6-astra",
         reasoning: { effort: "low" },
         instructions: daveSalesPrompt(chat.dealer, data.lang),
-        input: JSON.stringify({ ENTRY:'vehicle QR', VEHICLE: facts, INTEL: intel, NEEDS: needsContext(needs, shopping.active ?? { title: facts.title, body: null }, shopping.vehicles, lookupOk), SHOPPING:shopping.vehicles, PREFERENCES:shopping.preferences, recent: chat.transcript.slice(-12), shopper: safeMessage }),
+        input: JSON.stringify({ ENTRY:'vehicle QR', VEHICLE: facts, INTEL: intel, NEEDS: needsContext(needs, shopping.active ?? { title: facts.title, body: null }, shopping.vehicles, lookupOk), SHOPPING:shopping.vehicles, PREFERENCES:shopping.preferences, STORE:(shopping as {storeCounts?:unknown}).storeCounts, recent: chat.transcript.slice(-12), shopper: safeMessage }),
       });
       if(r) reply = r.output.flatMap((i) => i.type === "message" ? i.content.flatMap((c) => c.type === "output_text" ? [c.text] : []) : []).join("");
     } catch (e) { console.error("vehicle chat AI", e instanceof Error ? e.message : e); }

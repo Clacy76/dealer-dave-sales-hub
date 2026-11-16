@@ -192,7 +192,7 @@ export async function answerQuestion(
     model: "openai/gpt-6-astra",
     reasoning: { effort: "low" },
     instructions: daveSalesPrompt(ctx.dealer, "auto") + " You write exactly what Dave says next out loud.",
-    input: JSON.stringify({ ENTRY:'vehicle QR', VEHICLE: facts, INTEL: ctx.sheet, NEEDS: needsContext(needsFromMessages(conversational), shop.active ?? { title: facts.title, body: null }, shop.vehicles, lookupOk), SHOPPING:shop.vehicles, PREFERENCES:shop.preferences, conversation: messages.slice(-16).map(m=>({...m,content:redactCreditScore(m.content)})) }),
+    input: JSON.stringify({ ENTRY:'vehicle QR', VEHICLE: facts, INTEL: ctx.sheet, NEEDS: needsContext(needsFromMessages(conversational), shop.active ?? { title: facts.title, body: null }, shop.vehicles, lookupOk), SHOPPING:shop.vehicles, PREFERENCES:shop.preferences, STORE:(shop as {storeCounts?:unknown}).storeCounts, conversation: messages.slice(-16).map(m=>({...m,content:redactCreditScore(m.content)})) }),
   }, { signal, runId: correlation.runID, metadata: { live_session_id: correlation.sessionID ?? "", delegation_id: correlation.delegationID } });
   signal.throwIfAborted();
   const text = r.output.flatMap((i: any) => i.type === "message" ? i.content.flatMap((c: any) => c.type === "output_text" ? [c.text] : []) : []).join("");

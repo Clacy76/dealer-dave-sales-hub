@@ -17,7 +17,7 @@ export function filterShoppingInventory(rows: ScopedVehicle[], dealerId: string,
     && (f.maxPrice === null || (v.price !== null && v.price <= f.maxPrice))
     && (f.maxMileage === null || (v.mileage !== null && v.mileage <= f.maxMileage))
     && (!f.color || f.colorFlexible || (v.color ?? '').toLowerCase().includes(f.color.toLowerCase()))
-    && (!f.towRequired || v.towingVerified === true)
+    && (!f.towRequired || v.towingVerified === true || matchesBody('truck', v)) // pickups stay as towing-to-verify options
     && (f.requiredFeatures ?? []).every(feature => (v.features ?? []).some(x => x.toLowerCase() === feature.toLowerCase()))
     && terms.every(t => `${v.title} ${v.vin ?? ''} ${v.stock ?? ''} ${v.body ?? ''} ${(v.features ?? []).join(' ')}`.toLowerCase().includes(t)));
   return rankComparables(matches, threshold, f.sort);
@@ -103,3 +103,10 @@ export function maxScenarioPrice(i: Omit<PaymentAssumptions, 'price'>): number |
   return Math.max(0, Math.floor(principal + i.down + (i.tradeEquity ?? 0) - (i.tax ?? 0) - (i.fees ?? 0)));
 }
 export const PAYMENT_DISCLOSURE = 'Illustrative estimate only, with approved credit; subject to lender approval. Not a financing offer or guaranteed payment/eligibility. Unknown taxes/fees are excluded. Trade equity is a customer assumption, not a verified appraisal or payoff. No credit pull or application.';
+/** Store-level counts of customer-visible available cars, so Dave never says "none" when a filter emptied SHOPPING. */
+export function storeBodyCounts(rows: ScopedVehicle[], dealerId: string) {
+  const eligible = rows.filter(v => v.dealerId === dealerId && v.status === 'available' && !v.missing && v.publicVisible);
+  const out: Record<string, number> = { total: eligible.length };
+  for (const b of ['truck', 'suv', 'sedan', 'coupe', 'minivan', 'convertible']) out[b] = eligible.filter(v => matchesBody(b, v)).length;
+  return out;
+}

@@ -1,3 +1,4 @@
+import { storeBodyCounts } from './shopping';
 import { createClient } from '@supabase/supabase-js';
 import type { Database } from '@/integrations/supabase/types';
 import { filterShoppingInventory, type ShoppingEntry, type ShoppingFilters, type ShoppingVehicle, type ScopedVehicle } from './shopping';
@@ -80,6 +81,7 @@ export async function shoppingInventory(entry: ShoppingEntry, filters: ShoppingF
   const colorAlternatives = filters.color && !filters.colorFlexible && !match.length ? filterShoppingInventory(rows, ctx.dealerId, { ...filters, colorFlexible: true }, threshold).slice(0, 12) : [];
   const preferences = { colorUnavailable: !!filters.color && !match.length, hasColorAlternatives: colorAlternatives.length > 0, colorAlternatives: colorAlternatives.map(v => ({ token: v.token, title: v.title, color: v.color })), savingsVerified: false };
   const choices = match.slice(0, 12);
+  const storeCounts = storeBodyCounts(rows, ctx.dealerId);
   const activeToken = selected ?? ctx.originalToken;
   let active: ShoppingVehicle | null = activeToken ? rows.find(v => v.token === activeToken) ?? null : null;
   if (activeToken && !active) {
@@ -106,7 +108,7 @@ export async function shoppingInventory(entry: ShoppingEntry, filters: ShoppingF
   const success = feed.data?.last_success_at ?? null;
   const freshFeed = success !== null && Date.parse(success) > Date.now() - ctx.maxAge * 3600000;
   const freshRows = choices.every(v => v.lastSeen !== null && Date.parse(v.lastSeen) > Date.now() - ctx.maxAge * 3600000);
-  return { ctx, vehicles: choices.map(({ dealerId: _d, status: _s, missing: _m, publicVisible: _p, ...v }) => v), active, total: match.length, complete, liveVerified: !ctx.test && freshFeed && freshRows, feedSuccess: success, preferences, agingThresholdDays: threshold, timezone: dealer.data?.timezone ?? 'dealership local time' };
+  return { ctx, vehicles: choices.map(({ dealerId: _d, status: _s, missing: _m, publicVisible: _p, ...v }) => v), active, total: match.length, complete, liveVerified: !ctx.test && freshFeed && freshRows, feedSuccess: success, preferences, storeCounts, agingThresholdDays: threshold, timezone: dealer.data?.timezone ?? 'dealership local time' };
 }
 /** Per-dealership hourly budget for anonymous paid AI calls; call immediately before any paid model request. */
 export async function admitPublicAi(entry: ShoppingEntry, kind: 'text' | 'voice' | 'live'): Promise<void> {
