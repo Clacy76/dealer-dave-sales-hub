@@ -82,4 +82,4 @@
 - [x] Deliver 18 privacy-reviewed 1920×1080 HeyGen storyboard scenes with status/narration manifest and 6m22 suggested timing in Files; 16 catalog scenes + 2 current QA captures. Actual HeyGen import and original-video timing remain untested; no publishing.
 - [x] Owner-only local Shadow CSV check (HiLine dealersync-dealeriq.csv, no writes)
 
-- [ ] D.A.I.V.E. Nov 18 launch sprint: audit P0s, scoped fixes, regression tests, GO/NO-GO matrix, demo script
+- [x] D.A.I.V.E. Nov 18 launch sprint audit + towing fix (open: live QR chat + device voice test need owner OK)
