@@ -656,3 +656,27 @@ select option { background: var(--popover); color: var(--popover-foreground); }
   opacity: 1;
   text-shadow: var(--overlay-text-shadow);
 }
+
+/* Sales Tower optional dashboard theme: tactile dealership office. Fixed material colors so it reads the same in day/night. */
+.sales-tower {
+  --tw-walnut: oklch(0.3 0.05 50); --tw-walnut-2: oklch(0.22 0.04 45);
+  --tw-leather: oklch(0.27 0.06 260); --tw-chrome-1: oklch(0.95 0.005 250); --tw-chrome-2: oklch(0.78 0.01 250);
+  --tw-ink: oklch(0.2 0.02 250); --tw-cream: oklch(0.95 0.03 85); --tw-paper: oklch(0.98 0.01 95); --tw-rule: oklch(0.78 0.06 240);
+  background: repeating-linear-gradient(92deg, var(--tw-walnut) 0 14px, var(--tw-walnut-2) 14px 17px, var(--tw-walnut) 17px 40px), var(--tw-walnut);
+  box-shadow: inset 0 0 60px oklch(0 0 0 / 0.45);
+}
+.sales-tower .tower-heading { color: var(--tw-cream); text-shadow: 0 1px 2px oklch(0 0 0 / 0.6); }
+.sales-tower .tower-leather { background: radial-gradient(circle at 30% 20%, oklch(0.34 0.06 260), var(--tw-leather)); color: oklch(0.97 0.005 250); border: 1px dashed oklch(0.6 0.03 260); box-shadow: 0 4px 12px oklch(0 0 0 / 0.4); }
+.sales-tower .tower-muted { color: oklch(0.86 0.02 250); }
+.sales-tower .tower-chrome { background: linear-gradient(160deg, var(--tw-chrome-1), var(--tw-chrome-2) 55%, var(--tw-chrome-1)); color: var(--tw-ink); border: 2px solid oklch(0.68 0.01 250); box-shadow: inset 0 1px 0 oklch(1 0 0), 0 4px 10px oklch(0 0 0 / 0.35); }
+.sales-tower .tower-board-frame { background: linear-gradient(160deg, var(--tw-chrome-1), var(--tw-chrome-2)); box-shadow: 0 8px 20px oklch(0 0 0 / 0.45); }
+.sales-tower .tower-board { background: oklch(0.995 0 0); color: var(--tw-ink); }
+.sales-tower .tower-line { border-color: oklch(0.85 0.005 250); }
+.sales-tower .tower-marker { color: oklch(0.45 0.18 260); }
+.sales-tower .tower-tray { background: linear-gradient(var(--tw-chrome-2), oklch(0.6 0.01 250)); }
+.sales-tower .tower-book { background: var(--tw-cream); color: var(--tw-ink); border-left: 10px solid oklch(0.82 0.05 80); box-shadow: 0 6px 14px oklch(0 0 0 / 0.4); }
+.sales-tower .tower-paper { background: var(--tw-paper); color: var(--tw-ink); box-shadow: 0 6px 14px oklch(0 0 0 / 0.4); }
+.sales-tower .tower-ruled { border-bottom: 1px solid var(--tw-rule); }
+.sales-tower .tower-tag { color: var(--tw-ink); box-shadow: 0 3px 6px oklch(0 0 0 / 0.4); }
+.sales-tower .tag-red { background: oklch(0.8 0.1 25); } .sales-tower .tag-blue { background: oklch(0.82 0.08 240); }
+.sales-tower .tag-green { background: oklch(0.84 0.09 150); } .sales-tower .tag-yellow { background: oklch(0.9 0.12 95); }

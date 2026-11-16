@@ -1,4 +1,5 @@
-import { useT } from "@/lib/i18n";
+import { useT, usePrefs } from "@/lib/i18n";
+import { SalesTower, DashboardThemeToggle } from "@/components/tower/SalesTower";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState, type ComponentType } from "react";
