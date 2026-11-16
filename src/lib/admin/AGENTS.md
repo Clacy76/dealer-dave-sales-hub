@@ -1,3 +1,4 @@
 # Corporate staging boundary
 - Corporate reads reuse protected user_roles platform_admin verification under user RLS; no bootstrap/self-grant/admin-client bypass. Production-built corporate handlers require aal2.
 - Platform administrator grant/invite/revoke/owner changes run only through security-definer `platform_admin_*` RPCs (owner-authorized Nov 9 2026) that verify has_role, audit to platform_admin_audit, block self/owner/last-admin removal and bind invites to exact verified email; all other corporate mutations still deny.
+- Dealership deletion is soft (`dealerships.deleted_at`) via aal2 `platform_dealership_delete/restore` RPCs; `is_member`/`has_dealership_role` and wrapped public QR/chat entry points exclude deleted dealers, so access, public links and feeds stop centrally while data and memberships survive for restore.
