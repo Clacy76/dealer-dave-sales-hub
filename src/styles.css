@@ -777,3 +777,4 @@ html[data-dash-style="tower"] .workspace-sidebar a { font-size: 17px; font-weigh
 html[data-dash-style="tower"] .workspace-sidebar::before, html[data-dash-style="tower"] .workspace-sidebar-brand > .h-32 { display: none; }
 .workspace-content .sales-tower .tower-middle > *, .workspace-content .sales-tower .tower-lower > * { min-width: 0; }
 @media (max-width: 640px) { .workspace-content .sales-tower .tower-book-title { white-space: normal; } .workspace-content .sales-tower .tower-keys { padding-left: 70px; } }
+.workspace-content .sales-tower .tower-tag { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
