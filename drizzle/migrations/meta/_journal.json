@@ -512,6 +512,13 @@
       "when": 1794838381644,
       "tag": "0072_dave_qr_context_assistant_name",
       "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1794860253791,
+      "tag": "0073_dealership_soft_delete",
+      "breakpoints": true
     }
   ]
 }
