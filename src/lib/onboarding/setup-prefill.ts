@@ -10,7 +10,7 @@ const clean = (v: unknown, max: number) => {
 export function parseSetupPrefill(q: Record<string, unknown>): SetupPrefill {
   const t = clean(q["dealer_type"], 20);
   const site = clean(q["website"], 200);
-  const st = clean(q["state"], 2)?.toUpperCase();
+  const st = clean(q["state"], 10)?.toUpperCase();
   return {
     setup: q["setup"] === true || q["setup"] === "1" || q["setup"] === "true" || q["setup"] === 1,
     dealer: clean(q["dealer"], 120),
