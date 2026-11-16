@@ -735,7 +735,7 @@ html[data-dash-style="tower"] .workspace-sidebar li + li, html[data-dash-style="
 .workspace-content .sales-tower .tower-appt-sub { display: block; font: italic 500 18px "Roboto Slab", serif; color: oklch(0.35 0.02 60); }
 .workspace-content .sales-tower .tower-navy-btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 46px; margin-top: 14px; padding: 0 22px; border-radius: 9px; background: linear-gradient(var(--tw-navy), var(--tw-navy-2)); color: oklch(0.98 0 0); font: 600 18px "Barlow", sans-serif; box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.2), 0 3px 6px oklch(0 0 0 / 0.4); }
 .workspace-content .sales-tower .tower-navy-btn:disabled { opacity: 0.6; }
-.workspace-content .sales-tower .tower-lower { position: relative; padding-right: 110px; display: grid; grid-template-columns: 90px minmax(0, 1.35fr) minmax(250px, 1fr) minmax(280px, 1fr); gap: 22px; align-items: end; margin-top: 22px; }
+.workspace-content .sales-tower .tower-lower { position: relative; padding-right: 90px; display: grid; grid-template-columns: 80px minmax(0, 1.7fr) minmax(240px, 0.85fr) minmax(300px, 1.05fr); gap: 22px; align-items: end; margin-top: 22px; }
 .workspace-content .sales-tower .tower-pencup { width: 90px; filter: drop-shadow(0 6px 6px oklch(0 0 0 / 0.5)); }
 .workspace-content .sales-tower .tower-pad { position: relative; transform: rotate(-0.6deg); background: repeating-linear-gradient(transparent 0 31px, var(--tw-rule) 31px 32px), var(--tw-pad); padding: 30px 22px 14px 70px; box-shadow: 0 8px 16px oklch(0 0 0 / 0.5); min-height: 190px; }
 .workspace-content .sales-tower .tower-pad::before { content: ""; position: absolute; left: 54px; top: 0; bottom: 0; width: 2px; background: var(--tw-marker-red); opacity: 0.7; }
