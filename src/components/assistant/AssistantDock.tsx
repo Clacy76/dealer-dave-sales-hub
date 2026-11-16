@@ -22,6 +22,7 @@ const ExecutiveOpenCtx = createContext<(() => void) | null>(null);
 export const useOpenExecutiveAssistant = () => useContext(ExecutiveOpenCtx);
 const IdentityCtx = createContext(assistantDisplayName(undefined));
 export const useAssistantName = () => useContext(IdentityCtx);
+export const useOpenAssistant = () => useContext(FocusCtx)?.open ?? null;
 
 /** Pages call this to tell the assistant what the user is looking at. Only ids are passed; the server re-reads under RLS. */
 export function useAssistantFocus(f: Focus | null) {
