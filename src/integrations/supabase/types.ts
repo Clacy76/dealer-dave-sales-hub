@@ -687,6 +687,41 @@ export type Database = {
           },
         ]
       }
+      dave_budgets: {
+        Row: {
+          dealership_id: string
+          monthly_cap_credits: number | null
+          updated_at: string
+          updated_by: string | null
+          warn_pct: number
+          warned_month: string | null
+        }
+        Insert: {
+          dealership_id: string
+          monthly_cap_credits?: number | null
+          updated_at?: string
+          updated_by?: string | null
+          warn_pct?: number
+          warned_month?: string | null
+        }
+        Update: {
+          dealership_id?: string
+          monthly_cap_credits?: number | null
+          updated_at?: string
+          updated_by?: string | null
+          warn_pct?: number
+          warned_month?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dave_budgets_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: true
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       dave_qr_chats: {
         Row: {
           conversation_id: string | null
@@ -966,6 +1001,38 @@ export type Database = {
             columns: ["vehicle_id"]
             isOneToOne: false
             referencedRelation: "vehicles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      dave_usage_monthly: {
+        Row: {
+          calls: number
+          dealership_id: string
+          est_credits: number
+          kind: string
+          month: string
+        }
+        Insert: {
+          calls?: number
+          dealership_id: string
+          est_credits?: number
+          kind: string
+          month: string
+        }
+        Update: {
+          calls?: number
+          dealership_id?: string
+          est_credits?: number
+          kind?: string
+          month?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dave_usage_monthly_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
             referencedColumns: ["id"]
           },
         ]
@@ -5297,6 +5364,10 @@ export type Database = {
         }
         Returns: string
       }
+      dave_budget_admit: {
+        Args: { _dealership: string; _est: number; _kind: string }
+        Returns: string
+      }
       dave_qr_context: { Args: { _sign_token: string }; Returns: Json }
       dave_qr_inventory: {
         Args: { _criteria?: Json; _page?: number; _secret: string }
@@ -5700,6 +5771,10 @@ export type Database = {
       set_assistant_name: {
         Args: { _dealership_id: string; _name: string }
         Returns: string
+      }
+      set_dave_budget: {
+        Args: { _cap: number; _dealership: string; _warn_pct: number }
+        Returns: undefined
       }
       set_trade_in_intake: {
         Args: { _d: string; _enabled: boolean }
