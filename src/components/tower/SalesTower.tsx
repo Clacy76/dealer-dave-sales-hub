@@ -71,7 +71,6 @@ export function SalesTower({ dealershipId, dealershipName, roles, me, scope, tog
 
   return (
     <div className="sales-tower relative">
-      <img src={lamp} alt="" aria-hidden className="tower-lamp" />
       <div className="tower-titlebar">
         <h1 className="tower-title">{manager ? "The Sales Tower" : "My Sales Desk"}</h1>
         <span className="tower-divider" aria-hidden />
@@ -159,6 +158,7 @@ export function SalesTower({ dealershipId, dealershipName, roles, me, scope, tog
       </div>
 
       <div className="tower-lower">
+        <img src={lamp} alt="" aria-hidden className="tower-lamp" />
         <img src={pencup} alt="" aria-hidden className="tower-pencup" />
         <section className="tower-pad" aria-label="Follow-up desk">
           <div className="tower-pad-binding" aria-hidden />
