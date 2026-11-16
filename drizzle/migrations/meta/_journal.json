@@ -519,6 +519,27 @@
       "when": 1794860253791,
       "tag": "0073_dealership_soft_delete",
       "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1794861418926,
+      "tag": "0074_registration_provisioning",
+      "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "7",
+      "when": 1794861449161,
+      "tag": "0075_fix_provisioning_resolve_audit",
+      "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "7",
+      "when": 1794861596460,
+      "tag": "0076_fix_provision_registration_found",
+      "breakpoints": true
     }
   ]
 }

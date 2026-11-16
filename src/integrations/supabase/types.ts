@@ -2948,6 +2948,7 @@ export type Database = {
           invited_by: string
           location_id: string | null
           role: Database["public"]["Enums"]["dealership_role"]
+          source: string | null
           token: string
         }
         Insert: {
@@ -2961,6 +2962,7 @@ export type Database = {
           invited_by: string
           location_id?: string | null
           role: Database["public"]["Enums"]["dealership_role"]
+          source?: string | null
           token?: string
         }
         Update: {
@@ -2974,6 +2976,7 @@ export type Database = {
           invited_by?: string
           location_id?: string | null
           role?: Database["public"]["Enums"]["dealership_role"]
+          source?: string | null
           token?: string
         }
         Relationships: [
@@ -4128,6 +4131,21 @@ export type Database = {
         }
         Relationships: []
       }
+      provisioning_nonces: {
+        Row: {
+          expires_at: string
+          nonce: string
+        }
+        Insert: {
+          expires_at: string
+          nonce: string
+        }
+        Update: {
+          expires_at?: string
+          nonce?: string
+        }
+        Relationships: []
+      }
       public_ai_usage: {
         Row: {
           bucket: string
@@ -4190,6 +4208,72 @@ export type Database = {
             columns: ["vehicle_id"]
             isOneToOne: false
             referencedRelation: "vehicles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      registration_provisioning: {
+        Row: {
+          candidate_ids: string[]
+          created_at: string
+          dealership_id: string | null
+          id: string
+          invitation_id: string | null
+          owner_email: string
+          request: Json
+          resolved_at: string | null
+          resolved_by: string | null
+          review_reason: string | null
+          source_agreement_id: string
+          source_system: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          candidate_ids?: string[]
+          created_at?: string
+          dealership_id?: string | null
+          id?: string
+          invitation_id?: string | null
+          owner_email: string
+          request?: Json
+          resolved_at?: string | null
+          resolved_by?: string | null
+          review_reason?: string | null
+          source_agreement_id: string
+          source_system: string
+          status: string
+          updated_at?: string
+        }
+        Update: {
+          candidate_ids?: string[]
+          created_at?: string
+          dealership_id?: string | null
+          id?: string
+          invitation_id?: string | null
+          owner_email?: string
+          request?: Json
+          resolved_at?: string | null
+          resolved_by?: string | null
+          review_reason?: string | null
+          source_agreement_id?: string
+          source_system?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "registration_provisioning_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "registration_provisioning_invitation_id_fkey"
+            columns: ["invitation_id"]
+            isOneToOne: false
+            referencedRelation: "invitations"
             referencedColumns: ["id"]
           },
         ]
@@ -5680,6 +5764,10 @@ export type Database = {
         Args: { _confirm: string; _owner: boolean; _user_id: string }
         Returns: Json
       }
+      platform_provisioning_resolve: {
+        Args: { _action: string; _dealership_id?: string; _id: string }
+        Returns: Json
+      }
       platform_require_admin: { Args: never; Returns: string }
       print_mapping_safe: {
         Args: { _dealer: string; _external_id: string; _url: string }
@@ -5688,6 +5776,62 @@ export type Database = {
       print_url_safe: {
         Args: { _origin: string; _url: string }
         Returns: boolean
+      }
+      provision_registration: {
+        Args: {
+          _agreement_id: string
+          _owner_email: string
+          _request: Json
+          _source: string
+        }
+        Returns: Json
+      }
+      provisioning_claim_nonce: {
+        Args: { _nonce: string; _ttl_seconds?: number }
+        Returns: boolean
+      }
+      provisioning_create_dealership: {
+        Args: {
+          _actor: string
+          _row: Database["public"]["Tables"]["registration_provisioning"]["Row"]
+        }
+        Returns: string
+      }
+      provisioning_host: { Args: { _u: string }; Returns: string }
+      provisioning_norm_name: { Args: { _n: string }; Returns: string }
+      provisioning_owner_invite: {
+        Args: {
+          _actor: string
+          _row: Database["public"]["Tables"]["registration_provisioning"]["Row"]
+        }
+        Returns: {
+          accepted_at: string | null
+          accepted_by: string | null
+          created_at: string
+          dealership_id: string
+          email: string
+          expires_at: string
+          id: string
+          invited_by: string
+          location_id: string | null
+          role: Database["public"]["Enums"]["dealership_role"]
+          source: string | null
+          token: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "invitations"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      provisioning_result: {
+        Args: {
+          _inv: Database["public"]["Tables"]["invitations"]["Row"]
+          _replay: boolean
+          _row: Database["public"]["Tables"]["registration_provisioning"]["Row"]
+        }
+        Returns: Json
       }
       public_ai_admit: {
         Args: { _dealership: string; _kind: string }
