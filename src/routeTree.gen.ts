@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as GetAppRouteImport } from './routes/get-app'
 import { Route as MyChatsRouteImport } from './routes/my-chats'
 import { Route as PoliciesRouteImport } from './routes/policies'
 import { Route as PrivacyRouteImport } from './routes/privacy'
@@ -109,6 +110,11 @@ const AuthenticatedRoute = AuthenticatedRouteImport.update({
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GetAppRoute = GetAppRouteImport.update({
+  id: '/get-app',
+  path: '/get-app',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MyChatsRoute = MyChatsRouteImport.update({
@@ -595,6 +601,7 @@ const ApiPublicPhotosHilineBridgeOpRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/get-app': typeof GetAppRoute
   '/my-chats': typeof MyChatsRoute
   '/policies': typeof PoliciesRoute
   '/privacy': typeof PrivacyRoute
@@ -683,6 +690,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/get-app': typeof GetAppRoute
   '/my-chats': typeof MyChatsRoute
   '/policies': typeof PoliciesRoute
   '/privacy': typeof PrivacyRoute
@@ -771,6 +779,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteWithChildren
   '/auth': typeof AuthRoute
+  '/get-app': typeof GetAppRoute
   '/my-chats': typeof MyChatsRoute
   '/policies': typeof PoliciesRoute
   '/privacy': typeof PrivacyRoute
@@ -861,6 +870,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/auth'
+    | '/get-app'
     | '/my-chats'
     | '/policies'
     | '/privacy'
@@ -949,6 +959,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/auth'
+    | '/get-app'
     | '/my-chats'
     | '/policies'
     | '/privacy'
@@ -1036,6 +1047,7 @@ export interface FileRouteTypes {
     | '/'
     | '/_authenticated'
     | '/auth'
+    | '/get-app'
     | '/my-chats'
     | '/policies'
     | '/privacy'
@@ -1126,6 +1138,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRoute: typeof AuthenticatedRouteWithChildren
   AuthRoute: typeof AuthRoute
+  GetAppRoute: typeof GetAppRoute
   MyChatsRoute: typeof MyChatsRoute
   PoliciesRoute: typeof PoliciesRoute
   PrivacyRoute: typeof PrivacyRoute
@@ -1176,6 +1189,13 @@ declare module '@tanstack/react-router' {
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/get-app': {
+      id: '/get-app'
+      path: '/get-app'
+      fullPath: '/get-app'
+      preLoaderRoute: typeof GetAppRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/my-chats': {
@@ -1959,6 +1979,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRoute: AuthenticatedRouteWithChildren,
   AuthRoute: AuthRoute,
+  GetAppRoute: GetAppRoute,
   MyChatsRoute: MyChatsRoute,
   PoliciesRoute: PoliciesRoute,
   PrivacyRoute: PrivacyRoute,
