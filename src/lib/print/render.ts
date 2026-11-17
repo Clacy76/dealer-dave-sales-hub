@@ -1,3 +1,4 @@
+import {fitText,MIN_FIT_PT} from './fit';
 import QRCode from 'qrcode';
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 import { fieldText,paginate,validateTemplate,validateDesign,effectiveBleed,DESIGN_FIELDS,type PrintItem,type Template,type Snapshot,type Layout,type DesignElement } from './model';
@@ -29,7 +30,8 @@ export async function renderLabel(t:Template,item:PrintItem,test=false):Promise<
  ctx.fillStyle=ink;const font=t.fontSize*25.4/72;ctx.font=`700 ${font}px "${t.font}", Arial`;ctx.textBaseline='top';
  for(const line of wrap(ctx,item.title||'Vehicle',width)){if(y+font*1.2>maxY)throw Error('Vehicle title does not fit. Increase sticker/text space or reduce font.');ctx.fillText(line,x,y);y+=font*1.2;}
  y+=2;ctx.font=`${Math.max(2.3,font*0.7)}px "${t.font}", Arial`;
- for(const field of t.fields){const text=fieldText(item,field);if(!text)continue;for(const line of wrap(ctx,text,width)){if(y+font>maxY)throw Error('Text does not fit. Increase sticker/text space or reduce fields/font.');ctx.fillText(line,x,y);y+=font;}}
+ {const fpx=Math.max(2.3,font*0.7);const measure=(s:string,p:number)=>{ctx.font=`${p*25.4/72}px "${t.font}", Arial`;return ctx.measureText(s).width;};
+ for(const field of t.fields){const text=fieldText(item,field);if(!text)continue;const r=fitText(measure,[text],fpx*72/25.4,width,maxY-y,1.43);if(!r.ok)throw Error(`${text} cannot fit even at ${MIN_FIT_PT} pt. A manager should give this template more text space under Template settings; the value is never shortened.`);const p=r.pt*25.4/72;ctx.font=`${p}px "${t.font}", Arial`;for(const line of r.lines){ctx.fillText(line,x,y);y+=p*1.43;}}}
  if(t.photo&&y+20<maxY){const image=await loadImage(t.photo);const h=Math.min(45,maxY-y-12,width*image.height/image.width);ctx.drawImage(image,x,y,h*image.width/image.height,h);y+=h+2;}
  ctx.font=`700 ${Math.max(2.4,font*0.75)}px "${t.font}", Arial`;
  for(const line of wrap(ctx,t.cta,width)){if(y+font>maxY)throw Error('Text does not fit. Increase sticker/text space or reduce fields/font.');ctx.fillText(line,x,y);y+=font;}
@@ -61,7 +63,11 @@ export async function renderDesign(t:Template,item:PrintItem,test=false,bleed=0)
    case 'title':fit(ctx,wrap(ctx,item.title||'Vehicle',e.w),e.x,e.y,e.w,e.h,lh,align,'Vehicle title');break;
    case 'dealer':fit(ctx,wrap(ctx,String(item.dealer_name??''),e.w),e.x,e.y,e.w,e.h,lh,align,'Dealer name');break;
    case 'text':case 'disclosure':fit(ctx,wrap(ctx,e.text??'',e.w),e.x,e.y,e.w,e.h,lh,align,e.type==='text'?'Custom text':'Disclosure');break;
-   case 'field':{const f=e.field??'';const v=fieldText(item,f);fit(ctx,v?wrap(ctx,`${DESIGN_FIELDS[f]??f}: ${v}`,e.w):[],e.x,e.y,e.w,e.h,lh,align,DESIGN_FIELDS[f]??'Field');break;}
+   case 'field':{const f=e.field??'';const v=fieldText(item,f);if(!v)break;const label=DESIGN_FIELDS[f]??f;const weight=e.bold?700:400;const startPt=e.fontSize??t.fontSize;
+    const measure=(s:string,p:number)=>{ctx.font=`${weight} ${p*25.4/72}px "${t.font}", Arial`;return ctx.measureText(s).width;};
+    const r=fitText(measure,[`${label}: ${v}`,v],startPt,e.w,e.h);
+    if(!r.ok)throw Error(`${label} (${v}) cannot fit its box even at ${MIN_FIT_PT} pt. A manager should widen or heighten this box under Template settings; the value is never shortened.`);
+    const p=r.pt*25.4/72;ctx.font=`${weight} ${p}px "${t.font}", Arial`;fit(ctx,r.lines,e.x,e.y,e.w,e.h,p*1.2,align,label);break;}
    case 'lineItems':{const manu=e.field==='manufacturer';const list=manu?totals.manufacturer:totals.dealer;
     const head=manu?'Manufacturer-installed equipment (not added to totals)':'Dealer-added accessories & fees';let y=e.y;ctx.font=`700 ${pt}px "${t.font}", Arial`;fit(ctx,[head],e.x,y,e.w,lh,lh,'left',head);y+=lh;ctx.fillRect(e.x,y,e.w,0.25);y+=0.8;ctx.font=`400 ${pt}px "${t.font}", Arial`;
     if(!list.length){fit(ctx,['None listed'],e.x,y,e.w,e.y+e.h-y,lh,'left',head);break;}
