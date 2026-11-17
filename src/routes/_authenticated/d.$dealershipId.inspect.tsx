@@ -3,9 +3,11 @@ import { useMemo } from 'react';
 import { z } from 'zod';
 import { useAuth } from '@/lib/auth';
 import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
 import { InspectCar } from '@/components/consumer/InspectCar';
 import type { Inspection } from '@/lib/consumer/inspection';
 import { dealerStore, type DealerInspection } from '@/lib/inspections/dealer-store';
+import { AuctionDave } from '@/components/inspections/AuctionDave';
 import { emptyAuction, maxBidWorksheet, type AuctionInfo, type DealerFields } from '@/lib/inspections/auction';
 
 export const Route = createFileRoute('/_authenticated/d/$dealershipId/inspect')({
@@ -31,8 +33,12 @@ function DealerInspect() {
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={d.candidate} onChange={e => upd({ candidate: e.target.checked })} onBlur={() => void save(cur)} />Mark as acquisition candidate (stays here; inventory changes only through imports)</label>
           <label className="block text-sm">Notes<Input value={d.notes} maxLength={4000} onChange={e => upd({ notes: e.target.value })} onBlur={() => void save(cur as DealerInspection)} /></label>
           {a && <><div className="grid gap-2 sm:grid-cols-2">{F.map(([k, l]) => <label key={k} className="block text-sm">{l}<Input value={a[k] as string} maxLength={500} onChange={e => upd({ auction: { ...a, [k]: e.target.value } })} onBlur={() => void save(cur)} /></label>)}</div>
-            <p className="text-xs text-muted-foreground">Comps: enter dealer-verified comp prices in Target retail or use your market tool; DealerIQ fetches no market data.</p>
+            <div className="space-y-2"><p className="text-sm font-medium">Your comps (optional — used only when Target retail is blank)</p>
+              {a.comps.map((c, i) => <div key={i} className="flex gap-2"><Input aria-label={`Comp ${i + 1} source`} placeholder="Source" value={c.source} maxLength={120} onChange={e => upd({ auction: { ...a, comps: a.comps.map((x, j) => j === i ? { ...x, source: e.target.value } : x) } })} onBlur={() => void save(cur)} /><Input aria-label={`Comp ${i + 1} price`} placeholder="Price $" inputMode="decimal" value={c.price} maxLength={20} onChange={e => upd({ auction: { ...a, comps: a.comps.map((x, j) => j === i ? { ...x, price: e.target.value } : x) } })} onBlur={() => void save(cur)} /><Button type="button" variant="ghost" size="sm" onClick={() => { const n = { ...cur, dealer: { ...d, auction: { ...a, comps: a.comps.filter((_, j) => j !== i) } } }; set(n); void save(n); }}>Remove</Button></div>)}
+              {a.comps.length < 10 && <Button type="button" size="sm" variant="outline" onClick={() => upd({ auction: { ...a, comps: [...a.comps, { source: '', price: '', mileage: '', note: '' }] } })}>Add comp</Button>}
+              <p className="text-xs text-muted-foreground">Comps you enter from your own market tool. DealerIQ fetches no market data.</p></div>
             <div className="rounded-md border border-border p-3 text-sm"><b>Max-bid worksheet</b>{w?.ok ? <><p>Retail basis ({w.retailFrom}) ${w.retailBasis.toLocaleString()}</p>{w.costs.map(c => <p key={c.label}>− {c.label} ${c.amount.toLocaleString()}</p>)}<p className="font-bold">= Max bid ${w.maxBid.toLocaleString()}</p><p className="text-xs text-muted-foreground">Arithmetic of your inputs only — not a valuation.</p></> : <p className="text-muted-foreground">Needs: {w && !w.ok ? w.missing.join(', ') : ''}. No number is shown until every input is entered.</p>}</div></>}
+          <AuctionDave inspectionId={cur.id} saveFirst={() => save(cur)} />
         </section>; }} />
   </main>;
 }

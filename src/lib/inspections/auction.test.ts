@@ -21,3 +21,21 @@ describe('max-bid worksheet', () => {
     expect(money('abc')).toBeNull();
   });
 });
+
+import { auctionDaveContext, auctionFallback } from './auction';
+describe('auction Dave context', () => {
+  const base = { vin: '1HGCM82633A004352', vehicle: { vin: '1HGCM82633A004352', year: '2003', make: 'Honda', model: 'Accord', vinDecoded: true }, notes: 'light scratch', assessment: null };
+  it('always flags missing valuation, history and mechanical data', () => {
+    const c = auctionDaveContext({ ...base, auction: emptyAuction() });
+    expect(c.unknowns.join(' ')).toMatch(/valuation/); expect(c.unknowns.join(' ')).toMatch(/history/); expect(c.unknowns.join(' ')).toMatch(/Photo inspection not run/);
+    expect(c.vinConfirmed).toBe(true);
+  });
+  it('unconfirmed VIN is listed as unknown', () => {
+    expect(auctionDaveContext({ ...base, vehicle: { make: 'Honda' }, auction: null }).unknowns[0]).toMatch(/VIN not confirmed/);
+  });
+  it('fallback uses only worksheet math', () => {
+    const a = { ...emptyAuction(), targetRetail: '20000', buyerFee: '500', otherFees: '0', transport: '300', recon: '1200', desiredGross: '2000' };
+    const t = auctionFallback(auctionDaveContext({ ...base, auction: a }));
+    expect(t).toContain('$16,000'); expect(t).not.toMatch(/\$\d+.*\$\d+.*\$\d+/);
+  });
+});

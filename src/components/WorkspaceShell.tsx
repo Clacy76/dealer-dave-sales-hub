@@ -24,7 +24,7 @@ export function WorkspaceShell({ title, subtitle, nav, children }: { title: stri
   const [open, setOpen] = useState(false);
   const manualsDealer = /^\/[dc]\/([0-9a-f-]{36})/.exec(nav[0]?.to ?? "")?.[1];
   const manualsSearch = manualsDealer ? { d: manualsDealer } : {};
-  const { pathname } = useLocation();
+  const { pathname, searchStr } = useLocation();
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
@@ -62,14 +62,19 @@ export function WorkspaceShell({ title, subtitle, nav, children }: { title: stri
       </div>
       <ul className="flex-1 space-y-0.5 overflow-y-auto p-3">
         {nav.map((n) => {
-          const active = pathname === n.to || (n.to !== home && n.to.split("/").length > 3 && pathname.startsWith(n.to + "/"));
+          const [to, qs] = n.to.split("?") as [string, string | undefined];
+          const navSearch = qs ? Object.fromEntries(new URLSearchParams(qs)) : undefined;
+          const here = new URLSearchParams(searchStr);
+          const qsMatch = qs ? [...new URLSearchParams(qs)].every(([k, v]) => here.get(k) === v) : !nav.some((o) => o.to.startsWith(to + "?") && [...new URLSearchParams(o.to.split("?")[1])].every(([k, v]) => here.get(k) === v));
+          const active = qsMatch && (pathname === to || (to !== home && to.split("/").length > 3 && pathname.startsWith(to + "/")));
           return (
             <li key={n.to}>
               {n.label === "Leads" && <p className="px-3 pb-2 pt-4 text-[10px] font-semibold uppercase text-sidebar-foreground">Customers</p>}
               {n.label === "Inventory" && <p className="px-3 pb-2 pt-4 text-[10px] font-semibold uppercase text-sidebar-foreground">Inventory & operations</p>}
               {n.label === "Dave Agent Studio" && <p className="px-3 pb-2 pt-4 text-[10px] font-semibold uppercase text-sidebar-foreground">Outreach & administration</p>}
               <Link
-                to={n.to}
+                to={to}
+                search={navSearch as never}
                 aria-current={active ? "page" : undefined}
                 onClick={() => setOpen(false)}
                 className={cn(

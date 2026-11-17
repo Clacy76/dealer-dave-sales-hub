@@ -32,3 +32,30 @@ export function maxBidWorksheet(a: AuctionInfo): Worksheet {
   const costs = fields.map(([label, v]) => ({ label, amount: money(v)! }));
   return { ok: true, retailBasis: Math.round(retail! * 100) / 100, retailFrom: target !== null ? 'target' : 'comps', costs, maxBid: Math.round((retail! - costs.reduce((s, c) => s + c.amount, 0)) * 100) / 100 };
 }
+
+/** Facts Dave may use for an auction question, built only from a saved dealer inspection. Lists unknowns explicitly; never adds market data. */
+export type AuctionDaveContext = { vehicle: Record<string, string>; vinConfirmed: boolean; notes: string; auction: Omit<AuctionInfo, 'comps'> & { comps: Comp[] } | null; worksheet: Worksheet | null; observations: { summary: string; areas: unknown[]; mechanicChecks: string[]; limitations: string[] } | null; unknowns: string[] };
+export function auctionDaveContext(row: { vin: string; vehicle: unknown; notes: string; auction: unknown; assessment: unknown }): AuctionDaveContext {
+  const v = (row.vehicle && typeof row.vehicle === 'object' ? row.vehicle : {}) as Record<string, unknown>;
+  const vehicle: Record<string, string> = {};
+  for (const k of ['vin', 'year', 'make', 'model', 'trim', 'body', 'engine', 'mileage']) { const x = v[k]; if (typeof x === 'string' && x.trim()) vehicle[k] = x.trim().slice(0, 120); }
+  const a = row.auction && typeof row.auction === 'object' ? { ...emptyAuction(), ...(row.auction as Partial<AuctionInfo>) } : null;
+  if (a) a.comps = Array.isArray(a.comps) ? a.comps.slice(0, 10) : [];
+  const s = row.assessment && typeof row.assessment === 'object' ? row.assessment as Record<string, unknown> : null;
+  const observations = s ? { summary: String(s['summary'] ?? '').slice(0, 1500), areas: Array.isArray(s['areas']) ? s['areas'].slice(0, 6) : [], mechanicChecks: Array.isArray(s['mechanicChecks']) ? s['mechanicChecks'].map(String).slice(0, 20) : [], limitations: Array.isArray(s['limitations']) ? s['limitations'].map(String).slice(0, 20) : [] } : null;
+  const worksheet = a ? maxBidWorksheet(a) : null;
+  const unknowns = ['Market value, book values and auction comps (DealerIQ has no valuation or auction feed)', 'Vehicle history report (no history provider connected)', 'Mechanical condition beyond photos (not a mechanical inspection)'];
+  if (!row.vin || !v['vinDecoded']) unknowns.unshift('VIN not confirmed/decoded');
+  if (!vehicle['mileage']) unknowns.push('Mileage');
+  if (!observations) unknowns.push('Photo inspection not run yet');
+  if (worksheet && !worksheet.ok) unknowns.push(`Worksheet inputs: ${worksheet.missing.join(', ')}`);
+  return { vehicle, vinConfirmed: !!row.vin && !!v['vinDecoded'], notes: (row.notes ?? '').slice(0, 4000), auction: a, worksheet, observations, unknowns };
+}
+
+/** Deterministic answer when AI is unavailable: restates only supplied facts. */
+export function auctionFallback(c: AuctionDaveContext): string {
+  const car = [c.vehicle['year'], c.vehicle['make'], c.vehicle['model'], c.vehicle['trim']].filter(Boolean).join(' ') || 'This vehicle';
+  const w = c.worksheet;
+  const bid = w?.ok ? `Your worksheet max bid is $${w.maxBid.toLocaleString()} (your inputs only, not a valuation).` : 'No max bid yet — fill every worksheet input.';
+  return `${car}. ${bid} Unknown: ${c.unknowns.join('; ')}. Ask the seller about title status, announcements, prior damage and service records.`;
+}
