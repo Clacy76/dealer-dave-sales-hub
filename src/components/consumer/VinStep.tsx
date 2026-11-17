@@ -27,9 +27,9 @@ async function toJpeg(file: File, max = 1600) {
 }
 /**
  * First step of every walkaround/inspection: scan the door-jamb VIN barcode, read the dash VIN plate (OCR), or type it.
- * Scanned/OCR results always need the person's confirmation; decoded details are shown for review and stay editable.
+ * Dealer captures look up automatically; shopper confirmation remains. Final vehicle review stays editable.
  */
-export function VinStep({ initial, signedIn, startLabel, onDone }: { initial?: Partial<VinVehicle> | undefined; signedIn: boolean; startLabel: string; onDone: (v: VinVehicle) => void }) {
+export function VinStep({ initial, signedIn, startLabel, onDone, autoLookup = false }: { initial?: Partial<VinVehicle> | undefined; signedIn: boolean; startLabel: string; onDone: (v: VinVehicle) => void; autoLookup?: boolean }) {
   const [stage, setStage] = useState<Stage>(initial?.vin ? 'confirm' : 'choose');
   const [vin, setVin] = useState(initial?.vin ?? ''), [source, setSource] = useState<VinVehicle['vinSource']>(initial?.vinSource ?? 'manual'), [checked, setChecked] = useState(initial?.vinSource === 'manual' || !!initial?.decoded);
   const [busy, setBusy] = useState(''), [err, setErr] = useState(''), [decodeErr, setDecodeErr] = useState<VinDecodeResult['error']>(null), [warnings, setWarnings] = useState<string[]>([]);
@@ -38,35 +38,50 @@ export function VinStep({ initial, signedIn, startLabel, onDone }: { initial?: P
   const barcodePhoto = useRef<HTMLInputElement>(null), platePhoto = useRef<HTMLInputElement>(null);
   const decode = useServerFn(decodeVehicleVin), ocr = useServerFn(readVinPhoto);
   const val = validateVin(vin);
+  const generation = useRef(0);
+  const pendingVin = useRef<string | null>(null);
+  const invalidate = () => { generation.current++; pendingVin.current = null; setBusy(''); };
+  useEffect(() => () => { generation.current++; }, []);
 
   useEffect(() => { const u = () => setOnline(navigator.onLine); u(); window.addEventListener('online', u); window.addEventListener('offline', u); return () => { window.removeEventListener('online', u); window.removeEventListener('offline', u); }; }, []);
 
   function found(raw: string, how: 'barcode' | 'ocr') {
     const v = vinFromScan(raw);
     if (!v) { setErr(how === 'barcode' ? `The barcode was read ("${raw.slice(0, 30)}") but it is not a valid VIN. Try the other barcode on the label, read the dash plate, or type it.` : 'No valid VIN was readable in that photo. Retake it closer with no glare, or type it.'); setStage('choose'); return; }
-    setVin(v); setSource(how); setChecked(false); setErr(''); setStage('confirm');
+    invalidate(); setVin(v); setSource(how); setChecked(false); setErr(''); setDecoded(false); setCar({year: '', make: '', model: '', trim: '', body: '', engine: ''}); setStage('confirm');
+    if (autoLookup) void runDecode(v);
   }
   async function fromBarcodePhoto(file: File | undefined) {
-    if (!file) return; setBusy('barcode'); setErr('');
-    try { const url = URL.createObjectURL(file); try { const r = await (await vinBarcodeReader()).decodeFromImageUrl(url); found(r.getText(), 'barcode'); } finally { URL.revokeObjectURL(url); } }
-    catch (e) { setErr(e instanceof Error && e.message.includes('opened') ? e.message : 'No barcode was found in that photo. Fill the frame with the barcode, hold steady, avoid glare — or use the dash plate or type it.'); }
-    finally { setBusy(''); }
+    if (!file) return; invalidate(); const request = generation.current; setBusy('barcode'); setErr('');
+    try { const url = URL.createObjectURL(file); try { const r = await (await vinBarcodeReader()).decodeFromImageUrl(url); if (request === generation.current) found(r.getText(), 'barcode'); } finally { URL.revokeObjectURL(url); } }
+    catch (e) { if (request !== generation.current) return; setErr(e instanceof Error && e.message.includes('opened') ? e.message : 'No barcode was found in that photo. Fill the frame with the barcode, hold steady, avoid glare — or use the dash plate or type it.'); }
+    finally { if (request === generation.current) setBusy(''); }
   }
   async function fromPlatePhoto(file: File | undefined) {
     if (!file) return; if (!signedIn) { setErr('Sign in to read the VIN plate from a photo, or type the VIN.'); return; }
     if (!navigator.onLine) { setErr('Reading a VIN plate needs a connection. Type the VIN instead.'); return; }
-    setBusy('ocr'); setErr('');
-    try { const r = await ocr({ data: { image: await toJpeg(file) } }); if (r.vin) found(r.vin, 'ocr'); else setErr(r.error ?? 'No VIN was clearly readable. Retake closer with no glare, or type it.'); }
-    catch (e) { setErr(e instanceof Error ? e.message : 'The VIN plate could not be read.'); } finally { setBusy(''); }
+    invalidate(); const request = generation.current; setBusy('ocr'); setErr('');
+    try { const r = await ocr({ data: { image: await toJpeg(file) } }); if (request !== generation.current) return; if (r.vin) found(r.vin, 'ocr'); else setErr(r.error ?? 'No VIN was clearly readable. Retake closer with no glare, or type it.'); }
+    catch (e) { if (request === generation.current) setErr(e instanceof Error ? e.message : 'The VIN plate could not be read.'); } finally { if (request === generation.current) setBusy(''); }
   }
-  async function runDecode() {
-    if (!val.ok) return; setDecodeErr(null); setWarnings([]);
-    const hit = cached(val.vin); if (hit) { apply(hit); return; }
-    if (!navigator.onLine) { setDecodeErr({ kind: 'unavailable', message: "You're offline, so the VIN can't be looked up. Enter the details yourself or retry when connected." }); setDecoded(false); setStage('card'); return; }
+  async function runDecode(raw = vin) {
+    const valid = validateVin(raw); if (!valid.ok || pendingVin.current === valid.vin) return;
+    const request = ++generation.current; pendingVin.current = valid.vin;
+    setDecodeErr(null); setWarnings([]); setDecoded(false);
+    const current = () => generation.current === request;
+    if (autoLookup) setStage('card');
     setBusy('decode');
-    try { const r = await decode({ data: { vin: val.vin } }); if (r.vehicle) { remember(r.vehicle); apply(r.vehicle); } else { setDecodeErr(r.error); setDecoded(false); setStage('card'); } }
-    catch { setDecodeErr({ kind: 'unavailable', message: 'The VIN lookup could not be reached. Retry, or enter the details yourself.' }); setDecoded(false); setStage('card'); }
-    finally { setBusy(''); }
+    try {
+      const hit = cached(valid.vin); if (hit) { if (current()) apply(hit); return; }
+      if (!navigator.onLine) throw new Error('offline');
+      const r = await decode({ data: { vin: valid.vin } });
+      if (!current()) return;
+      if (r.vehicle) { remember(r.vehicle); apply(r.vehicle); }
+      else { setDecodeErr(r.error); setDecoded(false); setStage('card'); }
+    } catch {
+      if (!current()) return;
+      setDecodeErr({ kind: 'unavailable', message: 'The VIN lookup could not be reached. Retry, or enter the details yourself.' }); setDecoded(false); setStage('card');
+    } finally { if (current()) { pendingVin.current = null; setBusy(''); } }
   }
   function apply(v: DecodedVehicle) {
     setCar(c => ({ year: v.year || c.year, make: v.make || c.make, model: v.model || c.model, trim: v.trim || c.trim, body: v.body || c.body, engine: v.engine || c.engine }));
@@ -75,52 +90,56 @@ export function VinStep({ initial, signedIn, startLabel, onDone }: { initial?: P
   const finish = (noVin = false) => onDone({ vin: noVin ? '' : val.vin, ...car, vinSource: noVin ? 'none' : source, decoded: noVin ? false : decoded });
 
   return <div className="space-y-4">
+      <input ref={barcodePhoto} type="file" accept="image/*" capture="environment" className="hidden" aria-label="Barcode photo" onChange={e => { void fromBarcodePhoto(e.target.files?.[0]); e.target.value = ''; }} />
+      <input ref={platePhoto} type="file" accept="image/*" capture="environment" className="hidden" aria-label="VIN plate photo" onChange={e => { void fromPlatePhoto(e.target.files?.[0]); e.target.value = ''; }} />
+
     {!online && <p role="status" className="flex items-center gap-2 rounded-md border border-warning bg-warning/10 p-3 text-sm"><WifiOff className="size-4" />You're offline. Barcode scanning and typing still work; the VIN lookup will need a connection.</p>}
     {err && <p role="alert" className="rounded-md border border-destructive bg-destructive/10 p-3 text-sm">{err}</p>}
 
     {(stage === 'choose' || stage === 'scan') && <div className="diq-panel space-y-4 p-4">
       <div><p className="diq-eyebrow">Step 1 · Vehicle ID</p><h3 className="mt-1 font-display text-xl font-bold">Start with the VIN</h3><p className="mt-1 text-sm text-muted-foreground">Find it on the driver door-jamb label (with a barcode) or the plate at the base of the windshield.</p></div>
       <div role="group" aria-label="How do you want to enter the VIN?" className="grid grid-cols-3 gap-2">
-        <Button type="button" className="diq-choice h-auto" onClick={() => { setErr(''); setStage('live'); }}><ScanLine className="size-6" />Start Scan</Button>
+        <Button type="button" className="diq-choice h-auto" onClick={() => { invalidate(); setErr(''); setStage('live'); }}><ScanLine className="size-6" />Start Scan</Button>
         <button type="button" className="diq-choice" onClick={() => { setErr(''); setStage('speak'); }}><Mic className="size-6 text-primary" />Speak</button>
-        <button type="button" className="diq-choice" onClick={() => { setSource('manual'); setChecked(true); setStage('confirm'); }}><Keyboard className="size-6 text-primary" />Type</button>
+        <button type="button" className="diq-choice" onClick={() => { invalidate(); setSource('manual'); setChecked(true); setStage('confirm'); }}><Keyboard className="size-6 text-primary" />Type</button>
       </div>
       <div className="space-y-2">
         <div className="grid grid-cols-2 gap-2"><Button variant="outline" className="h-12 rounded-lg" disabled={!!busy} onClick={() => barcodePhoto.current?.click()}>{busy === 'barcode' ? <Loader2 className="animate-spin" /> : <ImagePlus />}Barcode photo</Button><Button variant="outline" className="h-12 rounded-lg" disabled={!!busy} onClick={() => platePhoto.current?.click()}>{busy === 'ocr' ? <Loader2 className="animate-spin" /> : <Camera />}Dash VIN plate</Button></div>
         <p className="text-sm text-muted-foreground">Live scanning reads barcodes, not VIN letters. Use Dash VIN plate for a photo of the printed letters.</p>
       </div>
-      <input ref={barcodePhoto} type="file" accept="image/*" capture="environment" className="hidden" aria-label="Barcode photo" onChange={e => { void fromBarcodePhoto(e.target.files?.[0]); e.target.value = ''; }} />
-      <input ref={platePhoto} type="file" accept="image/*" capture="environment" className="hidden" aria-label="VIN plate photo" onChange={e => { void fromPlatePhoto(e.target.files?.[0]); e.target.value = ''; }} />
       <button type="button" className="w-full text-center text-sm text-muted-foreground underline underline-offset-4" onClick={() => { setDecoded(false); setStage('card'); setSource('none'); }}>Can't find the VIN? Enter details without it</button>
       <p className="text-xs text-muted-foreground">Camera and microphone are used only while you scan or speak. Nothing is saved or shared with a dealership at this step; the VIN is checked against NHTSA's public database.</p>
     </div>}
 
     {stage === 'speak' && <SpeakVin onResult={t => { const v = spokenToVin(t); setVin(v); setSource('voice'); setChecked(false); setStage('confirm'); if (!validateVin(v).ok) setErr(`We heard “${t.slice(0, 80)}”. Fix the VIN below by typing, or speak it again.`); }} onCancel={() => setStage('choose')} />}
 
-    {stage === 'live' && <CarScanner autoStart vinOnly onScan={t => found(t, 'barcode')} onCancel={() => { setSource('manual'); setChecked(true); setStage('confirm'); }} />}
+    {stage === 'live' && <CarScanner autoStart vinOnly onPlatePhoto={() => { invalidate(); setStage('choose'); platePhoto.current?.click(); }} onScan={t => found(t, 'barcode')} onCancel={() => { invalidate(); setSource('manual'); setChecked(true); setStage('confirm'); }} />}
 
     {stage === 'confirm' && <div className="diq-panel space-y-3 p-4">
       <h3 className="font-display text-lg font-bold">{source === 'manual' ? 'Type the VIN' : 'Check the VIN'}</h3>
       {source !== 'manual' && <p className="text-sm text-muted-foreground">{source === 'barcode' ? 'Read from the barcode.' : source === 'voice' ? 'From what you said — spoken VINs are easy to mishear.' : 'Read from the photo.'} Compare every character with the label before continuing. You can type to fix it.</p>}
       {val.ok && source !== 'manual' && <div className="flex items-center gap-2"><p className="flex flex-1 flex-wrap gap-1.5 font-mono text-lg font-bold" aria-label={`VIN reads ${val.vin.split('').join(' ')}`}>{vinGroups(val.vin).map((g, i) => <span key={i} className="rounded-md border border-border bg-muted px-2 py-0.5">{g}</span>)}</p>{typeof speechSynthesis !== 'undefined' && <Button size="icon" variant="outline" className="min-h-11 min-w-11" aria-label="Read the VIN aloud" onClick={() => { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(vinGroups(val.vin).map(g => g.split('').join(' ')).join(', ')); u.rate = 0.8; speechSynthesis.speak(u); }}><Volume2 /></Button>}</div>}
-      <Input aria-label="VIN" value={vin} maxLength={18} autoCapitalize="characters" autoComplete="off" spellCheck={false} className="h-12 font-mono text-lg tracking-widest" onChange={e => { setVin(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '')); if (source !== 'manual') setChecked(false); }} placeholder="17 characters" />
+      <Input aria-label="VIN" value={vin} maxLength={18} autoCapitalize="characters" autoComplete="off" spellCheck={false} className="h-12 font-mono text-lg tracking-widest" onChange={e => { invalidate(); setDecoded(false); setVin(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '')); if (source !== 'manual') setChecked(false); }} placeholder="17 characters" />
       <p className={`text-sm ${val.ok ? 'text-primary' : 'text-muted-foreground'}`}>{vin.length === 0 ? '17 characters, never I, O or Q.' : val.ok ? `Valid VIN${val.checkDigit === 'valid' ? ' · check digit matches' : ''}` : val.error}</p>
       {source !== 'manual' && <label className="flex items-start gap-3 text-sm"><input type="checkbox" className="mt-1" checked={checked} onChange={e => setChecked(e.target.checked)} /><span>I compared this VIN with the label on the vehicle and it matches.</span></label>}
       <Button className="diq-capture w-full" disabled={!val.ok || !checked || busy === 'decode'} onClick={() => void runDecode()}>{busy === 'decode' ? <Loader2 className="animate-spin" /> : <Check />}Confirm VIN & look up vehicle</Button>
-      <Button variant="ghost" className="w-full" onClick={() => { setStage('choose'); setErr(''); }}><RotateCcw />Scan again</Button>
+      <Button variant="ghost" className="w-full" onClick={() => { invalidate(); setStage('choose'); setErr(''); }}><RotateCcw />Scan again</Button>
     </div>}
 
     {stage === 'card' && <div className="diq-panel space-y-3 p-4">
       <p className="diq-eyebrow">{decoded ? 'Vehicle detected — please confirm' : 'Enter vehicle details'}</p>
       {decoded && <h3 className="font-display text-xl font-bold">{[car.year, car.make, car.model, car.trim].filter(Boolean).join(' ') || 'Details incomplete'}</h3>}
       {source !== 'none' && val.ok && <p className="font-mono text-sm">VIN {val.vin}</p>}
+      {busy === 'decode' && <p role="status" className="flex items-center gap-2 text-sm"><Loader2 className="size-4 animate-spin" />Looking up vehicle…</p>}
+      {autoLookup && <label className="block text-sm">VIN<Input aria-label="VIN" value={vin} maxLength={18} onChange={e => { invalidate(); setDecoded(false); setVin(e.target.value.toUpperCase()); }} /></label>}
+      {autoLookup && <Button variant="outline" disabled={!val.ok || busy === 'decode'} onClick={() => void runDecode()}>Look up VIN</Button>}
       {decodeErr && <div role="alert" className="flex items-start gap-2 rounded-md border border-warning bg-warning/10 p-3 text-sm"><AlertTriangle className="mt-0.5 size-4 shrink-0" /><span className="flex-1">{decodeErr.message}</span>{decodeErr.kind !== 'invalid' && decodeErr.kind !== 'no_match' && <Button size="sm" variant="outline" disabled={busy === 'decode'} onClick={() => void runDecode()}>{busy === 'decode' ? <Loader2 className="animate-spin" /> : <RotateCcw />}Retry</Button>}</div>}
       {warnings.length > 0 && <ul className="list-disc pl-5 text-xs text-muted-foreground">{warnings.map(w => <li key={w}>{w}</li>)}</ul>}
-      <div className="grid grid-cols-2 gap-2">{(['year', 'make', 'model', 'trim', 'body', 'engine'] as const).map(k => <label key={k} className="text-sm">{{ year: 'Year', make: 'Make', model: 'Model', trim: 'Trim', body: 'Body', engine: 'Engine' }[k]}<Input className="h-11" value={car[k]} maxLength={k === 'year' ? 4 : 80} inputMode={k === 'year' ? 'numeric' : undefined} placeholder={k === 'trim' && decoded && !car.trim ? 'Not provided — optional' : undefined} onChange={e => setCar({ ...car, [k]: e.target.value })} /></label>)}</div>
+      <div className="grid grid-cols-2 gap-2">{(['year', 'make', 'model', 'trim', 'body', 'engine'] as const).map(k => <label key={k} className="text-sm">{{ year: 'Year', make: 'Make', model: 'Model', trim: 'Trim', body: 'Body', engine: 'Engine' }[k]}<Input className="h-11" value={car[k]} maxLength={k === 'year' ? 4 : 80} inputMode={k === 'year' ? 'numeric' : undefined} placeholder={k === 'trim' && decoded && !car.trim ? 'Not provided — optional' : undefined} onChange={e => { invalidate(); setCar({ ...car, [k]: e.target.value }); }} /></label>)}</div>
       {decoded && <p className="text-xs text-muted-foreground">From NHTSA's public VIN database — factory specs only, not installed options or condition. Correct anything that doesn't match.</p>}
-      <Button className="diq-capture w-full" disabled={!car.year || !car.make || !car.model} onClick={() => finish(source === 'none' || !val.ok)}>{startLabel}</Button>
+      <Button className="diq-capture w-full" disabled={busy === 'decode' || !car.year || !car.make || !car.model} onClick={() => finish(source === 'none' || !val.ok)}>{startLabel}</Button>
       {(!car.year || !car.make || !car.model) && <p className="text-xs text-muted-foreground">Add year, make and model to continue.</p>}
-      <Button variant="ghost" className="w-full" onClick={() => setStage(source === 'none' ? 'choose' : 'confirm')}>Back</Button>
+      <Button variant="ghost" className="w-full" onClick={() => { invalidate(); setStage(source === 'none' ? 'choose' : 'confirm'); }}>Back</Button>
     </div>}
   </div>;
 }

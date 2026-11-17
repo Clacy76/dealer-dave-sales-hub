@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BARCODE_TIMEOUT_MS, CAMERA_START_TIMEOUT_MS, CarScanner } from './CarScanner';
 
 const scanner = vi.hoisted(() => ({ decode: vi.fn(), stop: vi.fn() }));
-vi.mock('@zxing/browser', () => ({ BrowserMultiFormatReader: class { decodeFromStream = scanner.decode; } }));
+vi.mock('@zxing/browser', () => ({ BrowserMultiFormatReader: class { decodeFromStream = scanner.decode; decodeFromCanvas = vi.fn(); } }));
 const originalMediaDevices = Object.getOwnPropertyDescriptor(navigator, 'mediaDevices');
 function media(getUserMedia: ReturnType<typeof vi.fn>) { Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: { getUserMedia } }); }
 

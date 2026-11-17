@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { CameraOff, Keyboard, Loader2, ScanLine } from 'lucide-react';
+import { Camera, CameraOff, Keyboard, Loader2, ScanLine } from 'lucide-react';
 import { vinBarcodeReader } from '@/lib/consumer/barcode-reader';
 import { vinFromScan } from '@/lib/consumer/vin';
+import { cameraImageRect } from '@/lib/consumer/camera-geometry';
 import { scanInput } from '@/lib/consumer/shopping';
 
 type Phase = 'idle' | 'starting' | 'scanning' | 'error' | 'captured';
@@ -15,8 +16,8 @@ function cameraError(error: unknown) {
   if (name === 'NotReadableError' || name === 'AbortError') return 'The camera could not open. Close other apps using it, then retry, or type the VIN or upload a photo.';
   return 'Live scanning could not start in this browser. Try Safari or Chrome over HTTPS, retry, or type the VIN or upload a photo.';
 }
-export function CarScanner({ onScan, onCancel, vinOnly = false, autoStart = false }: {
-  onScan: (s: string) => void; onCancel?: () => void; vinOnly?: boolean; autoStart?: boolean;
+export function CarScanner({ onScan, onCancel, vinOnly = false, autoStart = false, onPlatePhoto }: {
+  onScan: (s: string) => void; onCancel?: () => void; vinOnly?: boolean; autoStart?: boolean; onPlatePhoto?: () => void;
 }) {
   const video = useRef<HTMLVideoElement>(null);
   const callbacks = useRef({ onScan, onCancel }); callbacks.current = { onScan, onCancel };
@@ -24,6 +25,16 @@ export function CarScanner({ onScan, onCancel, vinOnly = false, autoStart = fals
   const [phase, setPhase] = useState<Phase>('idle');
   const [message, setMessage] = useState('');
   const [captured, setCaptured] = useState('');
+  const [imageRect, setImageRect] = useState<ReturnType<typeof cameraImageRect>>(null);
+  useEffect(() => {
+    const element = video.current; if (!element) return;
+    const measure = () => setImageRect(cameraImageRect(element.clientWidth, element.clientHeight, element.videoWidth, element.videoHeight));
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
+    observer?.observe(element);
+    element.addEventListener('loadedmetadata', measure); element.addEventListener('resize', measure); window.addEventListener('resize', measure); window.addEventListener('orientationchange', measure);
+    measure();
+    return () => { observer?.disconnect(); element.removeEventListener('loadedmetadata', measure); element.removeEventListener('resize', measure); window.removeEventListener('resize', measure); window.removeEventListener('orientationchange', measure); };
+  }, []);
   async function start() {
     release.current(); setCaptured(''); setMessage(''); setPhase('starting');
     let ended = false, stream: MediaStream | undefined, controls: { stop: () => void } | undefined;
@@ -73,10 +84,10 @@ export function CarScanner({ onScan, onCancel, vinOnly = false, autoStart = fals
   const cancel = () => { release.current(); setPhase('idle'); setMessage(''); if (callbacks.current.onCancel) callbacks.current.onCancel(); else callbacks.current.onScan(''); };
   return <div className="space-y-3">
     {!active && <Button className="h-14 w-full text-lg" onClick={() => void start()}><ScanLine />{phase === 'error' ? 'Retry scan' : 'Start Scan'}</Button>}
-    <div className={active ? 'relative' : 'hidden'}><video ref={video} autoPlay muted playsInline className="aspect-[4/3] w-full rounded-md bg-muted object-contain" aria-label="QR and VIN camera preview" /><div className="pointer-events-none absolute inset-x-6 top-1/2 h-16 -translate-y-1/2 rounded border-2 border-primary" /></div>
+    <div className={active ? 'relative' : 'hidden'}><video ref={video} autoPlay muted playsInline className="h-[50dvh] max-h-96 w-full rounded-md bg-muted object-contain" aria-label="QR and VIN camera preview" />{imageRect && <div data-camera-guide className="pointer-events-none absolute rounded border-2 border-primary" style={{ left: imageRect.left + imageRect.width * 0.08, top: imageRect.top + imageRect.height * 0.25, width: imageRect.width * 0.84, height: imageRect.height * 0.5 }} />}</div>
     <p role="status" aria-live="polite" className="flex items-center gap-2 text-sm text-muted-foreground">{phase === 'starting' && <Loader2 className="size-4 animate-spin" />}{phase === 'starting' ? 'Starting camera… Allow camera access when asked.' : phase === 'scanning' ? 'Scanning… Hold the whole VIN barcode inside the frame, about 6 inches away, with no glare.' : phase === 'captured' ? `Captured: ${captured}` : 'Scan the VIN barcode on the driver door-jamb label.'}</p>
     <p className="text-sm text-muted-foreground">Live scanning reads barcodes{vinOnly ? '' : ' and vehicle QR codes'}, not printed VIN letters. For letters on the dash plate, use {vinOnly ? 'Dash VIN plate photo' : 'Photograph / upload window sticker'}, or type the VIN.</p>
     {message && <p role={phase === 'error' ? 'alert' : 'status'} className="text-sm text-destructive">{message}</p>}
-    <div className="flex flex-wrap gap-2">{active && <Button variant="outline" onClick={() => { release.current(); setPhase('idle'); setMessage('Camera stopped.'); }}><CameraOff />Stop camera</Button>}{onCancel && <Button variant="outline" onClick={cancel}><Keyboard />Type VIN / go back</Button>}</div>
+    <div className="flex flex-wrap gap-2">{active && <Button variant="outline" onClick={() => { release.current(); setPhase('idle'); setMessage('Camera stopped.'); }}><CameraOff />Stop camera</Button>}{onPlatePhoto && <Button variant="outline" onClick={() => { release.current(); setPhase('idle'); onPlatePhoto(); }}><Camera />Printed VIN photo</Button>}{onCancel && <Button variant="outline" onClick={cancel}><Keyboard />Type VIN / go back</Button>}</div>
   </div>;
 }
