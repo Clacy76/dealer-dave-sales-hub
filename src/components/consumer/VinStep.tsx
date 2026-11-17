@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useServerFn } from '@tanstack/react-start';
-import { AlertTriangle, Barcode, Camera, CameraOff, Check, ImagePlus, Keyboard, Loader2, Mic, RotateCcw, ScanLine, Square, Volume2, WifiOff } from 'lucide-react';
+import { AlertTriangle, Camera, Check, ImagePlus, Keyboard, Loader2, Mic, RotateCcw, ScanLine, Square, Volume2, WifiOff } from 'lucide-react';
+import { CarScanner } from './CarScanner';
+import { vinBarcodeReader } from '@/lib/consumer/barcode-reader';
 import { useDictation } from '@/components/assistant/useDictation';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -10,7 +12,6 @@ import { readVinPhoto } from '@/lib/consumer/trade-in.functions';
 
 export type VinVehicle = { vin: string; year: string; make: string; model: string; trim: string; body: string; engine: string; vinSource: 'barcode' | 'ocr' | 'voice' | 'manual' | 'none'; decoded: boolean };
 type Stage = 'choose' | 'scan' | 'speak' | 'live' | 'confirm' | 'card';
-const FORMATS = ['CODE_39', 'CODE_128', 'DATA_MATRIX', 'QR_CODE', 'PDF_417'] as const;
 const CACHE_DAYS = 30;
 
 /** Public NHTSA spec data only — cached on this device by VIN to avoid repeat lookups. */
@@ -24,12 +25,6 @@ async function toJpeg(file: File, max = 1600) {
   const r = Math.min(1, max / Math.max(bmp.width, bmp.height)); const c = document.createElement('canvas'); c.width = Math.round(bmp.width * r); c.height = Math.round(bmp.height * r);
   c.getContext('2d')?.drawImage(bmp, 0, 0, c.width, c.height); bmp.close(); const out = c.toDataURL('image/jpeg', 0.85); return out.length > 900_000 ? c.toDataURL('image/jpeg', 0.6) : out;
 }
-async function readers() {
-  const [{ BrowserMultiFormatReader }, { BarcodeFormat, DecodeHintType }] = await Promise.all([import('@zxing/browser'), import('@zxing/library')]);
-  const hints = new Map(); hints.set(DecodeHintType.POSSIBLE_FORMATS, FORMATS.map(f => BarcodeFormat[f])); hints.set(DecodeHintType.TRY_HARDER, true);
-  return new BrowserMultiFormatReader(hints);
-}
-
 /**
  * First step of every walkaround/inspection: scan the door-jamb VIN barcode, read the dash VIN plate (OCR), or type it.
  * Scanned/OCR results always need the person's confirmation; decoded details are shown for review and stay editable.
@@ -53,7 +48,7 @@ export function VinStep({ initial, signedIn, startLabel, onDone }: { initial?: P
   }
   async function fromBarcodePhoto(file: File | undefined) {
     if (!file) return; setBusy('barcode'); setErr('');
-    try { const url = URL.createObjectURL(file); try { const r = await (await readers()).decodeFromImageUrl(url); found(r.getText(), 'barcode'); } finally { URL.revokeObjectURL(url); } }
+    try { const url = URL.createObjectURL(file); try { const r = await (await vinBarcodeReader()).decodeFromImageUrl(url); found(r.getText(), 'barcode'); } finally { URL.revokeObjectURL(url); } }
     catch (e) { setErr(e instanceof Error && e.message.includes('opened') ? e.message : 'No barcode was found in that photo. Fill the frame with the barcode, hold steady, avoid glare — or use the dash plate or type it.'); }
     finally { setBusy(''); }
   }
@@ -86,14 +81,14 @@ export function VinStep({ initial, signedIn, startLabel, onDone }: { initial?: P
     {(stage === 'choose' || stage === 'scan') && <div className="diq-panel space-y-4 p-4">
       <div><p className="diq-eyebrow">Step 1 · Vehicle ID</p><h3 className="mt-1 font-display text-xl font-bold">Start with the VIN</h3><p className="mt-1 text-sm text-muted-foreground">Find it on the driver door-jamb label (with a barcode) or the plate at the base of the windshield.</p></div>
       <div role="group" aria-label="How do you want to enter the VIN?" className="grid grid-cols-3 gap-2">
-        <button type="button" className="diq-choice" aria-pressed={stage === 'scan'} onClick={() => { setErr(''); setStage('scan'); }}><ScanLine className="size-6 text-primary" />Scan</button>
+        <Button type="button" className="diq-choice h-auto" onClick={() => { setErr(''); setStage('live'); }}><ScanLine className="size-6" />Start Scan</Button>
         <button type="button" className="diq-choice" onClick={() => { setErr(''); setStage('speak'); }}><Mic className="size-6 text-primary" />Speak</button>
         <button type="button" className="diq-choice" onClick={() => { setSource('manual'); setChecked(true); setStage('confirm'); }}><Keyboard className="size-6 text-primary" />Type</button>
       </div>
-      {stage === 'scan' && <div className="space-y-2">
-        <Button className="diq-capture w-full" onClick={() => { setErr(''); setStage('live'); }}><Barcode className="size-5" />Scan door-jamb barcode</Button>
+      <div className="space-y-2">
         <div className="grid grid-cols-2 gap-2"><Button variant="outline" className="h-12 rounded-lg" disabled={!!busy} onClick={() => barcodePhoto.current?.click()}>{busy === 'barcode' ? <Loader2 className="animate-spin" /> : <ImagePlus />}Barcode photo</Button><Button variant="outline" className="h-12 rounded-lg" disabled={!!busy} onClick={() => platePhoto.current?.click()}>{busy === 'ocr' ? <Loader2 className="animate-spin" /> : <Camera />}Dash VIN plate</Button></div>
-      </div>}
+        <p className="text-sm text-muted-foreground">Live scanning reads barcodes, not VIN letters. Use Dash VIN plate for a photo of the printed letters.</p>
+      </div>
       <input ref={barcodePhoto} type="file" accept="image/*" capture="environment" className="hidden" aria-label="Barcode photo" onChange={e => { void fromBarcodePhoto(e.target.files?.[0]); e.target.value = ''; }} />
       <input ref={platePhoto} type="file" accept="image/*" capture="environment" className="hidden" aria-label="VIN plate photo" onChange={e => { void fromPlatePhoto(e.target.files?.[0]); e.target.value = ''; }} />
       <button type="button" className="w-full text-center text-sm text-muted-foreground underline underline-offset-4" onClick={() => { setDecoded(false); setStage('card'); setSource('none'); }}>Can't find the VIN? Enter details without it</button>
@@ -102,7 +97,7 @@ export function VinStep({ initial, signedIn, startLabel, onDone }: { initial?: P
 
     {stage === 'speak' && <SpeakVin onResult={t => { const v = spokenToVin(t); setVin(v); setSource('voice'); setChecked(false); setStage('confirm'); if (!validateVin(v).ok) setErr(`We heard “${t.slice(0, 80)}”. Fix the VIN below by typing, or speak it again.`); }} onCancel={() => setStage('choose')} />}
 
-    {stage === 'live' && <LiveScan onResult={t => found(t, 'barcode')} onCancel={m => { setStage('choose'); if (m) setErr(m); }} />}
+    {stage === 'live' && <CarScanner autoStart vinOnly onScan={t => found(t, 'barcode')} onCancel={() => { setSource('manual'); setChecked(true); setStage('confirm'); }} />}
 
     {stage === 'confirm' && <div className="diq-panel space-y-3 p-4">
       <h3 className="font-display text-lg font-bold">{source === 'manual' ? 'Type the VIN' : 'Check the VIN'}</h3>
@@ -128,36 +123,6 @@ export function VinStep({ initial, signedIn, startLabel, onDone }: { initial?: P
       <Button variant="ghost" className="w-full" onClick={() => setStage(source === 'none' ? 'choose' : 'confirm')}>Back</Button>
     </div>}
   </div>;
-}
-
-/** Live rear-camera barcode scanner (Code 39/128, Data Matrix, QR, PDF417). Releases the camera on result, cancel or unmount. */
-function LiveScan({ onResult, onCancel }: { onResult: (t: string) => void; onCancel: (msg?: string) => void }) {
-  const video = useRef<HTMLVideoElement>(null), cb = useRef({ onResult, onCancel }); cb.current = { onResult, onCancel };
-  const [status, setStatus] = useState('Starting camera…');
-  useEffect(() => {
-    let cancelled = false, stream: MediaStream | null = null, stop: (() => void) | undefined;
-    const release = () => { stop?.(); stream?.getTracks().forEach(t => t.stop()); };
-    (async () => {
-      try {
-        if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) throw new Error('unsupported');
-        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 } }, audio: false });
-        if (cancelled || !video.current) { release(); return; }
-        const reader = await readers();
-        const controls = await reader.decodeFromStream(stream, video.current, r => { if (r && !cancelled) { cancelled = true; release(); cb.current.onResult(r.getText()); } });
-        stop = () => controls.stop(); if (cancelled) release(); else setStatus('Point at the barcode on the door-jamb label. Hold steady about 6 in away.');
-      } catch (e) {
-        release(); if (cancelled) return;
-        const n = e instanceof DOMException ? e.name : '';
-        cb.current.onCancel(n === 'NotAllowedError' ? 'Camera permission is blocked. Allow camera access for this site in your browser settings, then try again — or take a barcode photo or type the VIN.'
-          : n === 'NotFoundError' ? 'No camera was found on this device. Take a barcode photo or type the VIN.'
-          : n === 'NotReadableError' ? 'The camera is being used by another app. Close it and try again.'
-          : 'Live scanning is not supported in this browser. Take a barcode photo or type the VIN.');
-      }
-    })();
-    return () => { cancelled = true; release(); };
-  }, []);
-  return <div className="space-y-3"><div className="relative"><video ref={video} muted playsInline className="aspect-[4/3] w-full rounded-md bg-muted object-cover" aria-label="VIN barcode camera preview" /><div className="pointer-events-none absolute inset-x-6 top-1/2 h-16 -translate-y-1/2 rounded border-2 border-primary" /></div>
-    <p role="status" className="text-sm text-muted-foreground">{status}</p><Button variant="outline" className="w-full" onClick={() => cb.current.onCancel()}><CameraOff />Stop camera</Button></div>;
 }
 
 /** Hands-free VIN dictation. Produces only a candidate; the caller requires readback + confirmation. */

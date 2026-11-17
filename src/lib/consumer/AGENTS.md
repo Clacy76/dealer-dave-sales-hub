@@ -6,3 +6,5 @@
 - Staff trade walkarounds reuse the same TradeInCamera; staff upload only to dealerships where they hold an active membership and file via `submit_trade_in_staff` with an attested customer-consent statement, so salespeople never need the dealer's shopper opt-in to be on.
 - VIN capture for trade walkarounds and inspections is the shared `VinStep` (barcode/OCR/manual, confirmed by the person) with pure rules in `vin.ts` and server-side NHTSA decode in `vin.functions.ts`; decoded specs are cached only on the device because they are public data and server workers are stateless.
 - QR-page Take D.A.I.V.E. handoff (TakeDaveBar/handoff.ts) stores only the printed public token and labels on the device; chat continuity across iOS app storage uses the existing email-claimed My chats, so no secrets travel in URLs and app-store links stay absent until native apps exist.
+
+- Live VIN capture shares `CarScanner` and a lazy barcode reader across shopping/dealer inspections: explicit start, bounded sessions, duplicate guard and track/decoder cleanup; printed VIN photo OCR remains separate.

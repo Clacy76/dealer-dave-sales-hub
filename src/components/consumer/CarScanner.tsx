@@ -1,23 +1,82 @@
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { CameraOff } from 'lucide-react';
+import { CameraOff, Keyboard, Loader2, ScanLine } from 'lucide-react';
+import { vinBarcodeReader } from '@/lib/consumer/barcode-reader';
+import { vinFromScan } from '@/lib/consumer/vin';
+import { scanInput } from '@/lib/consumer/shopping';
 
-export function CarScanner({onScan}:{onScan:(s:string)=>void}) {
-  const video=useRef<HTMLVideoElement>(null);const callback=useRef(onScan);callback.current=onScan;
-  const [error,setError]=useState('');
-  useEffect(()=>{
-    let cancelled=false;let stream:MediaStream|null=null;let stop:(()=>void)|undefined;
-    async function start(){try{
-      if(!navigator.mediaDevices?.getUserMedia)throw new Error('Camera scanning requires a supported browser and a secure connection.');
-      stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
-      if(cancelled){stream.getTracks().forEach(t=>t.stop());return;}
-      const {BrowserMultiFormatReader}=await import('@zxing/browser');
-      if(cancelled||!video.current){stream.getTracks().forEach(t=>t.stop());return;}
-      const reader=new BrowserMultiFormatReader();
-      const controls=await reader.decodeFromStream(stream,video.current,(result,_err,controls)=>{if(result&&!cancelled){controls.stop();stream?.getTracks().forEach(t=>t.stop());callback.current(result.getText());}});
-      stop=()=>controls.stop();if(cancelled)stop();
-    }catch(e){stream?.getTracks().forEach(t=>t.stop());if(!cancelled)setError(e instanceof DOMException&&e.name==='NotAllowedError'?'Camera permission was denied. Use manual VIN entry or upload a photo.':e instanceof DOMException&&e.name==='NotFoundError'?'No camera was found. Use manual VIN entry or upload a photo.':e instanceof Error?`${e.message} Use manual VIN entry or upload a photo.`:'Camera could not start. Use manual entry or upload.');}}
-    void start();return()=>{cancelled=true;stop?.();stream?.getTracks().forEach(t=>t.stop());};
-  },[]);
-  return <div className="space-y-3"><video ref={video} muted playsInline className="aspect-[4/3] w-full rounded-md bg-muted object-cover" aria-label="QR and VIN camera preview"/>{error?<p role="alert" className="text-sm text-destructive">{error}</p>:<p className="text-sm text-muted-foreground">Scanning QR codes and VIN barcodes…</p>}<Button variant="outline" onClick={()=>onScan('')}><CameraOff/>Stop camera</Button></div>;
+type Phase = 'idle' | 'starting' | 'scanning' | 'error' | 'captured';
+export const CAMERA_START_TIMEOUT_MS = 15_000;
+export const BARCODE_TIMEOUT_MS = 30_000;
+function cameraError(error: unknown) {
+  const name = error instanceof Error ? error.name : '';
+  if (name === 'NotAllowedError' || name === 'SecurityError') return 'Camera permission is blocked. Allow Camera for this site in browser settings (or device settings for the installed app), then retry. You can also type the VIN or upload a photo.';
+  if (name === 'NotFoundError') return 'No camera was found. Connect a camera and retry, or type the VIN or upload a photo.';
+  if (name === 'NotReadableError' || name === 'AbortError') return 'The camera could not open. Close other apps using it, then retry, or type the VIN or upload a photo.';
+  return 'Live scanning could not start in this browser. Try Safari or Chrome over HTTPS, retry, or type the VIN or upload a photo.';
+}
+export function CarScanner({ onScan, onCancel, vinOnly = false, autoStart = false }: {
+  onScan: (s: string) => void; onCancel?: () => void; vinOnly?: boolean; autoStart?: boolean;
+}) {
+  const video = useRef<HTMLVideoElement>(null);
+  const callbacks = useRef({ onScan, onCancel }); callbacks.current = { onScan, onCancel };
+  const release = useRef<() => void>(() => {});
+  const [phase, setPhase] = useState<Phase>('idle');
+  const [message, setMessage] = useState('');
+  const [captured, setCaptured] = useState('');
+  async function start() {
+    release.current(); setCaptured(''); setMessage(''); setPhase('starting');
+    let ended = false, stream: MediaStream | undefined, controls: { stop: () => void } | undefined;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const element = video.current;
+    const cleanup = () => {
+      ended = true; clearTimeout(timer); controls?.stop();
+      stream?.getTracks().forEach(track => track.stop());
+      if (element && element.srcObject === stream) element.srcObject = null;
+    };
+    release.current = cleanup;
+    const fail = (text: string) => { if (ended) return; cleanup(); setMessage(text); setPhase('error'); };
+    timer = setTimeout(() => fail('Camera startup timed out. Respond to the camera permission request, then retry, or type the VIN or upload a photo.'), CAMERA_START_TIMEOUT_MS);
+    try {
+      if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+        fail('Live scanning needs HTTPS and a browser with camera access. Open this page in Safari or Chrome, or type the VIN or upload a photo.'); return;
+      }
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 } }, audio: false });
+      if (ended || !element) { cleanup(); return; }
+      const reader = await vinBarcodeReader();
+      if (ended) { cleanup(); return; }
+      stream.getVideoTracks().forEach(track => track.addEventListener('ended', () => fail('Camera access ended. Retry, or type the VIN or upload a photo.'), { once: true }));
+      controls = await reader.decodeFromStream(stream, element, (result, _error, liveControls) => {
+        if (ended || !result) return;
+        const raw = result.getText();
+        const vin = vinFromScan(raw);
+        let value = vin;
+        if (!vinOnly && !value) { try { const parsed = scanInput(raw); if (parsed.kind === 'url') value = parsed.value; } catch { /* keep looking */ } }
+        if (!value) { setMessage('Barcode read, but no valid VIN found. Try the VIN barcode on the door-jamb label, or type the VIN.'); return; }
+        // Latch before notifying the parent, including results during reader setup.
+        liveControls.stop(); cleanup(); setCaptured(value); setPhase('captured'); callbacks.current.onScan(value);
+      });
+      if (ended) { cleanup(); return; }
+      clearTimeout(timer); setPhase('scanning');
+      timer = setTimeout(() => fail('No VIN barcode found after 30 seconds. Move closer, avoid glare and keep the whole barcode in view, then retry. For printed VIN letters, use a VIN plate photo or type the VIN.'), BARCODE_TIMEOUT_MS);
+    } catch (error) { fail(cameraError(error)); }
+  }
+  const startRef = useRef(start); startRef.current = start;
+  useEffect(() => {
+    if (autoStart) void startRef.current(); // mounted only by a Start Scan click
+    const pause = () => { release.current(); setPhase('idle'); setMessage('Camera stopped. Start Scan to resume.'); };
+    const hidden = () => { if (document.hidden) pause(); };
+    document.addEventListener('visibilitychange', hidden); window.addEventListener('pagehide', pause);
+    return () => { release.current(); document.removeEventListener('visibilitychange', hidden); window.removeEventListener('pagehide', pause); };
+  }, [autoStart]);
+  const active = phase === 'starting' || phase === 'scanning';
+  const cancel = () => { release.current(); setPhase('idle'); setMessage(''); if (callbacks.current.onCancel) callbacks.current.onCancel(); else callbacks.current.onScan(''); };
+  return <div className="space-y-3">
+    {!active && <Button className="h-14 w-full text-lg" onClick={() => void start()}><ScanLine />{phase === 'error' ? 'Retry scan' : 'Start Scan'}</Button>}
+    <div className={active ? 'relative' : 'hidden'}><video ref={video} autoPlay muted playsInline className="aspect-[4/3] w-full rounded-md bg-muted object-contain" aria-label="QR and VIN camera preview" /><div className="pointer-events-none absolute inset-x-6 top-1/2 h-16 -translate-y-1/2 rounded border-2 border-primary" /></div>
+    <p role="status" aria-live="polite" className="flex items-center gap-2 text-sm text-muted-foreground">{phase === 'starting' && <Loader2 className="size-4 animate-spin" />}{phase === 'starting' ? 'Starting camera… Allow camera access when asked.' : phase === 'scanning' ? 'Scanning… Hold the whole VIN barcode inside the frame, about 6 inches away, with no glare.' : phase === 'captured' ? `Captured: ${captured}` : 'Scan the VIN barcode on the driver door-jamb label.'}</p>
+    <p className="text-sm text-muted-foreground">Live scanning reads barcodes{vinOnly ? '' : ' and vehicle QR codes'}, not printed VIN letters. For letters on the dash plate, use {vinOnly ? 'Dash VIN plate photo' : 'Photograph / upload window sticker'}, or type the VIN.</p>
+    {message && <p role={phase === 'error' ? 'alert' : 'status'} className="text-sm text-destructive">{message}</p>}
+    <div className="flex flex-wrap gap-2">{active && <Button variant="outline" onClick={() => { release.current(); setPhase('idle'); setMessage('Camera stopped.'); }}><CameraOff />Stop camera</Button>}{onCancel && <Button variant="outline" onClick={cancel}><Keyboard />Type VIN / go back</Button>}</div>
+  </div>;
 }
