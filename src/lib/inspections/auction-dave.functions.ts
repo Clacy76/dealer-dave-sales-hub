@@ -12,11 +12,12 @@ export const askAuctionDave = createServerFn({ method: 'POST' }).middleware([req
     const { supabase, userId } = context;
     const { data: row, error } = await supabase.from('dealer_inspections').select('dealership_id, mode, vin, vehicle, notes, auction, assessment').eq('id', data.inspectionId).maybeSingle();
     if (error || !row) return { reply: 'Save this evaluation first (or you no longer have access to it).', fallback: true, unknowns: [] as string[] };
-    const [{ data: member }, { data: active }] = await Promise.all([
+    if (row.mode !== 'auction') return { reply: 'Ask Dave is available on auction evaluations only.', fallback: true, unknowns: [] as string[] };
+    const [{ data: member, error: mErr }, { data: active, error: aErr }] = await Promise.all([
       supabase.rpc('is_member', { _user_id: userId, _dealership_id: row.dealership_id }),
       supabase.rpc('dealership_is_active', { _dealership_id: row.dealership_id }),
     ]);
-    if (member !== true || active === false) return { reply: 'You are not an active member of this dealership.', fallback: true, unknowns: [] as string[] };
+    if (mErr || aErr || member !== true || active !== true) return { reply: 'You are not an active member of this dealership.', fallback: true, unknowns: [] as string[] };
     const ctx = auctionDaveContext(row);
     try {
       const { generateResponse } = await import('@lovable.dev/ai-gateway');
