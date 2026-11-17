@@ -63,7 +63,7 @@ export async function vehicleIntel(token: string): Promise<VehicleIntel> {
   const { data: v } = await a.from("vehicles").select(cols).eq("public_token", token).maybeSingle();
   if (!v) return { sheet: null, web: [], seats: null, alternatives: [], dealerLocalTime: null };
   const [{ data: others }, { data: dl }] = await Promise.all([
-    a.from("vehicles").select(cols).eq("dealership_id", v.dealership_id).eq("public_visible",true).eq("status", "available").is("missing_since", null).neq("id", v.id).limit(60),
+    a.from("vehicles").select(cols).eq("dealership_id", v.dealership_id).eq("public_visible",true).eq("status", "available").is("missing_since", null).neq("id", v.id).or("body_style.is.null,body_style.not.in.(Sedan,Coupe,Hatchback,Convertible)").order("id").limit(300),
     a.from("dealerships").select("timezone").eq("id", v.dealership_id).maybeSingle(),
   ]);
   const sheet = await decode(v);
