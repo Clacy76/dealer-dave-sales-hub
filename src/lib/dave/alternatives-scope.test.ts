@@ -17,7 +17,7 @@ describe("roomier alternatives candidate scope", () => {
   });
   it("a car past the old 60th position can still be the roomier pick", () => {
     const opts = Array.from({ length: 124 }, (_, i) => ({ title: `c${i}`, body: "SUV", seats: i === 120 ? 8 : 5, rows: i === 120 ? 3 : 2, link: "" }));
-    expect(roomierAlternatives(5, opts)[0].title).toBe("c120");
+    expect(roomierAlternatives(5, opts)[0]?.title).toBe("c120");
   });
   it("reports bounded scope truthfully and never implies none", () => {
     expect(alternativesScope(450, 300, 400).complete).toBe(false);
