@@ -104,7 +104,16 @@ export function VinStep({ initial, signedIn, startLabel, onDone, autoLookup = fa
         <button type="button" className="diq-choice" onClick={() => { invalidate(); setSource('manual'); setChecked(true); setStage('confirm'); }}><Keyboard className="size-6 text-primary" />Type</button>
       </div>
       <div className="space-y-2">
-        <div className="grid grid-cols-2 gap-2"><Button variant="outline" className="h-12 rounded-lg" disabled={!!busy} onClick={() => barcodePhoto.current?.click()}>{busy === 'barcode' ? <Loader2 className="animate-spin" /> : <ImagePlus />}Barcode photo</Button><Button variant="outline" className="h-12 rounded-lg" disabled={!!busy} onClick={() => platePhoto.current?.click()}>{busy === 'ocr' ? <Loader2 className="animate-spin" /> : <Camera />}Dash VIN plate</Button></div>
+        <div className="grid min-w-0 grid-cols-1 gap-2">
+          <Button variant="outline" className="h-auto min-h-12 w-full min-w-0 justify-start whitespace-normal rounded-lg px-4 py-3 text-left" disabled={!!busy} onClick={() => barcodePhoto.current?.click()}>
+            {busy === 'barcode' ? <Loader2 className="shrink-0 animate-spin" /> : <ImagePlus className="shrink-0" />}
+            <span className="min-w-0 break-words">Barcode photo</span>
+          </Button>
+          <Button variant="outline" className="h-auto min-h-12 w-full min-w-0 justify-start whitespace-normal rounded-lg px-4 py-3 text-left" disabled={!!busy} onClick={() => platePhoto.current?.click()}>
+            {busy === 'ocr' ? <Loader2 className="shrink-0 animate-spin" /> : <Camera className="shrink-0" />}
+            <span className="min-w-0 break-words">Dash VIN plate</span>
+          </Button>
+        </div>
         <p className="text-sm text-muted-foreground">Live scanning reads barcodes, not VIN letters. Use Dash VIN plate for a photo of the printed letters.</p>
       </div>
       <button type="button" className="w-full text-center text-sm text-muted-foreground underline underline-offset-4" onClick={() => { setDecoded(false); setStage('card'); setSource('none'); }}>Can't find the VIN? Enter details without it</button>
