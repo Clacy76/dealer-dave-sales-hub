@@ -158,6 +158,7 @@ export function PublicVehicleChat({ token }: { token: string }) {
           busy || phase === "connecting" ? (lang === "es" ? "Conectando con Dave…" : "Connecting to Dave…")
           : speaker.speaking || phase === "speaking" ? (lang === "es" ? "Dave está hablando — hable para interrumpir" : "Dave is speaking — just talk to interrupt")
           : phase === "thinking" || (fallback && busy) ? (lang === "es" ? "Dave está pensando…" : "Dave is thinking…")
+          : mic.error && !liveOn ? (lang === "es" ? "Micrófono no disponible — escriba abajo" : "Mic unavailable — type below")
           : live.muted ? (lang === "es" ? "Micrófono silenciado" : "Mic muted")
           : phase === "listening" || mic.listening ? (lang === "es" ? "Escuchando… hable cuando quiera" : "Listening… just talk")
           : (lang === "es" ? "Llamada terminada" : "Call ended")}</p>

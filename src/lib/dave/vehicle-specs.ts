@@ -50,6 +50,19 @@ export function verifyWebFacts(facts: WebFact[], pages: { url: string; text: str
 
 export type InventoryOption = { title: string; body: string | null; seats: number | null; rows: number | null; link: string };
 /** Pure: same-dealer vehicles that seat more people / have a third row than the scanned car, verified seats only. */
+const SMALL_BODIES = new Set(["sedan", "coupe", "hatchback", "convertible"]);
+/** Pure: which inventory rows could be roomier. Small bodies seat at most 5 and have no third row, so they are skipped only when the
+ * current car already seats 5+ (or seats are unknown, where a 3rd row is required). For a 2–4 seat car (e.g. BMW M2) they stay in. */
+export function alternativeCandidates<T extends { body_style: string | null }>(rows: T[], currentSeats: number | null): T[] {
+  if (currentSeats != null && currentSeats < 5) return rows;
+  return rows.filter((r) => !SMALL_BODIES.has((r.body_style ?? "").trim().toLowerCase()));
+}
+
+/** Truthful scope note for the prompt: an empty or short list never proves the dealer has none. */
+export function alternativesScope(considered: number, decodable: number, limit: number) {
+  return { considered, withVerifiedSeats: decodable, complete: considered <= limit, note: "Top matches by verified seats only; an empty list never means the dealership has none — use SHOPPING/STORE for availability." };
+}
+
 export function roomierAlternatives(currentSeats: number | null, options: InventoryOption[], max = 3): InventoryOption[] {
   return options
     .filter((o) => o.seats != null && (currentSeats == null ? (o.rows ?? 0) >= 3 : o.seats > currentSeats))

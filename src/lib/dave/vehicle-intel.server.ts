@@ -1,8 +1,8 @@
 import { generateResponse } from "@lovable.dev/ai-gateway";
-import { parseVpic, verifyWebFacts, roomierAlternatives, type SpecSheet, type WebFact, type InventoryOption } from "./vehicle-specs";
+import { parseVpic, verifyWebFacts, roomierAlternatives, alternativeCandidates, alternativesScope, type SpecSheet, type WebFact, type InventoryOption } from "./vehicle-specs";
 
 /** Cached per-vehicle intelligence: NHTSA build data + verified web model-year specs + roomier same-dealer inventory. */
-export type VehicleIntel = { sheet: SpecSheet | null; web: WebFact[]; seats: number | null; alternatives: InventoryOption[]; dealerLocalTime: string | null };
+export type VehicleIntel = { sheet: SpecSheet | null; web: WebFact[]; seats: number | null; alternatives: InventoryOption[]; alternativesScope?: ReturnType<typeof alternativesScope>; dealerLocalTime: string | null };
 
 type Veh = { id: string; dealership_id: string; vin: string | null; year: number | null; make: string | null; model: string | null; trim_level: string | null; body_style: string | null; public_token: string };
 const db = async () => (await import("@/integrations/supabase/client.server")).supabaseAdmin as any;
@@ -62,11 +62,16 @@ export async function vehicleIntel(token: string): Promise<VehicleIntel> {
   const cols = "id, dealership_id, vin, year, make, model, trim_level, body_style, public_token";
   const { data: v } = await a.from("vehicles").select(cols).eq("public_token", token).maybeSingle();
   if (!v) return { sheet: null, web: [], seats: null, alternatives: [], dealerLocalTime: null };
-  const [{ data: others }, { data: dl }] = await Promise.all([
-    a.from("vehicles").select(cols).eq("dealership_id", v.dealership_id).eq("public_visible",true).eq("status", "available").is("missing_since", null).neq("id", v.id).or("body_style.is.null,body_style.not.in.(Sedan,Coupe,Hatchback,Convertible)").order("id").limit(300),
-    a.from("dealerships").select("timezone").eq("id", v.dealership_id).maybeSingle(),
-  ]);
+  const { data: dl } = await a.from("dealerships").select("timezone").eq("id", v.dealership_id).maybeSingle();
+  const all: Veh[] = [];
+  for (let page = 0; page < 20; page++) { // paged: every available public car, not an arbitrary first slice
+    const r = await a.from("vehicles").select(cols).eq("dealership_id", v.dealership_id).eq("public_visible",true).eq("status", "available").is("missing_since", null).neq("id", v.id).order("id").range(page * 500, page * 500 + 499);
+    const rows = (r.data ?? []) as Veh[]; all.push(...rows); if (rows.length < 500) break;
+  }
   const sheet = await decode(v);
+  const DECODE_LIMIT = 400;
+  const candidates = alternativeCandidates(all, seatsOf(sheet));
+  const others = candidates.slice(0, DECODE_LIMIT);
   const web=await webSpecs(v,sheet);
   const otherSheets:{o:Veh;s:SpecSheet|null}[]=[];
   const otherRows=(others??[]) as Veh[];
@@ -74,5 +79,5 @@ export async function vehicleIntel(token: string): Promise<VehicleIntel> {
   const options: InventoryOption[] = otherSheets.map(({ o, s }) => ({ title: [o.year, o.make, o.model, o.trim_level].filter(Boolean).join(" "), body: s?.verified["body"] ?? o.body_style, seats: seatsOf(s), rows: rowsOf(s), link: `/v/${o.public_token}` }));
   let dealerLocalTime: string | null = null;
   try { dealerLocalTime = new Intl.DateTimeFormat("en-US", { timeZone: dl?.timezone || "America/Chicago", weekday: "long", hour: "numeric", minute: "2-digit" }).format(new Date()); } catch { /* ignore */ }
-  return { sheet, web, seats: seatsOf(sheet), alternatives: roomierAlternatives(seatsOf(sheet), options), dealerLocalTime };
+  return { sheet, web, seats: seatsOf(sheet), alternatives: roomierAlternatives(seatsOf(sheet), options), alternativesScope: alternativesScope(candidates.length, options.filter(o => o.seats != null).length, DECODE_LIMIT), dealerLocalTime };
 }
