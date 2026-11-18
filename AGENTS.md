@@ -10,6 +10,7 @@
 <!-- LOVABLE:END -->
 
 ## Architecture rules
+- Staff chat uses tenant/participant RPCs, not direct writes or global role bypass.
 - CRM voice uses shared Dave media and authenticated read-only SDK relay; Academy launch never passes CRM tokens or invents progress.
 - Month-End Push is a manager-authorized read-only audience preview with explicit browser-session draft controls; no campaign writes or dispatch until durable shared follow-up leases, suppression/dedupe and provider reconciliation pass isolated validation.
 - Photo CSV review is local metadata-only with exact HiLine identity matching and explicit host/rights scopes; source approval never authorizes retrieval or activation, keeping protected egress and durable validation separate.

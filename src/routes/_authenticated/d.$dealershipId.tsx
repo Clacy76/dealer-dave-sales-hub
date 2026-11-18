@@ -44,6 +44,7 @@ function DealershipLayout() {
     { to: `${base}/ai-team`, label: "AI Team" },
     { to: `${base}/leads`, label: "Leads" },
     { to: `${base}/conversations`, label: "Conversations" },
+    { to: `${base}/internal-chat`, label: "Internal Chat" },
     { to: `${base}/calendar`, label: "Calendar" },
     { to: `${base}/deals`, label: "Deal Desk" },
     { to: `${base}/trade-ins`, label: "Trade-Ins" },

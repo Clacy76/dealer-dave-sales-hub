@@ -1,12 +1,24 @@
 import { useEffect } from "react";
 import { Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bell } from "lucide-react";
 import { alertsQuery, badgeText } from "@/lib/alerts/alerts";
+import { supabase } from '@/integrations/supabase/client';
 
 type BadgeNav = Navigator & { setAppBadge?: (n?: number) => Promise<void>; clearAppBadge?: () => Promise<void> };
 
 export function AlertBell({ dealershipId }: { dealershipId: string }) {
+  const qc = useQueryClient();
+  useEffect(() => {
+    const channel = supabase.channel(`staff-alerts-${dealershipId}-${crypto.randomUUID()}`).on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'staff_messages' }, () => {
+      qc.invalidateQueries({ queryKey: ['alerts', dealershipId] });
+      qc.invalidateQueries({ queryKey: ['staff-inbox', dealershipId] });
+    }).on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications', filter: `dealership_id=eq.${dealershipId}` }, () => {
+      qc.invalidateQueries({ queryKey: ['alerts', dealershipId] });
+      qc.invalidateQueries({ queryKey: ['staff-inbox', dealershipId] });
+    }).subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [dealershipId, qc]);
   const q = useQuery(alertsQuery(dealershipId));
   const n = q.data?.unread ?? 0;
   useEffect(() => {

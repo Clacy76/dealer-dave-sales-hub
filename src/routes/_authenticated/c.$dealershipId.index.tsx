@@ -20,6 +20,7 @@ import { cn } from "@/lib/utils";
 import { OpportunityMap } from "@/components/map/OpportunityMap";
 import { isManager } from "@/lib/modules";
 import { Map as MapIcon } from "lucide-react";
+import { MeetingControls } from '@/components/team/MeetingControls';
 
 export const Route = createFileRoute("/_authenticated/c/$dealershipId/")({
   head: () => pageMeta("My Day — DealerIQ Salesperson", "Your next action, customer activity and the vehicle your customer is interested in."),
@@ -107,6 +108,7 @@ function Home() {
                   <Tile to="/c/$dealershipId/inventory" label="Inventory" hint="Find a vehicle" icon={Car} tone="bg-kpi-teal/15 text-kpi-teal" dealershipId={dealershipId} />
                   {isManager(roles) && <Tile to="/d/$dealershipId/deals" label="Deal desk" hint="Work a deal" icon={Calculator} tone="bg-kpi-green/15 text-kpi-green" dealershipId={dealershipId} />}
                   <Tile to="/c/$dealershipId/profile" label="My card" hint="Share your card" icon={IdCard} tone="bg-kpi-purple/12 text-kpi-purple" dealershipId={dealershipId} />
+                  <MeetingControls dealershipId={dealershipId} manager={isManager(roles)} />
                 </div>
               </section>
             ),

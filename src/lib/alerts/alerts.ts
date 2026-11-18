@@ -22,7 +22,7 @@ export const lockScreenText = (a: Pick<Alert, "kind">) => `DealerIQ: ${KIND_LABE
 
 export const alertsQuery = (dealershipId: string) => queryOptions({
   queryKey: ["alerts", dealershipId],
-  refetchInterval: 30000,
+  refetchInterval: 10000,
   queryFn: async () => {
     await supabase.rpc("alerts_sweep", { _d: dealershipId });
     const [list, unread] = await Promise.all([

@@ -16,6 +16,7 @@ import lamp from "@/assets/tower/lamp.webp";
 import pencup from "@/assets/tower/pencup.webp";
 import keyring from "@/assets/tower/keyring.webp";
 import markers from "@/assets/tower/markers.webp";
+import { MeetingControls } from '@/components/team/MeetingControls';
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const TAGS = ["tag-blue", "tag-red", "tag-green", "tag-gold"];
@@ -220,6 +221,7 @@ export function SalesTower({ dealershipId, dealershipName, roles, me, scope }: {
                 <span className="tower-appt-sub">{[a.vehicles ? `${a.vehicles.year ?? ""} ${a.vehicles.model ?? ""}`.trim() : a.kind.replace(/_/g, " "), manager ? nameOf.get(a.assigned_to) : null].filter(Boolean).join(" • ")}</span>
               </button></li>))}</ul>
             <Link to={scope === "d" ? "/d/$dealershipId/calendar" : "/c/$dealershipId/calendar"} params={{ dealershipId }} className="tower-navy-btn"><CalendarDays className="size-5" />View appointments</Link>
+            <MeetingControls dealershipId={dealershipId} manager={realManager} tower />
           </div>
         </section>
       </div>

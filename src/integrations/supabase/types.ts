@@ -4736,6 +4736,114 @@ export type Database = {
           },
         ]
       }
+      staff_messages: {
+        Row: {
+          body: string
+          created_at: string
+          id: string
+          request_id: string
+          sender_id: string
+          seq: number
+          thread_id: string
+        }
+        Insert: {
+          body: string
+          created_at?: string
+          id?: string
+          request_id: string
+          sender_id: string
+          seq?: never
+          thread_id: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          id?: string
+          request_id?: string
+          sender_id?: string
+          seq?: never
+          thread_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "staff_messages_thread_id_fkey"
+            columns: ["thread_id"]
+            isOneToOne: false
+            referencedRelation: "staff_threads"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      staff_thread_members: {
+        Row: {
+          last_read_seq: number
+          thread_id: string
+          user_id: string
+        }
+        Insert: {
+          last_read_seq?: number
+          thread_id: string
+          user_id: string
+        }
+        Update: {
+          last_read_seq?: number
+          thread_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "staff_thread_members_thread_id_fkey"
+            columns: ["thread_id"]
+            isOneToOne: false
+            referencedRelation: "staff_threads"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      staff_threads: {
+        Row: {
+          created_at: string
+          created_by: string
+          dealership_id: string
+          id: string
+          kind: string
+          location: string | null
+          note: string
+          request_id: string
+          title: string
+        }
+        Insert: {
+          created_at?: string
+          created_by: string
+          dealership_id: string
+          id?: string
+          kind: string
+          location?: string | null
+          note?: string
+          request_id: string
+          title: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          dealership_id?: string
+          id?: string
+          kind?: string
+          location?: string | null
+          note?: string
+          request_id?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "staff_threads_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       stip_links: {
         Row: {
           channel: string
@@ -6125,6 +6233,34 @@ export type Database = {
       signage_origin_safe: { Args: { u: string }; Returns: boolean }
       signage_reprint: { Args: { _job: string }; Returns: string }
       signage_target_safe: { Args: { d: string; u: string }; Returns: boolean }
+      staff_active: { Args: { _d: string; _u: string }; Returns: boolean }
+      staff_call_meeting: {
+        Args: { _d: string; _location: string; _note: string; _request: string }
+        Returns: string
+      }
+      staff_can_read: { Args: { _thread: string }; Returns: boolean }
+      staff_directory: {
+        Args: { _d: string }
+        Returns: {
+          manager: boolean
+          name: string
+          user_id: string
+        }[]
+      }
+      staff_inbox: { Args: { _d: string }; Returns: Json }
+      staff_manager: { Args: { _d: string; _u: string }; Returns: boolean }
+      staff_read_thread: {
+        Args: { _thread: string; _through: number }
+        Returns: undefined
+      }
+      staff_send_message: {
+        Args: { _body: string; _request: string; _thread: string }
+        Returns: string
+      }
+      staff_start_direct: {
+        Args: { _d: string; _recipient: string; _request: string }
+        Returns: string
+      }
       stip_add: { Args: { _deal: string; _kinds: string[] }; Returns: number }
       stip_create_link: {
         Args: { _channel: string; _deal: string }

@@ -15,6 +15,7 @@ import { isManager } from "@/lib/modules";
 import { supabase } from "@/integrations/supabase/client";
 import { CollapsiblePanel, PanelPrefsProvider } from "@/components/dashboard/CollapsiblePanel";
 import { FollowUpCommandCenter } from "@/components/followup/FollowUpCommandCenter";
+import { MeetingControls } from '@/components/team/MeetingControls';
 
 export const Route = createFileRoute("/_authenticated/d/$dealershipId/")({
   head: () => pageMeta("Inventory dashboard — DealerIQ Sales Hub", "Dealership inventory and print portal overview."),
@@ -86,6 +87,7 @@ function Dashboard() {
             spotlight: <VehicleSpotlight dealershipId={dealershipId} leads={context.data?.leads ?? []} preferredCustomerId={context.data?.conversations.find((c) => c.id === waiting[0]?.conversation_id)?.customer_id ?? null} preview={preview} />,
             activity: <CustomerActivity dealershipId={dealershipId} me={user.id} queue={context.data?.queue ?? []} now={Date.now()} onPreview={(id) => setPreviewConv((c) => (c === id ? null : id))} previewId={previewConv} />,
           }} />
+        <section aria-label="Today's appointments and sales meetings" className="border-t py-3"><h2 className="font-display text-lg font-semibold">Today’s Appointments</h2><Link to="/d/$dealershipId/calendar" params={{dealershipId}} className="inline-flex min-h-11 items-center text-sm text-primary">View appointments</Link><MeetingControls dealershipId={dealershipId} manager={isManager(roles)} /></section>
         {isManager(roles) && <div><CollapsiblePanel id="overview-followups" title="Follow-up overview" icon={null} defaultOpen={false} summary="Queue and cadence status"><FollowUpCommandCenter dealershipId={dealershipId} compact /></CollapsiblePanel></div>}
 
       <CollapsiblePanel id="dealer-home-essentials" title="Dealership essentials" icon={null} defaultOpen={false} summary="Settings, team and inventory">

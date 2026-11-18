@@ -1,6 +1,12 @@
 import { describe, it, expect } from "vitest";
 import { canDeskDeals, canPrintInventory, canOpenDealerPath, isConsultantDealerPath } from "./workspace-access";
 describe("role-specific workspaces", () => {
+  it('all assigned dealership roles can open internal chat without gaining management', () => {
+    for (const role of ['owner','sales_manager','consultant','inventory_staff']) expect(canOpenDealerPath([role], '/d/x/internal-chat', '/d/x')).toBe(true);
+    expect(canOpenDealerPath([], '/d/x/internal-chat', '/d/x')).toBe(false);
+    expect(canDeskDeals(['consultant'])).toBe(false);
+    expect(isConsultantDealerPath('/d/x/internal-chat', '/d/x')).toBe(true);
+  });
   it("consultants can reach Trade-Ins and Inspect Vehicle through both layout checks", () => {
     for (const suffix of ["/trade-ins", "/inspect"]) {
       expect(canOpenDealerPath(["consultant"], "/d/x" + suffix, "/d/x")).toBe(true);

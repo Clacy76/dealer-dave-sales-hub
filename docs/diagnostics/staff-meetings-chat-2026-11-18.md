@@ -1,0 +1,22 @@
+# Sales meetings and internal chat
+
+## Implemented
+- Call Sales Meeting below Today's Appointments controls in the Sales Tower appointment notepad; equivalent Modern dealership section, existing theme controls. Opening the location picker never sends. Sales Desk, Conference Room, Internal Chat, optional note (240 characters), explicit Send Meeting Alert.
+- Active dealership Owner/Admin (`sales_manager`) permission is required by the database. GSM job titles use the existing Admin assignment; no new roles, global privileges, grants or invitations assigned. Platform Super Admin alone does not bypass dealership membership. Owner access remains ASSIGNED and unchanged.
+- One durable in-app notification per distinct active local member, including sender/location/note/time. Offline recipients read saved alerts on return. No external dispatch. Existing notifications/private RLS and badge reused; realtime notifications/messages enabled, polling fallback 10 seconds.
+- Participant-private direct threads between a manager/owner and colleague; both can reply. Internal Chat meetings include the active team snapshot. In-person meetings show alert details without a chat composer. Revoked/inactive participants cannot read/reply; direct threads require an active manager participant. New team members are not retroactively added to private meeting threads.
+- Chat: recipient picker, conversations/history, unread count, explicit sends, pagination for older messages, error/retry states, mobile list/detail navigation. Route `/d/{dealershipId}/internal-chat?thread={id}`; manager sidebar, salesperson sidebar/dashboard and alert links. Consultant shared route shell remains permission-aware.
+- RPCs own writes, dedupe retries and audit meeting fan-out. Direct table writes not granted; RLS reads only participants in active dealerships. Job titles remain independent; unrelated desking role differences left unchanged.
+
+## Applied schema and tests
+- Supported migration tool successfully applied `0083_dealership_internal_chat_meetings.sql` and `0084_staff_meeting_realtime_alerts.sql` to the project's database; types regenerated. Live reads confirmed three SELECT policies and realtime publication of notifications/staff_messages. Zero staff_threads and zero staff_messages after testing: no real employees notified.
+- Disposable local PostgreSQL schema fixture passed before application. Exact applied SQL reloaded into a second disposable database and rollback-only synthetic fixtures passed: manager/owner can call, salesperson cannot call, unique active local fan-out=3 despite duplicate membership, inactive/other-store excluded, idempotent meetings/messages, manager send + salesperson reply + meeting reply, unread reset, owner nonparticipant cannot read DM, other tenant cannot read/send, no direct writes, platform-only role cannot bypass tenant membership.
+- 23 tests across 6 files passed: isolated SQL fixture, workspace access, alerts, CRM appearance and Tower tally/view tests. Final expanded SQL fixture additionally verifies invalid location and 241-character note rejection.
+- Signed-in browser checks: explicit opening vs send, synthetic direct-message send/reply history in both themes at 1280px and 390px, no overflow/page errors. Consultant membership browser-mocked: shared route/reply and no meeting button checked. All mutations intercepted; no live customer or employee writes. Actual database authorization is tested independently, not inferred from UI mocking.
+- Automatic preview build OK; no manually run production build/typecheck. Existing root/edited route metadata preserved; Internal Chat has its own title/description/OG metadata.
+
+## Gaps / deployment
+- Actual two-device realtime arrival, offline reconnect on physical devices, real employee notification reads and a separately minted salesperson session unverified. Database visibility and durable read/write logic verified using isolated SQL; browser replies mocked.
+- No publication; unrelated queued release changes remain unpublished. No new credentials or provider approval required. Curtis can review preview before deciding when to publish.
+- Preview: https://id-preview--5255f90f-be74-43ae-a104-bcbbed2984a9.lovable.app/d/18e41ad9-fe06-407b-9533-d02c7c1830b9/internal-chat
+- Published frontend unchanged: https://newlook.dealeriq.co
