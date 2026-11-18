@@ -1,4 +1,5 @@
 # AI Team presentation
+- DashboardClock renders the current browser-local date/time next to the shared theme switch on dashboard routes only; its timer owns no workspace data or appearance writes.
 - DashboardAssistant owns the ExecutiveAssistant outside the Modern/Tower branch; theme changes never remount audio/chat, and a tenant key releases voice on workspace change. Tower intercom opens this same dashboard conversation, while lead focus retains the authorized dock.
 - AI Team uses the shared AssistantDock and existing studios; directory status never implies provider activation or enforced commercial entitlement.
 - Assistant opening selects only an authorized existing persona; no duplicate chat implementation or local permission toggles.

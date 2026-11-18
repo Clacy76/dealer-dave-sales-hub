@@ -19,6 +19,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { DashboardThemeToggle } from "@/components/tower/DashboardThemeToggle";
 import { useCrmAppearance } from "@/lib/crm-appearance";
+import { DashboardClock } from '@/components/tower/DashboardClock';
 
 export type NavItem = { to: string; label: string; badge?: string | undefined };
 
@@ -144,7 +145,7 @@ export function WorkspaceShell({ title, subtitle, nav, children }: { title: stri
           <img src={canvasShowroom} alt="" width={1536} height={1024} decoding="async" fetchPriority="high" />
         </div>}
         <main className={cn("workspace-content mx-auto max-w-7xl p-4 pb-28 md:px-7 md:py-6 md:pb-28", !photoCanvas && "crm-tool-surface")}>
-          <div className="crm-style-controls mb-4 flex flex-wrap justify-end"><DashboardThemeToggle value={style} onChange={(v) => update({ dashboardTheme: v })} /></div>
+          <div className="crm-style-controls mb-4 flex flex-wrap items-center justify-end gap-3">{photoCanvas && <DashboardClock />}<DashboardThemeToggle value={style} onChange={(v) => update({ dashboardTheme: v })} /></div>
           {children}
         </main>
       </div>

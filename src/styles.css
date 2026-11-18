@@ -886,6 +886,7 @@ html[data-dash-style="tower"] :is(.tower-chrome-btn, .crm-desk-control, .crm-too
   outline-offset: 3px;
 }
 html[data-dash-style="tower"] .dash-style-toggle { gap: 4px; max-width: 100%; }
+html[data-dash-style="tower"] .dashboard-clock { color: var(--tw-cream-ink); }
 html[data-dash-style="tower"] .crm-assistant-sheet {
   border: 8px solid var(--tw-chrome-edge);
   border-image: url("./assets/tower/chrome.jpg") 30 stretch;
