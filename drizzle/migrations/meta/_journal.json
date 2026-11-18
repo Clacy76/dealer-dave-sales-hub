@@ -575,6 +575,13 @@
       "when": 1795027485513,
       "tag": "0081_store_admin_team_management",
       "breakpoints": true
+    },
+    {
+      "idx": 82,
+      "version": "7",
+      "when": 1795029071836,
+      "tag": "0082_hidden_platform_staff",
+      "breakpoints": true
     }
   ]
 }

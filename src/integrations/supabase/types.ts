@@ -5874,6 +5874,10 @@ export type Database = {
         Returns: Json
       }
       platform_require_admin: { Args: never; Returns: string }
+      platform_staff_in_dealership: {
+        Args: { _dealership_id: string }
+        Returns: string[]
+      }
       print_mapping_safe: {
         Args: { _dealer: string; _external_id: string; _url: string }
         Returns: boolean

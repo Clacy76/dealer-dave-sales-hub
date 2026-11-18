@@ -50,12 +50,27 @@ export const teamQuery = (id: string) =>
   queryOptions({
     queryKey: ["team", id],
     queryFn: async () => {
-      const { data: members, error } = await supabase
+      let { data: members, error } = await supabase
         .from("memberships")
         .select("id, user_id, role, active, location_id, created_at")
         .eq("dealership_id", id)
         .order("created_at");
       if (error) throw error;
+      // Platform Super Admins stay out of dealership lineups unless the viewer is a Super Admin too.
+      const { data: auth } = await supabase.auth.getUser();
+      const viewer = auth.user?.id;
+      const { data: myRoles } = viewer
+        ? await supabase.from("user_roles").select("role").eq("user_id", viewer)
+        : { data: [] };
+      const viewerIsSuper = (myRoles ?? []).some((r) => r.role === "platform_admin");
+      let visible = members ?? [];
+      if (!viewerIsSuper) {
+        const { data: hidden, error: hErr } = await supabase.rpc("platform_staff_in_dealership", { _dealership_id: id });
+        if (hErr) throw hErr;
+        const hide = new Set((hidden ?? []) as unknown as string[]);
+        visible = members.filter((m) => !hide.has(m.user_id) || m.user_id === viewer);
+      }
+      members = visible;
       const ids = [...new Set(members.map((m) => m.user_id))];
       const { data: profiles } = ids.length
         ? await supabase.from("profiles").select("id, full_name, email").in("id", ids)
