@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { teamQuery } from "@/lib/queries";
 import { useSpotlightPreview } from "@/components/home/useSpotlightPreview";
 import { VehicleSpotlight } from "@/components/home/VehicleSpotlight";
-import { ExecutiveAssistant } from "@/components/assistant/ExecutiveAssistant";
+import { DashboardAssistant } from "@/components/assistant/DashboardAssistant";
 import { CustomerActivity } from "@/components/home/CustomerActivity";
 import { ArrangeableDashboard } from "@/components/home/ArrangeableDashboard";
 import { useT, usePrefs } from "@/lib/i18n";
@@ -52,12 +52,13 @@ function Dashboard() {
 
   const { prefs } = usePrefs();
   const style = prefs.dashboardTheme ?? "modern";
-  if (style === "tower") return (
-    <div className="pb-24">
+  return (
+    <DashboardAssistant dealershipId={dealershipId} roles={roles}>
+    {style === "tower" ? (
+<div className="pb-24">
       <SalesTower dealershipId={dealershipId} dealershipName={dealership?.name ?? "Dealership"} roles={roles} me={user.id} scope="d" />
     </div>
-  );
-  return (
+    ) : (
     <div className="dashboard-home editorial-home mx-auto max-w-[1400px] space-y-6">
       <header className="pt-3">
         <div className="flex flex-wrap justify-end gap-2">
@@ -75,7 +76,6 @@ function Dashboard() {
         <ArrangeableDashboard userId={user.id} scope="d"
           labels={{ "kpi-messages": stats[0]!.label, "kpi-followups": stats[1]!.label, "kpi-appts": stats[2]!.label }}
           blocks={{
-            assistant: <ExecutiveAssistant dealershipId={dealershipId} roles={roles} />,
             "kpi-messages": <Stat {...stats[0]!} />, "kpi-followups": <Stat {...stats[1]!} />, "kpi-appts": <Stat {...stats[2]!} />,
             next: (
               <section className="border-s-2 border-primary px-4 py-2">
@@ -103,6 +103,8 @@ function Dashboard() {
       {isManager(roles) && user && <div className="mt-10"><RecentActivity dealershipId={dealershipId} userId={user.id} /></div>}
       </PanelPrefsProvider>
     </div>
+    )}
+    </DashboardAssistant>
   );
 }
 

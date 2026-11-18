@@ -1,0 +1,11 @@
+import {afterEach,describe,it,expect,vi} from 'vitest';
+import {render,screen,fireEvent,cleanup} from '@testing-library/react';
+const tracking=vi.hoisted(()=>({mount:vi.fn(),stop:vi.fn()}));
+vi.mock('./ExecutiveAssistant',async()=>{const React=await import('react');return {ExecutiveAssistant:({openRequest}:{openRequest:number})=>{const [text,setText]=React.useState('');React.useEffect(()=>{tracking.mount();return ()=>tracking.stop();},[]);return <><input aria-label="Fixture conversation" value={text} onChange={e=>setText(e.target.value)}/><span>{openRequest}</span></>;}};});
+import {DashboardAssistant,useOpenDashboardConversation} from './DashboardAssistant';
+afterEach(()=>{cleanup();vi.clearAllMocks();});
+function Skin({theme}:{theme:string}){const open=useOpenDashboardConversation();return <button onClick={()=>open?.()}>{theme}</button>;}
+describe('stable dashboard conversation owner',()=>{
+ it('preserves typed conversation and controller across Modern/Tower and opens the same owner',()=>{const view=render(<DashboardAssistant dealershipId="a" roles={['owner']}><Skin theme="Modern"/></DashboardAssistant>);fireEvent.change(screen.getByLabelText('Fixture conversation'),{target:{value:'Retained question'}});view.rerender(<DashboardAssistant dealershipId="a" roles={['owner']}><Skin theme="Tower"/></DashboardAssistant>);fireEvent.click(screen.getByText('Tower'));expect(screen.getByLabelText('Fixture conversation')).toHaveValue('Retained question');expect(tracking.mount).toHaveBeenCalledTimes(1);expect(tracking.stop).not.toHaveBeenCalled();expect(screen.getByText('1')).toBeInTheDocument();});
+ it('stops the old voice owner on tenant change and resets tenant conversation',()=>{const view=render(<DashboardAssistant dealershipId="a" roles={['owner']}>A</DashboardAssistant>);fireEvent.change(screen.getByLabelText('Fixture conversation'),{target:{value:'Private A'}});view.rerender(<DashboardAssistant dealershipId="b" roles={['owner']}>B</DashboardAssistant>);expect(tracking.stop).toHaveBeenCalledTimes(1);expect(screen.getByLabelText('Fixture conversation')).toHaveValue('');});
+});

@@ -1,4 +1,5 @@
 # AI Team presentation
+- DashboardAssistant owns the ExecutiveAssistant outside the Modern/Tower branch; theme changes never remount audio/chat, and a tenant key releases voice on workspace change. Tower intercom opens this same dashboard conversation, while lead focus retains the authorized dock.
 - AI Team uses the shared AssistantDock and existing studios; directory status never implies provider activation or enforced commercial entitlement.
 - Assistant opening selects only an authorized existing persona; no duplicate chat implementation or local permission toggles.
 - Internal display identity is centralized, never borrowed from Dave; lead opening re-reads authorized summary/handoff context. Dealer name lives in `dealerships.assistant_name`, written only via owner-checked audited `set_assistant_name` RPC.

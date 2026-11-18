@@ -124,7 +124,9 @@ export function liveVoiceDev(): Plugin {
               path === "/api/assistant-live" ? "/src/lib/agents/assistant-live.server.ts" : "/src/lib/dave/live-relay.server.ts",
             )) as typeof import("./src/lib/dave/live-relay.server");
             const config = relay.getLiveConfig();
-            const rejection = relay.validateLiveUpgrade(upgradeRequest(request), { allowMissingOrigin: false });
+            // Lovable's development proxy strips Origin on upgrades. Production remains strict;
+            // the assistant still verifies the signed-in token and tenant before any paid call.
+            const rejection = relay.validateLiveUpgrade(upgradeRequest(request), { allowMissingOrigin: true });
             if (rejection) return rejectUpgrade(socket, rejection.status);
             if (socket.destroyed) return;
             sockets.handleUpgrade(request, socket, head, (connection) => {

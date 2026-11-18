@@ -23,7 +23,7 @@ import { TeamOnboardingPanel } from "./TeamOnboardingPanel";
 import { BookAppointmentForm } from "@/components/calendar/BookAppointmentForm";
 
 type Result = Awaited<ReturnType<typeof executiveRead>>;
-export function ExecutiveAssistant({ dealershipId, roles }: { dealershipId: string; roles: string[] }) {
+export function ExecutiveAssistant({ dealershipId, roles, openRequest = 0 }: { dealershipId: string; roles: string[]; openRequest?: number }) {
   const manager = roles.some(r => r === "owner" || r === "sales_manager");
   const read = useServerFn(executiveRead);
   const open = useOpenExecutiveAssistant();
@@ -49,6 +49,7 @@ export function ExecutiveAssistant({ dealershipId, roles }: { dealershipId: stri
   const [showAttention, setShowAttention] = useState(false);
   const tier = priorities[0]?.tier;
   const greet = () => setTurns(t => t.length ? t : [{ role: "assistant", text: priorities.length ? `Hi, I'm ${name === "Your Assistant" ? "your assistant" : name}. You have ${priorities.length}${attention.data?.limited ? "+" : ""} unresolved item${priorities.length === 1 ? "" : "s"}. Tap the priority button to see them, or ask me anything.` : `Hi, I'm ${name === "Your Assistant" ? "your assistant" : name}. Nothing's waiting on you right now. What can I help you with?` }]);
+  useEffect(() => { if (openRequest > 0) { setExpanded(true); greet(); } }, [openRequest]);
   const [voiceSupported, setVoiceSupported] = useState(false);
   const [caption, setCaption] = useState("");
   useEffect(() => { setVoiceSupported(typeof navigator.mediaDevices?.getUserMedia === "function" && typeof window.RTCPeerConnection === "function"); }, []);
@@ -73,7 +74,7 @@ export function ExecutiveAssistant({ dealershipId, roles }: { dealershipId: stri
     <Button type="button" className="min-h-11 w-full gap-2" variant={active ? "destructive" : "default"} disabled={!voiceSupported || call.status === "stopping"} onClick={active ? call.stop : startVoice} aria-label={active ? "End conversation" : "Start voice conversation"} aria-pressed={active}>{active ? <Square className="size-4"/> : <Mic className="size-4"/>}{active ? "End conversation" : call.status === "stopping" ? "Ending conversation…" : "Start conversation"}</Button>
     <p className="text-xs text-muted-foreground" role="status">{active ? call.status === "connecting" ? "Waiting for microphone permission / connecting…" : "Microphone on · Conversation active" : "Microphone off · Start consents to live microphone audio processing."}</p>
     {call.playbackBlocked && <Button variant="outline" onClick={call.resumePlayback}>Enable voice playback</Button>}
-    {call.error && <p role="alert" className="text-xs text-destructive">{call.error} You can continue by text.</p>}
+    {call.error && <p role="alert" className="text-xs text-destructive">{call.error} You can continue by text. Check microphone permission and your connection, then use Start conversation to retry.</p>}
     {!voiceSupported && <p className="text-xs text-muted-foreground">Live voice unavailable in this browser. Type to chat.</p>}
     {caption && <p aria-live="polite" className="max-h-24 overflow-y-auto text-sm">{caption}</p>}
   </div>;
@@ -129,7 +130,7 @@ export function ExecutiveAssistant({ dealershipId, roles }: { dealershipId: stri
 
     </div>
     <audio ref={call.audioRef} aria-label="Assistant voice audio" />
-    <Sheet open={expanded} onOpenChange={setExpanded}><SheetContent className="w-full overflow-y-auto sm:max-w-xl"><SheetHeader><SheetTitle>{name}</SheetTitle><SheetDescription>Authorized workspace results · Dave remains customer-facing.</SheetDescription></SheetHeader><div className="space-y-4 py-4">
+    <Sheet open={expanded} onOpenChange={setExpanded}><SheetContent className="crm-assistant-sheet w-full overflow-y-auto sm:max-w-xl"><SheetHeader><SheetTitle>{name}</SheetTitle><SheetDescription>Authorized workspace results · Dave remains customer-facing.</SheetDescription></SheetHeader><div className="space-y-4 py-4">
       {active && <div className="sticky top-0 z-10 bg-background">{voiceControl}</div>}
       {showAttention && <AttentionList items={priorities} dealershipId={dealershipId} manager={attention.data?.manager ?? false} limited={attention.data?.limited ?? false} failed={attention.isError} refresh={() => void attention.refetch()} close={() => setExpanded(false)}/>}
       <div aria-live="polite" className="space-y-3">

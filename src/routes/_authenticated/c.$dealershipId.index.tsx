@@ -13,7 +13,7 @@ import { customerName } from "@/lib/crm/queries";
 import { CustomerActivity } from "@/components/home/CustomerActivity";
 import { useSpotlightPreview } from "@/components/home/useSpotlightPreview";
 import { VehicleSpotlight } from "@/components/home/VehicleSpotlight";
-import { ExecutiveAssistant } from "@/components/assistant/ExecutiveAssistant";
+import { DashboardAssistant } from "@/components/assistant/DashboardAssistant";
 import { ArrangeableDashboard } from "@/components/home/ArrangeableDashboard";
 import { calmPick, type CalmItem } from "@/lib/crm/calm-home";
 import { cn } from "@/lib/utils";
@@ -75,12 +75,13 @@ function Home() {
 
   const { prefs } = usePrefs();
   const style = prefs.dashboardTheme ?? "modern";
-  if (style === "tower") return (
-    <div className="pb-24">
+  return (
+    <DashboardAssistant dealershipId={dealershipId} roles={roles}>
+    {style === "tower" ? (
+<div className="pb-24">
       <SalesTower dealershipId={dealershipId} dealershipName={dealership?.name ?? "Dealership"} roles={roles} me={user.id} scope="c" />
     </div>
-  );
-  return (
+    ) : (
     <div className="dashboard-home editorial-home mx-auto max-w-[1400px] space-y-6 pb-24">
       <header className="flex flex-wrap items-end justify-between gap-4 pt-3">
         <div>
@@ -94,7 +95,6 @@ function Home() {
       {q.isLoading ? <p role="status" className="text-muted-foreground">Loading…</p> : q.error ? <p className="text-destructive">Couldn't load your day.</p> : (
         <PanelPrefsProvider userId={me}>
           <ArrangeableDashboard userId={me} blocks={{
-            assistant: <ExecutiveAssistant dealershipId={dealershipId} roles={roles} />,
             "kpi-messages": <Kpi label={t("home.messages")} value={unread} icon={MessageSquare} to="/d/$dealershipId/conversations" dealershipId={dealershipId} />,
             "kpi-followups": <Kpi label={t("home.followups")} value={due.length} icon={CalendarClock} to="/c/$dealershipId/workspace" dealershipId={dealershipId} />,
             "kpi-appts": <Kpi label={t("home.appointments")} value={d?.appts.length ?? 0} icon={CalendarDays} to="/c/$dealershipId/workspace" dealershipId={dealershipId} />,
@@ -149,6 +149,8 @@ function Home() {
         </PanelPrefsProvider>
       )}
     </div>
+    )}
+    </DashboardAssistant>
   );
 }
 

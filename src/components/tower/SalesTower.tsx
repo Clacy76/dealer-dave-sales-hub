@@ -12,6 +12,7 @@ import { canPrintInventory } from "@/lib/workspace-access";
 import { tally, markGlyph, fmtUnits, weekOfMonth } from "@/lib/tower/tally";
 import { Spotlight } from "@/components/crm/Spotlight";
 import { useAssistantName, useOpenAssistant } from "@/components/assistant/AssistantDock";
+import { useOpenDashboardConversation } from '@/components/assistant/DashboardAssistant';
 import lamp from "@/assets/tower/lamp.webp";
 import pencup from "@/assets/tower/pencup.webp";
 import keyring from "@/assets/tower/keyring.webp";
@@ -44,6 +45,7 @@ export function SalesTower({ dealershipId, dealershipName, roles, me, scope }: {
   const scroll = useRef(0);
   const assistant = useAssistantName();
   const openAssistant = useOpenAssistant();
+  const openDashboard = useOpenDashboardConversation();
   const team = useQuery({ ...teamQuery(dealershipId), enabled: realManager });
 
   const q = useQuery({
@@ -252,7 +254,7 @@ export function SalesTower({ dealershipId, dealershipName, roles, me, scope }: {
 
         <section className="tower-plate tower-intercom" aria-label={`Ask ${assistant}`}><span className="screw tl" /><span className="screw tr" /><span className="screw bl" /><span className="screw br" />
           <div className="flex items-start gap-4"><Mic className="size-10 shrink-0" aria-hidden /><div className="border-s-2 border-current/30 ps-4"><h2 className="tower-intercom-title">Ask {assistant}</h2><p className="tower-intercom-sub">Your dealership AI assistant for customers, inventory, sales, and more.</p></div></div>
-          <button type="button" disabled={!openAssistant} onClick={() => openAssistant?.(open ? { type: "lead", id: open } : { type: "general" })} className="tower-navy-btn"><MessageSquare className="size-5" />Start conversation</button>
+          <button type="button" disabled={!openAssistant && !openDashboard} onClick={() => open ? openAssistant?.({ type: 'lead', id: open }) : openDashboard?.()} className="tower-navy-btn"><MessageSquare className="size-5" />Start conversation</button>
         </section>
       </div>
 
