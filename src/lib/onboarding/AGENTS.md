@@ -1,4 +1,6 @@
 # Onboarding boundaries
+- Website autofill is authenticated, read-only and empty-fields-only; fetches pin a public resolved IP and verify peer/TLS before sending HTTP, with every redirect rechecked and no direct-fetch fallback, because DNS checks alone cannot prevent rebinding. Listings require local-store review; logos are source suggestions only, not ownership/feed approval or automatic storage.
+- Legacy registration setup links never force existing members back into creation; explicit workspace switching remains available, preventing accidental duplicate tenants.
 - Onboarding acknowledgements use user-RLS audit writes after owner and verified-email checks; they are unsigned prepared drafts, never signature/approval authority, because the existing audit insert policy is not an e-sign contract.
 - Existing tenant creation and CSV commit RPCs remain authoritative; setup previews never create tenants, feed approvals, imports, QR permissions or Dave entitlements, preserving existing dealer behavior.
 - Provider names map to current feed storage values, while the actual requested provider stays in setup metadata; no schema widening or fictional direct provider adapters.

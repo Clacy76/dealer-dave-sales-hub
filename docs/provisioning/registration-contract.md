@@ -55,3 +55,11 @@ Errors: 401 `missing_signature|malformed_signature|expired|bad_signature`; 409 `
 
 ## Ownership
 Ownership is granted only when someone signed in with a verified email equal to `owner.email` opens the claim link and accepts. Then they land on `/d/<dealership_id>`; later sign-ins go straight to that dashboard.
+
+## November 18 receiver read-only diagnosis
+- Production endpoint is deployed and responds 503 `not_configured`. `DIQ_PROVISIONING_SECRET` is absent from the Platform secret listing. No registration_provisioning rows exist. No successful sender delivery or Volkswagen owner assignment is proven.
+- Installed `provision_registration` includes the `_exists := found` idempotency repair. Installed `accept_invitation` checks signed-in identity, exact email and verified email for registration invitations. No schema changes are needed for this contract.
+- Configure the SAME strong shared value (at least 32 characters) in both projects' Project Settings → Secrets as `DIQ_PROVISIONING_SECRET`; create it with a password manager, not an app-only generated secret. Never put it in website/browser code. Publish only after authorized review to make production configuration current.
+- Sender must POST the exact v1 body above after its confirmed agreement/payment, retain the source agreement ID for retries, inspect status rather than treating HTTP 200 as claimed ownership, and send/open the returned `claim_url`. A plain `/app?setup=1` prefill URL is not provisioning and cannot grant membership. Login credentials alone also do not grant a store owner role.
+- Existing name/host matches require authorized registration review, not duplicate creation or automatic merging. The receiver sends no account/customer emails.
+- Preview-origin external probe returned hosting 401; localhost receiver probe is the app-level preview check. Production successful signed end-to-end delivery remains blocked by shared configuration and sender validation.

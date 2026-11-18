@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Building2, LogOut, Plus, Shield, UserRound } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -12,6 +12,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useDashboardPath } from "@/lib/use-dashboard-path";
 import { parseSetupPrefill, type SetupPrefill } from "@/lib/onboarding/setup-prefill";
+import { WebsiteAutofill } from "@/components/onboarding/WebsiteAutofill";
+import { stayOnSetup } from "@/lib/onboarding/setup-routing";
 
 export const Route = createFileRoute("/_authenticated/app")({
   validateSearch: (search: Record<string, unknown>): { switch?: boolean } & Partial<Record<"setup" | "dealer" | "dealer_type" | "phone" | "website" | "city" | "state", string | undefined>> => {
@@ -42,7 +44,8 @@ function WorkspacePicker() {
   const dashboard = useDashboardPath();
   const search = Route.useSearch();
   const prefill: SetupPrefill = parseSetupPrefill(search);
-  const stay = search.switch || prefill.setup;
+  const stay = stayOnSetup(Boolean(search.switch), prefill.setup, memberships.data?.length ?? 0);
+  const setupForm = useRef<HTMLFormElement>(null);
   const [creating, setCreating] = useState(prefill.setup);
   const [busy, setBusy] = useState(false);
 
@@ -158,9 +161,10 @@ function WorkspacePicker() {
         )}
 
         {creating && (
-          <form onSubmit={create} className="mt-8 space-y-6 rounded-lg border bg-card p-6 shadow-card">
+          <form ref={setupForm} onSubmit={create} className="mt-8 space-y-6 rounded-lg border bg-card p-6 shadow-card">
             <h2 className="text-xl font-bold">Set up a dealership</h2>
             {prefill.setup && <p className="text-sm text-muted-foreground">We filled in what you entered at registration. Check it, then create your dealership. You will be its owner.</p>}
+            <WebsiteAutofill form={setupForm} initialWebsite={prefill.website} />
             <div className="grid gap-4 md:grid-cols-2">
               <Field name="name" label="Dealership name" required defaultValue={prefill.dealer} />
               <div className="space-y-1.5">

@@ -1,0 +1,2 @@
+/** Registration's old setup flag must not trap an already-authorized dealer owner. */
+export const stayOnSetup = (switchRequested: boolean, setupRequested: boolean, membershipCount: number) => switchRequested || (setupRequested && membershipCount === 0);

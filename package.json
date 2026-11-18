@@ -64,6 +64,8 @@
     "date-fns": "^4.1.0",
     "embla-carousel-react": "^8.6.0",
     "input-otp": "^1.4.2",
+    "ipaddr.js": "^2.5.0",
+    "linkedom": "^0.18.15",
     "lucide-react": "^0.575.0",
     "pdf-lib": "^1.17.1",
     "pdfjs-dist": "^6.5.438",
