@@ -610,6 +610,13 @@
       "when": 1795037429115,
       "tag": "0086_hiline_canonical_identity_guard",
       "breakpoints": true
+    },
+    {
+      "idx": 87,
+      "version": "7",
+      "when": 1795039063966,
+      "tag": "0087_daily_game_plan",
+      "breakpoints": true
     }
   ]
 }

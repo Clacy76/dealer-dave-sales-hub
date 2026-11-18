@@ -58,7 +58,10 @@ export const marketingChat = createServerFn({ method: "POST" })
     const promo = data.promotionId ? activePromos.find((p: { id: string }) => p.id === data.promotionId) ?? null : null;
     if (data.promotionId && !promo) throw new Error("That promotion isn't approved or active.");
     const unavailable = (vehicles ?? []).filter((v: { status: string }) => v.status !== "available");
+    const { readGamePlanContext } = await import('@/lib/game-plan/context.server');
+    const daily_game_plan = await readGamePlanContext(sb, d);
     const facts = {
+      daily_game_plan,
       dealership: dealer, salesperson: { name: card?.display_name ?? profile?.full_name ?? null, title: card?.title ?? profile?.title ?? null, phone: card?.phone ?? null },
       brand_guidelines: settings?.brand_guidelines || null, banned_phrases: settings?.banned_phrases ?? [],
       vehicles: (vehicles ?? []).map((v: { specs_verified?: boolean }) => ({ ...v, note: v.specs_verified ? "specs verified" : "specs NOT verified: mention only year/make/model/trim/color/mileage/price" })),

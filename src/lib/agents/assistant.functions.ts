@@ -33,6 +33,8 @@ export const assistantChat = createServerFn({ method: "POST" })
 
     // Authorized context: every read runs as the user under RLS, so consultants only see their own customers.
     const ctx: Record<string, unknown> = {}; let customerId: string | null = null; let conversationId: string | null = null; let vehicleId: string | null = null;
+    const { readGamePlanContext } = await import('@/lib/game-plan/context.server');
+    ctx['daily_game_plan'] = await readGamePlanContext(sb, data.dealershipId);
     const f = data.focus;
     if (f.id) {
       if (f.type === "conversation") { const { data: c } = await sb.from("conversations").select("id, customer_id, channel, status, handoff_status, handoff_reason, dealership_id").eq("id", f.id).maybeSingle(); if (c?.dealership_id === data.dealershipId) { conversationId = c.id; customerId = c.customer_id; ctx["conversation"] = { channel: c.channel, status: c.status, handoff: c.handoff_status, reason: c.handoff_reason }; } }

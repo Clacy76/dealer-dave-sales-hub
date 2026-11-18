@@ -3,6 +3,7 @@ import type { Database } from "@/integrations/supabase/types";
 import { canUseExecutive } from "./access";
 import { resolveExecutiveTool } from "./executive";
 import { academyLaunch } from "@/lib/academy/launch";
+import { readGamePlanContext } from '@/lib/game-plan/context.server';
 export async function readExecutiveData(sb: SupabaseClient<Database>, userId: string, data: { dealershipId: string; message: string; dayStart: string; dayEnd: string }) {
     
     if (!await canUseExecutive(sb, userId, data.dealershipId)) throw new Error("Not authorized for this dealership.");
@@ -26,5 +27,6 @@ export async function readExecutiveData(sb: SupabaseClient<Database>, userId: st
       const { data: canInvite } = await sb.rpc("has_dealership_role", { _user_id: userId, _dealership_id: data.dealershipId, _roles: ["owner", "sales_manager"] });
       team = { active: (m.data ?? []).filter(x => x.active).length, pending: (i.data ?? []).map(x => ({ email: x.email, role: x.role })), canInvite: !!canInvite };
     }
-    return { tool, academy, team, vehicles: vehicles.data ?? [], conversations: conversations.data ?? [], appointments: appointments.data ?? [], customers: customers.data ?? [], testInventory: /\btest data\b|\bsynthetic\b/i.test(dealer.data?.name ?? "") };
+    const daily_game_plan = await readGamePlanContext(sb, data.dealershipId);
+    return { tool, academy, team, daily_game_plan, vehicles: vehicles.data ?? [], conversations: conversations.data ?? [], appointments: appointments.data ?? [], customers: customers.data ?? [], testInventory: /\btest data\b|\bsynthetic\b/i.test(dealer.data?.name ?? "") };
 }

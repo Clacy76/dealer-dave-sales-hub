@@ -1,0 +1,2 @@
+- Use tenant-manager daily-plan RPCs with immutable local-date publications, own acknowledgments and linked sales_tasks; numeric progress is self-reported, never proof of calls or social publication.
+- Text, read-only/voice and marketing assistants use the same published context reader; outbound remains in the authorized Marketing Studio approval/manual path, with no credentials inferred from account listings.

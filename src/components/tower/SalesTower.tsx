@@ -17,6 +17,7 @@ import pencup from "@/assets/tower/pencup.webp";
 import keyring from "@/assets/tower/keyring.webp";
 import markers from "@/assets/tower/markers.webp";
 import { MeetingControls } from '@/components/team/MeetingControls';
+import { GamePlan } from '@/components/team/GamePlan';
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const TAGS = ["tag-blue", "tag-red", "tag-green", "tag-gold"];
@@ -256,6 +257,7 @@ export function SalesTower({ dealershipId, dealershipName, roles, me, scope }: {
       </div>
 
       <nav className="tower-actions" aria-label="Quick actions">
+        <div className="w-full"><GamePlan dealershipId={dealershipId} me={me} tower /></div>
         <Link to="/d/$dealershipId/leads" params={{ dealershipId }} className="tower-chrome-btn big"><UserPlus className="size-6" />Add Customer</Link>
         {canPrintInventory(roles) && <Link to="/d/$dealershipId/print" params={{ dealershipId }} className="tower-chrome-btn big"><QrCode className="size-6" />Print QR</Link>}
         <Link to={scope === "d" ? "/d/$dealershipId/inventory" : "/c/$dealershipId/inventory"} params={{ dealershipId }} className="tower-chrome-btn big"><Car className="size-6" />View Inventory</Link>

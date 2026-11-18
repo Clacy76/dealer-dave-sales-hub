@@ -21,6 +21,7 @@ import { OpportunityMap } from "@/components/map/OpportunityMap";
 import { isManager } from "@/lib/modules";
 import { Map as MapIcon } from "lucide-react";
 import { MeetingControls } from '@/components/team/MeetingControls';
+import { GamePlan } from '@/components/team/GamePlan';
 
 export const Route = createFileRoute("/_authenticated/c/$dealershipId/")({
   head: () => pageMeta("My Day — DealerIQ Salesperson", "Your next action, customer activity and the vehicle your customer is interested in."),
@@ -113,6 +114,7 @@ function Home() {
               </section>
             ),
           }} />
+          <GamePlan dealershipId={dealershipId} me={me} />
           <div className="editorial-secondary mt-6 grid gap-0">
             <CollapsiblePanel id="home2-leads" title={t("home.myLeads")} icon={<Users className="size-4" />} tone="blue" defaultOpen={false} summary={`${(d?.leads ?? []).length} open`}>
               <ul className="divide-y text-sm">

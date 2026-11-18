@@ -640,6 +640,118 @@ export type Database = {
           },
         ]
       }
+      daily_game_plans: {
+        Row: {
+          created_by: string
+          day: string
+          dealership_id: string
+          id: string
+          priorities: string
+          published_at: string | null
+          timezone: string
+        }
+        Insert: {
+          created_by: string
+          day: string
+          dealership_id: string
+          id?: string
+          priorities: string
+          published_at?: string | null
+          timezone: string
+        }
+        Update: {
+          created_by?: string
+          day?: string
+          dealership_id?: string
+          id?: string
+          priorities?: string
+          published_at?: string | null
+          timezone?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "daily_game_plans_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      daily_game_recipients: {
+        Row: {
+          acknowledged_at: string | null
+          plan_id: string
+          user_id: string
+        }
+        Insert: {
+          acknowledged_at?: string | null
+          plan_id: string
+          user_id: string
+        }
+        Update: {
+          acknowledged_at?: string | null
+          plan_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "daily_game_recipients_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "daily_game_plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      daily_game_targets: {
+        Row: {
+          id: string
+          kind: string
+          label: string
+          plan_id: string
+          quantity: number
+          reported: number
+          task_id: string | null
+          user_id: string
+        }
+        Insert: {
+          id?: string
+          kind: string
+          label: string
+          plan_id: string
+          quantity: number
+          reported?: number
+          task_id?: string | null
+          user_id: string
+        }
+        Update: {
+          id?: string
+          kind?: string
+          label?: string
+          plan_id?: string
+          quantity?: number
+          reported?: number
+          task_id?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "daily_game_targets_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "daily_game_plans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "daily_game_targets_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "sales_tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       dave_agent_versions: {
         Row: {
           config: Json
@@ -5765,6 +5877,18 @@ export type Database = {
         Args: { _customer: string; _reason: string }
         Returns: undefined
       }
+      game_plan_ack: { Args: { _p: string }; Returns: undefined }
+      game_plan_progress: {
+        Args: { _done: boolean; _reported: number; _target: string }
+        Returns: undefined
+      }
+      game_plan_publish: { Args: { _p: string }; Returns: string }
+      game_plan_read: { Args: { _d: string; _day?: string }; Returns: Json }
+      game_plan_save: {
+        Args: { _d: string; _day: string; _priorities: string; _targets: Json }
+        Returns: string
+      }
+      game_plan_visible: { Args: { _p: string }; Returns: boolean }
       handoff_queue: {
         Args: { _dealership_id: string }
         Returns: {

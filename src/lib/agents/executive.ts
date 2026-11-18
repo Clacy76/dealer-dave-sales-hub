@@ -1,5 +1,6 @@
 export const EXECUTIVE_TOOLS = {
   academy: { label: "DealerIQ Academy", mode: "read" },
+  gameplan: { label: 'Game Plan of the Day', mode: 'read' },
   team: { label: "Add salespeople", mode: "review" },
   inventory: { label: "Find vehicle", mode: "read" },
   activity: { label: "Customers talking to Dave", mode: "read" },
@@ -19,7 +20,8 @@ export function resolveExecutiveTool(message: string): ExecutiveTool {
   if (/onboard|invite|invitation|new hire|sales team|add (a |my |new )?(sales ?(person|people|rep|man|men)|reps?|staff|team|employee|teammate|consultant)|set (up|people) up|sign (up|on) (my |the )?(sales|staff|team|people|salespeople)/.test(m)) return "team";
   if (/\bbook|schedule/.test(m) && !/publish|delete|payment|credit/.test(m)) return "schedule";
   if (/publish|send (sms|email|text)|delete|payment|credit|finance decision/.test(m)) return "unavailable";
-  if (/facebook|\bad\b|marketing/.test(m)) return "marketing";
+  if (/game ?plan|daily priorit|assigned target|my targets|today.?s targets/.test(m)) return 'gameplan';
+  if (/facebook|instagram|linkedin|social post|\bad\b|marketing/.test(m)) return "marketing";
   if (/add.*lead|create.*lead/.test(m)) return "lead";
   if (/dave|customer.*talk|handoff|inbox/.test(m)) return "activity";
   if (/follow.?up/.test(m)) return "followup";
