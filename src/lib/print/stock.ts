@@ -18,9 +18,9 @@ export function stockForTemplate(t: Template & { sheet?: Layout }): AveryPreset 
 }
 
 export function resolveStock(p: AveryPreset, opts: { versions: SavedVersion[]; current: Template; calibrations: Record<string, Calibration> }): ResolvedStock {
-  const fits = (v: SavedVersion) => { const c = v.config as Template & { sheet?: Layout }; return templateFitsStock(c, p) && (!c.sheet?.productId || c.sheet.productId === p.id || !stockById(c.sheet.productId) || templateFitsStock(c, stockById(c.sheet.productId)!)); };
-  const ordered = [...opts.versions.filter((v) => v.state === 'published'), ...opts.versions.filter((v) => v.state !== 'published')];
-  const saved = ordered.find(fits);
+  const fits = (v: SavedVersion) => { const c = v.config as Template & { sheet?: Layout }; return c && templateFitsStock(c, p); };
+  // Drafts are never an automatic production selection, even when newer than approved versions.
+  const saved = opts.versions.filter(v => v.state === 'published').find(fits);
   let config: Template; let source: ResolvedStock['source']; let versionId: string | null = null;
   let savedCal: Calibration | undefined;
   if (saved) {

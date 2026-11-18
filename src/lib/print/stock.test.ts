@@ -3,7 +3,8 @@ import { resolveStock, stockForTemplate } from './stock';
 import { stockById } from './stock';
 import { designPreset, type Template } from './model';
 
-const s94215 = stockById('94215')!, s5126 = stockById('5126')!, s5165 = stockById('5165')!;
+const s94215 = stockById('94215'), s5126 = stockById('5126'), s5165 = stockById('5165');
+if (!s94215 || !s5126 || !s5165) throw new Error('Missing stock fixtures');
 const current: Template = { ...designPreset('sticker', s94215.labelW, s94215.labelH), accent: 'teal' };
 
 describe('sticker stock drives layout', () => {
@@ -29,5 +30,16 @@ describe('sticker stock drives layout', () => {
   });
   it('maps legacy templates to their stock by size', () => {
     expect(stockForTemplate(current)?.labelW).toBe(s94215.labelW);
+  });
+  it('never automatically selects a draft-only matching size', () => {
+    const r = resolveStock(s94215, { versions: [{ id: 'draft', state: 'draft', version: 7, config: current }], current, calibrations: {} });
+    expect(r.versionId).toBeNull();
+  });
+  it('switching away and back restores the published design and exact stock layout', () => {
+    const versions = [{ id: 'published', state: 'published', version: 1, config: current }, { id: 'draft', state: 'draft', version: 3, config: current }];
+    const other = resolveStock(s5126, { versions, current, calibrations: {} });
+    const back = resolveStock(s94215, { versions, current: other.config, calibrations: {} });
+    expect(back.versionId).toBe('published');
+    expect([back.layout.rows, back.layout.columns, back.layout.gapX, back.layout.marginY]).toEqual([3, 2, 4.762, 12.7]);
   });
 });
