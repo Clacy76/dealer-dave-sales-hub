@@ -898,6 +898,119 @@ html[data-dash-style="tower"] .crm-assistant-sheet > div:has(> h2) {
 html[data-dash-style="tower"] .crm-assistant-sheet > div:has(> h2) :is(h2, p, svg) { color: var(--tw-on-wood); }
 html[data-dash-style="tower"] :is(.workspace-content, [role="dialog"]) .text-kpi-blue { color: var(--tw-marker-blue); }
 html[data-dash-style="tower"] .workspace-frame { border-color: var(--tw-chrome-edge); }
+/* Nested CRM tools live on one whiteboard, not a stack of floating SaaS cards.
+   Screen-only: dashboard and protected print/image geometry never enter this scope. */
+@media screen {
+  html[data-dash-style="tower"] {
+    --tw-paper-rule: color-mix(in oklab, var(--tw-ink) 25%, var(--card));
+    --tw-paper-header: color-mix(in oklab, var(--tw-control-metal) 25%, var(--card));
+    --tw-tally-surface: linear-gradient(var(--card), var(--background));
+  }
+  html[data-dash-style="tower"] :is(.crm-tool-surface, .crm-paper-overlay) :is([data-crm-surface="panel"], [data-crm-surface="inset"], section[class~="bg-card"]):not(:where(.crm-print-media, .crm-print-media *, .sales-tower, .sales-tower *, [class~="border-2"])) {
+    border-radius: 0;
+    border-color: var(--tw-paper-rule);
+    border-inline-width: 0;
+    background-color: transparent;
+    box-shadow: none;
+  }
+  html[data-dash-style="tower"] :is(.crm-tool-surface, .crm-paper-overlay) [data-crm-surface="inset"]:not(:where(.crm-print-media, .crm-print-media *)) {
+    border-top-width: 0;
+    border-bottom-width: 1px;
+    background: transparent;
+  }
+  html[data-dash-style="tower"] :is(.crm-tool-surface, .crm-paper-overlay) :is([data-crm-surface="panel"] > .paint-panel-header, [data-crm-surface="header"]):not(:where(.crm-print-media *, .sales-tower *)) {
+    background: var(--tw-paper-header);
+    box-shadow: none;
+    color: var(--tw-ink);
+    border-bottom: 1px solid var(--tw-paper-rule);
+  }
+  html[data-dash-style="tower"] :is(.crm-tool-surface, .crm-paper-overlay) [data-crm-surface="panel"] > .paint-panel-header span[class*="bg-kpi-"] {
+    background: transparent;
+    color: var(--tw-marker-blue);
+    border-radius: 0;
+  }
+  html[data-dash-style="tower"] .crm-tool-surface [data-crm-surface="panel"] > .paint-accent[aria-hidden] { display: none; }
+  html[data-dash-style="tower"] .crm-tool-surface :is([data-crm-surface="inset"], [data-crm-surface="metric"]):not(:where(.crm-print-media, .crm-print-media *)) {
+    background: transparent;
+    box-shadow: none;
+    border-radius: 0;
+  }
+  html[data-dash-style="tower"] .crm-tool-surface [data-crm-surface="metric-strip"] { gap: 0; border-block: 1px solid var(--tw-paper-rule); }
+  html[data-dash-style="tower"] .crm-tool-surface [data-crm-surface="metric"] { color: var(--tw-ink); border-inline-end: 1px solid var(--tw-paper-rule); }
+  html[data-dash-style="tower"] .crm-tool-surface [data-crm-surface="metric"] .text-xl { color: var(--tw-marker-blue); font-family: "Kalam", cursive; }
+  html[data-dash-style="tower"] .crm-tool-surface :is(section, article) > :is(h2, h3) {
+    color: var(--tw-marker-blue);
+    font-family: "Roboto Slab", serif;
+  }
+  html[data-dash-style="tower"] .crm-tool-surface .diq-panel {
+    border-radius: 0;
+    border: 0;
+    border-block: 1px solid var(--tw-paper-rule);
+    background: transparent;
+    box-shadow: none;
+  }
+  html[data-dash-style="tower"] .crm-tool-surface [data-crm-surface="vehicle"] {
+    border: 0;
+    border-bottom: 1px solid var(--tw-paper-rule);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    transform: none;
+  }
+  html[data-dash-style="tower"] .crm-tool-surface [data-crm-surface="calendar"] { gap: 0; border-block: 1px solid var(--tw-paper-rule); }
+  html[data-dash-style="tower"] .crm-tool-surface [data-crm-surface="calendar"] > div {
+    border: 0;
+    border-inline-end: 1px solid var(--tw-paper-rule);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  html[data-dash-style="tower"] .crm-tool-surface [data-crm-surface="entry"] {
+    border: 0;
+    border-top: 1px solid var(--tw-paper-rule);
+    border-radius: 0;
+    background: transparent;
+  }
+  html[data-dash-style="tower"] .crm-tool-surface [data-crm-surface="icon"] { background: transparent; color: var(--tw-marker-blue); }
+  html[data-dash-style="tower"] .crm-tool-surface [data-crm-surface="workspace-tally"] {
+    border-radius: 0;
+    border-block: 2px solid var(--tw-paper-rule);
+    background: var(--tw-tally-surface);
+    color: var(--tw-ink);
+    box-shadow: none;
+  }
+  html[data-dash-style="tower"] .crm-tool-surface [data-crm-surface="workspace-tally"] a {
+    border-color: var(--tw-paper-rule);
+    color: var(--tw-ink);
+  }
+  html[data-dash-style="tower"] .crm-tool-surface [data-crm-surface="workspace-tally"] a:hover { background: var(--tw-paper-header); }
+  html[data-dash-style="tower"] .crm-tool-surface [data-crm-surface="workspace-tally"] span[class*="bg-kpi-"] { background: transparent; color: var(--tw-marker-blue); }
+  html[data-dash-style="tower"] .crm-tool-surface [data-crm-surface="workspace-tally"] .text-sidebar-foreground { color: var(--tw-ink); }
+  html[data-dash-style="tower"] .crm-tool-surface [data-crm-surface="workspace-tally"] .text-4xl:not(.text-destructive) { color: var(--tw-marker-blue); font-family: "Kalam", cursive; }
+  html[data-dash-style="tower"] .crm-tool-surface .crm-desk-tallies {
+    gap: 0;
+    background: var(--tw-tally-surface);
+    border-block: 2px solid var(--tw-paper-rule);
+  }
+  html[data-dash-style="tower"] .crm-tool-surface .crm-desk-tally {
+    display: block;
+    min-width: 0;
+    padding: 12px 16px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    text-align: center;
+  }
+  html[data-dash-style="tower"] .crm-desk-tally + .crm-desk-tally { border-inline-start: 1px solid var(--tw-paper-rule); }
+  html[data-dash-style="tower"] .crm-desk-tally :is(.crm-tally-bar, .crm-tally-icon) { display: none; }
+  html[data-dash-style="tower"] .crm-desk-tally dt { font: 700 12px/1.4 "Roboto Slab", serif; color: var(--tw-ink); letter-spacing: 0; }
+  html[data-dash-style="tower"] .crm-desk-tally dd { font: 700 32px/1.2 "Kalam", cursive; color: var(--tw-marker-blue); margin-top: 4px; }
+  @media (max-width: 1023px) {
+    html[data-dash-style="tower"] .crm-desk-tally:nth-child(3) { border-inline-start: 0; }
+    html[data-dash-style="tower"] .crm-desk-tally:nth-child(n+3) { border-top: 1px solid var(--tw-paper-rule); }
+  }
+}
 @media (max-width: 767px) {
   html[data-dash-style="tower"] .crm-tool-surface { margin: 8px; width: calc(100% - 16px); border-width: 5px; }
   .crm-style-controls .dash-style-toggle :is(button, a) { min-height: 44px; }

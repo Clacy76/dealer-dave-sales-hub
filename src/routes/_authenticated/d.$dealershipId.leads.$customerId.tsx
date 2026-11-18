@@ -158,7 +158,7 @@ function LeadDetail() {
 
           <div className="space-y-4">
             <section className="overflow-hidden rounded-xl border bg-card text-sm shadow-sm">
-              <div className="flex items-center gap-2 border-b bg-kpi-purple/8 px-4 py-3"><span className="grid size-7 place-items-center rounded-lg bg-kpi-purple/15 text-kpi-purple"><CalendarDays className="size-4" /></span><h2 className="font-display text-sm font-bold">Visit &amp; deal</h2></div>
+              <div data-crm-surface="header" className="flex items-center gap-2 border-b bg-kpi-purple/8 px-4 py-3"><span data-crm-surface="icon" className="grid size-7 place-items-center rounded-lg bg-kpi-purple/15 text-kpi-purple"><CalendarDays className="size-4" /></span><h2 className="font-display text-sm font-bold">Visit &amp; deal</h2></div>
               <div className="space-y-2 p-3">
                 <Box k="Salesperson">{nameOf(c.assigned_to)}</Box>
                 <Box k="Next appointment">{upcoming ? `${label(upcoming.kind)} · ${new Date(upcoming.starts_at).toLocaleString([], { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}` : "None booked"}</Box>
@@ -183,7 +183,7 @@ function LeadDetail() {
 }
 
 function Box({ k, children }: { k: string; children: React.ReactNode }) {
-  return <div className="rounded-lg border border-border/60 bg-muted/30 px-3 py-2"><p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{k}</p><div className="mt-0.5 font-semibold">{children}</div></div>;
+  return <div data-crm-surface="inset" className="rounded-lg border border-border/60 bg-muted/30 px-3 py-2"><p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{k}</p><div className="mt-0.5 font-semibold">{children}</div></div>;
 }
 
 function NextButton({ step, dealershipId, dealId }: { step: NextStep; dealershipId: string; dealId: string | null }) {

@@ -103,7 +103,7 @@ export function DesignStudio({ value, onChange, canEdit }: { value: Template; on
       <div className="min-w-0 space-y-4">
         <div className="flex justify-between text-xs text-muted-foreground"><span>Layout · drag & drop</span><span>{value.width} × {value.height} mm · dashed line = safe area</span></div>
         <div className="print-proof-surface overflow-auto border p-4">
-          <div className="relative mx-auto touch-none select-none bg-card shadow-card" style={{ width: value.width * scale, height: value.height * scale }} onPointerMove={move} onPointerUp={() => { drag.current = null; }} onPointerDown={() => setSel(null)}>
+          <div className="crm-print-media relative mx-auto touch-none select-none bg-card shadow-card" style={{ width: value.width * scale, height: value.height * scale }} onPointerMove={move} onPointerUp={() => { drag.current = null; }} onPointerDown={() => setSel(null)}>
             {preview && <img src={preview} alt="" className="pointer-events-none absolute inset-0 h-full w-full opacity-60" />}
             <div className="pointer-events-none absolute border border-dashed border-primary/60" style={{ inset: (value.safeInset ?? 1.5) * scale }} />
             {els.map((el) => (
@@ -118,7 +118,7 @@ export function DesignStudio({ value, onChange, canEdit }: { value: Template; on
         </div>
         <div>
           <p className="mb-2 text-xs text-muted-foreground">Rendered proof at 300 DPI · synthetic TEST sample · shown at physical size on a calibrated screen</p>
-          <div className="print-proof-surface overflow-auto border p-4">{preview && !error && <img src={preview} alt="Rendered sticker proof" className="mx-auto shadow-card" style={{ width: `${value.width}mm`, maxWidth: 'none' }} />}</div>
+          <div className="crm-print-media print-proof-surface overflow-auto border p-4">{preview && !error && <img src={preview} alt="Rendered sticker proof" className="mx-auto shadow-card" style={{ width: `${value.width}mm`, maxWidth: 'none' }} />}</div>
         </div>
         {error && <p className="text-sm text-destructive" role="alert">{error}</p>}
         {issues.map((e) => <p key={e} className="text-xs text-destructive">{e}</p>)}

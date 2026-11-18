@@ -205,7 +205,7 @@ function MyDay() {
   return (
     <>
       <PageHeader eyebrow={`Salesperson command center · ${dealership?.name ?? ""}`} title="Full workspace" description={`${new Date(now).toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" })} · ${mine ? "Your customers" : "Whole team"} · ${waiting.length} handoff${waiting.length === 1 ? "" : "s"} waiting`} action={<MyBadge dealershipId={dealershipId} />} />
-      <div className="mb-6 overflow-hidden rounded-2xl bg-sidebar text-sidebar-accent-foreground shadow-card">
+      <div data-crm-surface="workspace-tally" className="mb-6 overflow-hidden rounded-2xl bg-sidebar text-sidebar-accent-foreground shadow-card">
         <div className="grid grid-cols-2 md:grid-cols-5">
           <Kpi href="#panel-handoffs" icon={<Bell className="size-4" />} tone="amber" label="Handoffs waiting" value={waiting.length} alert={overdue.length > 0} sub={overdue.length ? `${overdue.length} past 15-min target` : "Reply target 15 min"} />
           <Kpi href="#panel-today" icon={<MessageSquare className="size-4" />} tone="blue" label="Unread" value={unread.length} sub="Conversations" />

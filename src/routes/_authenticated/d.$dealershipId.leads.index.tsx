@@ -85,7 +85,7 @@ function Leads() {
         <Button onClick={() => setOpen(true)} className="min-h-11"><Plus className="size-4" /> {t("leads.add")}</Button>
       </header>
 
-      <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <dl aria-label="Lead tallies" className="crm-desk-tallies grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Metric label={t("leads.total")} value={all.length} icon={Users} bar="bg-kpi-blue" chip="bg-kpi-blue/12 text-kpi-blue" />
         <Metric label={t("status.new")} value={count("new")} icon={UserPlus} bar="bg-kpi-teal" chip="bg-kpi-teal/15 text-kpi-teal" />
         <Metric label="Working" value={working} icon={Handshake} bar="bg-kpi-amber" chip="bg-kpi-amber/20 text-kpi-amber" />
@@ -153,9 +153,9 @@ function Leads() {
 
 function Metric({ label: l, value, icon: Icon, bar, chip }: { label: string; value: number; icon: ComponentType<{ className?: string }>; bar: string; chip: string }) {
   return (
-    <div className="relative flex items-center gap-3 overflow-hidden rounded-xl border bg-card p-4 pt-5 shadow-sm">
-      <span className={cn("absolute inset-x-0 top-0 h-1", bar)} aria-hidden />
-      <span className={cn("grid size-11 shrink-0 place-items-center rounded-xl", chip)}><Icon className="size-5" /></span>
+    <div className="crm-desk-tally relative flex items-center gap-3 overflow-hidden rounded-xl border bg-card p-4 pt-5 shadow-sm">
+      <span className={cn("crm-tally-bar absolute inset-x-0 top-0 h-1", bar)} aria-hidden />
+      <span className={cn("crm-tally-icon grid size-11 shrink-0 place-items-center rounded-xl", chip)}><Icon className="size-5" /></span>
       <div><dt className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">{l}</dt><dd className="text-xl font-extrabold">{value}</dd></div>
     </div>
   );

@@ -105,7 +105,7 @@ export function InventoryList({ dealershipId, linkBase }: { dealershipId: string
               </>
             );
             return (
-              <li key={v.id} className="overflow-hidden rounded-xl border bg-card shadow-card transition hover:-translate-y-0.5 hover:shadow-md">
+              <li data-crm-surface="vehicle" key={v.id} className="overflow-hidden rounded-xl border bg-card shadow-card transition hover:-translate-y-0.5 hover:shadow-md">
                 {linkBase ? <Link to="/d/$dealershipId/inventory/$vehicleId" params={{ dealershipId, vehicleId: v.id }} className="block hover:bg-accent/40">{body}</Link> : body}
                 <div className="border-t px-4 py-2"><VehicleQrDialog vehicle={v} /></div>
               </li>

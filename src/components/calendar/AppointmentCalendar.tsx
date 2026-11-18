@@ -42,7 +42,7 @@ export function AppointmentCalendar({ dealershipId, manager }: { dealershipId: s
         <Button className="ms-auto" onClick={() => setBooking(true)}><Plus className="size-4" />Book appointment</Button>
       </div>
       {appts.isError && <p role="alert" className="text-sm text-destructive">Couldn't load appointments. <Button variant="ghost" size="sm" onClick={() => void appts.refetch()}>Retry</Button></p>}
-      <div className="grid gap-3 md:grid-cols-7">
+      <div data-crm-surface="calendar" className="grid gap-3 md:grid-cols-7">
         {days.map(d => {
           const list = (appts.data ?? []).filter(a => sameDay(new Date(a.starts_at), d));
           return (
@@ -51,7 +51,7 @@ export function AppointmentCalendar({ dealershipId, manager }: { dealershipId: s
               {!list.length && !appts.isLoading && <p className="text-xs text-muted-foreground">Open</p>}
               <ul className="space-y-2">
                 {list.map(a => (
-                  <li key={a.id} className={`rounded-md border bg-card p-2 text-xs ${a.status === "cancelled" ? "opacity-50 line-through" : ""}`}>
+                  <li data-crm-surface="entry" key={a.id} className={`rounded-md border bg-card p-2 text-xs ${a.status === "cancelled" ? "opacity-50 line-through" : ""}`}>
                     <p className="font-semibold">{new Date(a.starts_at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</p>
                     <Link to="/d/$dealershipId/leads/$customerId" params={{ dealershipId, customerId: a.customer_id }} className="block font-medium text-primary underline-offset-2 hover:underline">{a.customer?.first_name ?? "Customer"} {a.customer?.last_name ?? ""}</Link>
                     <p>{APPOINTMENT_KINDS[a.kind as AppointmentKind] ?? a.kind}</p>

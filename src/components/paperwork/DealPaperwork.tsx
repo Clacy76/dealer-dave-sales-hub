@@ -38,7 +38,7 @@ export function DealPaperwork({ dealershipId, dealId, manager }: { dealershipId:
     const label = (d.kind === "contract" ? CONTRACT_LABEL : CREDIT_LABEL)[d.status];
     const actions = nextActions(d).filter((a) => manager || !a.managerOnly);
     return (
-      <li className="rounded-xl border bg-muted/30 p-3">
+      <li data-crm-surface="entry" className="rounded-xl border bg-muted/30 p-3">
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-semibold">{d.title}</span>
           {d.sandbox && <Badge variant="outline" className="gap-1 border-kpi-amber text-kpi-amber"><FlaskConical className="size-3" />TEST</Badge>}
@@ -60,7 +60,7 @@ export function DealPaperwork({ dealershipId, dealId, manager }: { dealershipId:
       <CollapsiblePanel id="deal-paperwork" title="Deal Paperwork" icon={<FileSignature className="size-5" />} tone="violet" summary={summary}>
         <div className="space-y-4">
           <ul className="grid gap-2 md:grid-cols-3">{NOTICES.map(([t, b]) => (
-            <li key={t} className="flex gap-2 rounded-xl border border-dashed p-3 text-xs"><ShieldAlert className="size-4 shrink-0 text-kpi-amber" /><span><b className="block text-sm">{t}</b>{b}</span></li>
+            <li data-crm-surface="entry" key={t} className="flex gap-2 rounded-xl border border-dashed p-3 text-xs"><ShieldAlert className="size-4 shrink-0 text-kpi-amber" /><span><b className="block text-sm">{t}</b>{b}</span></li>
           ))}</ul>
           <p className="text-xs text-muted-foreground">Dave can explain these steps to a customer but never fills in answers, submits credit, gives consent or signs.</p>
           <section><h3 className="mb-2 text-sm font-bold">Credit application</h3>

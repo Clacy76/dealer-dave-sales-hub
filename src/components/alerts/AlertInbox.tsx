@@ -46,7 +46,7 @@ export function AlertInbox({ dealershipId, userId }: { dealershipId: string; use
           {q.isLoading ? <p className="text-sm text-muted-foreground">Loading alerts…</p> : shown.length === 0 ? <p className="py-4 text-center text-sm text-muted-foreground">No alerts here.</p> : (
             <ul className="max-h-[28rem] space-y-1.5 overflow-y-auto pr-1">
               {shown.map((a) => { const I = ICON[a.kind] ?? Bell; return (
-                <li key={a.id} className={cn("flex items-start gap-3 rounded-xl border p-3", !a.read_at ? "bg-primary/5" : "bg-card opacity-80", a.priority === "high" && !a.read_at && "border-destructive/50")}>
+                <li data-crm-surface={a.priority === "high" && !a.read_at ? "urgent-entry" : "entry"} key={a.id} className={cn("flex items-start gap-3 rounded-xl border p-3", !a.read_at ? "bg-primary/5" : "bg-card opacity-80", a.priority === "high" && !a.read_at && "border-destructive/50")}>
                   <span className={cn("mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg", a.priority === "high" ? "bg-destructive/15 text-destructive" : "bg-muted")}><I className="size-4" /></span>
                   <div className="min-w-0 flex-1">
                     <p className="flex items-center gap-2 text-sm font-semibold">{!a.read_at && <span className="size-2 rounded-full bg-primary" aria-label="Unread" />}{a.title}</p>

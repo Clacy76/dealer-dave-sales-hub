@@ -265,7 +265,7 @@ function Worksheet({ d, editable, initial, pencils, trades, disclosure, jurisdic
                 <Input id="ls" disabled={!editable} value={i.leaseSource ?? ""} maxLength={120} placeholder="e.g. Lender rate sheet, Nov 2026, tier 1" onChange={(e) => set({ leaseSource: e.target.value })} /></div>
             )}
           </>)}
-          <dl className="grid grid-cols-2 gap-x-6 gap-y-1 rounded-md bg-muted/50 p-3 text-sm sm:grid-cols-3">
+          <dl data-crm-surface="inset" className="grid grid-cols-2 gap-x-6 gap-y-1 rounded-md bg-muted/50 p-3 text-sm sm:grid-cols-3">
             {([["Trade equity", r.tradeEquity], ["Taxable amount", r.taxableAmount], ["Sales tax", r.salesTax], ["Fees", r.fees], ["Products", r.products], ["Total price", r.totalPrice],
               ...(type === "lease" && r.lease ? [["Residual", r.lease.residual], ["Rent charge / mo", r.lease.rent], ["Monthly tax", r.lease.monthlyTax]] : type === "finance" ? [["Finance charge", r.financeCharge]] : [])] as [string, number][]).map(([k, val]) => (
               <div key={k}><dt className="text-xs text-muted-foreground">{k}</dt><dd className={val < 0 ? "font-medium text-destructive" : "font-medium"}>{usd(val)}</dd></div>

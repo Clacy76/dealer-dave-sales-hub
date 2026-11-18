@@ -42,7 +42,7 @@ export function CollapsiblePanel({ id, title, icon, tone = "blue", summary, acti
   useEffect(() => ctx?.register(id), [ctx?.register, id]); // eslint-disable-line react-hooks/exhaustive-deps
   const toggle = () => { if (urgent) return; ctx ? ctx.set(id, !open) : setLocal(!open); };
   return (
-    <section aria-label={title} className={cn("group/panel relative overflow-hidden rounded-2xl border shadow-card transition-shadow motion-reduce:transition-none hover:shadow-lift", dark ? "border-sidebar-border bg-sidebar text-sidebar-accent-foreground" : "bg-card", urgent && "ring-2 ring-destructive/40")}>
+    <section data-crm-surface={urgent ? "urgent-panel" : "panel"} aria-label={title} className={cn("group/panel relative overflow-hidden rounded-2xl border shadow-card transition-shadow motion-reduce:transition-none hover:shadow-lift", dark ? "border-sidebar-border bg-sidebar text-sidebar-accent-foreground" : "bg-card", urgent && "ring-2 ring-destructive/40")}>
       <span data-paint-tone={urgent ? "red" : tone} className={cn("paint-accent absolute inset-y-0 left-0 w-1", urgent ? TONE.red.bar : TONE[tone].bar)} aria-hidden />
       <div className="paint-panel-header flex items-center gap-3 py-3 pl-5 pr-3">
         <button type="button" onClick={toggle} aria-expanded={open} aria-controls={bodyId} aria-disabled={urgent || undefined}

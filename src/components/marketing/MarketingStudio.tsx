@@ -273,9 +273,9 @@ export function MarketingStudioPanel({ dealershipId, me }: { dealershipId: strin
     <CollapsiblePanel id="marketing" title="AI Marketing Studio" icon={<Megaphone className="size-4" />} tone="violet"
       summary={`${n(["draft", "rejected"])} drafts · ${n(["submitted"])} awaiting approval · ${n(["scheduled"])} scheduled`}
       action={<Link to="/c/$dealershipId/marketing" params={{ dealershipId }} className="flex items-center gap-1 text-xs font-semibold text-primary hover:underline"><Sparkles className="size-3.5" />Open</Link>}>
-      <div className="mb-3 grid grid-cols-3 gap-2 text-center">
+      <div data-crm-surface="metric-strip" className="mb-3 grid grid-cols-3 gap-2 text-center">
         {([["Drafts", ["draft", "rejected"], "blue"], ["Awaiting", ["submitted"], "amber"], ["Scheduled", ["scheduled"], "teal"]] as const).map(([l, s, t]) => (
-          <div key={l} className={cn("rounded-xl py-2", TONE[t].chip)}><p className="font-display text-xl font-bold">{n([...s])}</p><p className="text-[10px] font-semibold uppercase">{l}</p></div>
+          <div data-crm-surface="metric" key={l} className={cn("rounded-xl py-2", TONE[t].chip)}><p className="font-display text-xl font-bold">{n([...s])}</p><p className="text-[10px] font-semibold uppercase">{l}</p></div>
         ))}
       </div>
       <MarketingChat dealershipId={dealershipId} compact />
