@@ -12,7 +12,7 @@ export function VehiclePhotos({ vehicleId, dealershipId, canEdit }: { vehicleId:
   const qc = useQueryClient();
   const { data: photos = [] } = useQuery(vehiclePhotosQuery(vehicleId));
   const paths = photos.map((p) => p.storage_path);
-  const { data: urls = {} } = useQuery({ queryKey: ["photo-urls", paths], queryFn: () => signedPhotoUrls(paths), staleTime: 30 * 60 * 1000 });
+  const { data: urls = {} } = useQuery({ queryKey: ["photo-urls", paths], queryFn: () => signedPhotoUrls(paths), staleTime: 4 * 60 * 1000 });
   const [busy, setBusy] = useState(false);
   const refresh = () => { qc.invalidateQueries({ queryKey: ["vehicle-photos", vehicleId] }); qc.invalidateQueries({ queryKey: ["vehicles", dealershipId] }); };
 

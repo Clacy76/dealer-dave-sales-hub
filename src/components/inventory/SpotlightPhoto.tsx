@@ -13,7 +13,7 @@ export function SpotlightPhoto({ path, title, testInventory, loading = false }: 
   const signed = useQuery({
     queryKey: ["spotlight-photo-url", path, attempts], enabled: !!path && !testInventory,
     queryFn: async () => { if (!path) return null; const urls = await signedPhotoUrls([path]); return urls[path] ?? null; },
-    staleTime: 20 * 60000, refetchInterval: 25 * 60000, retry: false,
+    staleTime: 3 * 60000, refetchInterval: 4 * 60000, retry: false,
   });
   const url = !failed ? signed.data : null;
   const busy = loading || (!!path && !testInventory && (signed.isFetching || (!!url && loadedUrl !== url)));

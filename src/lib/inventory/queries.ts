@@ -72,10 +72,10 @@ export const conflictsQuery = (dealershipId: string) =>
     },
   });
 
-/** Signed URLs for private photos (1 hour). Public approved display arrives with Phase 3 vehicle pages. */
+/** Signed URLs for private photos (5 minutes, limits access after membership removal). Public approved display arrives with Phase 3 vehicle pages. */
 export async function signedPhotoUrls(paths: string[]): Promise<Record<string, string>> {
   if (!paths.length) return {};
-  const { data } = await supabase.storage.from("vehicle-photos").createSignedUrls(paths, 3600);
+  const { data } = await supabase.storage.from("vehicle-photos").createSignedUrls(paths, 300);
   const out: Record<string, string> = {};
   for (const d of data ?? []) if (d.path && d.signedUrl) out[d.path] = d.signedUrl;
   return out;
