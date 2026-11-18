@@ -12,6 +12,7 @@ import { assistantChat, assistantAct } from "@/lib/agents/assistant.functions";
 import { assistantDisplayName } from "@/lib/agents/identity";
 import { assistantLeadContext } from "@/lib/agents/lead-context.functions";
 import { academyLaunch } from "@/lib/academy/launch";
+import { useLocation } from "@tanstack/react-router";
 
 type Focus = { type: FocusType; id?: string; label?: string };
 const FocusCtx = createContext<{ focus: Focus; setFocus: (f: Focus) => void; open: (f?: Focus) => void } | null>(null);
@@ -45,6 +46,8 @@ export function AskAssistantButton({ focus, label }: { focus: Focus; label?: str
 const LABEL: Record<FocusType, string> = { general: "General", lead: "Lead", conversation: "Conversation", vehicle: "Vehicle", appointment: "Appointment", deal: "Deal" };
 
 export function AssistantDock({ dealershipId, roles, children }: { dealershipId: string; roles: string[]; children: ReactNode }) {
+  const { pathname } = useLocation();
+  const dashboard = /^\/[dc]\/[0-9a-f-]{36}\/?$/.test(pathname);
   const [focus, setFocus] = useState<Focus>({ type: "general" });
   const [isOpen, setOpen] = useState(false);
   const [selectedAgent, setSelectedAgent] = useState<AgentId>("sales");
@@ -60,7 +63,7 @@ export function AssistantDock({ dealershipId, roles, children }: { dealershipId:
       <AgentOpenCtx.Provider value={openAgent}>
       <ExecutiveOpenCtx.Provider value={() => openAgent("sales")}>
       {children}
-      <Button onClick={() => ctx.open()} className="fixed bottom-4 right-4 z-40 size-12 rounded-full p-0 shadow-lg md:bottom-5 md:right-5 md:h-10 md:w-auto md:rounded-md md:px-4" aria-label={`Ask ${name}`}><Bot className="h-5 w-5 md:mr-2 md:h-4 md:w-4" /><span className="hidden md:inline">Ask {name}</span></Button>
+      {!dashboard && <Button onClick={() => ctx.open()} className="fixed bottom-4 right-4 z-40 size-12 rounded-full p-0 shadow-lg md:bottom-5 md:right-5 md:h-10 md:w-auto md:rounded-md md:px-4" aria-label={`Ask ${name}`}><Bot className="h-5 w-5 md:mr-2 md:h-4 md:w-4" /><span className="hidden md:inline">Ask {name}</span></Button>}
       <Sheet open={isOpen} onOpenChange={setOpen}>
         <SheetContent className="crm-assistant-sheet flex w-full flex-col gap-3 sm:max-w-lg">
           <AssistantPanel key={`${selectedAgent}/${focus.type}/${focus.id ?? "general"}`} initialAgent={selectedAgent} dealershipId={dealershipId} roles={roles} focus={focus} />

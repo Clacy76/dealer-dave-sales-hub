@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { ArrowUpRight, Send, Sparkles, Bell, RefreshCw, Mic, Square, Expand, GraduationCap } from "lucide-react";
+import { ArrowUpRight, Send, Sparkles, Bell, RefreshCw, Mic, Square, Expand, GraduationCap, Bot, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -11,14 +11,11 @@ import { spotlightPhotoCandidates } from "@/lib/inventory/spotlight-photo";
 import { executiveRead } from "@/lib/agents/executive.functions";
 import { EXECUTIVE_TOOLS, factualAd, resolveVehicles, type InventoryFact } from "@/lib/agents/executive";
 import { useOpenExecutiveAssistant, useAssistantName } from "./AssistantDock";
-import portrait from "@/assets/ai-portrait-closer.jpg";
 import { useLiveVoice, type LiveEvent } from "@/components/dave/use-live-voice";
 import { ACADEMY_LAUNCH_URL } from "@/lib/academy/launch";
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { assistantChat } from "@/lib/agents/assistant.functions";
 import { useAttention } from "./useAttention";
 import { AttentionList } from "./AttentionList";
-import { AssistantBubble } from "./AssistantBubble";
 import { TeamOnboardingPanel } from "./TeamOnboardingPanel";
 import { BookAppointmentForm } from "@/components/calendar/BookAppointmentForm";
 
@@ -31,6 +28,10 @@ export function ExecutiveAssistant({ dealershipId, roles, openRequest = 0 }: { d
   const [message, setMessage] = useState("");
 
   const [expanded, setExpanded] = useState(false);
+  const launcherRef = useRef<HTMLButtonElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const minimize = () => { setExpanded(false); launcherRef.current?.focus(); };
+  useEffect(() => { if (expanded) closeRef.current?.focus(); }, [expanded]);
   const [reply, setReply] = useState("");
   const [turns, setTurns] = useState<{ role: "you" | "assistant"; text: string }[]>([]);
   const say = (role: "you" | "assistant", text: string) => setTurns(t => [...t, { role, text }].slice(-40));
@@ -112,26 +113,16 @@ export function ExecutiveAssistant({ dealershipId, roles, openRequest = 0 }: { d
     <Textarea aria-label={`Message ${name}`} placeholder={`Ask ${name}…`} rows={2} maxLength={2000} value={message} disabled={active} onChange={e => setMessage(e.target.value)} onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void send(); } }} className="min-w-0 flex-1"/>
     <Button type="submit" disabled={busy || active || !message.trim()} aria-label={`Send to ${name}`} className="size-11 shrink-0 p-0"><Send className="size-4"/></Button>
   </form>;
-  return <section aria-label="DealerIQ Executive Assistant" data-attention={tier ?? "none"} className="assistant-attention ai-team-section min-w-0 rounded-lg border border-border">
-    <header className="ai-team-heading flex items-center gap-3 px-3 py-2">
-      <Button variant="ghost" aria-label={`Open ${name} priorities: ${priorities.length}${attention.data?.limited ? " or more" : ""} unresolved${tier ? `, highest priority ${tier}` : ""}`} onClick={showPriorities} className="assistant-attention-portrait relative size-12 shrink-0 rounded-full p-0">
-        <img src={portrait} width={48} height={48} alt="Illustrated Executive Assistant identity" className="size-12 rounded-full object-cover"/>
-        {priorities.length > 0 && <span className="assistant-attention-count absolute -right-2 -top-1 grid min-h-5 min-w-5 place-items-center rounded-full px-1 text-[11px] font-bold">{priorities.length}{attention.data?.limited ? "+" : ""}</span>}
-      </Button>
-      <div className="min-w-0 flex-1"><h2 className="font-display text-lg font-bold">{name}</h2><p className="text-xs">Your internal assistant</p></div>
-      <Button variant="ghost" size="icon" aria-label="Expand assistant" onClick={() => { call.stop(); open?.(); }}><Expand className="size-4"/></Button>
-    </header>
-    <div className="space-y-2 px-3 py-3">
-      <AssistantBubble items={priorities} dealershipId={dealershipId} ready={attention.isSuccess && !attention.isError && !attention.data?.limited} blocked={busy || expanded || active || Boolean(message.trim())} onOpen={showPriorities}/>
+  return <section aria-label="DealerIQ Executive Assistant" data-attention={tier ?? "none"} className="assistant-attention">
+    <Button ref={launcherRef} title={`Open ${name}${active ? " · Microphone on" : ""}`} aria-label={`Open ${name}${active ? " · Microphone on" : ""}${priorities.length ? ` · ${priorities.length} unresolved` : ""}`} aria-expanded={expanded} aria-controls="dashboard-assistant-panel" onClick={() => { setExpanded(true); greet(); }} data-attention={tier ?? "none"} className={`assistant-attention-portrait fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 z-40 size-12 shrink-0 rounded-full p-0 shadow-lg ${expanded ? "invisible" : ""}`}><Bot className="size-6"/>{active && <span className="absolute -left-1 -top-1 rounded-full bg-destructive p-1 text-destructive-foreground"><Mic className="size-3"/></span>}{priorities.length > 0 && <span className="assistant-attention-count absolute -right-1 -top-1 grid min-h-5 min-w-5 place-items-center rounded-full px-1 text-[11px] font-bold">{priorities.length}{attention.data?.limited ? "+" : ""}</span>}</Button>
+    <audio ref={call.audioRef} aria-label="Assistant voice audio" />
+    <div id="dashboard-assistant-panel" role="dialog" aria-label={name} hidden={!expanded} onKeyDown={e => { if (e.key === "Escape") { e.stopPropagation(); minimize(); } }} className={`crm-assistant-sheet fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 z-40 max-h-[min(640px,calc(100dvh-6rem))] w-[min(400px,calc(100vw-2rem))] flex-col overflow-hidden rounded-lg border border-border bg-background text-foreground shadow-lg ${expanded ? "flex" : "hidden"}`}>
+      <header className="ai-team-heading flex shrink-0 items-center gap-2 border-b px-3 py-2"><Bot className="size-5 shrink-0"/><h2 className="min-w-0 flex-1 break-words font-semibold">{name}</h2><Button variant="ghost" size="icon" aria-label="Expand assistant" onClick={() => { call.stop(); open?.(); minimize(); }}><Expand className="size-4"/></Button><Button ref={closeRef} variant="ghost" size="icon" aria-label="Minimize assistant" onClick={minimize}><X className="size-4"/></Button></header>
+      <div className="min-h-0 space-y-4 overflow-y-auto overscroll-contain p-3">
+      {voiceControl}
       {priorities.length > 0 && <Button variant="outline" onClick={showPriorities} className="h-auto min-h-11 w-full justify-start whitespace-normal"><Bell className="size-4 shrink-0"/>{priorities.length}{attention.data?.limited ? "+" : ""} unresolved · {tier === "critical" ? "Customer needs a person" : tier === "overdue" ? "Overdue work" : "Upcoming work"}</Button>}
       {attention.isError && <p role="alert" className="text-xs text-destructive">Priority updates unavailable. <Button variant="ghost" size="sm" onClick={() => void attention.refetch()}>Retry</Button></p>}
-      {voiceControl}{composer}
       <div className="flex flex-wrap gap-2">{(manager ? ["team", "academy", "inventory", "activity"] as const : ["academy", "inventory", "activity"] as const).map(tool => <Button key={tool} variant="outline" size="sm" disabled={busy || active} onClick={() => void send(EXECUTIVE_TOOLS[tool].label)}>{EXECUTIVE_TOOLS[tool].label}</Button>)}</div>
-
-    </div>
-    <audio ref={call.audioRef} aria-label="Assistant voice audio" />
-    <Sheet open={expanded} onOpenChange={setExpanded}><SheetContent className="crm-assistant-sheet w-full overflow-y-auto sm:max-w-xl"><SheetHeader><SheetTitle>{name}</SheetTitle><SheetDescription>Authorized workspace results · Dave remains customer-facing.</SheetDescription></SheetHeader><div className="space-y-4 py-4">
-      {active && <div className="sticky top-0 z-10 bg-background">{voiceControl}</div>}
       {showAttention && <AttentionList items={priorities} dealershipId={dealershipId} manager={attention.data?.manager ?? false} limited={attention.data?.limited ?? false} failed={attention.isError} refresh={() => void attention.refetch()} close={() => setExpanded(false)}/>}
       <div aria-live="polite" className="space-y-3">
         {turns.length > 0 && <ol aria-label={`Conversation with ${name}`} className="space-y-2">{turns.map((t, i) => <li key={i} className={t.role === "you" ? "ml-8 rounded-lg bg-primary px-3 py-2 text-sm text-primary-foreground" : "mr-8 whitespace-pre-wrap rounded-lg border bg-muted px-3 py-2 text-sm"}><span className="sr-only">{t.role === "you" ? "You" : name}: </span>{t.text.replace(/\*\*(.+?)\*\*/g, "$1")}</li>)}</ol>}
@@ -159,6 +150,6 @@ export function ExecutiveAssistant({ dealershipId, roles, openRequest = 0 }: { d
       </div>
       {composer}
       <details className="text-xs text-muted-foreground"><summary className="cursor-pointer">Availability & limits</summary><div className="mt-2 space-y-2"><p>Priorities reflect unresolved saved records, refreshed every five seconds while visible. The count is unresolved work, not unread messages. Scheduled appointments have no separate confirmation state. Voice uses live audio; customer actions remain review-only. Per-task snooze is unavailable. Read-only lookups do not call a model; general chat uses existing AI access and limits. Lead writes remain blocked pending isolated staging.</p><p>Illustrated identity, not real staff. No customer contact or publication occurs here.</p><Button variant="ghost" size="sm" disabled={!open} onClick={() => open?.()}><Sparkles className="size-4"/>Ask {name}</Button></div></details>
-    </div></SheetContent></Sheet>
+    </div></div>
   </section>;
 }
