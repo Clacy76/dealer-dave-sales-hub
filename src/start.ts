@@ -1,5 +1,7 @@
 import { createStart, createCsrfMiddleware, createMiddleware } from "@tanstack/react-start";
 
+import {HILINE_WEBSITE_ORIGIN} from "./lib/dave/website-embed";
+
 import { renderErrorPage } from "./lib/error-page";
 import { attachSupabaseAuth } from "@/integrations/supabase/auth-attacher";
 
@@ -25,7 +27,18 @@ const csrfMiddleware = createCsrfMiddleware({
   filter: (ctx) => ctx.handlerType === "serverFn",
 });
 
+const websiteEmbedHeaders = createMiddleware().server(async ({ next, request }) => {
+  const result = await next();
+  if (new URL(request.url).pathname === '/embed/hiline') {
+    result.response.headers.set('Content-Security-Policy', `frame-ancestors ${HILINE_WEBSITE_ORIGIN}`);
+    result.response.headers.set('Referrer-Policy', 'no-referrer');
+    result.response.headers.set('Cache-Control', 'no-store');
+    result.response.headers.set('X-Robots-Tag', 'noindex, nofollow');
+  }
+  return result;
+});
+
 export const startInstance = createStart(() => ({
   functionMiddleware: [attachSupabaseAuth],
-  requestMiddleware: [errorMiddleware, csrfMiddleware],
+  requestMiddleware: [errorMiddleware, csrfMiddleware, websiteEmbedHeaders],
 }));

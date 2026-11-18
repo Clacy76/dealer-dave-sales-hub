@@ -25,6 +25,7 @@ import { Route as AuthenticatedDashboardRouteImport } from './routes/_authentica
 import { Route as AuthenticatedManualsRouteImport } from './routes/_authenticated/manuals'
 import { Route as AuthenticatedSuperAdminRouteImport } from './routes/_authenticated/super-admin'
 import { Route as CardTokenRouteImport } from './routes/card.$token'
+import { Route as EmbedHilineRouteImport } from './routes/embed.hiline'
 import { Route as GTokenRouteImport } from './routes/g.$token'
 import { Route as Hs36TokenRouteImport } from './routes/hs36.$token'
 import { Route as InviteTokenRouteImport } from './routes/invite.$token'
@@ -176,6 +177,11 @@ const AuthenticatedSuperAdminRoute = AuthenticatedSuperAdminRouteImport.update({
 const CardTokenRoute = CardTokenRouteImport.update({
   id: '/card/$token',
   path: '/card/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EmbedHilineRoute = EmbedHilineRouteImport.update({
+  id: '/embed/hiline',
+  path: '/embed/hiline',
   getParentRoute: () => rootRouteImport,
 } as any)
 const GTokenRoute = GTokenRouteImport.update({
@@ -621,6 +627,7 @@ export interface FileRoutesByFullPath {
   '/manuals': typeof AuthenticatedManualsRoute
   '/super-admin': typeof AuthenticatedSuperAdminRoute
   '/card/$token': typeof CardTokenRoute
+  '/embed/hiline': typeof EmbedHilineRoute
   '/g/$token': typeof GTokenRoute
   '/hs36/$token': typeof Hs36TokenRoute
   '/invite/$token': typeof InviteTokenRoute
@@ -711,6 +718,7 @@ export interface FileRoutesByTo {
   '/manuals': typeof AuthenticatedManualsRoute
   '/super-admin': typeof AuthenticatedSuperAdminRoute
   '/card/$token': typeof CardTokenRoute
+  '/embed/hiline': typeof EmbedHilineRoute
   '/g/$token': typeof GTokenRoute
   '/hs36/$token': typeof Hs36TokenRoute
   '/invite/$token': typeof InviteTokenRoute
@@ -801,6 +809,7 @@ export interface FileRoutesById {
   '/_authenticated/manuals': typeof AuthenticatedManualsRoute
   '/_authenticated/super-admin': typeof AuthenticatedSuperAdminRoute
   '/card/$token': typeof CardTokenRoute
+  '/embed/hiline': typeof EmbedHilineRoute
   '/g/$token': typeof GTokenRoute
   '/hs36/$token': typeof Hs36TokenRoute
   '/invite/$token': typeof InviteTokenRoute
@@ -893,6 +902,7 @@ export interface FileRouteTypes {
     | '/manuals'
     | '/super-admin'
     | '/card/$token'
+    | '/embed/hiline'
     | '/g/$token'
     | '/hs36/$token'
     | '/invite/$token'
@@ -983,6 +993,7 @@ export interface FileRouteTypes {
     | '/manuals'
     | '/super-admin'
     | '/card/$token'
+    | '/embed/hiline'
     | '/g/$token'
     | '/hs36/$token'
     | '/invite/$token'
@@ -1072,6 +1083,7 @@ export interface FileRouteTypes {
     | '/_authenticated/manuals'
     | '/_authenticated/super-admin'
     | '/card/$token'
+    | '/embed/hiline'
     | '/g/$token'
     | '/hs36/$token'
     | '/invite/$token'
@@ -1159,6 +1171,7 @@ export interface RootRouteChildren {
   TakeDaveRoute: typeof TakeDaveRoute
   TermsRoute: typeof TermsRoute
   CardTokenRoute: typeof CardTokenRoute
+  EmbedHilineRoute: typeof EmbedHilineRoute
   GTokenRoute: typeof GTokenRoute
   Hs36TokenRoute: typeof Hs36TokenRoute
   InviteTokenRoute: typeof InviteTokenRoute
@@ -1293,6 +1306,13 @@ declare module '@tanstack/react-router' {
       path: '/card/$token'
       fullPath: '/card/$token'
       preLoaderRoute: typeof CardTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/embed/hiline': {
+      id: '/embed/hiline'
+      path: '/embed/hiline'
+      fullPath: '/embed/hiline'
+      preLoaderRoute: typeof EmbedHilineRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/g/$token': {
@@ -2010,6 +2030,7 @@ const rootRouteChildren: RootRouteChildren = {
   TakeDaveRoute: TakeDaveRoute,
   TermsRoute: TermsRoute,
   CardTokenRoute: CardTokenRoute,
+  EmbedHilineRoute: EmbedHilineRoute,
   GTokenRoute: GTokenRoute,
   Hs36TokenRoute: Hs36TokenRoute,
   InviteTokenRoute: InviteTokenRoute,

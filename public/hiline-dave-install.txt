@@ -1,0 +1,43 @@
+HiLine Motors — DealerIQ Dave website installation
+
+Official approved origin: https://www.hilinemotorsinc.com
+Tenant: 18e41ad9-fe06-407b-9533-d02c7c1830b9
+
+AFTER CURTIS PUBLISHES AND THE HOSTED EMBED IS CHECKED:
+Ask the authorized HiLine/DealerSync website administrator to add this once,
+in the site-wide footer before </body>:
+
+<script defer src="https://newlook.dealeriq.co/hiline-dave.js"></script>
+
+Do not install on other dealership domains. Do not remove or disable the current
+chatbot during preparation. Use a provider-controlled staging page first to
+avoid two launchers competing on the live site.
+
+The launcher opens https://newlook.dealeriq.co/embed/hiline in an isolated iframe.
+Fallback: https://newlook.dealeriq.co/talk/8024f169ea109987e14907f0eb65a5a2
+
+Allow https://newlook.dealeriq.co in the dealer site's script-src and frame-src
+policies if those are restricted. Do not change frame-ancestors globally.
+The chatbot permits framing only by https://www.hilinemotorsinc.com.
+Provider preview/staging origins are NOT approved automatically.
+
+Vehicle pages: existing <meta itemprop="vehicleIdentificationNumber" content="VIN">
+is supported when exactly one VIN exists. An explicit provider binding may use:
+<meta data-dealeriq-vin="THE_EXACT_CURRENT_PAGE_17_CHARACTER_VIN">
+Do not use a literal example VIN site-wide. VIN context is checked against
+fresh, available, public HiLine inventory server-side; no match means store chat.
+No stock-number, provider-ID, name or price inference is used.
+
+Acceptance checks:
+- Desktop and phone: launcher opens/closes; open-in-new-window remains usable.
+- Store home: HiLine Motors, no vehicle preselected.
+- Vehicle detail: exact matching VIN or explicit general-chat fallback.
+- Start chat: inventory is scoped to HiLine; no lead is made simply by opening.
+- Team request requires explicit consent and name plus email or phone.
+- Do not submit a real test lead or run paid AI unless separately authorized.
+- Keep incumbent chatbot until Sammy approves verified cutover.
+
+Current blockers: this code is not published; installed website CSP, edge iframe
+headers, incumbent-launcher coexistence and physical phone behavior need checks.
+QR and website reuse the same showroom sign, so reporting currently attributes
+both to Showroom Dave; sessions do not imply cross-device shopper identity.
