@@ -50,7 +50,7 @@ export const teamQuery = (id: string) =>
   queryOptions({
     queryKey: ["team", id],
     queryFn: async () => {
-      let { data: members, error } = await supabase
+      const { data: members, error } = await supabase
         .from("memberships")
         .select("id, user_id, role, active, location_id, created_at")
         .eq("dealership_id", id)
@@ -68,15 +68,15 @@ export const teamQuery = (id: string) =>
         const { data: hidden, error: hErr } = await supabase.rpc("platform_staff_in_dealership", { _dealership_id: id });
         if (hErr) throw hErr;
         const hide = new Set((hidden ?? []) as unknown as string[]);
-        visible = members.filter((m) => !hide.has(m.user_id) || m.user_id === viewer);
+        visible = visible.filter((m) => !hide.has(m.user_id) || m.user_id === viewer);
       }
-      members = visible;
-      const ids = [...new Set(members.map((m) => m.user_id))];
+      const list = visible;
+      const ids = [...new Set(list.map((m) => m.user_id))];
       const { data: profiles } = ids.length
         ? await supabase.from("profiles").select("id, full_name, email").in("id", ids)
         : { data: [] };
       const byId = new Map((profiles ?? []).map((p) => [p.id, p]));
-      return members.map((m) => ({ ...m, profile: byId.get(m.user_id) }));
+      return list.map((m) => ({ ...m, profile: byId.get(m.user_id) }));
     },
   });
 
