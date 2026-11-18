@@ -33,7 +33,7 @@ export const importOwnerDealerSyncCsv = createServerFn({ method: "POST" })
 
     const { data: dealership, error: dealershipError } = await context.supabase
       .from("dealerships").select("name").eq("id", data.dealershipId).maybeSingle();
-    if (dealershipError || !dealership || dealership.name.toLowerCase().replace(/\s/g, "") !== "hilinemotors") {
+    if (dealershipError || !dealership || data.dealershipId !== "18e41ad9-fe06-407b-9533-d02c7c1830b9") {
       throw new Error("This approval path is only for the authorized HiLine DealerSync file.");
     }
     const { data: existing, error: inventoryError } = await context.supabase

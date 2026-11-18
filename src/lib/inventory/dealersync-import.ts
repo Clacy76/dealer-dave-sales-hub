@@ -27,6 +27,7 @@ export function prepareDealerSyncImport(
   }
   if (input.mapping.vin === undefined && input.mapping.stock_number === undefined) throw new Error("Map VIN or Stock # before importing.");
 
+  if (headers.filter(h => /^(dealer[\s_-]*id|dealership[\s_-]*id)$/i.test(h.trim())).length !== 1) throw new Error("One exact DealerID column is required for HiLine.");
   const result = validateRows(body, input.mapping);
   if (result.errors.length || result.duplicates.length || result.valid.length !== body.length) {
     throw new Error("Every row must be valid and unique before the owner import can continue.");

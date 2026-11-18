@@ -23,6 +23,10 @@ describe("owner DealerSync import preparation", () => {
     expect(prepared.mappingByHeader).toEqual({ stock_number: "Stock Number", price: "Price" });
   });
 
+  it("requires an unambiguous provider DealerID", () => {
+    expect(() => prepareDealerSyncImport({...input,fileText:"Stock Number,Price\nS001,1000"},existing)).toThrow("DealerID");
+    expect(() => prepareDealerSyncImport({...input,fileText:"Stock Number,Price,DealerID,Dealer_ID\nS001,1000,HiLineMotors,HiLineMotors"},existing)).toThrow("DealerID");
+  });
   it("rejects mixed rooftops instead of importing another store", () => {
     const mixed = fileText.replace("S001,5000,HiLineMotors", "S001,5000,OtherStore");
     expect(() => prepareDealerSyncImport({ ...input, fileText: mixed }, existing)).toThrow("DealerID");

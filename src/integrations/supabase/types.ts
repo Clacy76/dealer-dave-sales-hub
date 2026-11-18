@@ -4844,6 +4844,48 @@ export type Database = {
           },
         ]
       }
+      sticker_output_events: {
+        Row: {
+          actor_id: string
+          created_at: string
+          dealership_id: string
+          id: string
+          job_id: string
+          kind: string
+        }
+        Insert: {
+          actor_id: string
+          created_at?: string
+          dealership_id: string
+          id?: string
+          job_id: string
+          kind: string
+        }
+        Update: {
+          actor_id?: string
+          created_at?: string
+          dealership_id?: string
+          id?: string
+          job_id?: string
+          kind?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sticker_output_events_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sticker_output_events_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "print_jobs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       stip_links: {
         Row: {
           channel: string
@@ -5469,6 +5511,7 @@ export type Database = {
           source_updated_at: string | null
           specs_verified: boolean
           status: string
+          sticker_arrival_at: string | null
           stock_number: string | null
           transmission: string | null
           trim_level: string | null
@@ -5508,6 +5551,7 @@ export type Database = {
           source_updated_at?: string | null
           specs_verified?: boolean
           status?: string
+          sticker_arrival_at?: string | null
           stock_number?: string | null
           transmission?: string | null
           trim_level?: string | null
@@ -5547,6 +5591,7 @@ export type Database = {
           source_updated_at?: string | null
           specs_verified?: boolean
           status?: string
+          sticker_arrival_at?: string | null
           stock_number?: string | null
           transmission?: string | null
           trim_level?: string | null
@@ -6072,6 +6117,10 @@ export type Database = {
         Args: { p_receipt: string; p_source: string }
         Returns: Json
       }
+      record_sticker_output: {
+        Args: { _job: string; _kind: string }
+        Returns: undefined
+      }
       register_photo_bridge_key: {
         Args: { p_dealership: string; p_label?: string; p_public_key: string }
         Returns: Json
@@ -6260,6 +6309,15 @@ export type Database = {
       staff_start_direct: {
         Args: { _d: string; _recipient: string; _request: string }
         Returns: string
+      }
+      sticker_queue: {
+        Args: { _dealer: string }
+        Returns: {
+          arrival_at: string
+          generated_at: string
+          printed_at: string
+          vehicle_id: string
+        }[]
       }
       stip_add: { Args: { _deal: string; _kinds: string[] }; Returns: number }
       stip_create_link: {

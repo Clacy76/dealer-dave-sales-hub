@@ -596,6 +596,20 @@
       "when": 1795034730214,
       "tag": "0084_staff_meeting_realtime_alerts",
       "breakpoints": true
+    },
+    {
+      "idx": 85,
+      "version": "7",
+      "when": 1795037380650,
+      "tag": "0085_hiline_incremental_sticker_queue",
+      "breakpoints": true
+    },
+    {
+      "idx": 86,
+      "version": "7",
+      "when": 1795037429115,
+      "tag": "0086_hiline_canonical_identity_guard",
+      "breakpoints": true
     }
   ]
 }
