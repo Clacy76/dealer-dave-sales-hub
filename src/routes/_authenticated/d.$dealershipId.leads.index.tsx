@@ -97,7 +97,7 @@ function Leads() {
           <Input className="h-10 ps-9" placeholder={t("leads.search")} value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search leads" /></div>
         <div role="group" aria-label="Filter by status" className="flex flex-wrap gap-1">
           {[["", `${t("leads.all")} ${all.length}`], ...LEAD_STATUSES.map((s) => [s, `${st(s)} ${count(s)}`])].map(([k, l]) => (
-            <button key={k} type="button" aria-pressed={status === k} onClick={() => setStatus(k!)} className={cn("min-h-10 rounded-full px-3 text-xs font-semibold", status === k ? "bg-primary text-primary-foreground" : "bg-card text-muted-foreground ring-1 ring-border hover:text-foreground")}>{l}</button>
+            <Button variant="ghost" key={k} type="button" aria-pressed={status === k} onClick={() => setStatus(k ?? "")} className={cn("crm-desk-control min-h-10 rounded-full px-3 text-xs font-semibold", status === k ? "bg-primary text-primary-foreground" : "bg-card text-muted-foreground ring-1 ring-border hover:text-foreground")}>{l}</Button>
           ))}
         </div>
       </div>

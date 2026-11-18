@@ -761,7 +761,7 @@ html[data-dash-style="tower"] .workspace-sidebar li + li, html[data-dash-style="
 .workspace-content .sales-tower .tower-lamp { position: absolute; right: -36px; bottom: -6px; width: 150px; pointer-events: none; z-index: 1; filter: drop-shadow(0 10px 10px oklch(0 0 0 / 0.5)); }
 .workspace-content .sales-tower .tower-middle, .workspace-content .sales-tower .tower-lower { z-index: 2; }
 .workspace-content .sales-tower .tower-actions { display: flex; flex-wrap: wrap; gap: clamp(12px, 2vw, 26px); margin-top: 26px; padding-top: 18px; border-top: 1px solid oklch(0 0 0 / 0.35); box-shadow: inset 0 1px 0 oklch(1 1 0 / 0.08); }
-.workspace-content .sales-tower .tower-chrome-btn { display: inline-flex; align-items: center; gap: 10px; min-height: 46px; padding: 0 18px; border-radius: 10px; background: url("./assets/tower/chrome.jpg") center/100% 100%, oklch(0.86 0.005 250); color: var(--tw-ink); font: 700 17px "Roboto Slab", serif; border: 1px solid oklch(0.6 0.01 250); box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.9), 0 4px 8px oklch(0 0 0 / 0.45); }
+.workspace-content .sales-tower .tower-chrome-btn { min-height: 46px; padding: 0 18px; font: 700 17px "Roboto Slab", serif; }
 .workspace-content .sales-tower .tower-chrome-btn.big { min-height: 60px; padding: 0 34px; font-size: 20px; }
 .workspace-content .sales-tower button:focus-visible, .workspace-content .sales-tower a:focus-visible { outline: 3px solid oklch(0.8 0.15 85); outline-offset: 2px; }
 @media (max-width: 1100px) { .workspace-content .sales-tower .tower-lamp { display: none; } .workspace-content .sales-tower .tower-lower { grid-template-columns: 1fr 1fr; } .workspace-content .sales-tower .tower-pencup { display: none; } }
@@ -807,6 +807,12 @@ html[data-dash-style="tower"] {
   --font-display: "Roboto Slab", serif;
   --tw-surface-shadow: 0 4px 12px oklch(0 0 0 / 0.3), inset 0 0 0 1px oklch(1 0 0 / 0.65);
   --tw-chrome-edge: oklch(0.62 0.01 250);
+  --tw-control-metal: oklch(0.86 0.005 250);
+  --tw-control-light: oklch(1 0 0 / 0.9);
+  --tw-control-shade: oklch(0 0 0 / 0.45);
+  --tw-control-raised: inset 0 1px 0 var(--tw-control-light), inset 0 -2px 0 var(--tw-chrome-edge), 0 3px 6px var(--tw-control-shade);
+  --tw-control-pressed: inset 0 2px 4px var(--tw-control-shade), inset 0 -1px 0 var(--tw-control-light);
+  --tw-control-selected: linear-gradient(color-mix(in oklab, var(--tw-ink) 18%, transparent), color-mix(in oklab, var(--tw-ink) 8%, transparent));
   --tw-on-wood: var(--tw-cream-ink);
   --destructive: oklch(0.49 0.19 27);
   --destructive-foreground: oklch(0.99 0 0);
@@ -840,10 +846,46 @@ html[data-dash-style="tower"] :is(input:not([type="checkbox"]):not([type="radio"
   background-color: var(--card);
 }
 html[data-dash-style="tower"] .workspace-content > .crm-style-controls { position: relative; z-index: 1; }
-html[data-dash-style="tower"] .paint-primary {
-  background: linear-gradient(var(--tw-navy), var(--tw-navy-2));
-  color: var(--primary-foreground);
+/* One desk-control finish for dashboard actions, CRM commands, filters and portals.
+   Modern retains its existing Button variants; destructive/link/icon tools are not restyled. */
+html[data-dash-style="tower"] :is(.tower-chrome-btn, .crm-desk-control, .crm-tool-surface .paint-primary, [role="dialog"] .paint-primary, [role="alertdialog"] .paint-primary, .dash-style-toggle button) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  height: auto;
+  max-width: 100%;
+  padding-block: 8px;
+  border: 1px solid var(--tw-chrome-edge);
+  border-radius: 6px;
+  background: url("./assets/tower/chrome.jpg") center/100% 100%, var(--tw-control-metal);
+  color: var(--tw-ink);
+  font-family: "Roboto Slab", serif;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-shadow: none;
+  box-shadow: var(--tw-control-raised);
 }
+html[data-dash-style="tower"] :is(.tower-chrome-btn, .crm-desk-control, .crm-tool-surface .paint-primary, [role="dialog"] .paint-primary, [role="alertdialog"] .paint-primary, .dash-style-toggle button):is(:hover, :active, [aria-pressed="true"], [aria-checked="true"]) {
+  background-image: var(--tw-control-selected), url("./assets/tower/chrome.jpg");
+  color: var(--tw-ink);
+}
+html[data-dash-style="tower"] :is(.tower-chrome-btn, .crm-desk-control, .crm-tool-surface .paint-primary, [role="dialog"] .paint-primary, [role="alertdialog"] .paint-primary, .dash-style-toggle button):is(:active, [aria-pressed="true"], [aria-checked="true"]) {
+  border-color: var(--tw-ink);
+  box-shadow: var(--tw-control-pressed);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+html[data-dash-style="tower"] :is(.tower-chrome-btn, .crm-desk-control, .crm-tool-surface .paint-primary, [role="dialog"] .paint-primary, [role="alertdialog"] .paint-primary, .dash-style-toggle button):focus-visible {
+  outline: 3px solid var(--tw-marker-blue);
+  outline-offset: 3px;
+}
+html[data-dash-style="tower"] .dash-style-toggle { gap: 4px; max-width: 100%; }
 html[data-dash-style="tower"] .crm-assistant-sheet {
   border: 8px solid var(--tw-chrome-edge);
   border-image: url("./assets/tower/chrome.jpg") 30 stretch;
