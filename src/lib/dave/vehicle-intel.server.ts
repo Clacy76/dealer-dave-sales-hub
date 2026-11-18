@@ -73,9 +73,15 @@ export async function vehicleIntel(token: string): Promise<VehicleIntel> {
   const candidates = alternativeCandidates(all, seatsOf(sheet));
   const others = candidates.slice(0, DECODE_LIMIT);
   const web=await webSpecs(v,sheet);
-  const otherSheets:{o:Veh;s:SpecSheet|null}[]=[];
   const otherRows=(others??[]) as Veh[];
-  for(let i=0;i<otherRows.length;i+=6)otherSheets.push(...await Promise.all(otherRows.slice(i,i+6).map(async o=>({o,s:await decode(o)}))));
+  // Cached sheets in bulk (one query per 200 ids); only a small per-turn budget of uncached VINs hits NHTSA so replies stay fast.
+  const cached=new Map<string,SpecSheet>();
+  for(let i=0;i<otherRows.length;i+=200){const ids=otherRows.slice(i,i+200).map(o=>o.id);const {data}=await a.from("vehicle_spec_sheets").select("vehicle_id, vin, specs").in("vehicle_id",ids);for(const r of (data??[]) as {vehicle_id:string;vin:string;specs:SpecSheet}[])cached.set(r.vehicle_id+"|"+r.vin,r.specs);}
+  const hit=(o:Veh)=>o.vin?cached.get(o.id+"|"+o.vin.toUpperCase())??null:null;
+  const NEW_DECODES_PER_TURN=6;
+  const fresh=otherRows.filter(o=>!hit(o)&&o.vin&&/^[A-HJ-NPR-Z0-9]{17}$/i.test(o.vin)).slice(0,NEW_DECODES_PER_TURN);
+  const freshSheets=new Map((await Promise.all(fresh.map(async o=>[o.id,await decode(o)] as const))));
+  const otherSheets=otherRows.map(o=>({o,s:hit(o)??freshSheets.get(o.id)??null}));
   const options: InventoryOption[] = otherSheets.map(({ o, s }) => ({ title: [o.year, o.make, o.model, o.trim_level].filter(Boolean).join(" "), body: s?.verified["body"] ?? o.body_style, seats: seatsOf(s), rows: rowsOf(s), link: `/v/${o.public_token}` }));
   let dealerLocalTime: string | null = null;
   try { dealerLocalTime = new Intl.DateTimeFormat("en-US", { timeZone: dl?.timezone || "America/Chicago", weekday: "long", hour: "numeric", minute: "2-digit" }).format(new Date()); } catch { /* ignore */ }
