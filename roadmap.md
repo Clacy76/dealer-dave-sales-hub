@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Nov18 PDF team roster: local text extraction/editable review, tenant-authorized existing roster/invitation RPCs, explicit permissions/emails, 19 focused tests and signed-in desktop/mobile synthetic PDF/no-write verification; automatic build OK, no publishing or real emails. See docs/onboarding/team-roster-pdf-2026-11-18.md; persisted live imports/email delivery not tested.
 - [x] Nov18 signup bridge read-only diagnosis and setup routing repair; authenticated pinned-IP website autofill with review candidates/no-overwrite, 52 focused tests and signed-in real public website/private-URL/mobile checks; no dealership writes/publishing. See docs/provisioning/nov18-signup-autofill-verification.md.
 - [ ] Nov18 signup production completion: blocked by missing shared DIQ_PROVISIONING_SECRET in Platform, sender signed contract/claim-link verification and authorized deployment; Volkswagen owner PENDING. Hosted website peer/TLS support and Sales Tower-specific setup visual check unverified.
 - [x] Nov17 Android scanner follow-up: image-bound guide, full-source rotation fallback, dealer auto-lookup/stale guards and same-camera plate-photo entry; 51 tests exit 0, build OK, signed-in QA 8/8 rotation/orientation cases passed without saves. Physical Android/PWA hardware unverified, no publish; docs/diagnostics/vin-scanner-android-followup-2026-11-17.md.
@@ -97,4 +98,4 @@
 - [x] Fix super admin access denied for Google sign-in
 - [x] Owner/manager/salesperson view switcher on dealer dashboard
 - [x] Clickable Sales Tower tiles (units, goal, appointments, follow-ups)
-- [ ] Sales team roster upload: database part done; file reading, preview screen and links from onboarding/Team still to build (credits ran out)
+- [x] Sales team roster upload: PDF reading/review and Team entry completed; onboarding's Staff invitations link reuses Team (no separate team step). Scanned PDFs need text export; no live import tests.

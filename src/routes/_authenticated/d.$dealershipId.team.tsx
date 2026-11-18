@@ -1,4 +1,5 @@
 import { emailInvitation } from "@/lib/team/invite-email.functions";
+import { RosterImport } from "@/components/team/RosterImport";
 import { pageMeta } from "@/lib/route-meta";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -76,6 +77,8 @@ function Team() {
       <PageHeader title="Sales Team" description="Who can access this dealership, and in what role." />
       {isOwner && <p className="mb-4 text-sm text-muted-foreground">Change someone's role to upgrade or limit what they can do, or deactivate them to remove access. Sales Consultants work leads; Inventory Staff handle stock and stickers; Sales Managers add desking, team and reports; Owners control everything.</p>}
 
+      {canInvite && <RosterImport key={dealershipId} dealershipId={dealershipId} />}
+
       {canInvite && (
         <form onSubmit={invite} className="mb-8 flex flex-wrap items-end gap-3 rounded-lg border bg-card p-5 shadow-card">
           <div className="min-w-56 flex-1 space-y-1.5">
@@ -130,7 +133,7 @@ function Team() {
         <>
           <h2 className="mt-10 mb-3 text-lg font-bold">Invitations</h2>
           <ul className="divide-y rounded-lg border bg-card">
-            {invites.data!.map((i) => {
+            {invites.data?.map((i) => {
               const expired = new Date(i.expires_at) < new Date();
               return (
                 <li key={i.id} className="flex flex-wrap items-center justify-between gap-2 p-4 text-sm">
