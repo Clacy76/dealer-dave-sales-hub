@@ -110,7 +110,7 @@ export function SalesTower({ dealershipId, dealershipName, roles, me, scope }: {
       <div className="tower-titlebar">
         <h1 className="tower-title">{manager ? "The Sales Tower" : "My Sales Desk"}</h1>
         <span className="tower-divider" aria-hidden />
-        <p className="tower-subtitle">{now.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" })} • Let’s put some X’s on the board.</p>
+        <p className="tower-subtitle">Let’s put some X’s on the board.</p>
         <div className="ms-auto flex flex-wrap items-center gap-2">
           {options.length > 1 && <div role="radiogroup" aria-label="View as" className="dash-style-toggle">
             {options.map((o) => <button key={o} type="button" role="radio" aria-checked={vs.view === o} onClick={() => { setViewAs(o); setOpen(null); setView("board"); }}>{VIEW_LABEL[o].replace(" view", "")}</button>)}
