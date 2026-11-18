@@ -14,7 +14,8 @@ export function safeOrigin(origin:string):boolean {
 }
 export function mappedTarget(c:Connection,id:string,url:string):boolean {
  if(!safeOrigin(c.allowed_origin)||!/^[a-zA-Z0-9_-]{1,120}$/.test(id)||!/^[a-zA-Z0-9_-]{1,120}$/.test(c.external_dealer_id))return false;
- if(!c.path_pattern.startsWith('/')||!c.path_pattern.includes('{dealer_id}')||!c.path_pattern.includes('{vehicle_id}'))return false;
+ const native=c.allowed_origin==='https://newlook.dealeriq.co'&&c.external_dealer_id==='18e41ad9-fe06-407b-9533-d02c7c1830b9'&&c.path_pattern==='/v/{vehicle_id}'&&/^[a-z0-9]{8,32}$/.test(id);
+ if(!native&&(!c.path_pattern.startsWith('/')||!c.path_pattern.includes('{dealer_id}')||!c.path_pattern.includes('{vehicle_id}')))return false;
  if(/[\s\\?#@]/.test(url)||/%(2f|5c|2e|00)/i.test(url)||/(^|\/)\.\.?($|\/)/.test(url))return false;
  const expected=c.allowed_origin+c.path_pattern.replaceAll('{dealer_id}',c.external_dealer_id).replaceAll('{vehicle_id}',id);
  try {const u=new URL(url);return u.protocol==='https:'&&u.origin===c.allowed_origin&&url===expected&&u.href===url;}catch{return false;}
