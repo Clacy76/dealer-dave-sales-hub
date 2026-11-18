@@ -9,7 +9,7 @@ type Ctx = { supabase: any; userId: string };
 const uuid = z.string().uuid();
 async function requireManager(c: Ctx, d: string) {
   const { data } = await c.supabase.rpc("is_dealer_manager", { _u: c.userId, _d: d });
-  if (!data) throw new Error("Only owners and sales managers can configure Dave.");
+  if (!data) throw new Error("Only owners and store admins can configure Dave.");
 }
 async function admin() { return (await import("@/integrations/supabase/client.server")).supabaseAdmin as any; }
 async function audit(c: Ctx, d: string, action: string, entity: string, id: string | null, details: object = {}) {

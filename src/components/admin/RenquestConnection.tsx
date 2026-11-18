@@ -39,7 +39,7 @@ export function RenquestConnection() {
     </section>
     <section className="rounded-lg border bg-card p-4">
       <h2 className="mb-2 font-semibold">Supported access</h2>
-      <ul className="mb-4 list-disc pl-5 text-sm"><li>Admin, all dealerships → platform administrator (never owner)</li><li>Manager, one dealership → sales manager at that dealership</li><li>Viewer and other combinations are refused</li></ul>
+      <ul className="mb-4 list-disc pl-5 text-sm"><li>Admin, all dealerships → platform administrator (never owner)</li><li>Manager, one dealership → store admin at that dealership</li><li>Viewer and other combinations are refused</li></ul>
       <h2 className="mb-2 font-semibold">Recent activity</h2>
       {s.events.length === 0 ? <p className="text-sm text-muted-foreground">No activity yet.</p> :
         <ul className="divide-y text-sm">{s.events.map((e) => <li key={e.id} className="flex justify-between py-1"><span>{e.kind} — {e.ok ? "ok" : String((e.detail as Record<string, unknown>)?.["error"] ?? "denied")}</span><span className="text-xs text-muted-foreground">{new Date(e.created_at).toLocaleString()}</span></li>)}</ul>}

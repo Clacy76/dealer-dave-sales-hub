@@ -10,9 +10,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { CollapsiblePanel, PanelPrefsProvider } from "@/components/dashboard/CollapsiblePanel";
 import { Hs36Status, HS36_NAME } from "./Hs36Gift";
+import { ROLE_LABELS } from '@/lib/modules';
 
 const STAGES = [["approved", "Deal approved"], ["sold", "Sold / delivered"]] as const;
-const ROLES = [["owner", "Owner"], ["sales_manager", "Sales manager"], ["consultant", "Sales consultant"]] as const;
+const ROLES = [["owner", ROLE_LABELS.owner], ["sales_manager", ROLE_LABELS.sales_manager], ["consultant", ROLE_LABELS.consultant]] as const;
 
 export function Hs36Program({ dealershipId, me, owner }: { dealershipId: string; me: string; owner: boolean }) {
   const qc = useQueryClient();

@@ -15,7 +15,7 @@ async function requireManager(ctx: Ctx, sourceId: string) {
   if (error || !source) throw new Error("Feed source not found");
   const { data: ok } = await ctx.supabase.rpc("has_dealership_role", { _user_id: ctx.userId, _dealership_id: source.dealership_id, _roles: ["owner", "sales_manager"] });
   const { data: admin } = await ctx.supabase.rpc("has_role", { _user_id: ctx.userId, _role: "platform_admin" });
-  if (!ok && !admin) throw new Error("Only owners and sales managers can manage feeds");
+  if (!ok && !admin) throw new Error("Only owners and store admins can manage feeds");
   return source;
 }
 

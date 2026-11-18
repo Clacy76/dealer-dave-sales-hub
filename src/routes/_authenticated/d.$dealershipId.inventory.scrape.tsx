@@ -37,7 +37,7 @@ function ScrapePage() {
   const mapping = useMemo(() => autoMap(headers), []); // eslint-disable-line react-hooks/exhaustive-deps
   const validated = useMemo(() => validateRows(result?.rows ?? [], mapping), [result, mapping]);
 
-  if (!canEditInventory(roles)) return <p>Only owners, sales managers and inventory staff can scrape inventory.</p>;
+  if (!canEditInventory(roles)) return <p>Only owners, store admins and inventory staff can scrape inventory.</p>;
 
   async function run() {
     const list = urls.map((u) => u.trim()).filter(Boolean);

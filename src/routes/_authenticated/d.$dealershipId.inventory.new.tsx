@@ -26,7 +26,7 @@ function NewVehicle() {
   const { data: locations = [] } = useQuery(locationsQuery(dealershipId));
   const nav = useNavigate();
   const qc = useQueryClient();
-  if (!canEditInventory(roles)) return <p>Only owners, sales managers and inventory staff can add vehicles.</p>;
+  if (!canEditInventory(roles)) return <p>Only owners, store admins and inventory staff can add vehicles.</p>;
   return (
     <>
       <PageHeader title="Add vehicle" description="A VIN or stock number is required. Everything else can be filled in later." action={<Link to="/d/$dealershipId/inventory" params={{ dealershipId }} className="text-sm text-primary hover:underline">Back to inventory</Link>} />

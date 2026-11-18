@@ -33,7 +33,7 @@ function ImportsPage() {
   const qc = useQueryClient();
   const { data: runs = [] } = useQuery(importsQuery(dealershipId));
   const { data: conflicts = [] } = useQuery(conflictsQuery(dealershipId));
-  if (!canEditInventory(roles)) return <p>Only owners, sales managers and inventory staff can view import history.</p>;
+  if (!canEditInventory(roles)) return <p>Only owners, store admins and inventory staff can view import history.</p>;
 
   async function resolve(id: string, status: "resolved" | "dismissed") {
     const { error } = await supabase.from("inventory_conflicts").update({ status, resolved_by: user.id, resolved_at: new Date().toISOString() }).eq("id", id);

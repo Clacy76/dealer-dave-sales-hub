@@ -30,7 +30,7 @@ function OffersPage() {
   return (
     <>
       <PageHeader title="Rates, Incentives & Protection" description="What Dave and your team can offer: rebates, special rates, incentives, giveaways, guarantees and extended warranty programs." />
-      {!canEdit && <p className="mb-4 text-sm text-muted-foreground">View only — owners and sales managers can make changes.</p>}
+      {!canEdit && <p className="mb-4 text-sm text-muted-foreground">View only — owners and store admins can make changes.</p>}
       <Programs dealershipId={dealershipId} canEdit={canEdit} userId={user.id} />
       <Products dealershipId={dealershipId} canEdit={canEdit} userId={user.id} />
     </>

@@ -3,8 +3,8 @@ import type { Database } from "@/integrations/supabase/types";
 export type DealershipRole = Database["public"]["Enums"]["dealership_role"];
 
 export const ROLE_LABELS: Record<DealershipRole, string> = {
-  owner: "Owner / Administrator",
-  sales_manager: "Sales Manager",
+  owner: "Owner",
+  sales_manager: "Admin",
   consultant: "Sales Consultant",
   inventory_staff: "Inventory / Printing",
 };

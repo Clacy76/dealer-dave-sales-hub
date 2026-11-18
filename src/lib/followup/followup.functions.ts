@@ -15,7 +15,7 @@ async function roleOf(c: Ctx, dealershipId: string) {
   if (mem) return "rep" as const;
   throw new Error("No access to this dealership.");
 }
-async function requireManager(c: Ctx, d: string) { if ((await roleOf(c, d)) !== "manager") throw new Error("Only owners and sales managers can change Dave follow-up."); }
+async function requireManager(c: Ctx, d: string) { if ((await roleOf(c, d)) !== "manager") throw new Error("Only owners and store admins can change Dave follow-up."); }
 async function audit(c: Ctx, d: string, action: string, entity: string, entityId: string | null, details: object = {}) {
   await c.supabase.from("audit_events").insert({ dealership_id: d, actor_id: c.userId, action, entity, entity_id: entityId, details });
 }

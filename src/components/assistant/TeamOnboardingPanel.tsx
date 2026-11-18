@@ -20,7 +20,7 @@ export function TeamOnboardingPanel({ dealershipId, roles }: { dealershipId: str
   const invites = useQuery({ ...invitationsQuery(dealershipId), enabled: canInvite });
   const [email, setEmail] = useState(""); const [role, setRole] = useState<DealershipRole>("consultant");
   const [busy, setBusy] = useState(false); const [created, setCreated] = useState<string | null>(null);
-  if (!canInvite) return <p className="text-sm">Only the dealership owner or a sales manager can add teammates. Ask them to invite you from Sales Team.</p>;
+  if (!canInvite) return <p className="text-sm">Only the dealership Owner or Admin can add teammates. Ask them to invite you from Sales Team.</p>;
   const pending = (invites.data ?? []).filter(i => !i.accepted_at && new Date(i.expires_at) > new Date());
   async function create(e: React.FormEvent) {
     e.preventDefault();

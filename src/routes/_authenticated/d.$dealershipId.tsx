@@ -66,7 +66,7 @@ function DealershipLayout() {
     { to: `${base}/m/reports`, label: "Reports", badge: "P12" },
     { to: `${base}/integrations`, label: "Integrations" },
     { to: `${base}/settings`, label: "Settings" },
-    ...(roles.some(r=>r==="owner"||r==="sales_manager")?[{to:`${base}/admin`,label:roles.includes("owner")?"Owner Admin":"Manager Admin"}]:[]),
+    ...(roles.some(r=>r==="owner"||r==="sales_manager")?[{to:`${base}/admin`,label:roles.includes("owner")?"Owner administration":"Admin"}]:[]),
   ];
   return (
     <WorkspaceShell title={dealership.name} subtitle={inventoryOnly(roles) ? "Inventory manager workspace" : "Management workspace"} nav={inventoryOnly(roles) ? nav.filter(n => /\/(inventory|inventory-manager|print|signage)(\/|$)/.test(n.to)) : nav}>

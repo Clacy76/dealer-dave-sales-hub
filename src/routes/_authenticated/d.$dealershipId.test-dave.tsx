@@ -32,7 +32,7 @@ function Page() {
   } });
   const access = useServerFn(qrTestAccess), start = useServerFn(startDaveSession), turn = useServerFn(daveTurn);
   const [checks, setChecks] = useState<Check[]>([]), [running, setRunning] = useState(false);
-  if (!isManager(roles)) return <Denied message="Only owners and sales managers can use Test Dave." />;
+  if (!isManager(roles)) return <Denied message="Only owners and store admins can use Test Dave." />;
   const vehicles = q.data ?? [];
   async function run() {
     setRunning(true); const out: Check[] = []; const push = (c: Check) => { out.push(c); setChecks([...out]); };

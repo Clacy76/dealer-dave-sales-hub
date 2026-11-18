@@ -39,7 +39,7 @@ export function DealershipDaveQr({dealer}:{dealer:string}){
    <label className="block text-sm font-medium">Paper size<select aria-label="Sign paper size" className="block h-10 w-full rounded-md border bg-background px-2" value={design.size} onChange={e=>setDesign({...design,size:e.target.value as SignSize})}>{Object.entries(SIGN_SIZES).map(([k,p])=><option key={k} value={k}>{p.label}</option>)}</select></label>
    {errors.map(e=><p key={e} role="alert" className="text-sm text-destructive">{e}</p>)}
    <Button onClick={setup} disabled={Boolean(errors.length)}><Save/>{sign?'Save sign text':'Create dealership QR'}</Button>{dirty&&<p className="text-sm font-medium">Unsaved changes — save before printing.</p>}</fieldset>
-   {!perms.approve&&<p className="text-sm">Owners and sales managers can create or edit this QR.</p>}
+   {!perms.approve&&<p className="text-sm">Owners and store admins can create or edit this QR.</p>}
    <div className="space-y-2 border-t pt-3 text-sm"><p><b>Status:</b> {live?'Active':'Not set up'} · {d?.cfg?.test_only??true?'TEST mode (chats/leads labeled TEST)':'Live mode'}</p>
    {live&&perms.approve&&<Button size="sm" variant="outline" onClick={()=>setTest(!(d?.cfg?.test_only??true))}>{d?.cfg?.test_only?'Switch to live customers':'Switch back to TEST mode'}</Button>}
    {!confirmedOrigin&&<div className="space-y-2"><p className="font-medium">Published address needed before printing (never a preview link).</p>{roles.includes('owner')?<><Input aria-label="Published address" value={origin} onChange={e=>setOrigin(e.target.value)}/><Button size="sm" onClick={()=>saveOrigin(true)}>I confirm this address serves DealerIQ</Button></>:<p>Ask the owner to confirm the published address.</p>}</div>}</div>

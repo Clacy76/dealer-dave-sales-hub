@@ -16,6 +16,7 @@ import { invitationsQuery, teamQuery } from "@/lib/queries";
 import { useWorkspace } from "@/lib/use-workspace";
 import { inviteLink } from "@/lib/team/invite-link";
 import { ROLE_LABELS, isManager, type DealershipRole } from "@/lib/modules";
+import {assignableTeamRoles,canManageTeamMember} from '@/lib/team/access';
 
 export const Route = createFileRoute("/_authenticated/d/$dealershipId/team")({
   head: () => pageMeta("Sales Team — DealerIQ Sales Hub", "Manage dealership team access and invitation links."),
@@ -55,7 +56,7 @@ function Team() {
     qc.invalidateQueries({ queryKey: ["invitations", dealershipId] });
   }
 
-  // Server RPC enforces owner-only, no self-change, and keeps at least one active owner; it also writes the audit row.
+  // RPC independently enforces store scope, protected owners, no self-change and audit history.
   async function changeMember(m: { id: string; role: DealershipRole; active: boolean; profile?: { full_name: string | null; email: string | null } | null | undefined }, role: DealershipRole, active: boolean) {
     const who = m.profile?.full_name || m.profile?.email || "this team member";
     const what = !active ? `Remove ${who}'s access? Their history is kept.` : !m.active ? `Restore ${who}'s access as ${ROLE_LABELS[role]}?` : `Change ${who} from ${ROLE_LABELS[m.role]} to ${ROLE_LABELS[role]}?`;
@@ -75,7 +76,7 @@ function Team() {
   return (
     <>
       <PageHeader title="Sales Team" description="Who can access this dealership, and in what role." />
-      {isOwner && <p className="mb-4 text-sm text-muted-foreground">Change someone's role to upgrade or limit what they can do, or deactivate them to remove access. Sales Consultants work leads; Inventory Staff handle stock and stickers; Sales Managers add desking, team and reports; Owners control everything.</p>}
+      {canInvite && <p className="mb-4 text-sm text-muted-foreground">Sales Consultants work leads; Inventory / Printing handles stock and stickers; Admin runs store operations and manages non-owner staff. Owner retains ownership and owner-only controls. Store permissions never grant platform Super Admin access. Job titles are separate from app permissions.</p>}
 
       {canInvite && <RosterImport key={dealershipId} dealershipId={dealershipId} />}
 
@@ -102,23 +103,23 @@ function Team() {
       <div className="overflow-x-auto rounded-lg border bg-card">
         <table className="w-full text-sm">
           <thead className="border-b bg-muted text-left text-muted-foreground">
-            <tr><th className="p-3">Name</th><th className="p-3">Role</th><th className="p-3">Status</th>{isOwner && <th className="p-3" />}</tr>
+            <tr><th className="p-3">Name</th><th className="p-3">Role</th><th className="p-3">Status</th>{canInvite && <th className="p-3" />}</tr>
           </thead>
           <tbody>
             {team.isLoading && <tr><td className="p-3 text-muted-foreground" colSpan={4}>Loading…</td></tr>}
             {team.data?.map((m) => (
               <tr key={m.id} className="border-b last:border-0">
                 <td className="p-3"><div className="font-medium">{m.profile?.full_name ?? "—"}</div><div className="text-muted-foreground">{m.profile?.email}</div></td>
-                <td className="p-3">{isOwner && m.user_id !== user.id ? (
+                <td className="p-3">{canManageTeamMember(roles,user.id,m)&&!(roles.includes('sales_manager')&&!isOwner&&team.data?.some(o=>o.user_id===m.user_id&&o.role==='owner')) ? (
                   <select aria-label={`Role for ${m.profile?.email ?? "team member"}`} value={m.role} onChange={(e) => changeMember(m, e.target.value as DealershipRole, m.active)}
                     className="h-9 rounded-md border border-input bg-background px-2 text-sm">
-                    {(Object.keys(ROLE_LABELS) as DealershipRole[]).map((r) => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}
+                    {assignableTeamRoles(roles).map((r) => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}
                   </select>
                 ) : ROLE_LABELS[m.role]}</td>
                 <td className="p-3">{m.active ? <Badge className="bg-success text-success-foreground">Active</Badge> : <Badge variant="secondary">Deactivated</Badge>}</td>
-                {isOwner && (
+                {canInvite && (
                   <td className="p-3 text-right">
-                    {m.user_id !== user.id && (
+                    {canManageTeamMember(roles,user.id,m)&&!(roles.includes('sales_manager')&&!isOwner&&team.data?.some(o=>o.user_id===m.user_id&&o.role==='owner')) && (
                       <Button size="sm" variant="ghost" onClick={() => changeMember(m, m.role, !m.active)}>{m.active ? "Deactivate" : "Reactivate"}</Button>
                     )}
                   </td>

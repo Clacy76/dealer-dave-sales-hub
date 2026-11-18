@@ -144,7 +144,7 @@ function ApprovalPanel({ manager, pencil, onDecide }: { manager: boolean; pencil
           <Button onClick={() => onDecide("approved", note || null)}>Approve</Button>
           <Button variant="outline" onClick={() => onDecide("declined", note || null)}>Decline</Button>
         </div>
-      ) : <p className="mt-2 text-sm">A sales manager or owner must approve or decline. Pencils are locked meanwhile.</p>}
+      ) : <p className="mt-2 text-sm">A store admin or owner must approve or decline. Pencils are locked meanwhile.</p>}
     </div>
   );
 }

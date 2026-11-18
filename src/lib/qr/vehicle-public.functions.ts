@@ -23,7 +23,7 @@ export const qrVehicleDetails = createServerFn({ method: "GET" })
     return publicVehicleView(v, urls);
   });
 
-/** Signed-in staff test mode: only owners/sales managers of THIS vehicle's dealership. RLS hides other dealers' vehicles. */
+/** Signed-in staff test mode: only owners/store admins of THIS vehicle's dealership. RLS hides other dealers' vehicles. */
 export const qrTestAccess = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) => z.object({ token: z.string().max(40) }).parse(d))

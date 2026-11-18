@@ -63,7 +63,7 @@ function ImportPage() {
   const photos = photoColumns(headers);
 
   if (dealerSync && !roles.includes("owner")) return <p>Only the dealership owner can approve a DealerSync import.</p>;
-  if (!canEditInventory(roles)) return <p>Only owners, sales managers and inventory staff can import inventory.</p>;
+  if (!canEditInventory(roles)) return <p>Only owners, store admins and inventory staff can import inventory.</p>;
 
   async function onFile(f: File | undefined) {
     if (!f) return;

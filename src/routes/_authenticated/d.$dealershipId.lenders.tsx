@@ -67,7 +67,7 @@ function Lenders() {
           <div className="space-y-1 sm:col-span-3"><Label htmlFor="notes">Program notes (tiers, max advance, stipulations)</Label><Textarea id="notes" name="notes" maxLength={2000} rows={2} /></div>
           <div><Button type="submit">Add lender</Button></div>
         </form>
-      ) : <p className="mb-4 text-sm text-muted-foreground">Only owners and sales managers can add or change lenders.</p>}
+      ) : <p className="mb-4 text-sm text-muted-foreground">Only owners and store admins can add or change lenders.</p>}
       <div className="grid gap-3 md:grid-cols-2">
         {(lenders.data ?? []).map((l) => (
           <div key={l.id} className={`rounded-lg border bg-card p-4 ${l.active ? "" : "opacity-60"}`}>

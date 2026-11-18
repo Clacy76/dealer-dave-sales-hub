@@ -14,7 +14,7 @@ export const Route = createFileRoute("/_authenticated/d/$dealershipId/dave")({
 function Page() {
   const { dealershipId } = Route.useParams();
   const { roles } = useWorkspace(dealershipId);
-  if (!isManager(roles)) return <Denied message="Only owners and sales managers can configure Dave." />;
+  if (!isManager(roles)) return <Denied message="Only owners and store admins can configure Dave." />;
   return (
     <>
       <PageHeader eyebrow="Dave" title="Agent Studio" description="Set how Dave talks, which sales steps he follows, and test every change before publishing." />

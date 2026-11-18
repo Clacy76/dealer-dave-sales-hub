@@ -15,7 +15,7 @@ export const emailInvitation = createServerFn({ method: "POST" })
     if (error || !inv) return { ok: false as const, message: "Invitation not found or you can't manage it." };
     if (inv.accepted_at) return { ok: false as const, message: "This invitation was already accepted." };
     const { data: mine } = await supabase.from("memberships").select("role").eq("user_id", userId).eq("dealership_id", inv.dealership_id).eq("active", true);
-    if (!mine?.some((m) => m.role === "owner" || m.role === "sales_manager")) return { ok: false as const, message: "Only owners and sales managers can send invitations." };
+    if (!mine?.some((m) => m.role === "owner" || m.role === "sales_manager")) return { ok: false as const, message: "Only owners and store admins can send invitations." };
     const { data: me } = await supabase.from("profiles").select("full_name").eq("id", userId).maybeSingle();
     const { sendTemplateEmail } = await import("@/lib/email-templates/send-email");
     try {

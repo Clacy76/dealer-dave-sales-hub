@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useWorkspace } from "@/lib/use-workspace";
-import { isManager } from "@/lib/modules";
+import { isManager, ROLE_LABELS } from "@/lib/modules";
 import { teamQuery } from "@/lib/queries";
 
 export const Route = createFileRoute("/_authenticated/d/$dealershipId/alerts")({
@@ -31,7 +31,7 @@ function AlertRouting() {
   const [mode, setMode] = useState<keyof typeof MODES>("pool"); const [pool, setPool] = useState<string[]>([]);
   const [esc, setEsc] = useState(15); const [thr, setThr] = useState(30);
   useEffect(() => { if (s.data) { setMode(s.data.routing as keyof typeof MODES); setPool(s.data.pool_user_ids); setEsc(s.data.escalate_minutes); setThr(s.data.qr_throttle_minutes); } }, [s.data]);
-  if (!isManager(roles)) return <p className="text-muted-foreground">Only owners and sales managers can change alert routing.</p>;
+  if (!isManager(roles)) return <p className="text-muted-foreground">Only owners and store admins can change alert routing.</p>;
   const save = async () => {
     const { error } = await supabase.from("alert_settings").upsert({ dealership_id: dealershipId, routing: mode, pool_user_ids: pool, escalate_minutes: esc, qr_throttle_minutes: thr, updated_at: new Date().toISOString() });
     if (error) toast.error(error.message); else { toast.success("Alert routing saved"); qc.invalidateQueries({ queryKey: ["alert-settings", dealershipId] }); }
@@ -48,7 +48,7 @@ function AlertRouting() {
           ))}
           <h3 className="pt-2 text-sm font-bold">On-duty pool (BDC / floor)</h3>
           <ul className="space-y-1">{people.map((m) => (
-            <li key={m.user_id}><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={pool.includes(m.user_id)} onChange={(e) => setPool(e.target.checked ? [...pool, m.user_id] : pool.filter((x) => x !== m.user_id))} />{m.profile?.full_name || m.profile?.email || "Teammate"} <span className="text-xs text-muted-foreground">{m.role.replace("_", " ")}</span></label></li>
+            <li key={m.user_id}><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={pool.includes(m.user_id)} onChange={(e) => setPool(e.target.checked ? [...pool, m.user_id] : pool.filter((x) => x !== m.user_id))} />{m.profile?.full_name || m.profile?.email || "Teammate"} <span className="text-xs text-muted-foreground">{ROLE_LABELS[m.role]}</span></label></li>
           ))}</ul>
           <p className="text-xs text-muted-foreground">If the pool is empty, managers receive the alert. Alerts are never sent to every salesperson.</p>
         </section>

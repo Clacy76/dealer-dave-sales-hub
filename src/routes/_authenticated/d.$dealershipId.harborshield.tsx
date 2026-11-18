@@ -12,7 +12,7 @@ export const Route = createFileRoute("/_authenticated/d/$dealershipId/harborshie
 function Page() {
   const { dealershipId } = Route.useParams();
   const { user, roles } = useWorkspace(dealershipId);
-  if (!isManager(roles)) return <Denied message="Only owners and sales managers can view the HarborShield program." />;
+  if (!isManager(roles)) return <Denied message="Only owners and store admins can view the HarborShield program." />;
   return (
     <>
       <PageHeader eyebrow="Customer retention" title="HarborShield ThreeSixty" description="Gift customers a HarborShield ThreeSixty invitation at delivery. They decide whether to join and what to share. Membership is never marketing permission." />

@@ -10,7 +10,7 @@ export const monthEndAudience = createServerFn({ method: 'POST' })
     const sb = context.supabase;
     const d = data.dealershipId;
     const manager = await sb.rpc('is_dealer_manager', { _u: context.userId, _d: d });
-    if (manager.error || manager.data !== true) throw new Error('Only dealership owners and sales managers can review Month-End Push.');
+    if (manager.error || manager.data !== true) throw new Error('Only dealership owners and store admins can review Month-End Push.');
     // Bounded full snapshots: a truncated review fails closed instead of reporting a false audience count.
     const [enrollments, customers, consents, conversations, deals, touches] = await Promise.all([
       sb.from('followup_enrollments').select('customer_id,status,stop_reason').eq('dealership_id', d).limit(1000),
