@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -24,7 +24,7 @@ const dayWord = (s: string) => { const d = new Date(s); const t = new Date(); co
 const daysSince = (s: string) => Math.max(0, Math.floor((Date.now() - new Date(s).getTime()) / 864e5));
 
 /** Optional "Sales Tower" dashboard. Every read runs under RLS as the signed-in user; salespeople are additionally filtered to their own records. */
-export function SalesTower({ dealershipId, dealershipName, roles, me, scope, toggle }: { dealershipId: string; dealershipName: string; roles: DealershipRole[]; me: string; scope: "c" | "d"; toggle: React.ReactNode }) {
+export function SalesTower({ dealershipId, dealershipName, roles, me, scope }: { dealershipId: string; dealershipName: string; roles: DealershipRole[]; me: string; scope: "c" | "d" }) {
   const realManager = isManager(roles);
   const now = new Date();
   const qc = useQueryClient();
@@ -43,9 +43,6 @@ export function SalesTower({ dealershipId, dealershipName, roles, me, scope, tog
   const assistant = useAssistantName();
   const openAssistant = useOpenAssistant();
   const team = useQuery({ ...teamQuery(dealershipId), enabled: realManager });
-
-  // Skin the surrounding workspace (leather navigation, chrome toolbar, walnut desk) only while this view is shown.
-  useEffect(() => { const el = document.documentElement; el.setAttribute("data-dash-style", "tower"); return () => el.removeAttribute("data-dash-style"); }, []);
 
   const q = useQuery({
     queryKey: ["sales-tower", dealershipId, who, manager, period.y, period.m],
@@ -118,7 +115,6 @@ export function SalesTower({ dealershipId, dealershipName, roles, me, scope, tog
             <option value={me}>Me</option>
             {goalPeople.filter((m) => m.user_id !== me).map((m) => <option key={m.user_id} value={m.user_id}>{m.profile?.full_name || m.profile?.email || "Team member"}</option>)}
           </select>}
-          {toggle}
         </div>
       </div>
       <p className="sr-only">{dealershipName}</p>
@@ -262,14 +258,6 @@ export function SalesTower({ dealershipId, dealershipName, roles, me, scope, tog
         {canPrintInventory(roles) && <Link to="/d/$dealershipId/print" params={{ dealershipId }} className="tower-chrome-btn big"><QrCode className="size-6" />Print QR</Link>}
         <Link to={scope === "d" ? "/d/$dealershipId/inventory" : "/c/$dealershipId/inventory"} params={{ dealershipId }} className="tower-chrome-btn big"><Car className="size-6" />View Inventory</Link>
       </nav>
-    </div>
-  );
-}
-
-export function DashboardThemeToggle({ value, onChange }: { value: "modern" | "tower"; onChange: (v: "modern" | "tower") => void }) {
-  return (
-    <div role="radiogroup" aria-label="Dashboard style" className="dash-style-toggle">
-      {(["modern", "tower"] as const).map((v) => <button key={v} type="button" role="radio" aria-checked={value === v} onClick={() => onChange(v)}>{v === "modern" ? "Modern" : "Sales Tower"}</button>)}
     </div>
   );
 }

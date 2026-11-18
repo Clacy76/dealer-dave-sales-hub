@@ -1,5 +1,5 @@
 import { useT, usePrefs } from "@/lib/i18n";
-import { SalesTower, DashboardThemeToggle } from "@/components/tower/SalesTower";
+import { SalesTower } from "@/components/tower/SalesTower";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState, type ComponentType } from "react";
@@ -71,18 +71,16 @@ function Home() {
   const t = useT();
   const greet = hour < 12 ? t("home.morning") : hour < 17 ? t("home.afternoon") : t("home.evening");
 
-  const { prefs, update } = usePrefs();
+  const { prefs } = usePrefs();
   const style = prefs.dashboardTheme ?? "modern";
-  const toggle = <DashboardThemeToggle value={style} onChange={(v) => update({ dashboardTheme: v })} />;
   if (style === "tower") return (
     <div className="pb-24">
-      <SalesTower toggle={toggle} dealershipId={dealershipId} dealershipName={dealership?.name ?? "Dealership"} roles={roles} me={user.id} scope="c" />
+      <SalesTower dealershipId={dealershipId} dealershipName={dealership?.name ?? "Dealership"} roles={roles} me={user.id} scope="c" />
     </div>
   );
   return (
     <div className="dashboard-home editorial-home mx-auto max-w-[1400px] space-y-6 pb-24">
       <header className="flex flex-wrap items-end justify-between gap-4 pt-3">
-        <div className="flex justify-end">{toggle}</div>
         <div>
           <p className="text-xs font-medium text-muted-foreground">DealerIQ 2.0 · {dealership?.name ?? "Salesperson"}</p>
           <h1 className="mt-2 font-display text-3xl font-semibold">{greet}{d?.name ? `, ${d.name}` : ""}!</h1>

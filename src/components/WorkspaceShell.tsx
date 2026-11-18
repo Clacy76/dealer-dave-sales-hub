@@ -17,6 +17,8 @@ const ICONS: Record<string, typeof Gauge> = { "AI Team": UsersRound, "My Day": G
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { DashboardThemeToggle } from "@/components/tower/DashboardThemeToggle";
+import { useCrmAppearance } from "@/lib/crm-appearance";
 
 export type NavItem = { to: string; label: string; badge?: string | undefined };
 
@@ -37,7 +39,9 @@ export function WorkspaceShell({ title, subtitle, nav, children }: { title: stri
   const home = nav.find((n) => n.label === "Dashboard")?.to ?? nav[0]?.to ?? "/dashboard";
   const photoCanvas = pathname.replace(/\/$/, "") === home.replace(/\/$/, "") && /^\/(?:c|d)\/[0-9a-f-]{36}\/?$/.test(pathname);
   const dealershipId = /^\/(?:c|d)\/([0-9a-f-]{36})/.exec(pathname)?.[1];
-  const { t, nav: navT, setDealerPalette } = usePrefs();
+  const { t, nav: navT, setDealerPalette, prefs, update } = usePrefs();
+  const style = prefs.dashboardTheme ?? "modern";
+  useCrmAppearance(style);
   const dealer = useQuery({ ...dealershipQuery(dealershipId ?? ""), enabled: !!dealershipId });
   const brand = dealer.data?.brand_palette ?? null;
   useEffect(() => { if (dealer.isSuccess) setDealerPalette(brand); }, [dealer.isSuccess, brand, setDealerPalette]);
@@ -106,7 +110,7 @@ export function WorkspaceShell({ title, subtitle, nav, children }: { title: stri
   );
 
   return (
-    <div className="workspace-frame min-h-screen">
+    <div className="workspace-frame min-h-screen" data-crm-style={style}>
       <header dir="ltr" className="workspace-toolbar sticky top-0 z-30 flex min-h-16 items-center gap-2 px-3 sm:px-5">
         <svg className="workspace-ribbon-curve" viewBox="0 0 240 26" preserveAspectRatio="none" aria-hidden="true">
           <path className="workspace-ribbon-fill" d="M0 0 H240 C178 0 92 20 0 20 Z" />
@@ -139,7 +143,10 @@ export function WorkspaceShell({ title, subtitle, nav, children }: { title: stri
         {photoCanvas && <div className="dashboard-canvas-photo" aria-hidden="true">
           <img src={canvasShowroom} alt="" width={1536} height={1024} decoding="async" fetchPriority="high" />
         </div>}
-        <main className="workspace-content mx-auto max-w-7xl p-4 pb-28 md:px-7 md:py-6 md:pb-28">{children}</main>
+        <main className={cn("workspace-content mx-auto max-w-7xl p-4 pb-28 md:px-7 md:py-6 md:pb-28", !photoCanvas && "crm-tool-surface")}>
+          <div className="crm-style-controls mb-4 flex flex-wrap justify-end"><DashboardThemeToggle value={style} onChange={(v) => update({ dashboardTheme: v })} /></div>
+          {children}
+        </main>
       </div>
       </div>
     </div>

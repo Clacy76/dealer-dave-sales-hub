@@ -8,7 +8,7 @@ import { ExecutiveAssistant } from "@/components/assistant/ExecutiveAssistant";
 import { CustomerActivity } from "@/components/home/CustomerActivity";
 import { ArrangeableDashboard } from "@/components/home/ArrangeableDashboard";
 import { useT, usePrefs } from "@/lib/i18n";
-import { SalesTower, DashboardThemeToggle } from "@/components/tower/SalesTower";
+import { SalesTower } from "@/components/tower/SalesTower";
 import { RecentActivity } from "@/components/activity/RecentActivity";
 import { useWorkspace } from "@/lib/use-workspace";
 import { isManager } from "@/lib/modules";
@@ -48,12 +48,11 @@ function Dashboard() {
     { label: "Open leads", value: counts.data?.leads },
   ];
 
-  const { prefs, update } = usePrefs();
+  const { prefs } = usePrefs();
   const style = prefs.dashboardTheme ?? "modern";
-  const toggle = <DashboardThemeToggle value={style} onChange={(v) => update({ dashboardTheme: v })} />;
   if (style === "tower") return (
     <div className="pb-24">
-      <SalesTower toggle={toggle} dealershipId={dealershipId} dealershipName={dealership?.name ?? "Dealership"} roles={roles} me={user.id} scope="d" />
+      <SalesTower dealershipId={dealershipId} dealershipName={dealership?.name ?? "Dealership"} roles={roles} me={user.id} scope="d" />
     </div>
   );
   return (
@@ -64,7 +63,6 @@ function Dashboard() {
             <button type="button" role="radio" aria-checked>{roles.includes("owner") ? "Owner / Manager" : "Manager"}</button>
             <Link to="/c/$dealershipId" params={{ dealershipId }} role="radio" aria-checked={false}>Salesperson</Link>
           </div>
-          {toggle}
         </div>
         <p className="text-xs text-muted-foreground">DealerIQ 2.0 · {dealership?.name}</p>
         <h1 className="mt-2 text-3xl font-semibold">{t("nav.dashboard")}</h1>
