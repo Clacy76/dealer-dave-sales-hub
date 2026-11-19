@@ -19,8 +19,8 @@ export function HandoffControls({ dealershipId, customerId, label = "Handoff" }:
       <DialogTrigger asChild><Button size="sm" variant="outline"><Handshake className="mr-1 size-4" />{label}</Button></DialogTrigger>
       <DialogContent className="max-w-lg">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2"><Handshake className="size-5 text-primary" />Dave → salesperson handoff</DialogTitle>
-          <DialogDescription>Request a human, accept it, and see what Dave and the customer have said. Every step is logged.</DialogDescription>
+          <DialogTitle className="flex items-center gap-2"><Handshake className="size-5 text-primary" />D.A.I.V.E. → salesperson handoff</DialogTitle>
+          <DialogDescription>Request a human, accept it, and see what D.A.I.V.E. and the customer have said. Every step is logged.</DialogDescription>
         </DialogHeader>
         {open && <HandoffBody dealershipId={dealershipId} customerId={customerId} />}
       </DialogContent>
@@ -72,21 +72,21 @@ export function HandoffBody({ dealershipId, customerId }: { dealershipId: string
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
         <Badge variant={st === "requested" ? "destructive" : st === "none" ? "secondary" : "default"}>{STATUS[st]}</Badge>
-        {conv && <Badge variant="outline">{conv.handler === "dave" ? "Dave is handling" : "Staff is handling"}</Badge>}
+        {conv && <Badge variant="outline">{conv.handler === "dave" ? "D.A.I.V.E. is handling" : "Staff is handling"}</Badge>}
         {st === "requested" && conv?.handoff_sla_due_at && <span className="text-xs text-muted-foreground">Reply by {new Date(conv.handoff_sla_due_at).toLocaleTimeString()}</span>}
       </div>
       {conv?.handoff_reason && <p className="text-sm"><b>Reason:</b> {conv.handoff_reason}</p>}
       <div className="max-h-56 space-y-2 overflow-y-auto rounded-md border bg-muted/30 p-3" aria-label="Conversation context">
         <p className="flex items-center gap-1 text-xs font-semibold uppercase text-muted-foreground"><MessageSquare className="size-3" />Recent conversation</p>
         {(q.data?.msgs ?? []).map((m) => (
-          <p key={m.id} className="text-sm"><span className="font-medium capitalize">{m.kind === "dave" ? "Dave" : m.kind}:</span> {m.body}</p>
+          <p key={m.id} className="text-sm"><span className="font-medium capitalize">{m.kind === "dave" ? "D.A.I.V.E." : m.kind}:</span> {m.body}</p>
         ))}
         {!q.data?.msgs.length && <p className="text-sm text-muted-foreground">No messages yet.</p>}
       </div>
       {(st === "none" || st === "acknowledged") && (
         <div className="flex gap-2">
           <Input aria-label="Handoff reason" placeholder="Reason (optional), e.g. ready for test drive" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} />
-          <Button disabled={busy} onClick={request}><BellRing className="mr-1 size-4" />Request handoff from Dave</Button>
+          <Button disabled={busy} onClick={request}><BellRing className="mr-1 size-4" />Request handoff from D.A.I.V.E.</Button>
         </div>
       )}
       {st === "requested" && <Button disabled={busy} onClick={accept}><CheckCircle2 className="mr-1 size-4" />Accept handoff</Button>}

@@ -11,7 +11,7 @@ import { HandoffQueue } from "@/components/crm/HandoffQueue";
 import { PanelPrefsProvider } from "@/components/dashboard/CollapsiblePanel";
 
 export const Route = createFileRoute("/_authenticated/c/$dealershipId/handoffs")({
-  head: () => pageMeta("Dave handoffs — DealerIQ", "Customers who asked Dave for a salesperson: claim, read the history and acknowledge."),
+  head: () => pageMeta("D.A.I.V.E. handoffs — DealerIQ", "Customers who asked D.A.I.V.E. for a salesperson: claim, read the history and acknowledge."),
   component: Handoffs,
 });
 
@@ -27,7 +27,7 @@ function Handoffs() {
   const queue = q.data ?? [];
   return (
     <div className="mx-auto max-w-3xl">
-      <PageHeader eyebrow="Salesperson" title="Dave handoffs" description="Claim a waiting customer, read the conversation, then acknowledge." />
+      <PageHeader eyebrow="Salesperson" title="D.A.I.V.E. handoffs" description="Claim a waiting customer, read the conversation, then acknowledge." />
       <PanelPrefsProvider userId={me}>
         <HandoffQueue dealershipId={dealershipId} queue={queue} now={now} me={me} manager={isManager(roles)} people={people} nameOf={nameOf}
           onChange={() => qc.invalidateQueries({ queryKey: ["handoff-page", dealershipId] })} toAck={queue.filter((h) => h.status === "claimed" && h.claimed_by === me && !h.ack_at)} />

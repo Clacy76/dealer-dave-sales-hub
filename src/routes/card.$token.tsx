@@ -68,7 +68,7 @@ function CardPage() {
               <div><Label htmlFor="phone">Phone</Label><Input id="phone" name="phone" type="tel" maxLength={40} /></div>
               <div><Label htmlFor="email">Email</Label><Input id="email" name="email" type="email" maxLength={200} /></div>
               <div><Label htmlFor="message">What are you looking for?</Label><Textarea id="message" name="message" maxLength={1000} rows={2} /></div>
-              <label className="flex items-start gap-2 text-xs"><input type="checkbox" name="consent" className="mt-0.5" aria-label="I agree to be contacted" />I agree to share my request and the recent Dave conversation with {card.display_name} at {card.dealership_name} for contact about this inquiry. No unrelated marketing or automatic texts.</label>
+              <label className="flex items-start gap-2 text-xs"><input type="checkbox" name="consent" className="mt-0.5" aria-label="I agree to be contacted" />I agree to share my request and the recent D.A.I.V.E. conversation with {card.display_name} at {card.dealership_name} for contact about this inquiry. No unrelated marketing or automatic texts.</label>
               {err && <p role="alert" className="text-sm text-destructive">{err}</p>}
               <Button type="submit" className="w-full" disabled={busy}>{busy ? "Sending…" : "Send"}</Button>
             </form>

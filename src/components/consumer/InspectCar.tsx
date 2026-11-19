@@ -34,7 +34,7 @@ export function InspectCar({ principal, signedIn, cars, store: storeProp, audien
   const dealer = audience === 'dealer'; const store = storeProp ?? deviceStore(principal);
   const [list, setList] = useState<Inspection[]>([]), [cur, setCur] = useState<Inspection | null>(null), [view, setView] = useState<'home' | 'edit' | 'report' | 'compare'>('home');
   const [busy, setBusy] = useState(''), [notice, setNotice] = useState(''), [consent, setConsent] = useState(false), [area, setArea] = useState<AreaId>('body'), [pick, setPick] = useState<string[]>([]);
-  const [chat, setChat] = useState<{ role: 'You' | 'Dave'; text: string }[]>([]), [q, setQ] = useState(''), [speak, setSpeak] = useState(false);
+  const [chat, setChat] = useState<{ role: 'You' | 'D.A.I.V.E.'; text: string }[]>([]), [q, setQ] = useState(''), [speak, setSpeak] = useState(false);
   const cam = useRef<HTMLInputElement>(null), gal = useRef<HTMLInputElement>(null), sticker = useRef<HTMLInputElement>(null), who = useRef(principal); who.current = principal;
   const assess = useServerFn(assessInspection), ask = useServerFn(inspectionDave), decode = useServerFn(decodeVin), extract = useServerFn(extractSticker); const sendRef = useRef<(t: string) => void>(() => {}); const dict = useDictation(setQ, { autoStopMs: 1800, onFinal: t => sendRef.current(t) });
 
@@ -86,10 +86,10 @@ export function InspectCar({ principal, signedIn, cars, store: storeProp, audien
   async function share(i: Inspection) { const text = reportText(i); try { if (navigator.share) await navigator.share({ title: `Inspection — ${vehicleLabel(i.vehicle)}`, text }); else { await navigator.clipboard.writeText(text); setNotice('Report copied. You choose who receives it — nothing is sent to a dealership.'); } } catch { /* cancelled */ } }
   sendRef.current = t => void send(t);
   async function send(spoken?: string) {
-    const said = (spoken ?? q).trim(); if (!cur?.assessment || !said) return; if (!signedIn) { setNotice('Sign in to ask Dave about your report.'); return; }
+    const said = (spoken ?? q).trim(); if (!cur?.assessment || !said) return; if (!signedIn) { setNotice('Sign in to ask D.A.I.V.E. about your report.'); return; }
     const text = said; dict.stop?.(); setQ(''); const history = chat.slice(-12); setChat(c => [...c, { role: 'You', text }]); setBusy('ask');
-    try { const r = await ask({ data: { vehicle: cur.vehicle, assessment: cur.assessment, question: text, history } }); const reply = r.reply ?? r.error ?? 'No answer.'; setChat(c => [...c, { role: 'Dave', text: reply }]); if (r.reply && speak && window.speechSynthesis) { window.speechSynthesis.cancel(); window.speechSynthesis.speak(new SpeechSynthesisUtterance(r.reply)); } }
-    catch { setChat(c => [...c, { role: 'Dave', text: 'I could not answer right now. Your report is unchanged.' }]); } finally { setBusy(''); }
+    try { const r = await ask({ data: { vehicle: cur.vehicle, assessment: cur.assessment, question: text, history } }); const reply = r.reply ?? r.error ?? 'No answer.'; setChat(c => [...c, { role: 'D.A.I.V.E.', text: reply }]); if (r.reply && speak && window.speechSynthesis) { window.speechSynthesis.cancel(); window.speechSynthesis.speak(new SpeechSynthesisUtterance(r.reply)); } }
+    catch { setChat(c => [...c, { role: 'D.A.I.V.E.', text: 'I could not answer right now. Your report is unchanged.' }]); } finally { setBusy(''); }
   }
 
   const Notice = notice ? <p role="status" className="mb-4 rounded-md border border-border bg-accent p-3 text-sm">{notice}</p> : null;
@@ -137,7 +137,7 @@ export function InspectCar({ principal, signedIn, cars, store: storeProp, audien
       {a.limitations.length > 0 && <section><h3 className="mb-2 font-semibold">Limitations</h3><ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">{a.limitations.map((m, i) => <li key={i}>{m}</li>)}</ul></section>}
       <p className="text-xs text-muted-foreground">{ESTIMATE_NOTICE}</p>
       <section className="rounded-md border border-border bg-card p-4"><div className="flex items-center justify-between"><h3 className="font-semibold">Ask D.A.I.V.E. about this report</h3><Button size="sm" variant={speak ? 'default' : 'ghost'} aria-pressed={speak} onClick={() => { setSpeak(!speak); window.speechSynthesis?.cancel(); }}><Volume2 />Read aloud</Button></div>
-        <div className="mt-3 max-h-72 space-y-2 overflow-y-auto">{chat.map((m, i) => <p key={i} className={`whitespace-pre-wrap rounded-md p-2 text-sm ${m.role === 'You' ? 'ml-8 bg-primary/10' : 'mr-8 bg-muted'}`}><b>{m.role === 'Dave' ? 'D.A.I.V.E.' : 'You'}:</b> {m.text}</p>)}{busy === 'ask' && <p className="text-sm text-muted-foreground">Thinking…</p>}</div>
+        <div className="mt-3 max-h-72 space-y-2 overflow-y-auto">{chat.map((m, i) => <p key={i} className={`whitespace-pre-wrap rounded-md p-2 text-sm ${m.role === 'You' ? 'ml-8 bg-primary/10' : 'mr-8 bg-muted'}`}><b>{m.role === 'D.A.I.V.E.' ? 'D.A.I.V.E.' : 'You'}:</b> {m.text}</p>)}{busy === 'ask' && <p className="text-sm text-muted-foreground">Thinking…</p>}</div>
         <form className="mt-3 flex gap-2" onSubmit={e => { e.preventDefault(); void send(); }}><Input value={q} onChange={e => setQ(e.target.value)} placeholder="e.g. How worried should I be about the tires?" maxLength={1500} />{dict.supported && <Button type="button" size="icon" variant={dict.listening ? 'default' : 'outline'} aria-label={dict.listening ? 'Stop dictation' : 'Speak your question'} onClick={() => dict.listening ? dict.stop?.() : dict.start(q)}><Mic /></Button>}<Button type="submit" size="icon" aria-label="Send" disabled={!q.trim() || busy === 'ask'}><Send /></Button></form>
         {!signedIn && <p className="mt-2 text-xs text-muted-foreground">Sign in to ask follow-up questions.</p>}</section>
       <Button variant="ghost" className="text-destructive" onClick={() => void remove(cur.id)}><Trash2 />Delete this inspection</Button></div>;

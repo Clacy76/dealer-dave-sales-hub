@@ -11,7 +11,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "
 import { APPOINTMENT_KINDS, sameDay, startOfWeek, weekDays, type AppointmentKind } from "@/lib/calendar/week";
 import { BookAppointmentForm } from "./BookAppointmentForm";
 
-const SOURCE: Record<string, string> = { dave: "Booked by Dave", assistant: "Booked by assistant", copilot: "Booked by assistant" };
+const SOURCE: Record<string, string> = { dave: "Booked by D.A.I.V.E.", assistant: "Booked by assistant", copilot: "Booked by assistant" };
 
 export function AppointmentCalendar({ dealershipId, manager }: { dealershipId: string; manager: boolean }) {
   const qc = useQueryClient();

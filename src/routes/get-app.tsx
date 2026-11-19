@@ -8,7 +8,7 @@ export const Route = createFileRoute("/get-app")({
   head: () => ({
     meta: [
       { title: "Get the DealerIQ App — Install on your phone" },
-      { name: "description", content: "Install the DealerIQ dealership app on your phone, then sign in with your existing DealerIQ login to scan VINs and talk to Dave." },
+      { name: "description", content: "Install the DealerIQ dealership app on your phone, then sign in with your existing DealerIQ login to scan VINs and talk to D.A.I.V.E." },
       { property: "og:title", content: "Get the DealerIQ App" },
       { property: "og:description", content: "Add DealerIQ to your home screen and sign in with your dealership login." },
       { property: "og:type", content: "website" },
@@ -44,11 +44,11 @@ function GetApp() {
       <section className="mt-4 space-y-2 rounded-lg border border-border bg-card p-4 text-sm">
         <h2 className="font-semibold">After you sign in</h2>
         <p className="flex gap-2"><Camera className="size-4 shrink-0" />Scan a VIN with your camera (allow camera access when asked), or type it if the camera isn't available.</p>
-        <p className="flex gap-2"><MessageSquare className="size-4 shrink-0" />Ask Dave by voice or text — if the microphone is blocked, typing still works.</p>
+        <p className="flex gap-2"><MessageSquare className="size-4 shrink-0" />Ask D.A.I.V.E. by voice or text — if the microphone is blocked, typing still works.</p>
       </section>
 
       <Button asChild className="mt-6 h-12 w-full"><Link to="/auth"><LogIn />Sign in with your DealerIQ login</Link></Button>
-      <p className="mt-3 text-center text-xs text-muted-foreground">Shopping for a car? <Link to="/take-dave" className="underline">Take Dave With You</Link> is the shopper app.</p>
+      <p className="mt-3 text-center text-xs text-muted-foreground">Shopping for a car? <Link to="/take-dave" className="underline">Take D.A.I.V.E. With You</Link> is the shopper app.</p>
     </main>
   );
 }

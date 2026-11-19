@@ -29,7 +29,7 @@ export function HandoffQueue({ dealershipId, queue, now, me, manager, people, na
     if (a.error || b.error) toast.error((a.error ?? b.error)!.message); else { toast.success("Reassigned. Logged in activity."); onChange(); }
   }
   return (
-    <CollapsiblePanel id="handoffs" title="Dave → salesperson handoffs" icon={<Bell className="size-4" />} tone="amber"
+    <CollapsiblePanel id="handoffs" title="D.A.I.V.E. → salesperson handoffs" icon={<Bell className="size-4" />} tone="amber"
       urgent={queue.some((h) => h.status === "requested") || toAck.length > 0}
       summary={queue.some((h) => h.status === "requested") ? `${queue.filter((h) => h.status === "requested").length} waiting for a salesperson — claim now` : toAck.length ? `${toAck.length} claimed by you, needs acknowledgement` : "No handoffs waiting"}>
       {toAck.map((h) => <AckCard key={h.conversation_id} dealershipId={dealershipId} h={h} me={me} onChange={onChange} />)}
@@ -59,7 +59,7 @@ export function HandoffQueue({ dealershipId, queue, now, me, manager, people, na
         })}
         {!queue.length && <li className="py-3 text-muted-foreground">No handoffs waiting.</li>}
       </ul>
-      <p className="mt-2 text-xs text-muted-foreground">Dave's automatic customer chat isn't switched on yet, so handoffs come from staff using "Request salesperson" in Conversations.</p>
+      <p className="mt-2 text-xs text-muted-foreground">D.A.I.V.E.'s automatic customer chat isn't switched on yet, so handoffs come from staff using "Request salesperson" in Conversations.</p>
     </CollapsiblePanel>
   );
 }

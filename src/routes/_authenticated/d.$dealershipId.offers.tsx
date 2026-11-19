@@ -15,7 +15,7 @@ import { isManager } from "@/lib/modules";
 import { PROGRAM_KINDS, PROTECTION_CATEGORIES, describeProgram, describeProduct, isProgramLive, type Program, type ProtectionProduct } from "@/lib/deals/programs";
 
 export const Route = createFileRoute("/_authenticated/d/$dealershipId/offers")({
-  head: () => pageMeta("Rates, Incentives & Protection — DealerIQ", "Dealer rebates, special rates, incentives, giveaways, guarantees and extended warranty programs used by Dave."),
+  head: () => pageMeta("Rates, Incentives & Protection — DealerIQ", "Dealer rebates, special rates, incentives, giveaways, guarantees and extended warranty programs used by D.A.I.V.E."),
   component: OffersPage,
 });
 
@@ -29,7 +29,7 @@ function OffersPage() {
   const canEdit = isManager(roles);
   return (
     <>
-      <PageHeader title="Rates, Incentives & Protection" description="What Dave and your team can offer: rebates, special rates, incentives, giveaways, guarantees and extended warranty programs." />
+      <PageHeader title="Rates, Incentives & Protection" description="What D.A.I.V.E. and your team can offer: rebates, special rates, incentives, giveaways, guarantees and extended warranty programs." />
       {!canEdit && <p className="mb-4 text-sm text-muted-foreground">View only — owners and store admins can make changes.</p>}
       <Programs dealershipId={dealershipId} canEdit={canEdit} userId={user.id} />
       <Products dealershipId={dealershipId} canEdit={canEdit} userId={user.id} />
@@ -61,7 +61,7 @@ function Programs({ dealershipId, canEdit, userId }: { dealershipId: string; can
   return (
     <section className="mb-8 rounded-lg border bg-card p-6 shadow-card">
       <div className="mb-4 flex items-center justify-between gap-2">
-        <div><h2 className="font-bold">Rebates, rates, incentives & specials</h2><p className="text-xs text-muted-foreground">Expired or switched-off items are never shown to Dave.</p></div>
+        <div><h2 className="font-bold">Rebates, rates, incentives & specials</h2><p className="text-xs text-muted-foreground">Expired or switched-off items are never shown to D.A.I.V.E.</p></div>
         {canEdit && !editing && <Button size="sm" onClick={() => { setKind("rebate"); setEditing("new"); }}><Plus className="size-4" />Add</Button>}
       </div>
       {editing && (
@@ -117,7 +117,7 @@ function Products({ dealershipId, canEdit, userId }: { dealershipId: string; can
   return (
     <section className="mb-8 rounded-lg border bg-card p-6 shadow-card">
       <div className="mb-4 flex items-center justify-between gap-2">
-        <div><h2 className="font-bold">Extended warranties & protection products</h2><p className="text-xs text-muted-foreground">Dave only mentions products listed and active here.</p></div>
+        <div><h2 className="font-bold">Extended warranties & protection products</h2><p className="text-xs text-muted-foreground">D.A.I.V.E. only mentions products listed and active here.</p></div>
         {canEdit && !editing && <Button size="sm" onClick={() => setEditing("new")}><Plus className="size-4" />Add</Button>}
       </div>
       {editing && (

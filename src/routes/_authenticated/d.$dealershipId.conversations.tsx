@@ -53,7 +53,7 @@ function Inbox() {
     <>
       <PageHeader title="Conversations" description="Every customer conversation, its full history and who is handling it." />
       <Alert className="mb-4"><AlertDescription>
-        Texting and email are not connected yet. Messages here are logged by your team. Nothing is sent to the customer from this page. Dave's automatic replies are not switched on.
+        Texting and email are not connected yet. Messages here are logged by your team. Nothing is sent to the customer from this page. D.A.I.V.E.'s automatic replies are not switched on.
       </AlertDescription></Alert>
       <div className="grid gap-4 lg:grid-cols-[320px_1fr]">
         <div className="rounded-lg border bg-card">
@@ -67,7 +67,7 @@ function Inbox() {
               <li key={c.id}>
                 <button onClick={() => setSelected(c.id)} className={`w-full border-b p-3 text-left hover:bg-muted/50 ${selected === c.id ? "bg-muted" : ""}`}>
                   <div className="flex justify-between gap-2"><span className="font-medium">{customerName(c.customer)}</span><span className="text-xs text-muted-foreground">{new Date(c.last_message_at).toLocaleDateString()}</span></div>
-                  <div className="mt-1 flex gap-1 text-xs"><Badge variant="outline">{CHANNELS[c.channel]}</Badge>{c.handler === "dave" && <Badge variant="secondary">Dave</Badge>}</div>
+                  <div className="mt-1 flex gap-1 text-xs"><Badge variant="outline">{CHANNELS[c.channel]}</Badge>{c.handler === "dave" && <Badge variant="secondary">D.A.I.V.E.</Badge>}</div>
                 </button>
               </li>
             ))}
@@ -136,14 +136,14 @@ function Thread({ conv, userId, dealershipId, people, onPatch }: {
         {conv.handoff_status !== "none" && <Badge variant="secondary">Handoff: {label(conv.handoff_status)}</Badge>}
         {conv.handoff_status === "requested" && <HandoffControls dealershipId={conv.dealership_id} customerId={conv.customer_id} label="Accept handoff" />}
         {conv.handler === "dave"
-          ? <Button size="sm" onClick={() => onPatch({ handler: "staff" })}>Take over from Dave</Button>
-          : <Button size="sm" variant="outline" onClick={() => onPatch({ handler: "dave" })} title="Dave replies are not switched on yet; this only records the handoff.">Hand back to Dave</Button>}
+          ? <Button size="sm" onClick={() => onPatch({ handler: "staff" })}>Take over from D.A.I.V.E.</Button>
+          : <Button size="sm" variant="outline" onClick={() => onPatch({ handler: "dave" })} title="D.A.I.V.E. replies are not switched on yet; this only records the handoff.">Hand back to D.A.I.V.E.</Button>}
       </div>
       <div className="flex max-h-[55vh] min-h-64 flex-col gap-2 overflow-y-auto p-4">
         {(msgs.data ?? []).map((m) => (
           <div key={m.id} className={`max-w-[80%] rounded-lg px-3 py-2 text-sm ${KIND_STYLE[m.kind]}`}>
             {m.kind !== "system" && <div className="mb-0.5 text-[11px] font-medium text-muted-foreground">
-              {m.kind === "customer" ? "Customer (logged)" : m.kind === "note" ? `Internal note · ${author(m.author_id)}` : m.kind === "dave" ? "Dave" : author(m.author_id)} · {new Date(m.created_at).toLocaleString()}
+              {m.kind === "customer" ? "Customer (logged)" : m.kind === "note" ? `Internal note · ${author(m.author_id)}` : m.kind === "dave" ? "D.A.I.V.E." : author(m.author_id)} · {new Date(m.created_at).toLocaleString()}
             </div>}
             <div className="whitespace-pre-wrap">{m.body}</div>
           </div>

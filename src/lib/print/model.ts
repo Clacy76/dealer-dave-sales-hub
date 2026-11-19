@@ -7,7 +7,7 @@ export const defaultLayout:Layout={rows:3,columns:2,marginX:12.7,marginY:12.7,ga
 export function preset(kind:Template['kind']):Template {
  const dims=kind==='label'?[90,65,28]:kind==='sticker'?[190,120,45]:[190,250,50];
  const [width=90,height=65,qrSize=28]=dims;
- return {kind,width,height,qrSize,qrX:width-qrSize-5,qrY:5,textX:5,textY:5,textWidth:width-qrSize-15,font:'Barlow',fontSize:kind==='label'?12:20,accent:'orange',cta:'Escanea · Habla con Dave',fields:['stock_number','mileage'],};
+ return {kind,width,height,qrSize,qrX:width-qrSize-5,qrY:5,textX:5,textY:5,textWidth:width-qrSize-15,font:'Barlow',fontSize:kind==='label'?12:20,accent:'orange',cta:'Escanea · Habla con D.A.I.V.E.',fields:['stock_number','mileage'],};
 }
 export function safeOrigin(origin:string):boolean {
  try {const u=new URL(origin); return u.protocol==='https:' && u.origin===origin && !u.username && !u.password && !u.port && /^[a-z0-9.-]+$/i.test(u.hostname) && !/(localhost|\.local$|\.invalid$|\.test$|^[0-9.]+$)/i.test(u.hostname);}catch{return false;}
@@ -57,17 +57,17 @@ let seq=0;const el=(type:ElementType,x:number,y:number,w:number,h:number,extra:P
 export function designPreset(use:'qr-label'|'sticker'|'addendum',width:number,height:number):Template{
  const W=width,H=height;
  if(use==='addendum'){
-  const m=8,q=38;const elements=[el('bar',0,0,W,4),el('logo',m,8,50,16),el('dealer',m+54,9,W-2*m-54,8,{fontSize:14,bold:true,align:'right'}),el('title',m,28,W-2*m,12,{fontSize:20,bold:true}),el('field',m,41,(W-2*m)/2,6,{field:'vin',fontSize:9}),el('field',m+(W-2*m)/2,41,(W-2*m)/2,6,{field:'stock_number',fontSize:9,align:'right'}),el('photo',m,49,W-2*m-q-6,55),el('qr',W-m-q,49,q,q),el('text',W-m-q,49+q+1,q,14,{text:'Scan · Talk with Dave',fontSize:8,bold:true,align:'center'}),el('lineItems',m,110,W-2*m,56,{field:'manufacturer',fontSize:9}),el('lineItems',m,170,W-2*m,46,{field:'dealer',fontSize:9}),el('totals',m+(W-2*m)/2,220,(W-2*m)/2,28,{fontSize:10}),el('disclosure',m,H-27,W-2*m,19,{fontSize:6.5,text:DEFAULT_DISCLOSURE})];
-  return {kind:'addendum',width:W,height:H,qrSize:q,qrX:W-m-q,qrY:49,textX:m,textY:28,textWidth:W-2*m-q-6,font:'Archivo',fontSize:10,accent:'orange',cta:'Scan · Talk with Dave',fields:[],elements,safeInset:6.4,bleed:0};
+  const m=8,q=38;const elements=[el('bar',0,0,W,4),el('logo',m,8,50,16),el('dealer',m+54,9,W-2*m-54,8,{fontSize:14,bold:true,align:'right'}),el('title',m,28,W-2*m,12,{fontSize:20,bold:true}),el('field',m,41,(W-2*m)/2,6,{field:'vin',fontSize:9}),el('field',m+(W-2*m)/2,41,(W-2*m)/2,6,{field:'stock_number',fontSize:9,align:'right'}),el('photo',m,49,W-2*m-q-6,55),el('qr',W-m-q,49,q,q),el('text',W-m-q,49+q+1,q,14,{text:'Scan · Talk with D.A.I.V.E.',fontSize:8,bold:true,align:'center'}),el('lineItems',m,110,W-2*m,56,{field:'manufacturer',fontSize:9}),el('lineItems',m,170,W-2*m,46,{field:'dealer',fontSize:9}),el('totals',m+(W-2*m)/2,220,(W-2*m)/2,28,{fontSize:10}),el('disclosure',m,H-27,W-2*m,19,{fontSize:6.5,text:DEFAULT_DISCLOSURE})];
+  return {kind:'addendum',width:W,height:H,qrSize:q,qrX:W-m-q,qrY:49,textX:m,textY:28,textWidth:W-2*m-q-6,font:'Archivo',fontSize:10,accent:'orange',cta:'Scan · Talk with D.A.I.V.E.',fields:[],elements,safeInset:6.4,bleed:0};
  }
  if(use==='qr-label'){
   const q=Math.max(20,Math.min(H-3,W*0.45,40));const tx=q+3;const tw=W-tx-1.5;
-  const fs=H<30?7:9;const elements=[el('qr',1.5,(H-q)/2,q,q),el('title',tx,1.5,tw,H*0.42,{fontSize:fs,bold:true}),el('field',tx,1.5+H*0.44,tw,H*0.22,{field:'stock_number',fontSize:fs-1}),el('text',tx,H-1.5-H*0.26,tw,H*0.26,{text:'Scan · Dave',fontSize:fs-1,bold:true})];
-  return {kind:'label',width:W,height:H,qrSize:r1(q),qrX:1.5,qrY:r1((H-q)/2),textX:r1(tx),textY:1.5,textWidth:r1(tw),font:'Barlow',fontSize:8,accent:'orange',cta:'Scan · Dave',fields:[],elements,safeInset:1.5,bleed:0};
+  const fs=H<30?7:9;const elements=[el('qr',1.5,(H-q)/2,q,q),el('title',tx,1.5,tw,H*0.42,{fontSize:fs,bold:true}),el('field',tx,1.5+H*0.44,tw,H*0.22,{field:'stock_number',fontSize:fs-1}),el('text',tx,H-1.5-H*0.26,tw,H*0.26,{text:'Scan · D.A.I.V.E.',fontSize:fs-1,bold:true})];
+  return {kind:'label',width:W,height:H,qrSize:r1(q),qrX:1.5,qrY:r1((H-q)/2),textX:r1(tx),textY:1.5,textWidth:r1(tw),font:'Barlow',fontSize:8,accent:'orange',cta:'Scan · D.A.I.V.E.',fields:[],elements,safeInset:1.5,bleed:0};
  }
  const q=Math.max(20,Math.min(45,H*0.5,W*0.4));const m=4;const tw=W-q-3*m;
- const elements=[el('bar',0,0,W,3),el('logo',m,5,Math.min(40,tw),10),el('title',m,17,tw,H*0.25,{fontSize:12,bold:true}),el('field',m,18+H*0.25,tw,8,{field:'price',fontSize:14,bold:true}),el('field',m,27+H*0.25,tw,6,{field:'stock_number',fontSize:8}),el('qr',W-m-q,6,q,q),el('text',W-m-q,7+q,q,8,{text:'Scan · Talk with Dave',fontSize:7,bold:true,align:'center'})];
- return {kind:'sticker',width:W,height:H,qrSize:r1(q),qrX:r1(W-m-q),qrY:6,textX:m,textY:17,textWidth:r1(tw),font:'Barlow',fontSize:10,accent:'orange',cta:'Scan · Talk with Dave',fields:[],elements,safeInset:1.5,bleed:0};
+ const elements=[el('bar',0,0,W,3),el('logo',m,5,Math.min(40,tw),10),el('title',m,17,tw,H*0.25,{fontSize:12,bold:true}),el('field',m,18+H*0.25,tw,8,{field:'price',fontSize:14,bold:true}),el('field',m,27+H*0.25,tw,6,{field:'stock_number',fontSize:8}),el('qr',W-m-q,6,q,q),el('text',W-m-q,7+q,q,8,{text:'Scan · Talk with D.A.I.V.E.',fontSize:7,bold:true,align:'center'})];
+ return {kind:'sticker',width:W,height:H,qrSize:r1(q),qrX:r1(W-m-q),qrY:6,textX:m,textY:17,textWidth:r1(tw),font:'Barlow',fontSize:10,accent:'orange',cta:'Scan · Talk with D.A.I.V.E.',fields:[],elements,safeInset:1.5,bleed:0};
 }
 
 const overlap=(a:DesignElement,b:DesignElement)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;

@@ -14,5 +14,5 @@ describe('physical layouts',()=>{
  it('actual millimetres fit Letter and QR square stays bounded',()=>{expect(validateTemplate(preset('label'))).toEqual([]);expect(paginate([1],preset('label'),defaultLayout)[0]?.[0]?.x).toBe(12.7);expect(validateTemplate({...preset('label'),qrSize:19})).not.toEqual([]);});
  it('start label and multiple pages never lose or duplicate vehicles',()=>{const items=Array.from({length:19},(_,i)=>i);const pages=paginate(items,preset('label'),{...defaultLayout,start:4});expect(pages).toHaveLength(4);expect(pages[0]?.[0]?.slot).toBe(3);expect(pages.flat().map(x=>x.item)).toEqual(items);});
  it('rejects oversized layout and invalid start',()=>{expect(()=>paginate([1],preset('sheet'),defaultLayout)).toThrow();expect(()=>paginate([1],preset('label'),{...defaultLayout,start:7})).toThrow();});
- it('version revert is independent of mutated draft',()=>{const original=preset('label');const snapshot=JSON.parse(JSON.stringify(original));const edited={...original,cta:'Nuevo'};expect(edited.cta).not.toBe(snapshot.cta);expect(snapshot.cta).toBe('Escanea · Habla con Dave');});
+ it('version revert is independent of mutated draft',()=>{const original=preset('label');const snapshot=JSON.parse(JSON.stringify(original));const edited={...original,cta:'Nuevo'};expect(edited.cta).not.toBe(snapshot.cta);expect(snapshot).toEqual(original);});
 });

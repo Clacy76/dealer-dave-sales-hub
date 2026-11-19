@@ -16,7 +16,7 @@ export function stickerBlockers(input: { dealer: string; config: Template; layou
   if (!input.editable) blockers.push({ message: 'Inventory / Printing permission is required. Ask your dealership manager.', setup: null });
   if (!samePublishedDesign(config, version)) blockers.push({ message: version?.state === 'draft' ? 'The selected design is a draft. Select a published design for this size, or ask a manager to publish it in Design studio.' : 'This size has no selected published design, or the design has unsaved changes. A manager must publish the matching design in Design studio.', setup: 'templates' });
   if (config.kind === 'sign') {
-    if (!connection?.general_url || !connection.general_verified_at) blockers.push({ message: 'The general Dave link is not verified. A manager must confirm it in DealerIQ connection.', setup: 'connection' });
+    if (!connection?.general_url || !connection.general_verified_at) blockers.push({ message: 'The general D.A.I.V.E. link is not verified. A manager must confirm it in DealerIQ connection.', setup: 'connection' });
   } else {
     if (!selected.length) blockers.push({ message: 'Select vehicles to preview and print stickers.', setup: null });
     if (selected.length > 500) blockers.push({ message: 'Select no more than 500 vehicles per batch.', setup: null });

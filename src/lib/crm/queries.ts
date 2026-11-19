@@ -1,10 +1,11 @@
+import {assistantDisplayName} from '@/lib/assistant-brand';
 import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 
 export const LEAD_STATUSES = ["new", "contacted", "qualified", "appointment", "negotiating", "sold", "lost"] as const;
 export const LEAD_SOURCES = ["walk_in", "phone", "website", "qr_scan", "referral", "dave", "other"] as const;
 export const CHANNELS: Record<string, string> = { in_person: "In person", phone: "Phone call", web_chat: "Web chat", email_logged: "Email (logged manually)", sms_logged: "Text (logged manually)" };
-export const label = (s: string) => s.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
+export const label = (s: string) => /^(?:dave|daive|d\.a\.v\.e\.?|d\.a\.i\.v\.e\.?)$/i.test(s) ? assistantDisplayName(s) : s.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
 export const customerName = (c: { first_name: string; last_name: string | null } | null | undefined) => c ? `${c.first_name} ${c.last_name ?? ""}`.trim() : "Unknown";
 
 export const customersQuery = (d: string) => queryOptions({

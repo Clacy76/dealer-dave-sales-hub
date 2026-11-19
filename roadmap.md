@@ -114,3 +114,5 @@
 - [x] Owner/manager/salesperson view switcher on dealer dashboard
 - [x] Clickable Sales Tower tiles (units, goal, appointments, follow-ups)
 - [x] Sales team roster upload: PDF reading/review and Team entry completed; onboarding's Staff invitations link reuses Team (no separate team step). Scanned PDFs need text export; no live import tests.
+- [x] Scoped D.A.I.V.E. display branding pass; dealer personas, voice and identifiers preserved. Saved copy/artwork exceptions documented.
+- [x] Clay Cooley public showroom welcome verified at 320px, 390px and desktop; no paid chat, live writes or publishing.

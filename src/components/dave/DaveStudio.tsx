@@ -1,3 +1,4 @@
+import {assistantDisplayName} from '@/lib/assistant-brand';
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -29,7 +30,7 @@ export function DaveStudio({ dealershipId }: { dealershipId: string }) {
   const fn = useServerFn(studioOverview);
   const q = useQuery({ queryKey: ["dave-studio", dealershipId], queryFn: () => fn({ data: { dealershipId } }) });
   const me = useQuery({ queryKey: ["me"], queryFn: async () => (await supabase.auth.getUser()).data.user?.id ?? "anon" });
-  if (q.isLoading || !me.data) return <p role="status" className="text-sm text-muted-foreground">Loading Dave Agent Studio…</p>;
+  if (q.isLoading || !me.data) return <p role="status" className="text-sm text-muted-foreground">Loading D.A.I.V.E. Agent Studio…</p>;
   if (q.error) return <p className="text-sm text-destructive">{(q.error as Error).message}</p>;
   return <PanelPrefsProvider userId={me.data}><Studio d={q.data!} dealershipId={dealershipId} /></PanelPrefsProvider>;
 }
@@ -54,11 +55,11 @@ function Studio({ d, dealershipId }: { d: any; dealershipId: string }) {
           <div key={l as string} className="rounded-xl border border-sidebar-border px-3 py-2"><p className={cn("font-display text-2xl font-bold", t as string)}>{v as any}</p><p className="text-[11px] text-sidebar-foreground">{l as string}</p></div>))}
       </div>
 
-      <p className="text-base"><Link className="font-semibold text-primary underline" to="/d/$dealershipId/signage" params={{dealershipId}}>Open Dealership QR (Showroom Dave)</Link> to print a store-wide QR that opens this assistant with no login or car selection.</p>
+      <p className="text-base"><Link className="font-semibold text-primary underline" to="/d/$dealershipId/signage" params={{dealershipId}}>Open Dealership QR (Showroom D.A.I.V.E.)</Link> to print a store-wide QR that opens this assistant with no login or car selection.</p>
       <QrCampaignSettings dealer={dealershipId} manager={true}/>
-      <CollapsiblePanel id="dave-persona" title="Persona & greeting" icon={<UserRound className="size-5" />} tone="blue" summary={`${cfg.displayName} · ${cfg.tone} · ${cfg.length} replies · ${(cfg.languages?.length ? cfg.languages : ["en", "es"]).length} languages${cfg.bilingual ? " · auto-detect" : ""}`}>
+      <CollapsiblePanel id="dave-persona" title="Persona & greeting" icon={<UserRound className="size-5" />} tone="blue" summary={`${assistantDisplayName(cfg.displayName)} · ${cfg.tone} · ${cfg.length} replies · ${(cfg.languages?.length ? cfg.languages : ["en", "es"]).length} languages${cfg.bilingual ? " · auto-detect" : ""}`}>
         <div className="grid gap-3 md:grid-cols-2">
-          <label className="text-xs font-medium">Display name<Input value={cfg.displayName} maxLength={40} onChange={(e) => set({ displayName: e.target.value })} /></label>
+          <label className="text-xs font-medium">Display name<Input value={assistantDisplayName(cfg.displayName)} maxLength={40} onChange={(e) => set({ displayName: e.target.value })} /></label>
           <label className="text-xs font-medium">Greeting<Input value={cfg.greeting} maxLength={300} onChange={(e) => set({ greeting: e.target.value })} /></label>
           <label className="text-xs font-medium">Tone<select className={cn(sel, "w-full")} value={cfg.tone} onChange={(e) => set({ tone: e.target.value as any })}><option value="friendly">Friendly</option><option value="professional">Professional</option><option value="energetic">Energetic</option><option value="calm">Calm</option></select></label>
           <label className="text-xs font-medium">Reply length<select className={cn(sel, "w-full")} value={cfg.length} onChange={(e) => set({ length: e.target.value as any })}><option value="short">Short</option><option value="medium">Medium</option><option value="detailed">Detailed</option></select></label>
@@ -85,7 +86,7 @@ function Studio({ d, dealershipId }: { d: any; dealershipId: string }) {
         <Button disabled={!!errs.length || !draft} onClick={() => act(publish({ data: { dealershipId, versionId: draft.id } }), `Draft v${draft.version} published`)}>Publish draft</Button>
       </div>
 
-      <CollapsiblePanel id="dave-sim" title="Test chat" icon={<FlaskConical className="size-5" />} tone="green" summary="Chat with Dave using real inventory. Handoffs create [TEST] leads.">
+      <CollapsiblePanel id="dave-sim" title="Test chat" icon={<FlaskConical className="size-5" />} tone="green" summary="Chat with D.A.I.V.E. using real inventory. Handoffs create [TEST] leads.">
         <Simulator d={d} dealershipId={dealershipId} onDone={refresh} />
       </CollapsiblePanel>
 
@@ -98,7 +99,7 @@ function Studio({ d, dealershipId }: { d: any; dealershipId: string }) {
           <li key={v.id} className="flex flex-wrap items-center gap-2 py-2">
             <span className="w-10 font-display font-bold">v{v.version}</span>
             <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-semibold", v.state === "published" ? "bg-kpi-green/15 text-kpi-green" : v.state === "draft" ? "bg-primary/15 text-primary" : "bg-muted text-muted-foreground")}>{v.state === "published" ? "Live" : v.state === "draft" ? "Draft" : "Archived"}</span>
-            <span className="flex-1 text-xs text-muted-foreground">{v.config.displayName} · {new Date(v.created_at).toLocaleString()}{v.published_at ? ` · published ${new Date(v.published_at).toLocaleString()}` : ""}</span>
+            <span className="flex-1 text-xs text-muted-foreground">{assistantDisplayName(v.config.displayName)} · {new Date(v.created_at).toLocaleString()}{v.published_at ? ` · published ${new Date(v.published_at).toLocaleString()}` : ""}</span>
             <Button size="sm" variant="ghost" onClick={() => setCfg(v.config)}>Load into editor</Button>
             {v.state === "archived" && <Button size="sm" variant="outline" onClick={() => act(publish({ data: { dealershipId, versionId: v.id } }), `Rolled back to v${v.version}`)}>Roll back to this</Button>}
           </li>))}{!d.versions.length && <li className="py-2 text-muted-foreground">No versions yet — save a draft.</li>}</ul>
@@ -117,7 +118,7 @@ function VoicePanel({ d, cfg, set, dealershipId }: any) {
   const prev = useServerFn(previewVoice); const [busy, setBusy] = useState(false);
   if (!d.voice.configured) return (
     <div className="space-y-2 text-sm"><p className="flex items-center gap-2 font-semibold"><Lock className="size-4" />No voice service connected</p>
-      <p className="text-muted-foreground">Dave is text only. To add speech, connect ElevenLabs (add the ELEVENLABS_API_KEY secret). Approved voices and a preview button will appear here then. Nothing plays until it's connected.</p>
+      <p className="text-muted-foreground">D.A.I.V.E. is text only. To add speech, connect ElevenLabs (add the ELEVENLABS_API_KEY secret). Approved voices and a preview button will appear here then. Nothing plays until it's connected.</p>
       <Button size="sm" variant="outline" disabled>Preview voice (not connected)</Button><SpeechTable connected={false} /></div>);
   return (
     <div className="flex flex-wrap items-center gap-2">
@@ -151,9 +152,9 @@ function Workflow({ cfg, set, followup, dealershipId }: { cfg: AgentConfig; set:
       })}</ol>
       <div className="rounded-xl border border-dashed p-3 text-sm">
         <p className="font-semibold">After handoff: follow-up</p>
-        <p className="text-muted-foreground">Customers who said yes to contact join the “New Dave QR lead” cadence {followup?.active ? <span className="font-semibold text-kpi-green">(on)</span> : <span className="font-semibold text-kpi-amber">(off — nobody is enrolled)</span>}. <Link className="text-primary underline" to="/d/$dealershipId/follow-up" params={{ dealershipId }}>Edit cadence</Link></p>
+        <p className="text-muted-foreground">Customers who said yes to contact join the “New D.A.I.V.E. QR lead” cadence {followup?.active ? <span className="font-semibold text-kpi-green">(on)</span> : <span className="font-semibold text-kpi-amber">(off — nobody is enrolled)</span>}. <Link className="text-primary underline" to="/d/$dealershipId/follow-up" params={{ dealershipId }}>Edit cadence</Link></p>
       </div>
-      <p className="text-xs text-muted-foreground">Dave skips any step already answered or declined, jumps ahead when the customer asks for a test drive, and hands off immediately if they ask for a person.</p>
+      <p className="text-xs text-muted-foreground">D.A.I.V.E. skips any step already answered or declined, jumps ahead when the customer asks for a test drive, and hands off immediately if they ask for a person.</p>
     </div>
   );
 }
@@ -173,7 +174,7 @@ function LanguagesEditor({ cfg, set }: { cfg: AgentConfig; set: (p: Partial<Agen
       <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:grid-cols-4">{LANGS.map((l) => (
         <label key={l.code} className="flex items-center gap-2 rounded-lg border px-2 py-1.5 text-xs"><input type="checkbox" checked={on.includes(l.code)} disabled={l.code === cfg.language} onChange={(e) => toggle(l.code, e.target.checked)} />
           <span><span lang={l.code} dir={l.dir}>{l.native}</span> <span className="text-muted-foreground">· {l.english}</span>{!l.reviewedTemplates && <span className="block text-[10px] text-kpi-amber">AI-translated replies</span>}</span></label>))}</div>
-      <p className="text-[11px] text-muted-foreground">English and Spanish use your reviewed wording. Other languages are translated by AI from the English wording and checked so prices, VIN, stock numbers and names stay exact; if a check fails Dave replies in English. "Pakistani" isn't a language — use Urdu or Punjabi.</p>
+      <p className="text-[11px] text-muted-foreground">English and Spanish use your reviewed wording. Other languages are translated by AI from the English wording and checked so prices, VIN, stock numbers and names stay exact; if a check fails D.A.I.V.E. replies in English. "Pakistani" isn't a language — use Urdu or Punjabi.</p>
       <details className="rounded-lg border p-2"><summary className="cursor-pointer text-xs font-medium">Greeting per language (optional)</summary>
         <div className="mt-2 grid gap-2 md:grid-cols-2">{on.filter((c) => c !== "en").map((c) => { const l = langOf(c); return (
           <label key={c} className="text-xs">{l.english}<Input lang={c} dir={l.dir} value={cfg.greetings?.[c] ?? ""} maxLength={300} placeholder={c === "es" ? "¡Hola! Gracias por visitarnos." : "Leave blank to translate the main greeting"} onChange={(e) => set({ greetings: { ...cfg.greetings, [c]: e.target.value } })} /></label>); })}</div>
@@ -214,7 +215,7 @@ function Simulator({ d, dealershipId, onDone }: { d: any; dealershipId: string; 
             <label className="flex items-center gap-1">Customer's language
               <select aria-label="Customer's language" className={sel} value={sess.language} disabled={!!sess.handed_off_at || busy} onChange={async (e) => { try { await setLang({ data: { sessionId: sid!, language: e.target.value as LangCode } }); await s.refetch(); } catch (er) { toast.error((er as Error).message); } }}>{LANGS.map((l) => <option key={l.code} value={l.code}>{l.native} · {l.english}</option>)}</select></label>
             <span className="text-muted-foreground">{sess.language_source === "customer" ? "Chosen by customer" : sess.language_source === "auto" ? "Detected from messages" : "Dealer default"}</span>
-            {last?.fellBackToEnglish && <span className="text-kpi-amber">Translation check failed — Dave replied in English.</span>}
+            {last?.fellBackToEnglish && <span className="text-kpi-amber">Translation check failed — D.A.I.V.E. replied in English.</span>}
           </div>
           <form onSubmit={send} className="flex gap-2 p-2">
             <Input aria-label="Customer message" dir="auto" value={msg} onChange={(e) => setMsg(e.target.value)} placeholder={sess.handed_off_at ? "Handed off — start a new test" : "Type as the customer…"} disabled={!!sess.handed_off_at || busy} />
@@ -241,5 +242,5 @@ function Funnel({ d }: { d: any }) {
   if (!d.totalSessions) return <p className="text-sm text-muted-foreground">No chats yet.</p>;
   return <div className="space-y-1.5">{keys.map((k) => { const n = d.funnel[k] ?? 0; return (
     <div key={k} className="flex items-center gap-2 text-xs"><span className="w-48 shrink-0">{STAGE_LABEL[k]}</span><div className="h-4 flex-1 overflow-hidden rounded bg-muted"><div className="h-full bg-primary" style={{ width: `${(n / max) * 100}%` }} /></div><span className="w-8 text-right font-semibold">{n}</span></div>); })}
-    <p className="pt-1 text-[11px] text-muted-foreground">Counts test chats until customers are switched to this Dave.</p></div>;
+    <p className="pt-1 text-[11px] text-muted-foreground">Counts test chats until customers are switched to this D.A.I.V.E.</p></div>;
 }

@@ -29,7 +29,7 @@ export function useFollowupOverview(dealershipId: string) {
 export function FollowUpCommandCenter({ dealershipId, compact = false }: { dealershipId: string; compact?: boolean }) {
   const q = useFollowupOverview(dealershipId);
   const me = useQuery({ queryKey: ["me"], queryFn: async () => (await supabase.auth.getUser()).data.user?.id ?? "anon" });
-  if (q.isLoading || !me.data) return <p className="text-sm text-muted-foreground" role="status">Loading Dave follow-up…</p>;
+  if (q.isLoading || !me.data) return <p className="text-sm text-muted-foreground" role="status">Loading D.A.I.V.E. follow-up…</p>;
   if (q.error) return <p className="text-sm text-destructive">{(q.error as Error).message}</p>;
   const d = q.data;
   if (!d) return null;
@@ -60,7 +60,7 @@ function ProviderBanner({ d }: { d: any }) {
   return (
     <div className={cn("flex items-start gap-3 rounded-xl border p-3 text-sm", ready ? "border-kpi-green/40 bg-kpi-green/10" : "border-kpi-amber/40 bg-kpi-amber/10")}>
       {ready ? <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-kpi-green" /> : <AlertTriangle className="mt-0.5 size-4 shrink-0 text-kpi-amber" />}
-      <p>{ready ? "Live sending is on for connected channels. Only consented customers with approved templates are contacted." : <><b>Test mode — nothing is sent.</b> No text or email provider is connected, so due messages are marked “Scheduled — not sent”. Phone steps only create call tasks for salespeople; Dave never places calls.</>}</p>
+      <p>{ready ? "Live sending is on for connected channels. Only consented customers with approved templates are contacted." : <><b>Test mode — nothing is sent.</b> No text or email provider is connected, so due messages are marked “Scheduled — not sent”. Phone steps only create call tasks for salespeople; D.A.I.V.E. never places calls.</>}</p>
     </div>
   );
 }
@@ -91,7 +91,7 @@ function Full({ d, dealershipId }: { d: any; dealershipId: string }) {
       {mgr && <MonthEndPush key={dealershipId} dealershipId={dealershipId} />}
       {mgr && d.cadences.length === 0 && (
         <div className="rounded-2xl border border-dashed p-6 text-center">
-          <p className="font-display text-lg font-bold">Set up Dave's follow-up</p>
+          <p className="font-display text-lg font-bold">Set up D.A.I.V.E.'s follow-up</p>
           <p className="mx-auto mt-1 max-w-lg text-sm text-muted-foreground">Creates the six cadences (all off) and three draft templates for you to edit and approve. Nothing is enrolled or sent.</p>
           <Button className="mt-3" onClick={() => act(seed({ data: { dealershipId } }), "Presets created")}><Plus className="size-4" />Create default cadences</Button>
         </div>
@@ -172,7 +172,7 @@ function Enrollments({ d, dealershipId, mgr, act }: any) {
               : <Button size="sm" variant="outline" onClick={() => act(setSt({ data: { dealershipId, enrollmentId: e.id, status: "active" } }), "Resumed")}>Resume</Button>}
             {mgr && <Button size="sm" variant="ghost" onClick={() => act(setSt({ data: { dealershipId, enrollmentId: e.id, status: "stopped" } }), "Stopped")}>Stop</Button>}</li>))}</ul>
       )}
-      <p className="text-xs text-muted-foreground">Dave stops automatically when the customer replies, texts STOP/UNSUBSCRIBE, is marked sold or lost, or a salesperson takes over the conversation.</p>
+      <p className="text-xs text-muted-foreground">D.A.I.V.E. stops automatically when the customer replies, texts STOP/UNSUBSCRIBE, is marked sold or lost, or a salesperson takes over the conversation.</p>
     </div>
   );
 }
@@ -255,7 +255,7 @@ function Rules({ d, dealershipId, mgr, act }: any) {
       <div className="grid gap-3 sm:grid-cols-4">{T("business_start", "Business opens")}{T("business_end", "Business closes")}{T("quiet_start", "Quiet hours start")}{T("quiet_end", "Quiet hours end")}</div>
       <label className="block max-w-48 text-xs font-medium">Max touches per customer per week<Input type="number" min={1} max={14} disabled={!mgr} value={f.max_touches_per_week} onChange={(e) => setF({ ...f, max_touches_per_week: Number(e.target.value) })} /></label>
       <div className="flex flex-wrap gap-6">
-        <div className="flex items-center gap-2"><Switch id="fu-paused" checked={f.paused} disabled={!mgr} onCheckedChange={(v) => setF({ ...f, paused: v })} /><Label htmlFor="fu-paused">Pause all Dave follow-up</Label></div>
+        <div className="flex items-center gap-2"><Switch id="fu-paused" checked={f.paused} disabled={!mgr} onCheckedChange={(v) => setF({ ...f, paused: v })} /><Label htmlFor="fu-paused">Pause all D.A.I.V.E. follow-up</Label></div>
         <div className="flex items-center gap-2"><Switch id="fu-reps" checked={f.reps_can_pause} disabled={!mgr} onCheckedChange={(v) => setF({ ...f, reps_can_pause: v })} /><Label htmlFor="fu-reps">Salespeople may pause/resume their own leads</Label></div>
       </div>
       {mgr && <Button size="sm" onClick={() => act(save({ data: { dealershipId, ...f, max_touches_per_week: Number(f.max_touches_per_week) } }), "Rules saved")}>Save rules</Button>}
@@ -267,10 +267,10 @@ function Checklist({ d }: { d: any }) {
   const items = [
     { ok: d.providers.sms, t: "Text messages: add TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN and TWILIO_FROM_NUMBER (a registered 10DLC or toll-free number with approved A2P campaign) as secrets." },
     { ok: d.providers.email, t: "Email: add RESEND_API_KEY and FOLLOWUP_FROM_EMAIL on a verified sending domain, with the dealership's physical mailing address in templates (CAN-SPAM)." },
-    { ok: false, t: "Inbound replies: connect the provider's reply webhook so customer replies and STOP land in Conversations (replies logged by staff already stop Dave)." },
+    { ok: false, t: "Inbound replies: connect the provider's reply webhook so customer replies and STOP land in Conversations (replies logged by staff already stop D.A.I.V.E.)." },
     { ok: false, t: "Automatic runs: add a scheduled job that runs the due queue every 15 minutes (until then, use “Run due now”)." },
     { ok: d.providers.liveSend, t: "Owner approval: set FOLLOWUP_LIVE_SEND=true only after legal review of templates and consent capture. Until then everything stays “Scheduled — not sent”." },
-    { ok: false, t: "Phone: Dave never places calls. Automated calling would need a separately approved telephony provider and review." },
+    { ok: false, t: "Phone: D.A.I.V.E. never places calls. Automated calling would need a separately approved telephony provider and review." },
   ];
   return <ol className="space-y-2 text-sm">{items.map((i, n) => <li key={n} className="flex gap-2">{i.ok ? <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-kpi-green" /> : <span className="mt-0.5 grid size-4 shrink-0 place-items-center rounded-full border text-[10px]">{n + 1}</span>}<span>{i.t}</span></li>)}</ol>;
 }

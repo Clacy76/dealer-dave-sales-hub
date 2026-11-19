@@ -35,7 +35,7 @@ export function DaveUsageCard({ dealershipId, isOwner }: { dealershipId: string;
   };
   return (
     <section className="rounded-lg border border-border bg-card/80 p-4 text-card-foreground backdrop-blur" aria-labelledby="dave-usage-h">
-      <h2 id="dave-usage-h" className="text-lg font-semibold">Dave AI usage this month</h2>
+      <h2 id="dave-usage-h" className="text-lg font-semibold">D.A.I.V.E. AI usage this month</h2>
       <p className="text-sm text-muted-foreground">Estimated credits (Central time month). Exact billing is in the project's AI usage logs.</p>
       <ul className="mt-3 space-y-1 text-base">
         {(["text", "tts", "live"] as const).map((k) => { const r = rows.find((x) => x.kind === k); return (
@@ -49,7 +49,7 @@ export function DaveUsageCard({ dealershipId, isOwner }: { dealershipId: string;
           <Button onClick={save} disabled={busy || (capN != null && Number.isNaN(capN))}>Save budget</Button>
         </div>
       ) : <p className="mt-3 text-sm">Only the dealership owner can change the cap.</p>}
-      <p className="mt-2 text-sm text-muted-foreground">At the cap Dave stops paid AI: spoken replies use the phone's free voice, live voice is paused, and customers are asked to leave details.</p>
+      <p className="mt-2 text-sm text-muted-foreground">At the cap D.A.I.V.E. stops paid AI: spoken replies use the phone's free voice, live voice is paused, and customers are asked to leave details.</p>
       {msg && <p role="status" className="mt-2 text-sm">{msg}</p>}
     </section>
   );

@@ -74,7 +74,7 @@ export function DealStips({ dealershipId, dealId, customerId, manager }: { deale
           {open ? (
             <div className="mt-2 text-sm">
               <p>Recorded link via <b>{open.channel}</b> · <Badge variant="outline">Intake disabled</Badge> · expires {fmt(open.expires_at)}</p>
-              {plan.length > 0 && <p className="mt-1 text-xs text-muted-foreground">Dave reminders planned: {plan.map((r) => fmt(r.at)).join(", ")} — <b>none will send</b> until a messaging provider is connected; they stop when everything is uploaded or the link is turned off.</p>}
+              {plan.length > 0 && <p className="mt-1 text-xs text-muted-foreground">D.A.I.V.E. reminders planned: {plan.map((r) => fmt(r.at)).join(", ")} — <b>none will send</b> until a messaging provider is connected; they stop when everything is uploaded or the link is turned off.</p>}
               <Button size="sm" variant="ghost" className="mt-1 min-h-11 text-destructive" disabled={busy} onClick={() => run(() => supabase.rpc("stip_revoke_link", { _link: open.id }), "Link turned off")}><Ban className="size-4" />Turn off link</Button>
             </div>
           ) : <p className="mt-2 text-sm text-muted-foreground">{p.outstanding ? "No active link." : "Nothing outstanding."}</p>}
@@ -84,18 +84,18 @@ export function DealStips({ dealershipId, dealId, customerId, manager }: { deale
           {p.outstanding > 0 && (
             <div className="mt-3 flex flex-wrap gap-2">
               <Button className="min-h-11" disabled={busy || !PUBLIC_STIP_PORTAL_ENABLED} onClick={() => createLink("link")}>Create link to share</Button>
-              <Button className="min-h-11" variant="outline" disabled={busy || !PUBLIC_STIP_PORTAL_ENABLED || !d?.consent.email} onClick={() => createLink("email")}>Dave: email link</Button>
-              <Button className="min-h-11" variant="outline" disabled={busy || !PUBLIC_STIP_PORTAL_ENABLED || !d?.consent.sms} onClick={() => createLink("sms")}>Dave: text link</Button>
+              <Button className="min-h-11" variant="outline" disabled={busy || !PUBLIC_STIP_PORTAL_ENABLED || !d?.consent.email} onClick={() => createLink("email")}>D.A.I.V.E.: email link</Button>
+              <Button className="min-h-11" variant="outline" disabled={busy || !PUBLIC_STIP_PORTAL_ENABLED || !d?.consent.sms} onClick={() => createLink("sms")}>D.A.I.V.E.: text link</Button>
             </div>
           )}
-          <p className="mt-2 text-xs text-muted-foreground">Email/text need the customer's opt-in for that channel (email: {d?.consent.email ? "yes" : "no"}, text: {d?.consent.sms ? "yes" : "no"}) and a connected provider. Quiet hours and opt-outs follow your Dave Follow-Up rules.</p>
+          <p className="mt-2 text-xs text-muted-foreground">Email/text need the customer's opt-in for that channel (email: {d?.consent.email ? "yes" : "no"}, text: {d?.consent.sms ? "yes" : "no"}) and a connected provider. Quiet hours and opt-outs follow your D.A.I.V.E. Follow-Up rules.</p>
         </section>
 
         <Verifications dealId={dealId} manager={manager} rows={d?.ver ?? []} busy={busy} run={run} />
 
         <div className="mt-4 flex gap-2 rounded-lg border border-kpi-amber/40 bg-kpi-amber/10 p-3 text-xs">
           <ShieldAlert className="size-4 shrink-0 text-kpi-amber" />
-          <p>Not connected: messaging provider (email/text), malware scanner, third-party employment/residence verification vendor, HarborShield vault upload. Files are encrypted and stored privately; Dave can check what's missing but never decides credit or judges whether a document is genuine. Stip files are never shared to HarborShield.</p>
+          <p>Not connected: messaging provider (email/text), malware scanner, third-party employment/residence verification vendor, HarborShield vault upload. Files are encrypted and stored privately; D.A.I.V.E. can check what's missing but never decides credit or judges whether a document is genuine. Stip files are never shared to HarborShield.</p>
         </div>
       </CollapsiblePanel>
     </div>

@@ -41,7 +41,7 @@ export function TakeDaveBar({ token, dealer, vehicle }: { token: string; dealer:
     <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 px-3 pt-3 shadow-2xl backdrop-blur" style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}>
       <div className="mx-auto flex max-w-5xl items-center gap-3">
         <BrandIcon className="size-10 shrink-0" />
-        <div className="min-w-0 flex-1"><p className="truncate font-display text-sm font-bold">{label}</p><p className="truncate text-xs text-muted-foreground">Private shortlist, inspections and Dave — free</p></div>
+        <div className="min-w-0 flex-1"><p className="truncate font-display text-sm font-bold">{label}</p><p className="truncate text-xs text-muted-foreground">Private shortlist, inspections and D.A.I.V.E. — free</p></div>
         <Button type="button" onClick={primary} className="shrink-0">{installed ? <ExternalLink /> : platform === "desktop" ? <Smartphone /> : <Download />}{installed ? "Open" : platform === "desktop" ? "Send" : "Save"}</Button>
       </div>
     </div>

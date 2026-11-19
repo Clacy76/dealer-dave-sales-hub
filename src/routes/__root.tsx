@@ -84,7 +84,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "DealerIQ Platform" },
-      { name: "description", content: "DealerIQ Platform: inventory, vehicle QR codes, consultants, and Dave, the dealership AI sales agent." },
+      { name: "description", content: "DealerIQ Platform: inventory, vehicle QR codes, consultants, and D.A.I.V.E., the dealership AI sales agent." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],

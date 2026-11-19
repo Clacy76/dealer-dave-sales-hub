@@ -16,7 +16,7 @@ export const Route = createFileRoute("/v/$token")({
   },
   head: () => ({ meta: [
     { title: "Vehicle — DealerIQ" }, { name: "description", content: "Vehicle information from your DealerIQ dealership." },
-    { property: "og:title", content: "Vehicle — DealerIQ" }, { property: "og:description", content: "Scan to view this vehicle and talk to Dave." },
+    { property: "og:title", content: "Vehicle — DealerIQ" }, { property: "og:description", content: "Scan to view this vehicle and talk to D.A.I.V.E." },
     { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" },
   ], links: [{ rel: "manifest", href: "/take-dave.webmanifest" }] }),
   component: QrFallback,

@@ -20,7 +20,7 @@ export function ShoppingPanel({ entry, activeToken, onSelect, disabled = false }
   useEffect(()=>{void refresh();},[entry.kind,entry.access,activeToken]);
   const active = result?.active;
   const comparison = result?.vehicles.filter(v=>compare.includes(v.token)) ?? [];
-  return <section className="min-w-0 space-y-3 border-t pt-4" aria-label="Shop with Dave">
+  return <section className="min-w-0 space-y-3 border-t pt-4" aria-label="Shop with D.A.I.V.E.">
     <div className="flex items-center justify-between gap-2"><h3 className="font-semibold">{active ? `Talking about: ${active.title}` : 'Explore this dealership'}</h3><Button variant="ghost" size="icon" aria-label="Refresh dealer inventory" disabled={busy} onClick={()=>refresh()}><RefreshCw className="size-4"/></Button></div>
     <form className="grid grid-cols-2 gap-2 sm:grid-cols-3" onSubmit={e=>{e.preventDefault();void refresh();}}>
       <Input className="col-span-2 sm:col-span-3" aria-label="Shopping keywords" placeholder="Make, model, stock or needs" value={filters.text} maxLength={200} onChange={e=>setFilters({...filters,text:e.target.value})}/>

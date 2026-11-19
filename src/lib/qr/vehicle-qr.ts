@@ -16,6 +16,6 @@ export function vehicleQrState(token: string | null | undefined, live = PUBLIC_V
   const reasons: string[] = [];
   if (!okToken) reasons.push("This vehicle has no valid permanent public code.");
   if (!okOrigin) reasons.push("No verified public customer address is configured.");
-  if (!live) reasons.push("The customer address isn't live yet. The app hasn't been published, so a phone scan would not open anything.", "Scanning a vehicle code doesn't open Dave with that vehicle yet. That customer page still needs your approval.");
+  if (!live) reasons.push("The customer address isn't live yet. The app hasn't been published, so a phone scan would not open anything.", "Scanning a vehicle code doesn't open D.A.I.V.E. with that vehicle yet. That customer page still needs your approval.");
   return live && plannedUrl ? { kind: "ready", url: plannedUrl } : { kind: "blocked", plannedUrl, reasons };
 }
