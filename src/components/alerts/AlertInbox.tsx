@@ -1,3 +1,4 @@
+import { alertTarget } from "@/lib/crm/handoff-presence";
 import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -24,7 +25,7 @@ export function AlertInbox({ dealershipId, userId }: { dealershipId: string; use
   const urgent = items.some((a) => !a.read_at && a.priority === "high");
   const refresh = () => qc.invalidateQueries({ queryKey: ["alerts", dealershipId] });
   const markRead = async (ids: string[] | null) => { const { error } = await supabase.rpc("alerts_mark_read", { _d: dealershipId, _ids: ids as string[] }); if (error) toast.error(error.message); refresh(); };
-  const open = async (a: Alert) => { if (!a.read_at) await markRead([a.id]); if (a.link_path) navigate({ to: a.link_path }); };
+  const open = async (a: Alert) => { if (!a.read_at) await markRead([a.id]); const t = alertTarget(a); if (t?.kind === "thread") navigate({ to: "/d/$dealershipId/conversations", params: { dealershipId: t.dealershipId }, search: { conversation: t.conversation } }); else if (t) navigate({ to: t.to }); };
   const claim = async (a: Alert) => {
     const { error } = await supabase.rpc("claim_handoff", { _conversation_id: a.entity_id! });
     if (error) toast.error(error.message); else { toast.success("Handoff claimed — it's yours"); await markRead([a.id]); qc.invalidateQueries({ queryKey: ["myday", dealershipId] }); }

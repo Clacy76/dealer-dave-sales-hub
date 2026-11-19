@@ -117,7 +117,7 @@ function LeadDetail() {
         </div>
         <div className={cn("mt-4 flex flex-wrap items-center gap-3 rounded-md border p-3", next?.urgent ? "border-destructive/50 bg-destructive/5" : "border-primary/40 bg-primary/5")}>
           <div className="min-w-0 flex-1"><p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Next action</p><p className="font-semibold">{next ? next.label : c.status === "sold" ? "Sold — consider a HarborShield gift" : "No next action for a lost lead"}</p></div>
-          {next && <NextButton step={next} dealershipId={dealershipId} dealId={deal?.id ?? null} />}
+          {next && <NextButton step={next} dealershipId={dealershipId} dealId={deal?.id ?? null} conversationId={convs[0]?.id ?? null} />}
         </div>
       </section>
 
@@ -152,7 +152,7 @@ function LeadDetail() {
               <ul className="max-h-80 space-y-2 overflow-y-auto">
                 {msgs.map((m) => <li key={m.id} className={cn("rounded-lg px-3 py-2 text-sm", m.kind === "customer" ? "bg-muted/50" : "bg-primary/5")}><p className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">{label(m.kind)} · {new Date(m.created_at).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</p><p className="whitespace-pre-wrap">{m.body}</p></li>)}
               </ul>
-              <Link to="/d/$dealershipId/conversations" params={{ dealershipId }} className="mt-2 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary">Open conversations <ChevronRight className="size-4" /></Link>
+              <Link to="/d/$dealershipId/conversations" params={{ dealershipId }} search={convs[0] ? { conversation: convs[0].id } : {}} className="mt-2 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary">Open conversations <ChevronRight className="size-4" /></Link>
             </CollapsiblePanel>
           </div>
 
@@ -186,14 +186,14 @@ function Box({ k, children }: { k: string; children: React.ReactNode }) {
   return <div data-crm-surface="inset" className="rounded-lg border border-border/60 bg-muted/30 px-3 py-2"><p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{k}</p><div className="mt-0.5 font-semibold">{children}</div></div>;
 }
 
-function NextButton({ step, dealershipId, dealId }: { step: NextStep; dealershipId: string; dealId: string | null }) {
+function NextButton({ step, dealershipId, dealId, conversationId }: { step: NextStep; dealershipId: string; dealId: string | null; conversationId?: string | null }) {
   const cls = "min-h-11";
   const v = step.urgent ? "destructive" as const : "default" as const;
   if (step.id === "claim" || step.id === "ack") return <Button asChild variant={v} className={cls}><Link to="/c/$dealershipId/handoffs" params={{ dealershipId }}>Open handoff <ChevronRight className="size-4" /></Link></Button>;
   if (step.id === "vehicle") return <Button asChild className={cls}><Link to="/c/$dealershipId/inventory" params={{ dealershipId }}>Browse inventory <ChevronRight className="size-4" /></Link></Button>;
   if (step.id === "deal" && dealId) return <Button asChild className={cls}><Link to="/d/$dealershipId/deals/$dealId" params={{ dealershipId, dealId }}>Open deal <ChevronRight className="size-4" /></Link></Button>;
   if (step.id === "appt" || step.id === "book") return <Button asChild className={cls}><Link to="/c/$dealershipId/workspace" params={{ dealershipId }}>Appointments <ChevronRight className="size-4" /></Link></Button>;
-  return <Button asChild className={cls}><Link to="/d/$dealershipId/conversations" params={{ dealershipId }}>Open conversation <ChevronRight className="size-4" /></Link></Button>;
+  return <Button asChild className={cls}><Link to="/d/$dealershipId/conversations" params={{ dealershipId }} search={conversationId ? { conversation: conversationId } : {}}>Open conversation <ChevronRight className="size-4" /></Link></Button>;
 }
 
 function AreaEditor({ id, city, zip, onSaved }: { id: string; city: string | null; zip: string | null; onSaved: () => void }) {

@@ -18,7 +18,7 @@ export const customersQuery = (d: string) => queryOptions({
 export const conversationsQuery = (d: string) => queryOptions({
   queryKey: ["conversations", d],
   queryFn: async () => {
-    const { data, error } = await supabase.from("conversations").select("*, customer:customers(id, first_name, last_name, phone, email, status)").eq("dealership_id", d).order("last_message_at", { ascending: false });
+    const { data, error } = await supabase.from("conversations").select("*, customer:customers(id, first_name, last_name, phone, email, status, vehicle_id)").eq("dealership_id", d).order("last_message_at", { ascending: false });
     if (error) throw error; return data;
   },
 });
