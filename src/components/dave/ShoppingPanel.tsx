@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useServerFn } from '@tanstack/react-start';
-import { Car, RefreshCw, Calculator, ArrowRight, GitCompareArrows } from 'lucide-react';
+import { RefreshCw, Calculator, ArrowRight, GitCompareArrows } from 'lucide-react';
+import { ShoppingVehiclePhoto } from './ShoppingVehiclePhoto';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { shoppingSearch } from '@/lib/dave/shopping.functions';
@@ -22,6 +23,7 @@ export function ShoppingPanel({ entry, activeToken, onSelect, disabled = false }
   const comparison = result?.vehicles.filter(v=>compare.includes(v.token)) ?? [];
   return <section className="min-w-0 space-y-3 border-t pt-4" aria-label="Shop with D.A.I.V.E.">
     <div className="flex items-center justify-between gap-2"><h3 className="font-semibold">{active ? `Talking about: ${active.title}` : 'Explore this dealership'}</h3><Button variant="ghost" size="icon" aria-label="Refresh dealer inventory" disabled={busy} onClick={()=>refresh()}><RefreshCw className="size-4"/></Button></div>
+    {active && <div aria-label={`Selected vehicle: ${active.title}`} className="max-w-lg"><ShoppingVehiclePhoto vehicle={active}/></div>}
     <form className="grid grid-cols-2 gap-2 sm:grid-cols-3" onSubmit={e=>{e.preventDefault();void refresh();}}>
       <Input className="col-span-2 sm:col-span-3" aria-label="Shopping keywords" placeholder="Make, model, stock or needs" value={filters.text} maxLength={200} onChange={e=>setFilters({...filters,text:e.target.value})}/>
       <label className="text-xs">Minimum seats<Input aria-label="Minimum seats" type="number" min={1} max={50} value={filters.minSeats??''} onChange={e=>setFilters({...filters,minSeats:e.target.value?Number(e.target.value):null})}/></label>
@@ -37,7 +39,7 @@ export function ShoppingPanel({ entry, activeToken, onSelect, disabled = false }
     {result&&!busy&&<p className="text-xs">{result.total} matches{filters.minSeats?' with verified seating':''}</p>}
     <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2">
       {result?.vehicles.map(v=><article key={v.token} className="w-64 shrink-0 snap-start overflow-hidden rounded-md border border-border bg-card">
-        <div className="flex aspect-[16/10] items-center justify-center bg-muted">{v.photo?<img src={v.photo} alt={v.title} className="h-full w-full object-cover" onError={e=>{e.currentTarget.hidden=true;}}/>:<div className="text-center text-xs text-muted-foreground"><Car className="mx-auto mb-1 size-7"/>Photo unavailable</div>}</div>
+        <ShoppingVehiclePhoto vehicle={v}/>
         <div className="space-y-2 p-3"><h4 className="min-h-10 text-sm font-semibold">{v.title}</h4><p className="text-sm">{v.price===null?'Price not published':`Listed $${v.price.toLocaleString()}`}</p><p className="text-xs text-muted-foreground">{v.seats===null?'Seats unverified':`${v.seats} seats`} · {v.mileage===null?'Mileage unavailable':`${v.mileage.toLocaleString()} mi`}</p><p className="text-xs">Stock: {v.stock??'Not provided'}</p><Button size="sm" className="w-full" disabled={disabled} onClick={()=>onSelect(v)}><ArrowRight className="size-4"/>Talk about this one</Button><Button size="sm" variant="ghost" className="w-full" aria-pressed={compare.includes(v.token)} onClick={()=>setCompare(c=>c.includes(v.token)?c.filter(t=>t!==v.token):[...c.slice(-1),v.token])}><GitCompareArrows className="size-4"/>{compare.includes(v.token)?'Remove comparison':'Compare'}</Button></div>
       </article>)}
     </div>

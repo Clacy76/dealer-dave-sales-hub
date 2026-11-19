@@ -1,0 +1,2 @@
+# Customer shopping presentation
+- ShoppingPanel renders the server-returned active vehicle photo through ShoppingVehiclePhoto, shared with inventory cards; failed or absent signed images show a no-photo fallback and never borrow another car's image.
