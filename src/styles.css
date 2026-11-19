@@ -1016,3 +1016,49 @@ html[data-dash-style="tower"] .workspace-frame { border-color: var(--tw-chrome-e
   html[data-dash-style="tower"] .crm-tool-surface { margin: 8px; width: calc(100% - 16px); border-width: 5px; }
   .crm-style-controls .dash-style-toggle :is(button, a) { min-height: 44px; }
 }
+
+/* Richardson's verified showroom sign: navy upper band and clean white lower field. */
+:root {
+  --showroom-vw-navy: oklch(0.22 0.065 258);
+  --showroom-vw-paper: oklch(1 0 0);
+  --showroom-vw-rule: oklch(0.22 0.065 258 / 0.25);
+  --showroom-vw-hover: oklch(0.29 0.065 258);
+}
+.vw-showroom {
+  --background: var(--showroom-vw-paper);
+  --foreground: var(--showroom-vw-navy);
+  --primary: var(--showroom-vw-navy);
+  --primary-foreground: var(--showroom-vw-paper);
+  --muted-foreground: var(--showroom-vw-navy);
+  --border: var(--showroom-vw-rule);
+  --sidebar: var(--showroom-vw-navy);
+  margin-inline: auto; max-width: 760px; min-height: 100dvh;
+  background: var(--showroom-vw-paper); color: var(--showroom-vw-navy);
+}
+.vw-showroom-header {
+  padding: 26px 24px 38px; text-align: center;
+  background: var(--showroom-vw-navy); color: var(--showroom-vw-paper);
+  clip-path: polygon(0 0,100% 0,100% 94%,0 100%);
+}
+.vw-showroom-wordmark { max-width: 360px; margin-inline: auto; font: 600 16px/1.4 var(--font-sans); }
+.vw-showroom-title { display: flex; flex-direction: column; margin-top: 20px; font: 800 44px/1.08 var(--font-display); letter-spacing: 0; }
+.vw-showroom-expert { margin-top: 12px; font-size: 14px; font-weight: 600; }
+.vw-showroom-subtitle { margin-top: 5px; font-size: 15px; }
+.vw-showroom-welcome { max-width: 560px; margin-inline: auto; padding: 22px 24px 26px; }
+.vw-showroom-start { background: var(--showroom-vw-navy); color: var(--showroom-vw-paper); box-shadow: none; }
+.vw-showroom-start:hover { background: var(--showroom-vw-hover); }
+.vw-showroom-signature { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 24px; padding-block: 16px; text-align: center; border-block: 1px solid var(--showroom-vw-rule); }
+.vw-showroom-disclosure { margin-top: 16px; }
+.vw-showroom-disclosure a { color: var(--showroom-vw-navy); text-decoration: underline; text-underline-offset: 3px; }
+.vw-showroom-header-compact { padding-block: 16px 24px; }
+.vw-showroom-header-compact .vw-showroom-title { flex-direction: row; justify-content: center; flex-wrap: wrap; gap: 8px; font-size: 26px; margin-top: 8px; }
+.vw-showroom-header-compact .vw-showroom-expert { margin-top: 6px; }
+.vw-showroom-chat { max-width: 1152px; }
+.vw-showroom-chat > div { padding-inline: 20px; }
+@media (min-width: 640px) {
+ .vw-showroom-header { padding-block: 32px 44px; }
+ .vw-showroom-title { font-size: 52px; }
+ .vw-showroom-welcome { padding-block: 28px 32px; }
+ .vw-showroom-header-compact { padding-block: 16px 24px; }
+ .vw-showroom-header-compact .vw-showroom-title { font-size: 26px; }
+}
