@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
 import { useServerFn } from '@tanstack/react-start';
-import { RefreshCw, Calculator, ArrowRight, GitCompareArrows } from 'lucide-react';
+import { RefreshCw, Calculator, ArrowRight, GitCompareArrows, Check, Loader2 } from 'lucide-react';
 import { ShoppingVehiclePhoto } from './ShoppingVehiclePhoto';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { shoppingSearch } from '@/lib/dave/shopping.functions';
 import { emptyShoppingFilters, paymentScenario, maxScenarioPrice, PAYMENT_DISCLOSURE, type PaymentAssumptions, type ShoppingEntry, type ShoppingVehicle, type ShoppingFilters } from '@/lib/dave/shopping';
 
-export function ShoppingPanel({ entry, activeToken, onSelect, disabled = false }: { entry: ShoppingEntry; activeToken?: string | null; onSelect: (v: ShoppingVehicle) => void; disabled?: boolean }) {
+export function ShoppingPanel({ entry, activeToken, pendingToken, onSelect, onActive, disabled = false }: { entry: ShoppingEntry; activeToken?: string | null; pendingToken?: string | null; onSelect: (v: ShoppingVehicle) => void; onActive?: (v: ShoppingVehicle) => void; disabled?: boolean }) {
   const search = useServerFn(shoppingSearch);
   const [filters,setFilters] = useState<ShoppingFilters>({...emptyShoppingFilters});
   const [result,setResult] = useState<Awaited<ReturnType<typeof shoppingSearch>> | null>(null);
@@ -20,6 +20,7 @@ export function ShoppingPanel({ entry, activeToken, onSelect, disabled = false }
   }
   useEffect(()=>{void refresh();},[entry.kind,entry.access,activeToken]);
   const active = result?.active;
+  useEffect(()=>{if(active)onActive?.(active);},[active?.token,active?.photo]);
   const comparison = result?.vehicles.filter(v=>compare.includes(v.token)) ?? [];
   return <section className="min-w-0 space-y-3 border-t pt-4" aria-label="Shop with D.A.I.V.E.">
     <div className="flex items-center justify-between gap-2"><h3 className="font-semibold">{active ? `Talking about: ${active.title}` : 'Explore this dealership'}</h3><Button variant="ghost" size="icon" aria-label="Refresh dealer inventory" disabled={busy} onClick={()=>refresh()}><RefreshCw className="size-4"/></Button></div>
@@ -38,9 +39,9 @@ export function ShoppingPanel({ entry, activeToken, onSelect, disabled = false }
     {busy&&<p role="status" className="text-sm text-muted-foreground">Checking this dealership…</p>}
     {result&&!busy&&<p className="text-xs">{result.total} matches{filters.minSeats?' with verified seating':''}</p>}
     <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2">
-      {result?.vehicles.map(v=><article key={v.token} className="w-64 shrink-0 snap-start overflow-hidden rounded-md border border-border bg-card">
+      {result?.vehicles.map(v=><article key={v.token} aria-current={activeToken===v.token?'true':undefined} className={`w-64 shrink-0 snap-start overflow-hidden rounded-md border bg-card ${activeToken===v.token?'border-primary ring-2 ring-primary':'border-border'}`}>
         <ShoppingVehiclePhoto vehicle={v}/>
-        <div className="space-y-2 p-3"><h4 className="min-h-10 text-sm font-semibold">{v.title}</h4><p className="text-sm">{v.price===null?'Price not published':`Listed $${v.price.toLocaleString()}`}</p><p className="text-xs text-muted-foreground">{v.seats===null?'Seats unverified':`${v.seats} seats`} · {v.mileage===null?'Mileage unavailable':`${v.mileage.toLocaleString()} mi`}</p><p className="text-xs">Stock: {v.stock??'Not provided'}</p><Button size="sm" className="w-full" disabled={disabled} onClick={()=>onSelect(v)}><ArrowRight className="size-4"/>Talk about this one</Button><Button size="sm" variant="ghost" className="w-full" aria-pressed={compare.includes(v.token)} onClick={()=>setCompare(c=>c.includes(v.token)?c.filter(t=>t!==v.token):[...c.slice(-1),v.token])}><GitCompareArrows className="size-4"/>{compare.includes(v.token)?'Remove comparison':'Compare'}</Button></div>
+        <div className="space-y-2 p-3"><h4 className="min-h-10 text-sm font-semibold">{v.title}</h4><p className="text-sm">{v.price===null?'Price not published':`Listed $${v.price.toLocaleString()}`}</p><p className="text-xs text-muted-foreground">{v.seats===null?'Seats unverified':`${v.seats} seats`} · {v.mileage===null?'Mileage unavailable':`${v.mileage.toLocaleString()} mi`}</p><p className="text-xs">Stock: {v.stock??'Not provided'}</p><Button size="sm" variant={activeToken===v.token?'outline':'default'} aria-pressed={activeToken===v.token} className={`w-full font-semibold focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:opacity-70 ${activeToken===v.token?'border-2 border-primary bg-background text-foreground hover:bg-muted':''}`} disabled={disabled&&activeToken!==v.token} onClick={()=>onSelect(v)}>{pendingToken===v.token?<><Loader2 className="size-4 animate-spin"/>Opening…</>:activeToken===v.token?<><Check className="size-4"/>Talking about this one</>:<><ArrowRight className="size-4"/>Talk about this one</>}</Button><Button size="sm" variant="ghost" className="w-full" aria-pressed={compare.includes(v.token)} onClick={()=>setCompare(c=>c.includes(v.token)?c.filter(t=>t!==v.token):[...c.slice(-1),v.token])}><GitCompareArrows className="size-4"/>{compare.includes(v.token)?'Remove comparison':'Compare'}</Button></div>
       </article>)}
     </div>
     {comparison.length>0&&<div className="overflow-x-auto"><table className="w-full text-left text-xs"><caption className="text-left font-semibold">Quick compare</caption><thead><tr><th className="p-2">Vehicle</th><th className="p-2">Price</th><th className="p-2">Seats</th><th className="p-2">Miles</th></tr></thead><tbody>{comparison.map(v=><tr key={v.token} className="border-t"><td className="p-2">{v.title}</td><td className="p-2">{v.price?.toLocaleString()??'Not published'}</td><td className="p-2">{v.seats??'Unverified'}</td><td className="p-2">{v.mileage?.toLocaleString()??'Unknown'}</td></tr>)}</tbody></table></div>}
