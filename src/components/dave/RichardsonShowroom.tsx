@@ -18,8 +18,8 @@ export function RichardsonHeader({assistant,test,compact=false}:{assistant:strin
 
 export function RichardsonWelcome({assistant,busy,onStart}:{assistant:string;busy:boolean;onStart:()=>void}) {
  return <section className="vw-showroom-welcome">
-  <h2 className="font-display text-3xl font-bold leading-tight">Find your next vehicle</h2>
-  <p className="mt-4 text-base leading-relaxed">I can help you explore this dealership’s inventory, compare vehicles and answer questions about features. Tell me what you’re looking for and we’ll start there.</p>
+  <h2 className="font-display text-3xl font-bold leading-tight">Welcome to {RICHARDSON_WORDMARK}!</h2>
+  <p className="mt-4 text-base leading-relaxed">I’m {assistant}, your Volkswagen shopping assistant. Have a vehicle in mind? Tell me what caught your eye, or tell me what you need and I’ll help you explore what’s here.</p>
   <Button className="vw-showroom-start mt-6 min-h-12 w-full text-base" disabled={busy} onClick={onStart}>{busy?'Starting chat…':'Start chat'}<ArrowRight className="shrink-0"/></Button>
   <div className="vw-showroom-signature"><p className="text-sm font-semibold">{RICHARDSON_WORDMARK}</p><span className="text-xs">Powered by DealerIQ</span><BrandLogo plate className="max-w-full"/></div>
   <div className="vw-showroom-disclosure"><p className="text-xs leading-relaxed">{assistant} is an AI inventory assistant, not a person. A scan does not create a lead. Contact details are optional until you choose to request team follow-up. Do not share private service, credit or payment records.</p><PolicyLinks/></div>

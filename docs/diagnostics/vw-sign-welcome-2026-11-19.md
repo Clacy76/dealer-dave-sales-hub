@@ -3,6 +3,7 @@
 ## Working in preview
 - Exact existing Clay Cooley Volkswagen of Richardson showroom token `7bd96accc2b58761d213940d0c0f29ac` gets the navy/white sign-inspired treatment. No dealer-name matching or changes to backend mapping/authorization.
 - Centered stacked Meet D.A.I.V.E., Dealer AI Virtual Expert, Volkswagen shopping-assistant subtitle, gently angled navy/white boundary, clean lower shopping section, navy Start chat, thin rules and full dealership wordmark.
+- Final owner copy (16:04 UTC Nov 19): welcome leads with "Welcome to Clay Cooley Volkswagen of Richardson!" then first-person "I’m D.A.I.V.E., your Volkswagen shopping assistant. Have a vehicle in mind? Tell me what caught your eye, or tell me what you need and I’ll help you explore what’s here." Sign header, navy Start chat, disclosure and legal links unchanged. No media generated or added and no paid AI call made; chat was not started.
 - Authentic existing silver DealerIQ Platform logo serves as the Powered by DealerIQ signature. No genuine approved VW roundel was located among existing project assets; exact dealership text is used instead. No fabricated VW mark, mockup background or second QR.
 - Shared chat header uses a compact version of the same navy identity once chat starts. Start, inventory, turn and consented follow-up handlers are unchanged. No chat was started during this verification, so post-start rendering is source-inspected, not end-to-end verified.
 - Neutral DealerIQ treatment remains the fallback for all other tokens; actual HiLine welcome checked unchanged.
