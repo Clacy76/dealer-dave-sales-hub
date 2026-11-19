@@ -34,7 +34,7 @@ let activeVoice: { stop: () => void } | undefined;
 export function useLiveVoice(
   options: {
     url?: string;
-    prepareStart?: () => Promise<{ accessToken: string; dealershipId?: string }>;
+    prepareStart?: () => Promise<{ accessToken: string; dealershipId?: string; language?: 'en' | 'es' }>;
     onEvent?: (event: LiveEvent) => void | Promise<void>;
   } = {},
 ) {
@@ -127,7 +127,7 @@ export function useLiveVoice(
 type LiveOptions = {
   url: string;
   audio: HTMLAudioElement;
-  prepareStart: () => Promise<{ accessToken: string; dealershipId?: string }>;
+  prepareStart: () => Promise<{ accessToken: string; dealershipId?: string; language?: 'en' | 'es' }>;
   onEvent: (event: LiveEvent) => void;
 };
 

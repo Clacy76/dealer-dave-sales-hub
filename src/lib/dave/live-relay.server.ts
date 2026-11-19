@@ -13,6 +13,7 @@ import {selectedVehicleToken,emptyShoppingFilters,shoppingFiltersFromMessages,re
 import { visitTurn } from './visit.server';
 import { colorPivotReply } from './aging';
 import { acquisitionTurn } from './acquisition.server';
+import { liveChatLanguage, liveLanguageInstruction, liveOpeningInstruction, type PublicChatLanguage } from './public-chat-language';
 
 type ModelMessage = { role: "user" | "assistant"; content: string };
 type CurriculumResult = never;
@@ -142,10 +143,10 @@ export function handleLiveRequest(request: Request): Response {
   return new Response(null, response);
 }
 
-function daveInstructions(facts: VehicleFacts, dealer: string, title: string) {
+function daveInstructions(facts: VehicleFacts, dealer: string, title: string, language: PublicChatLanguage) {
   return `You are Dave, the friendly AI voice guide for ${dealer}. A shopper scanned the QR sticker on the ${title} and is talking to you on their phone. The scanned car is only a starting point: if they ask for something different (a truck, towing, more seats), follow their latest needs and never steer them back to it.
 Personality: warm, upbeat, jovial but professional adult male sales guide. Natural pacing, contractions, short spoken answers. Greet exactly once, never again. If the shopper starts talking (even just "Hey Dave"), stop speaking immediately and listen; never restart the greeting.
-Language: speak American English; if the shopper speaks Spanish, switch to natural Latin American Spanish and stay in it.
+${liveLanguageInstruction(language)}
 Pronounce trims naturally (e.g. "xDrive45e" as "x-drive forty-five e").
 For ANY question about this vehicle, a different type of vehicle, towing, space or seating for their family, other cars on the lot, hours, price, features, availability, trade-ins, test drives or financing, delegate to your backend and speak its answer faithfully, without adding numbers.
 Also delegate EVERY follow-up during a visit, service acquisition or pricing request, including yes/no, vehicle year/make/model/mileage/trim, optional loan discovery, skip, sale-only, names, location, contact details, time, consent, color flexibility and corrections. Speak the backend result faithfully. Never infer presence from a scan or announce an action yourself. A request is not a booking or a delivery promise.
@@ -164,7 +165,7 @@ export async function answerQuestion(
   correlation: { runID: string; sessionID: string | undefined; delegationID: string },
   signal: AbortSignal,
   consumeInput: () => void,
-  ctx: { facts: VehicleFacts; dealer: string; sheet?: VehicleIntel | null; secret: string },
+  ctx: { facts: VehicleFacts; dealer: string; sheet?: VehicleIntel | null; secret: string; language?: PublicChatLanguage },
 ) {
   signal.throwIfAborted();
   consumeInput();
@@ -191,12 +192,12 @@ export async function answerQuestion(
   const r = await generateResponse({
     model: "openai/gpt-6-astra",
     reasoning: { effort: "low" },
-    instructions: daveSalesPrompt(ctx.dealer, "auto") + " You write exactly what Dave says next out loud.",
+    instructions: daveSalesPrompt(ctx.dealer, ctx.language ?? "auto") + " You write exactly what Dave says next out loud.",
     input: JSON.stringify({ ENTRY:'vehicle QR', VEHICLE: facts, INTEL: ctx.sheet, NEEDS: needsContext(needsFromMessages(conversational), shop.active ?? { title: facts.title, body: null }, shop.vehicles, lookupOk), SHOPPING:shop.vehicles, PREFERENCES:shop.preferences, STORE:(shop as {storeCounts?:unknown}).storeCounts, conversation: messages.slice(-16).map(m=>({...m,content:redactCreditScore(m.content)})) }),
   }, { signal, runId: correlation.runID, metadata: { live_session_id: correlation.sessionID ?? "", delegation_id: correlation.delegationID } });
   signal.throwIfAborted();
   const text = r.output.flatMap((i: any) => i.type === "message" ? i.content.flatMap((c: any) => c.type === "output_text" ? [c.text] : []) : []).join("");
-  const lang = /[¿¡ñ]|\b(hola|quiero|cuánto|precio|gracias|carro|millas)\b/i.test(lastUser) ? "es" : "en";
+  const lang = ctx.language ?? (/[¿¡ñ]|\b(hola|quiero|cuánto|precio|gracias|carro|millas)\b/i.test(lastUser) ? "es" : "en");
   return guardReply(text, { price: f.price, msrp: f.msrp, mileage: f.mileage }, lang);
 }
 
@@ -238,7 +239,7 @@ export function bindLiveConnection(
   let sessionID: string | undefined;
   let chatSecret: string | undefined;
   let chatClient: ReturnType<typeof createClient<Database>> | undefined;
-  let vehicle: { facts: VehicleFacts; dealer: string } | undefined;
+  let vehicle: { facts: VehicleFacts; dealer: string; language: PublicChatLanguage } | undefined;
   let vehicleSheet: VehicleIntel | null = null;
   let accessTimer: ReturnType<typeof setInterval> | undefined;
   let starting = false;
@@ -533,7 +534,7 @@ export function bindLiveConnection(
     }
   }
 
-  async function startSession(sdp: string, accessToken: string) {
+  async function startSession(sdp: string, accessToken: string, requestedLanguage: unknown) {
     if (closing || browser.readyState !== 1) return;
     clearTimeout(startTimer);
     startupTimer = setTimeout(() => {
@@ -546,7 +547,8 @@ export function bindLiveConnection(
     const sb = createClient<Database>(config.authURL, key, { auth: { storage: undefined, persistSession: false, autoRefreshToken: false }, global: { fetch: (input, init) => { const h = new Headers(init?.headers); if (key.startsWith("sb_") && h.get("Authorization") === `Bearer ${key}`) h.delete("Authorization"); h.set("apikey", key); return fetch(input, { ...init, headers: h }); } } });
     const g = await sb.rpc("vehicle_chat_get", { _secret: accessToken });
     if (g.error || !g.data) throw new Error("Chat expired. Please scan the QR code again.");
-    const chat = g.data as unknown as { token: string; dealer: string; title: string; turns: number; transcript:{role:string;body:string}[] };
+    const chat = g.data as unknown as { token: string; dealer: string; title: string; turns: number; language?: string; transcript:{role:string;body:string}[] };
+    const language = liveChatLanguage(requestedLanguage, chat.language);
     if (chat.turns >= 30) throw new Error("This chat reached its limit. Tap Talk to the team to leave your details.");
     const budget = await sb.rpc("vehicle_chat_voice_use", { _secret: accessToken, _kind: "live" });
     if (budget.error || budget.data !== true) throw new Error("This chat reached its voice call limit. Use text chat or tap Talk to the team.");
@@ -555,8 +557,8 @@ export function bindLiveConnection(
     await shoppingInventory({kind:'vehicle',access:accessToken},emptyShoppingFilters,active);
     const facts = await qrVehicleFacts(active);
     if (!facts || !facts.available) throw new Error("This vehicle is no longer available.");
-    chatClient = sb; chatSecret = accessToken; vehicle = { facts, dealer: chat.dealer };
-    config.openingInstructions = `Say exactly: "Hi, welcome to ${chat.dealer}. I'm Dave. How can I help you?" Say the dealership name exactly as written. Then stop and listen. Do not add anything.`.slice(0, 470);
+    chatClient = sb; chatSecret = accessToken; vehicle = { facts, dealer: chat.dealer, language };
+    config.openingInstructions = liveOpeningInstruction(chat.dealer, language);
     vehicleSheet = await vehicleIntel(active);
     backendMessages.push(...chat.transcript.map(m=>({role:m.role==='customer'?'user' as const:'assistant' as const,content:m.body})));
     // Hard cap on paid call length.
@@ -587,7 +589,7 @@ export function bindLiveConnection(
         type: "session.start",
         session: {
           model: config.liveModel,
-          instructions: daveInstructions(vehicle.facts, vehicle.dealer, [vehicle.facts.title, vehicle.facts.trim].filter(Boolean).join(" ")),
+          instructions: daveInstructions(vehicle.facts, vehicle.dealer, [vehicle.facts.title, vehicle.facts.trim].filter(Boolean).join(" "), vehicle.language),
           audio: { output: { voice: "meridian" } },
           delegation: { type: "client" },
         },
@@ -609,7 +611,7 @@ export function bindLiveConnection(
         if (typeof event.accessToken !== "string" || !/^[a-f0-9]{64}$/.test(event.accessToken)) throw new Error("Start a Dave chat first.");
         starting = true;
         execution.waitUntil(
-          startSession(event.sdp, event.accessToken).catch((error) => {
+          startSession(event.sdp, event.accessToken, event.language).catch((error) => {
             if (!closing)
               emit({
                 type: "app.error",

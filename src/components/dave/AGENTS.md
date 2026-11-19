@@ -1,2 +1,3 @@
 # Customer shopping presentation
+- PublicVehicleChat persists only its EN/ES device preference and passes the current choice into live startup; switching stops old speech/dictation, while the server revalidates chat access independently of language.
 - ShoppingPanel renders the server-returned active vehicle photo through ShoppingVehiclePhoto, shared with inventory cards; failed or absent signed images show a no-photo fallback and never borrow another car's image.
