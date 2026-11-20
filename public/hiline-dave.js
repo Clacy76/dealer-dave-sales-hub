@@ -9,7 +9,7 @@
  const launcher=document.createElement('button');launcher.className='launcher';launcher.textContent='Talk to Dave';launcher.setAttribute('aria-expanded','false');
  const panel=document.createElement('section');panel.className='panel';panel.hidden=true;panel.setAttribute('aria-label','HiLine Motors chat');
  const header=document.createElement('header');const title=document.createElement('strong');title.textContent='HiLine Motors - Dave';const close=document.createElement('button');close.className='close';close.textContent='\u00d7';close.setAttribute('aria-label','Close HiLine chat');header.append(title,close);
- const frame=document.createElement('iframe');frame.title='HiLine Motors DealerIQ Dave chat';frame.referrerPolicy='no-referrer';
+ const frame=document.createElement('iframe');frame.title='HiLine Motors DealerIQ Dave chat';frame.referrerPolicy='no-referrer';frame.setAttribute('allow','microphone; autoplay');
  const footer=document.createElement('footer');const link=document.createElement('a');link.href=fallback;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Open chat in a new window';footer.append(link);panel.append(header,frame,footer);root.append(style,launcher,panel);document.body.append(host);
  function vin(){
   // Prefer explicit website-provider VIN binding. Never scrape arbitrary visible text or infer from URL stock/IDs.

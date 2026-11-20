@@ -14,8 +14,12 @@ import {useDictation} from '@/components/assistant/useDictation';
 import {useDaveSpeaker} from './useDaveSpeaker';
 import {DEFAULT_DAVE_VOICE} from '@/lib/dave/dave-voice';
 import {microphoneAllowed,standaloneChatUrl,validVehicleToken,vehicleTaggedMessage} from '@/lib/dave/showroom-voice';
+import {HILINE_EMBED_SIGN} from '@/lib/dave/website-embed';
+import {createShowroomVoiceTiming} from '@/lib/dave/showroom-voice-timing';
 export function DealerQrChat({token,context,websiteVehicle,entry='qr'}:{token:string;context:QrContext;entry?:Entry;websiteVehicle?:{id:string;token:string;vin:string|null;title:string}}){
  const richardson=isRichardsonShowroom(token);
+ const hiline=token===HILINE_EMBED_SIGN;
+ const timing=useRef(createShowroomVoiceTiming(()=>performance.now(),(name,start,end)=>{performance.clearMeasures(name);performance.measure(name,{start,end});}));
  const assistant=assistantDisplayName(context.assistant);
  const start=useServerFn(qrChatStart),inventory=useServerFn(qrChatInventory),turn=useServerFn(qrChatTurn),submit=useServerFn(qrChatSubmit);
  const [secret,setSecret]=useState(''),[messages,setMessages]=useState<ChatMessage[]>([]),[criteria,setCriteria]=useState<DealerCriteria>({...emptyCriteria}),[results,setResults]=useState<DealerInventory|null>(null),[message,setMessage]=useState(''),[busy,setBusy]=useState(false),[selected,setSelected]=useState(''),[tradeOpt,setTradeOpt]=useState(false),[queued,setQueued]=useState(false);
@@ -23,20 +27,23 @@ export function DealerQrChat({token,context,websiteVehicle,entry='qr'}:{token:st
  const [activeToken,setActiveToken]=useState<string|null>(null),[pinned,setPinned]=useState<ShoppingVehicle|null>(null),[choosing,setChoosing]=useState<string|null>(null),[voiceOn,setVoiceOn]=useState(false),[voiceError,setVoiceError]=useState(''),[micOk,setMicOk]=useState(true),[origin,setOrigin]=useState('');
  const convo=useRef<HTMLElement|null>(null),log=useRef<HTMLDivElement|null>(null),inputRef=useRef<HTMLInputElement|null>(null),voiceRef=useRef(false),sendRef=useRef<(t:string)=>void>(()=>{});
  const speaker=useDaveSpeaker(DEFAULT_DAVE_VOICE,'en');
- const mic=useDictation(setMessage,{autoStopMs:1400,onFinal:t=>sendRef.current(t)});
+ const mic=useDictation(setMessage,{autoStopMs:1400,onReady:()=>{if(hiline)timing.current.ready();},onFinal:t=>{if(hiline)timing.current.recognitionEnded();sendRef.current(t);}});
  useEffect(()=>{const framed=window.self!==window.top;setOrigin(window.location.origin);setMicOk(microphoneAllowed(document as never,framed));},[]);
- useEffect(()=>{if(mic.error)setVoiceError(mic.error);},[mic.error]);
+ useEffect(()=>{if(mic.error){setVoiceError(mic.error);if(hiline)stopVoice();}},[mic.error]);
+ useEffect(()=>{if(hiline&&queued)stopVoice();},[queued]);
+ useEffect(()=>{if(!hiline)return;const end=()=>stopVoice();window.addEventListener('pagehide',end);return()=>{voiceRef.current=false;timing.current.clear();window.removeEventListener('pagehide',end);};},[hiline]);
  useEffect(()=>{log.current?.scrollTo({top:log.current.scrollHeight});},[messages.length]);
  const deviceVoice=async()=>({ok:false as const});// on-device browser voice only; no paid speech for sign chats
  function listen(){if(voiceRef.current&&!queued)mic.start('','en-US');}
- function say(text:string){if(!voiceRef.current)return;if(mic.listening)mic.cancel();void speaker.speak(text,deviceVoice,()=>listen());}
+ function say(text:string){if(!voiceRef.current)return;if(mic.listening||mic.starting)mic.cancel();void speaker.speak(text,deviceVoice,()=>listen(),hiline?()=>timing.current.playbackStarted():undefined);}
  async function startVoice(){setVoiceError('');
+  if(hiline)timing.current.start();
   if(!micOk){setVoiceError('This website’s embedded chat window does not allow the microphone. Open voice chat in a new window below — your selected vehicle comes with you.');return;}
   if(!mic.supported){setVoiceError('Voice isn’t supported in this browser. You can keep typing.');return;}
   speaker.unlock();
   try{const s=await navigator.mediaDevices.getUserMedia({audio:true});s.getTracks().forEach(t=>t.stop());}catch(e){const n=e instanceof DOMException?e.name:'';setVoiceError(n==='NotAllowedError'||n==='SecurityError'?'Microphone permission is blocked. Allow the microphone for this site in your browser settings, or keep typing.':'No microphone is available. You can keep typing.');return;}
-  voiceRef.current=true;setVoiceOn(true);listen();}
- function stopVoice(){voiceRef.current=false;setVoiceOn(false);if(mic.listening)mic.cancel();speaker.stop();}
+  voiceRef.current=true;setVoiceOn(true);if(hiline)say(`Hi, I'm ${context.assistant||'Dave'}, your Hi Line shopping assistant. What are you looking for?`);else listen();}
+ function stopVoice(){voiceRef.current=false;setVoiceOn(false);timing.current.clear();if(mic.listening||mic.starting)mic.cancel();speaker.stop();}
  async function send(text:string){const body=text.trim();if(!body)return;setBusy(true);try{const c=criteriaFromMessage(body,criteria);const r=await turn({data:{secret,request:crypto.randomUUID(),message:vehicleTaggedMessage(activeToken,body),criteria:c}});setCriteria(c);setResults(r.inventory);setMessages(m=>[...m,{role:'customer',body},{role:'dave',body:r.reply}]);setMessage('');say(r.reply);}catch(e){toast.error(e instanceof Error?e.message:'Reply unavailable');listen();}finally{setBusy(false);}}
  sendRef.current=send;
  const [view,setView]=useState<'chat'|'browse'>('chat'),[browsed,setBrowsed]=useState(false),browseScroll=useRef(0);
