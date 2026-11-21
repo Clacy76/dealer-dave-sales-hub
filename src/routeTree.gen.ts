@@ -38,6 +38,7 @@ import { Route as AuthenticatedCDealershipIdRouteImport } from './routes/_authen
 import { Route as AuthenticatedDDealershipIdRouteImport } from './routes/_authenticated/d.$dealershipId'
 import { Route as AuthenticatedSuperAdminAdminsRouteImport } from './routes/_authenticated/super-admin_.admins'
 import { Route as AuthenticatedSuperAdminRenquestRouteImport } from './routes/_authenticated/super-admin_.renquest'
+import { Route as AuthenticatedSuperAdminWebsiteChatRouteImport } from './routes/_authenticated/super-admin_.website-chat'
 import { Route as AuthenticatedCDealershipIdIndexRouteImport } from './routes/_authenticated/c.$dealershipId.index'
 import { Route as AuthenticatedCDealershipIdAiTeamRouteImport } from './routes/_authenticated/c.$dealershipId.ai-team'
 import { Route as AuthenticatedCDealershipIdCalendarRouteImport } from './routes/_authenticated/c.$dealershipId.calendar'
@@ -74,6 +75,7 @@ import { Route as AuthenticatedDDealershipIdStipsRouteImport } from './routes/_a
 import { Route as AuthenticatedDDealershipIdTeamRouteImport } from './routes/_authenticated/d.$dealershipId.team'
 import { Route as AuthenticatedDDealershipIdTestDaveRouteImport } from './routes/_authenticated/d.$dealershipId.test-dave'
 import { Route as AuthenticatedDDealershipIdTradeInsRouteImport } from './routes/_authenticated/d.$dealershipId.trade-ins'
+import { Route as AuthenticatedDDealershipIdWebsiteChatRouteImport } from './routes/_authenticated/d.$dealershipId.website-chat'
 import { Route as ApiPublicFeedsSourceIdRouteImport } from './routes/api/public/feeds/$sourceId'
 import { Route as ApiPublicJobsFeedSyncRouteImport } from './routes/api/public/jobs/feed-sync'
 import { Route as ApiPublicJobsStipRetentionRouteImport } from './routes/api/public/jobs/stip-retention'
@@ -247,6 +249,12 @@ const AuthenticatedSuperAdminRenquestRoute =
   AuthenticatedSuperAdminRenquestRouteImport.update({
     id: '/super-admin_/renquest',
     path: '/super-admin/renquest',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedSuperAdminWebsiteChatRoute =
+  AuthenticatedSuperAdminWebsiteChatRouteImport.update({
+    id: '/super-admin_/website-chat',
+    path: '/super-admin/website-chat',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
 const AuthenticatedCDealershipIdIndexRoute =
@@ -465,6 +473,12 @@ const AuthenticatedDDealershipIdTradeInsRoute =
     path: '/trade-ins',
     getParentRoute: () => AuthenticatedDDealershipIdRoute,
   } as any)
+const AuthenticatedDDealershipIdWebsiteChatRoute =
+  AuthenticatedDDealershipIdWebsiteChatRouteImport.update({
+    id: '/website-chat',
+    path: '/website-chat',
+    getParentRoute: () => AuthenticatedDDealershipIdRoute,
+  } as any)
 const ApiPublicFeedsSourceIdRoute = ApiPublicFeedsSourceIdRouteImport.update({
   id: '/api/public/feeds/$sourceId',
   path: '/api/public/feeds/$sourceId',
@@ -640,6 +654,7 @@ export interface FileRoutesByFullPath {
   '/d/$dealershipId': typeof AuthenticatedDDealershipIdRouteWithChildren
   '/super-admin/admins': typeof AuthenticatedSuperAdminAdminsRoute
   '/super-admin/renquest': typeof AuthenticatedSuperAdminRenquestRoute
+  '/super-admin/website-chat': typeof AuthenticatedSuperAdminWebsiteChatRoute
   '/c/$dealershipId/ai-team': typeof AuthenticatedCDealershipIdAiTeamRoute
   '/c/$dealershipId/calendar': typeof AuthenticatedCDealershipIdCalendarRoute
   '/c/$dealershipId/handoffs': typeof AuthenticatedCDealershipIdHandoffsRoute
@@ -674,6 +689,7 @@ export interface FileRoutesByFullPath {
   '/d/$dealershipId/team': typeof AuthenticatedDDealershipIdTeamRoute
   '/d/$dealershipId/test-dave': typeof AuthenticatedDDealershipIdTestDaveRoute
   '/d/$dealershipId/trade-ins': typeof AuthenticatedDDealershipIdTradeInsRoute
+  '/d/$dealershipId/website-chat': typeof AuthenticatedDDealershipIdWebsiteChatRoute
   '/api/public/feeds/$sourceId': typeof ApiPublicFeedsSourceIdRoute
   '/api/public/jobs/feed-sync': typeof ApiPublicJobsFeedSyncRoute
   '/api/public/jobs/stip-retention': typeof ApiPublicJobsStipRetentionRoute
@@ -729,6 +745,7 @@ export interface FileRoutesByTo {
   '/admin-invite/$token': typeof AuthenticatedAdminInviteTokenRoute
   '/super-admin/admins': typeof AuthenticatedSuperAdminAdminsRoute
   '/super-admin/renquest': typeof AuthenticatedSuperAdminRenquestRoute
+  '/super-admin/website-chat': typeof AuthenticatedSuperAdminWebsiteChatRoute
   '/c/$dealershipId/ai-team': typeof AuthenticatedCDealershipIdAiTeamRoute
   '/c/$dealershipId/calendar': typeof AuthenticatedCDealershipIdCalendarRoute
   '/c/$dealershipId/handoffs': typeof AuthenticatedCDealershipIdHandoffsRoute
@@ -763,6 +780,7 @@ export interface FileRoutesByTo {
   '/d/$dealershipId/team': typeof AuthenticatedDDealershipIdTeamRoute
   '/d/$dealershipId/test-dave': typeof AuthenticatedDDealershipIdTestDaveRoute
   '/d/$dealershipId/trade-ins': typeof AuthenticatedDDealershipIdTradeInsRoute
+  '/d/$dealershipId/website-chat': typeof AuthenticatedDDealershipIdWebsiteChatRoute
   '/api/public/feeds/$sourceId': typeof ApiPublicFeedsSourceIdRoute
   '/api/public/jobs/feed-sync': typeof ApiPublicJobsFeedSyncRoute
   '/api/public/jobs/stip-retention': typeof ApiPublicJobsStipRetentionRoute
@@ -822,6 +840,7 @@ export interface FileRoutesById {
   '/_authenticated/d/$dealershipId': typeof AuthenticatedDDealershipIdRouteWithChildren
   '/_authenticated/super-admin_/admins': typeof AuthenticatedSuperAdminAdminsRoute
   '/_authenticated/super-admin_/renquest': typeof AuthenticatedSuperAdminRenquestRoute
+  '/_authenticated/super-admin_/website-chat': typeof AuthenticatedSuperAdminWebsiteChatRoute
   '/_authenticated/c/$dealershipId/ai-team': typeof AuthenticatedCDealershipIdAiTeamRoute
   '/_authenticated/c/$dealershipId/calendar': typeof AuthenticatedCDealershipIdCalendarRoute
   '/_authenticated/c/$dealershipId/handoffs': typeof AuthenticatedCDealershipIdHandoffsRoute
@@ -856,6 +875,7 @@ export interface FileRoutesById {
   '/_authenticated/d/$dealershipId/team': typeof AuthenticatedDDealershipIdTeamRoute
   '/_authenticated/d/$dealershipId/test-dave': typeof AuthenticatedDDealershipIdTestDaveRoute
   '/_authenticated/d/$dealershipId/trade-ins': typeof AuthenticatedDDealershipIdTradeInsRoute
+  '/_authenticated/d/$dealershipId/website-chat': typeof AuthenticatedDDealershipIdWebsiteChatRoute
   '/api/public/feeds/$sourceId': typeof ApiPublicFeedsSourceIdRoute
   '/api/public/jobs/feed-sync': typeof ApiPublicJobsFeedSyncRoute
   '/api/public/jobs/stip-retention': typeof ApiPublicJobsStipRetentionRoute
@@ -915,6 +935,7 @@ export interface FileRouteTypes {
     | '/d/$dealershipId'
     | '/super-admin/admins'
     | '/super-admin/renquest'
+    | '/super-admin/website-chat'
     | '/c/$dealershipId/ai-team'
     | '/c/$dealershipId/calendar'
     | '/c/$dealershipId/handoffs'
@@ -949,6 +970,7 @@ export interface FileRouteTypes {
     | '/d/$dealershipId/team'
     | '/d/$dealershipId/test-dave'
     | '/d/$dealershipId/trade-ins'
+    | '/d/$dealershipId/website-chat'
     | '/api/public/feeds/$sourceId'
     | '/api/public/jobs/feed-sync'
     | '/api/public/jobs/stip-retention'
@@ -1004,6 +1026,7 @@ export interface FileRouteTypes {
     | '/admin-invite/$token'
     | '/super-admin/admins'
     | '/super-admin/renquest'
+    | '/super-admin/website-chat'
     | '/c/$dealershipId/ai-team'
     | '/c/$dealershipId/calendar'
     | '/c/$dealershipId/handoffs'
@@ -1038,6 +1061,7 @@ export interface FileRouteTypes {
     | '/d/$dealershipId/team'
     | '/d/$dealershipId/test-dave'
     | '/d/$dealershipId/trade-ins'
+    | '/d/$dealershipId/website-chat'
     | '/api/public/feeds/$sourceId'
     | '/api/public/jobs/feed-sync'
     | '/api/public/jobs/stip-retention'
@@ -1096,6 +1120,7 @@ export interface FileRouteTypes {
     | '/_authenticated/d/$dealershipId'
     | '/_authenticated/super-admin_/admins'
     | '/_authenticated/super-admin_/renquest'
+    | '/_authenticated/super-admin_/website-chat'
     | '/_authenticated/c/$dealershipId/ai-team'
     | '/_authenticated/c/$dealershipId/calendar'
     | '/_authenticated/c/$dealershipId/handoffs'
@@ -1130,6 +1155,7 @@ export interface FileRouteTypes {
     | '/_authenticated/d/$dealershipId/team'
     | '/_authenticated/d/$dealershipId/test-dave'
     | '/_authenticated/d/$dealershipId/trade-ins'
+    | '/_authenticated/d/$dealershipId/website-chat'
     | '/api/public/feeds/$sourceId'
     | '/api/public/jobs/feed-sync'
     | '/api/public/jobs/stip-retention'
@@ -1399,6 +1425,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSuperAdminRenquestRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/super-admin_/website-chat': {
+      id: '/_authenticated/super-admin_/website-chat'
+      path: '/super-admin/website-chat'
+      fullPath: '/super-admin/website-chat'
+      preLoaderRoute: typeof AuthenticatedSuperAdminWebsiteChatRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/c/$dealershipId/': {
       id: '/_authenticated/c/$dealershipId/'
       path: '/'
@@ -1651,6 +1684,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDDealershipIdTradeInsRouteImport
       parentRoute: typeof AuthenticatedDDealershipIdRoute
     }
+    '/_authenticated/d/$dealershipId/website-chat': {
+      id: '/_authenticated/d/$dealershipId/website-chat'
+      path: '/website-chat'
+      fullPath: '/d/$dealershipId/website-chat'
+      preLoaderRoute: typeof AuthenticatedDDealershipIdWebsiteChatRouteImport
+      parentRoute: typeof AuthenticatedDDealershipIdRoute
+    }
     '/api/public/feeds/$sourceId': {
       id: '/api/public/feeds/$sourceId'
       path: '/api/public/feeds/$sourceId'
@@ -1898,6 +1938,7 @@ interface AuthenticatedDDealershipIdRouteChildren {
   AuthenticatedDDealershipIdTeamRoute: typeof AuthenticatedDDealershipIdTeamRoute
   AuthenticatedDDealershipIdTestDaveRoute: typeof AuthenticatedDDealershipIdTestDaveRoute
   AuthenticatedDDealershipIdTradeInsRoute: typeof AuthenticatedDDealershipIdTradeInsRoute
+  AuthenticatedDDealershipIdWebsiteChatRoute: typeof AuthenticatedDDealershipIdWebsiteChatRoute
   AuthenticatedDDealershipIdIndexRoute: typeof AuthenticatedDDealershipIdIndexRoute
   AuthenticatedDDealershipIdDealsDealIdRoute: typeof AuthenticatedDDealershipIdDealsDealIdRoute
   AuthenticatedDDealershipIdInventoryVehicleIdRoute: typeof AuthenticatedDDealershipIdInventoryVehicleIdRoute
@@ -1958,6 +1999,8 @@ const AuthenticatedDDealershipIdRouteChildren: AuthenticatedDDealershipIdRouteCh
       AuthenticatedDDealershipIdTestDaveRoute,
     AuthenticatedDDealershipIdTradeInsRoute:
       AuthenticatedDDealershipIdTradeInsRoute,
+    AuthenticatedDDealershipIdWebsiteChatRoute:
+      AuthenticatedDDealershipIdWebsiteChatRoute,
     AuthenticatedDDealershipIdIndexRoute: AuthenticatedDDealershipIdIndexRoute,
     AuthenticatedDDealershipIdDealsDealIdRoute:
       AuthenticatedDDealershipIdDealsDealIdRoute,
@@ -1999,6 +2042,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedDDealershipIdRoute: typeof AuthenticatedDDealershipIdRouteWithChildren
   AuthenticatedSuperAdminAdminsRoute: typeof AuthenticatedSuperAdminAdminsRoute
   AuthenticatedSuperAdminRenquestRoute: typeof AuthenticatedSuperAdminRenquestRoute
+  AuthenticatedSuperAdminWebsiteChatRoute: typeof AuthenticatedSuperAdminWebsiteChatRoute
 }
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
@@ -2012,6 +2056,8 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedDDealershipIdRoute: AuthenticatedDDealershipIdRouteWithChildren,
   AuthenticatedSuperAdminAdminsRoute: AuthenticatedSuperAdminAdminsRoute,
   AuthenticatedSuperAdminRenquestRoute: AuthenticatedSuperAdminRenquestRoute,
+  AuthenticatedSuperAdminWebsiteChatRoute:
+    AuthenticatedSuperAdminWebsiteChatRoute,
 }
 
 const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(

@@ -123,3 +123,5 @@
 - [x] Scoped D.A.I.V.E. display branding pass; dealer personas, voice and identifiers preserved. Saved copy/artwork exceptions documented.
 - [x] Clay Cooley public showroom welcome verified at 320px, 390px and desktop; no paid chat, live writes or publishing.
 - [x] Clay Cooley sign-inspired navy/white welcome and compact chat header, exact existing showroom-token scope; mobile/desktop and neutral HiLine checked, no paid session or publication.
+
+- [x] Website Chat Analytics (Super Admin + dealer admin), server-side auth, unknown historical source, forward website/QR + voice/text instrumentation, reusable embed config — preview only
