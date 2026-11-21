@@ -10,6 +10,7 @@ import { needsFromMessages, needsContext } from './needs';
 import { colorPivotReply } from './aging';
 import { selectedVehicleToken, shoppingFiltersFromMessages, redactCreditScore, serviceDiscovery } from './shopping';
 import { requireQrShopper } from '@/lib/consumer/qr-entry.server';
+import { exactVehicleTitle, shopperGreeting } from '@/lib/consumer/qr-welcome';
 
 const secret = z.string().regex(/^[a-f0-9]{64}$/);
 const lang = z.enum(["en", "es"]).default("en");
@@ -31,7 +32,11 @@ export const vehicleChatStart = createServerFn({ method: "POST" })
     requireReleaseGate(CUSTOMER_QR_SUBMISSION_ENABLED, "Customer chat");
     const r = await publicClient().rpc("vehicle_chat_start", { _token: data.token, _lang: data.lang });
     if (r.error) throw new Error(clean(r.error.message));
-    return r.data as unknown as { secret: string; greeting: string; title: string; dealer: string };
+    const result = r.data as unknown as { secret: string; greeting: string; title: string; dealer: string };
+    const { qrVehicleFacts } = await import('@/lib/qr/vehicle-facts.server');
+    const facts = await qrVehicleFacts(data.token);
+    if (!facts) throw new Error('Vehicle details are unavailable. Please try again.');
+    return { ...result, title: exactVehicleTitle(facts), greeting: shopperGreeting({ dealer: result.dealer, vehicle: exactVehicleTitle(facts) }, data.lang) };
   });
 
 /** Public: one customer turn. Reply is grounded only in public-safe vehicle facts and passed through guardReply. */

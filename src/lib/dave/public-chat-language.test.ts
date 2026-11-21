@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import * as welcome from '@/lib/consumer/qr-welcome';
 import { initialPublicChatLanguage, liveChatLanguage, liveOpeningInstruction, liveLanguageInstruction } from './public-chat-language';
 describe('public conversation language wiring', () => {
   it('keeps a manual English choice after reload on a Spanish browser', () => expect(initialPublicChatLanguage('en', 'es-US')).toBe('en'));
@@ -14,8 +15,11 @@ describe('public conversation language wiring', () => {
   });
   it('preserves the exact dealership identity in both opening languages', () => {
     const dealer='Clay Cooley Volkswagen of Richardson';
-    expect(liveOpeningInstruction(dealer,'es')).toContain(`Hola, bienvenido a ${dealer}. Soy Dave.`);
-    expect(liveOpeningInstruction(dealer,'en')).toContain(`Hi, welcome to ${dealer}.`);
+    const greeting = vi.spyOn(welcome, 'shopperGreeting');
+    liveOpeningInstruction(dealer,'es'); liveOpeningInstruction(dealer,'en');
+    expect(greeting).toHaveBeenCalledWith({dealer},'es');
+    expect(greeting).toHaveBeenCalledWith({dealer},'en');
+    greeting.mockRestore();
     expect(liveLanguageInstruction('es')).toContain('Latin American Spanish');
   });
 });

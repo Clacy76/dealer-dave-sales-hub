@@ -568,7 +568,8 @@ export function bindLiveConnection(
     const facts = await qrVehicleFacts(active);
     if (!facts || !facts.available) throw new Error("This vehicle is no longer available.");
     chatClient = sb; chatSecret = accessToken; vehicle = { facts, dealer: chat.dealer, language };
-    config.openingInstructions = liveOpeningInstruction(chat.dealer, language);
+    const { exactVehicleTitle } = await import('@/lib/consumer/qr-welcome');
+    config.openingInstructions = liveOpeningInstruction(chat.dealer, language, { vehicle: exactVehicleTitle(facts) });
     vehicleSheet = await vehicleIntel(active);
     backendMessages.push(...chat.transcript.map(m=>({role:m.role==='customer'?'user' as const:'assistant' as const,content:m.body})));
     // Hard cap on paid call length.

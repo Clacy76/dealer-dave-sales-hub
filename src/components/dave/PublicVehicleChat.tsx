@@ -132,15 +132,19 @@ export function PublicVehicleChat({ token, vehicleTitle, hasPrice = false, appro
   async function beginVoice() {
     setMode("voice"); setBusy(true); setErr(""); setFallback(false); speaker.unlock(); mic.stop(); speaker.stop();
     try {
-      await ensureChat();
-      if (typeof RTCPeerConnection === "undefined" || !navigator.mediaDevices?.getUserMedia) startFallback();
+      const r = await ensureChat();
+      if (typeof RTCPeerConnection === "undefined" || !navigator.mediaDevices?.getUserMedia) startFallback(r?.greeting);
       else { setPhase("connecting"); live.start(); }
     } catch (e) { setErr(e instanceof Error ? e.message : "D.A.I.V.E. couldn't start. Try again."); setMode(null); } finally { setBusy(false); }
   }
-  function startFallback() {
+  function startFallback(greeting?: string) {
     if (!mic.supported) { setErr(lang === "es" ? "La voz no está disponible en este navegador. Use el chat de texto." : "Voice isn't available in this browser. Please use Text chat."); setMode("text"); return; }
     setFallback(true); setSpeak(true); setHandsFree(true); handsFreeRef.current = true; setPhase("listening");
-    mic.start("", LOCALE[lang]);
+    if (greeting) {
+      setMsgs(x => [...x, { role: 'dave', body: greeting }]);
+      // On-device fallback only: the pending DB contract does not yet persist this normalized opening for paid TTS.
+      void speaker.speak(greeting, async () => ({ ok: false as const }), () => { if (handsFreeRef.current) mic.start('', LOCALE[lang]); });
+    } else mic.start("", LOCALE[lang]);
   }
   function endVoice() {
     live.stop(); setHandsFree(false); handsFreeRef.current = false; mic.stop(); speaker.stop(); setFallback(false); setPhase("idle");

@@ -8,8 +8,15 @@ import {emailMyShopperChat,myShopperChats} from './my-chats.functions';
 const id='11111111-1111-4111-8111-111111111111',request='22222222-2222-4222-8222-222222222222';
 const context={supabase:{auth:{getUser:m.getUser},from:m.from}};
 type H=(args:{data?:unknown;context:typeof context})=>Promise<unknown>;
-beforeEach(()=>{vi.clearAllMocks();m.getUser.mockResolvedValue({error:null,data:{user:{id:'verified-shopper',email:'Verified@example.test',email_confirmed_at:'2026-11-21'}}});const q={select:m.select,eq:m.eq,maybeSingle:m.one,order:()=>q,limit:m.limit};m.from.mockReturnValue(q);m.select.mockReturnValue(q);m.eq.mockReturnValue(q);m.one.mockResolvedValue({error:null,data:{id}});m.send.mockResolvedValue({sent:true});});
+beforeEach(()=>{vi.clearAllMocks();m.getUser.mockResolvedValue({error:null,data:{user:{id:'verified-shopper',email:'Verified@example.test',email_confirmed_at:'2026-11-21'}}});const q={select:m.select,eq:m.eq,maybeSingle:m.one,order:()=>q,limit:m.limit};m.from.mockReturnValue(q);m.select.mockReturnValue(q);m.eq.mockReturnValue(q);m.one.mockResolvedValue({error:null,data:{id,transcript:[{role:'customer',body:'TEST question'},{role:'dave',body:'TEST answer'}]}});m.send.mockResolvedValue({sent:true});});
 describe('account-linked transcript access and requested email delivery',()=>{
+  it('never emails an empty, greeting-only or unfinished session',async()=>{
+    for(const transcript of [[],[{role:'dave',body:'Opening'}],[{role:'customer',body:'Question'}]]){
+      m.one.mockResolvedValue({error:null,data:{id,transcript}});
+      await expect((emailMyShopperChat as unknown as H)({data:{chatId:id,requestId:request},context})).rejects.toThrow('Finish an exchange');
+    }
+    expect(m.send).not.toHaveBeenCalled();
+  });
   it('sends only a fixed authenticated retrieval link to the verified email',async()=>{
     const result=await (emailMyShopperChat as unknown as H)({data:{chatId:id,requestId:request},context});
     expect(result).toEqual({sent:true});expect(m.eq).toHaveBeenCalledWith('consumer_user_id','verified-shopper');

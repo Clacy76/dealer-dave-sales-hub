@@ -1,3 +1,4 @@
+import { shopperGreeting, type WelcomeContext } from '@/lib/consumer/qr-welcome';
 export type PublicChatLanguage = 'en' | 'es';
 export const PUBLIC_CHAT_LANGUAGE_KEY = 'dealeriq.publicChatLanguage';
 
@@ -14,7 +15,7 @@ export function liveLanguageInstruction(lang: PublicChatLanguage) {
   return lang === 'es' ? 'Language: speak natural Latin American Spanish. Keep dealership and vehicle names exactly as supplied.' : 'Language: speak American English. Keep dealership and vehicle names exactly as supplied.';
 }
 
-export function liveOpeningInstruction(dealer: string, lang: PublicChatLanguage) {
-  const greeting = lang === 'es' ? `Hola, bienvenido a ${dealer}. Soy Dave. ¿En qué le puedo ayudar?` : `Hi, welcome to ${dealer}. I'm Dave. How can I help you?`;
-  return `Say exactly: ${JSON.stringify(greeting)} Say the dealership name exactly as written. Then stop and listen. Do not add anything.`;
+export function liveOpeningInstruction(dealer: string, lang: PublicChatLanguage, context: Omit<WelcomeContext, 'dealer'> = {}) {
+  const greeting = shopperGreeting({ ...context, dealer }, lang);
+  return `Say exactly: ${JSON.stringify(greeting)} Say the dealership name exactly as written. Pronounce D.A.I.V.E. as Dave. Then stop and listen. Do not add anything.`;
 }

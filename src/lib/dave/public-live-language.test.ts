@@ -7,9 +7,11 @@ vi.mock('./vehicle-intel.server',()=>({vehicleIntel:mocks.intel}));
 // Post-admission language fixture; actual public voice denial is tested in consumer/qr-entry-handlers.test.ts.
 vi.mock('@/lib/consumer/qr-entry',()=>({requireQrVerifiedContract:vi.fn()}));
 import { bindLiveConnection, type LiveSocket } from './live-relay.server';
+import * as languageHelpers from './public-chat-language';
 afterEach(()=>vi.restoreAllMocks());
 describe('actual live startup language (no provider calls)',()=>{
  it.each(['en','es'] as const)('carries %s into session and opening without changing voice',async language=>{
+  const opening = vi.spyOn(languageHelpers,'liveOpeningInstruction');
   mocks.rpc.mockImplementation(async name=>({error:null,data:name==='vehicle_chat_get'?{token:'aaaaaaaaaaaaaaaa',dealer:'Hiline Motors',title:'Mercedes-Benz Maybach S 600',language:language==='es'?'en':'es',turns:0,transcript:[]}:true}));
   mocks.shop.mockResolvedValue({});mocks.facts.mockResolvedValue({title:'Mercedes-Benz Maybach S 600',trim:null,available:true});mocks.intel.mockResolvedValue(null);mocks.admit.mockResolvedValue(undefined);
   let receive:(s:string)=>void=()=>{};let provider:(s:string)=>void=()=>{};
@@ -25,7 +27,8 @@ describe('actual live startup language (no provider calls)',()=>{
   expect(session.instructions).toContain(language==='es'?'Latin American Spanish':'American English');
   expect(session.instructions).toContain('Mercedes-Benz Maybach S 600');
   provider(JSON.stringify({type:'gateway.session.created',session:{id:'fixture'}}));receive(JSON.stringify({type:'app.ready'}));
-  expect(sent.find(e=>e['type']==='session.instructions.append')?.['content']).toContain(language==='es'?'Hola, bienvenido a Hiline Motors':'Hi, welcome to Hiline Motors');
+  expect(opening).toHaveBeenCalledExactlyOnceWith('Hiline Motors',language,{vehicle:'Mercedes-Benz Maybach S 600'});
+  expect(sent.filter(e=>e['type']==='session.instructions.append')).toHaveLength(1);
   receive(JSON.stringify({type:'session.close'}));provider(JSON.stringify({type:'session.closed'}));
  });
 });

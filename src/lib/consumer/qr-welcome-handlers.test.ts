@@ -1,0 +1,35 @@
+import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
+const m = vi.hoisted(() => ({ rpc: vi.fn(), facts: vi.fn(), greeting: vi.fn(), admit: vi.fn() }));
+vi.mock('@tanstack/react-start', () => ({ createServerFn: () => { let validate = (d: unknown) => d; const b = { middleware: () => b, inputValidator: (fn: (d: unknown) => unknown) => { validate = fn; return b; }, handler: (fn: (a: unknown) => unknown) => (a: { data: unknown; context: unknown }) => fn({ ...a, data: validate(a.data) }) }; return b; } }));
+vi.mock('@/integrations/supabase/auth-middleware', () => ({ requireSupabaseAuth: {} }));
+// Startup fixtures only; unmocked fail-closed direct handlers are covered by qr-entry-handlers.test.ts.
+vi.mock('@/lib/consumer/qr-entry.server', () => ({ requireQrShopper: m.admit }));
+vi.mock('@supabase/supabase-js', () => ({ createClient: () => ({ rpc: m.rpc }) }));
+vi.mock('@/lib/qr/vehicle-facts.server', () => ({ qrVehicleFacts: m.facts }));
+vi.mock('./qr-welcome', async original => ({ ...await original<object>(), shopperGreeting: m.greeting }));
+import { vehicleChatStart } from '@/lib/dave/vehicle-chat.functions';
+import { qrChatStart } from '@/lib/dave/qr.functions';
+type H = (args: { data: unknown; context: { supabase: object } }) => Promise<{ greeting?: string; title?: string; messages?: {role:string;body:string}[] }>;
+const context = { supabase: {} }, vehicle = '478afec8180147ba', sign = '8024f169ea109987e14907f0eb65a5a2';
+beforeEach(() => { vi.clearAllMocks(); vi.stubEnv('SUPABASE_URL', 'https://fixture.invalid'); vi.stubEnv('SUPABASE_PUBLISHABLE_KEY', 'fixture'); m.admit.mockResolvedValue(undefined); m.greeting.mockReturnValue('fixture-opening'); m.facts.mockResolvedValue({ title: '2019 Chevrolet Silverado 1500', trim: 'RST' }); });
+afterEach(() => vi.unstubAllEnvs());
+describe('actual startup handlers use authorized resolved context, no duplicate greeting', () => {
+  it.each(['en', 'es'])('vehicle %s startup uses exact scanned public facts, not a browser car/dealer', async lang => {
+    m.rpc.mockResolvedValue({ error: null, data: { secret: 'fixture', greeting: 'legacy', title: 'legacy title', dealer: 'Hi Line Motors' } });
+    const result = await (vehicleChatStart as unknown as H)({ data: { token: vehicle, lang, dealer: 'attacker', vehicle: 'wrong car' }, context });
+    expect(m.facts).toHaveBeenCalledWith(vehicle); expect(m.admit).toHaveBeenCalledWith(context.supabase);
+    expect(m.greeting).toHaveBeenCalledExactlyOnceWith({ dealer: 'Hi Line Motors', vehicle: '2019 Chevrolet Silverado 1500 RST' }, lang);
+    expect(result.greeting).toBe('fixture-opening'); expect(result.title).toBe('2019 Chevrolet Silverado 1500 RST');
+  });
+  it.each(['qr', 'website'])('showroom %s startup uses resolved dealer/persona without claiming a vehicle', async entry => {
+    m.rpc.mockResolvedValue({ error: null, data: { secret: 'fixture', context: { dealer: 'Hi Line Motors', assistant: 'Configured Guide' }, messages: [{role:'dave',body:'legacy'}] } });
+    const result = await (qrChatStart as unknown as H)({ data: { token: sign, entry, vehicle: 'invented' }, context });
+    expect(m.greeting).toHaveBeenCalledExactlyOnceWith({ dealer: 'Hi Line Motors', assistant: 'Configured Guide', source: entry });
+    expect(result.messages).toEqual([{role:'dave',body:'fixture-opening'}]); expect(m.facts).not.toHaveBeenCalled();
+  });
+  it('never replaces or repeats a returning transcript greeting', async () => {
+    const messages = [{role:'dave',body:'original'},{role:'customer',body:'question'},{role:'dave',body:'answer'}];
+    m.rpc.mockResolvedValue({ error: null, data: { secret: 'fixture', context: { dealer: 'Hi Line Motors' }, messages } });
+    expect((await (qrChatStart as unknown as H)({ data: { token: sign }, context })).messages).toBe(messages);
+  });
+});

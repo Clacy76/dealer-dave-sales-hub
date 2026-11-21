@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { myShopperChats, emailMyShopperChat } from '@/lib/consumer/my-chats.functions';
 import { downloadShopperTranscript, shopperTranscript } from '@/lib/dave/shopper-transcript';
+import { ChatDeliveryChoice } from '@/components/consumer/ChatDeliveryChoice';
 
 export const Route = createFileRoute("/my-chats")({
   validateSearch: z.object({ email: z.string().max(200).optional(), chatId:z.string().uuid().optional() }),
@@ -40,6 +41,7 @@ function MyChats() {
   return <main className="mx-auto min-h-screen w-full max-w-xl px-4 py-8">
     <p className="font-display text-lg font-extrabold">Dealer<span className="text-primary">IQ</span></p>
     <h1 className="mt-6 font-display text-2xl font-bold">My D.A.I.V.E. conversations</h1>
+    {user&&<ChatDeliveryChoice scope={`${user.id}:app`} />}
     {loading ? <p className="mt-4 text-sm text-muted-foreground">Loading…</p> : !user ? (
       sentLink ? <p role="status" className="mt-4 rounded-md border border-border bg-card p-4 text-sm">Check {email} for a sign-in link. Open it on this phone to see your conversations. No password needed.</p> :
       <form className="mt-4 space-y-3" onSubmit={sendLink}>
