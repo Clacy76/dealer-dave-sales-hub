@@ -15,6 +15,7 @@ import { loadDaveVoice, DEFAULT_DAVE_VOICE, type DaveVoiceSettings } from "@/lib
 import { useDaveSpeaker } from "@/components/dave/useDaveSpeaker";
 import { ShoppingPanel } from './ShoppingPanel';
 import type { ShoppingVehicle } from '@/lib/dave/shopping';
+import { vehicleStarters } from '@/lib/qr/vehicle-starters';
 import { initialPublicChatLanguage, PUBLIC_CHAT_LANGUAGE_KEY, type PublicChatLanguage } from '@/lib/dave/public-chat-language';
 
 const LOCALE = { en: "en-US", es: "es-US" } as const;
@@ -32,7 +33,7 @@ const T = {
 };
 
 /** Public customer chat on the vehicle QR page. Contact details are collected only by explicit submission. */
-export function PublicVehicleChat({ token }: { token: string }) {
+export function PublicVehicleChat({ token, vehicleTitle, hasPrice = false }: { token: string; vehicleTitle?: string; hasPrice?: boolean }) {
   const start = useServerFn(vehicleChatStart), turn = useServerFn(vehicleChatTurn), submit = useServerFn(vehicleChatSubmit);
   const [lang, setLang] = useState<"en" | "es">("en");
   const [secret, setSecret] = useState<string | null>(null), [msgs, setMsgs] = useState<VehicleChatMsg[]>([]), [text, setText] = useState("");
@@ -132,10 +133,16 @@ export function PublicVehicleChat({ token }: { token: string }) {
     live.stop(); setHandsFree(false); handsFreeRef.current = false; mic.stop(); speaker.stop(); setFallback(false); setPhase("idle");
   }
   async function send(explicit?: string) {
-    const m = (explicit??text).trim(); if (!m || !secret || busy) return; mic.stop(); speaker.stop(); speaker.unlock(); setBusy(true); setErr(""); setMsgs((x) => [...x, { role: "customer", body: m }]); setText("");
+    const secret = secretRef.current; const m = (explicit??text).trim(); if (!m || !secret || busy) return; mic.stop(); speaker.stop(); speaker.unlock(); setBusy(true); setErr(""); setMsgs((x) => [...x, { role: "customer", body: m }]); setText("");
     try { const r = await turn({ data: { secret, message: m, lang } }); setActiveToken(r.activeToken); setMsgs((x) => [...x, { role: "dave", body: r.reply }]); say(r.reply);
       if (/test drive|prueba de manejo|appointment|cita|person|persona|salesperson|vendedor|buy|comprar/i.test(m)) setShowForm(true); }
     catch (e) { setErr(e instanceof Error ? e.message : "D.A.I.V.E. couldn't answer. Try again."); setMsgs((x) => x.slice(0, -1)); setText(m); } finally { setBusy(false); }
+  }
+  async function askStarter(q: string) {
+    if (busy) return; endVoice(); setMode("text"); setBusy(true); setErr("");
+    try { const r = await ensureChat(); if (r?.greeting) setMsgs((x) => [...x, { role: "dave", body: r.greeting }]); }
+    catch (e) { setErr(e instanceof Error ? e.message : "D.A.I.V.E. couldn't start. Try again."); setBusy(false); return; }
+    setBusy(false); await send(q);
   }
   function selectCar(v:ShoppingVehicle) {
     // End the current call before a text selection; the next call restores the same transcript/active car.
@@ -161,6 +168,10 @@ export function PublicVehicleChat({ token }: { token: string }) {
       <Button size="lg" variant={mode === "voice" ? "default" : "outline"} disabled={busy || mode === "voice"} onClick={beginVoice}><Mic className="size-5" />{t.start}</Button>
       <Button size="lg" variant={mode === "text" ? "default" : "outline"} disabled={busy || mode === "text"} onClick={beginText}><Keyboard className="size-5" />{lang === "es" ? "Chat de texto" : "Text chat"}</Button>
     </div>
+    {vehicleTitle && !liveOn && msgs.filter(m => m.role === "customer").length === 0 && <div className="space-y-1.5" data-testid="starter-prompts">
+      <p className="text-xs font-semibold text-muted-foreground">{lang === "es" ? "Pregunte algo rápido" : "Quick questions"}</p>
+      <div className="flex flex-wrap gap-2">{vehicleStarters(vehicleTitle, lang, hasPrice).map(q => <Button key={q} type="button" size="sm" variant="secondary" className="h-auto whitespace-normal py-1.5 text-left text-xs" disabled={busy} onClick={() => void askStarter(q)}>{q}</Button>)}</div>
+    </div>}
     {mode === "voice" && <div className="space-y-2 rounded-md border border-primary/40 bg-primary/5 p-3" data-testid="voice-panel">
       <div className="flex items-center gap-3">
         <span aria-hidden className={`size-4 shrink-0 rounded-full ${phase === "listening" ? "animate-pulse bg-primary" : phase === "speaking" ? "animate-pulse bg-accent" : phase === "thinking" ? "animate-spin border-2 border-primary border-t-transparent" : "bg-muted-foreground/40"}`} />

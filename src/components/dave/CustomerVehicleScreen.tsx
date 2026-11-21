@@ -8,6 +8,7 @@ import { DemoVehiclePhoto } from '@/components/demo/DemoVehiclePhoto';
 import { budgetFromMessage, creditReviewRequired, emptyBudget, illustrativePayment, matchVehicles, type CustomerVehicle, type ShoppingBudget } from '@/lib/dave/customer-match';
 import { PolicyLinks } from '@/components/legal/PolicyLinks';
 import { PublicVehicleChat } from '@/components/dave/PublicVehicleChat';
+import { VehicleQrShowcase } from '@/components/dave/VehicleQrShowcase';
 import { TakeDaveBar } from '@/components/consumer/TakeDaveBar';
 
 const money=(n:number)=>n.toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0});
@@ -31,6 +32,7 @@ export function CustomerVehicleScreen({dealer,vehicles,scannedId,demo=false,avai
     setMessages(m=>[...m,{role:'You',body:message},{role:'D.A.I.V.E.',body:answer}]);setMessage('');if(found.length)setTab('choices');
   }
   if(!selected)return null;
+  if(!demo)return <VehicleQrShowcase dealer={dealer} token={token} available={available} vehicle={selected} photos={details?.photos??(selected.photo?[selected.photo]:[])} lines={details?.lines??[]} disclosure={details?.disclosure??null}/>;
   return <main className="mx-auto w-full max-w-5xl bg-background text-foreground">
     {demo&&<p className="border-y border-warning bg-warning/10 px-4 py-2 text-center text-xs font-bold">DEMO · Fictional inventory · No personal data saved, emails or credit applications sent</p>}
     <header className="flex items-center justify-between gap-3 border-b border-border px-4 py-4 sm:px-6"><div><p className="text-xs font-semibold uppercase text-muted-foreground">Your dealership</p><p className="font-display text-lg font-bold">{dealer}</p></div><span className="font-display font-bold">Dealer<span className="text-primary">IQ</span></span></header>
