@@ -10,7 +10,7 @@ function answer(history:WalkaroundTurn[],message:string,v=vehicle,options:Shoppi
 }
 describe('complete Academy-grounded QR walkaround',()=>{
   it('covers all seven requested stops after discovering use, without pretending to book or inspect',()=>{
-    const h:WalkaroundTurn[]=[];expect(answer(h,'Walk me around this vehicle')).toContain('Walkaround 0/7');expect(answer(h,'I use it for work and tools')).toContain('Walkaround 1/7');
+    const h:WalkaroundTurn[]=[];answer(h,'Walk me around this vehicle');answer(h,'I use it for work and tools');answer(h,'My tools do not fit');answer(h,'Yes');answer(h,'Under $30,000');expect(readWalkaround(h)?.step).toBe(1);
     for(let i=2;i<=7;i++)expect(answer(h,'Next')).toContain(`Walkaround ${i}/7`);
     expect(walkaroundCoverage(h)).toEqual([1,2,3,4,5,6,7]);expect(readWalkaround(h)?.step).toBe(7);
     expect(h.map(x=>x.body).join(' ')).toContain('nothing has been sent or booked');expect(h.map(x=>x.body).join(' ')).toContain('not prove damage-free');

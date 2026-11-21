@@ -19,7 +19,7 @@ beforeEach(()=>{vi.clearAllMocks();history=[];vi.stubEnv('SUPABASE_URL','https:/
 const handler=vehicleChatTurn as unknown as (args:{data:{secret:string;message:string;lang:'en'|'es'}})=>Promise<{reply:string;activeToken:string}>;
 describe('actual normal QR text/live tour handlers',()=>{
   it('uses the same complete persisted seven-stop journey for text and voice without paid generation',async()=>{
-    for(const question of ['Walk me around this vehicle','Next','Next','Next','Next','Next','Next','Next']) {
+    for(const question of ['Walk me around this vehicle','I use it for work and tools','My tools do not fit','Yes','Prefer not to share a price range','Next','Next','Next','Next','Next','Next']) {
       const text=await handler({data:{secret:'fixture',message:question,lang:'en'}});
       const voice=await answerQuestion([{role:'user',content:question}],{baseURL:'',key:'',liveModel:'',backendModel:'',authURL:'',authKey:''},{runID:'fixture',sessionID:'fixture',delegationID:'fixture'},new AbortController().signal,()=>{},{facts:vehicle,dealer:'Hi Line Motors',secret:'fixture',language:'en'});
       expect(text.reply).toBe(voice);expect(text.activeToken).toBe(token);expect(m.rpc).toHaveBeenCalledWith('vehicle_chat_append',expect.objectContaining({_dave:text.reply}));history.push({role:'customer',body:question},{role:'dave',body:text.reply});
