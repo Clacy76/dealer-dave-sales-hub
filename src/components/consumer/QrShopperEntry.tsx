@@ -13,6 +13,7 @@ import { qrShopperIdentity } from '@/lib/consumer/qr-entry.functions';
 import { qrEntryPath, type QrEntry } from '@/lib/consumer/qr-entry';
 import { TakeDaveBar } from './TakeDaveBar';
 import { ChatDeliveryChoice } from './ChatDeliveryChoice';
+import { rememberQrReturn } from '@/lib/consumer/qr-return';
 
 /** Mounts no chat, prompt, inventory session or microphone until identity AND DB readiness are verified. */
 export function QrShopperEntry({ entry, dealer, vehicle, photo, children }: { entry: QrEntry; dealer: string; vehicle: string; photo?: string; children: ReactNode }) {
@@ -21,6 +22,7 @@ export function QrShopperEntry({ entry, dealer, vehicle, photo, children }: { en
   const identity = useQuery({ queryKey: ['qr-verified-identity', user?.id], queryFn: () => check(), enabled: !loading && !!user, retry: false, staleTime: 0, refetchOnWindowFocus: true });
   const [name, setName] = useState(''), [email, setEmail] = useState(''), [sent, setSent] = useState(false), [busy, setBusy] = useState(false), [error, setError] = useState('');
   const path = qrEntryPath(entry);
+  useEffect(() => { rememberQrReturn(entry, dealer, vehicle); }, [path, dealer, vehicle]);
   useEffect(() => {
     const metadataName: unknown = user?.user_metadata?.['full_name'];
     let saved = '';
@@ -70,9 +72,10 @@ export function QrShopperEntry({ entry, dealer, vehicle, photo, children }: { en
         {loading || (user && identity.isPending) ? <div role="status" className="py-5"><ShieldCheck className="mb-4 size-7 text-primary" /><h2 className="font-display text-xl font-bold">Checking your account…</h2></div> : user && identity.data ? <div>
           <p className="mb-3 flex items-center gap-2 text-sm font-semibold text-primary"><ShieldCheck className="size-5 shrink-0" />Email verified</p>
           <h2 className="font-display text-2xl font-bold">You’re verified.</h2>
-          <p role="status" className="mt-2 text-sm leading-relaxed text-muted-foreground">Chat setup is pending. No conversation has started here yet.</p>
+          <p role="status" className="mt-2 text-sm leading-relaxed text-muted-foreground">Your email stays verified. Secure chat setup is pending; no conversation has started here.</p>
+          <p className="mt-2 text-xs leading-relaxed text-muted-foreground">An isolated test environment is needed to validate account-linked chat before it can be enabled.</p>
           {!name.trim() && <label className="mt-4 block text-sm font-medium">Name<Input autoComplete="name" maxLength={80} value={name} onChange={event => setName(event.target.value)} /></label>}
-          <Button asChild className="mt-5 min-h-12 w-full"><Link to="/my-chats"><MessageSquare />My Chats<ArrowRight /></Link></Button>
+          <Button asChild className="mt-5 min-h-12 w-full"><Link to="/my-chats" search={{ returnTo: path }}><MessageSquare />My Chats<ArrowRight /></Link></Button>
           <p className="mt-2 text-xs text-muted-foreground">View conversations already linked to your account.</p>
         </div> : <div>
           <p className="mb-3 flex items-center gap-2 text-xs font-semibold text-primary"><ShieldCheck className="size-4" />A private link to your conversations</p>

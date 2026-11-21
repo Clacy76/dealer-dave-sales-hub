@@ -1,9 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery } from '@tanstack/react-query';
 import { useServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { Download, Mail, MessageCircle } from "lucide-react";
+import { ArrowLeft, Download, Mail, MessageCircle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
@@ -11,9 +11,10 @@ import { Input } from "@/components/ui/input";
 import { myShopperChats, emailMyShopperChat } from '@/lib/consumer/my-chats.functions';
 import { downloadShopperTranscript, shopperTranscript } from '@/lib/dave/shopper-transcript';
 import { ChatDeliveryChoice } from '@/components/consumer/ChatDeliveryChoice';
+import { safeQrReturn, qrReturnLabel } from '@/lib/consumer/qr-return';
 
 export const Route = createFileRoute("/my-chats")({
-  validateSearch: z.object({ email: z.string().max(200).optional(), chatId:z.string().uuid().optional() }),
+  validateSearch: z.object({ email: z.string().max(200).optional(), chatId:z.string().uuid().optional(), returnTo: z.unknown().optional().transform(value => safeQrReturn(value) ?? undefined) }),
   head: () => ({ meta: [
     { title: "My D.A.I.V.E. conversations — DealerIQ" }, { name: "description", content: "Sign in with your email to see your vehicle conversations with D.A.I.V.E." },
     { property: "og:title", content: "My D.A.I.V.E. conversations — DealerIQ" }, { property: "og:description", content: "Your saved vehicle chat transcripts." },
@@ -25,6 +26,9 @@ export const Route = createFileRoute("/my-chats")({
 function MyChats() {
   const { user, loading } = useAuth();
   const search = Route.useSearch();
+  const returnTo = safeQrReturn(search.returnTo);
+  const [returnLabel, setReturnLabel] = useState('vehicle or dealership');
+  useEffect(() => { if (returnTo) setReturnLabel(qrReturnLabel(returnTo)); }, [returnTo]);
   const list = useServerFn(myShopperChats), deliver=useServerFn(emailMyShopperChat);
   const [email, setEmail] = useState(search.email ?? ""), [sentLink, setSentLink] = useState(false), [err, setErr] = useState("");
   const [open, setOpen] = useState<string | null>(search.chatId??null),[delivery,setDelivery]=useState(''),[mailBusy,setMailBusy]=useState(false);
@@ -34,13 +38,15 @@ function MyChats() {
 
   async function sendLink(e: React.FormEvent) {
     e.preventDefault(); setErr("");
-    const { error } = await supabase.auth.signInWithOtp({ email: email.trim(), options: { emailRedirectTo: `${window.location.origin}/my-chats` } });
+    const returnQuery = returnTo ? `?${new URLSearchParams({ returnTo }).toString()}` : '';
+    const { error } = await supabase.auth.signInWithOtp({ email: email.trim(), options: { emailRedirectTo: `${window.location.origin}/my-chats${returnQuery}` } });
     if (error) setErr("We couldn't send the sign-in link. Check the email and try again."); else setSentLink(true);
   }
 
   return <main className="mx-auto min-h-screen w-full max-w-xl px-4 py-8">
     <p className="font-display text-lg font-extrabold">Dealer<span className="text-primary">IQ</span></p>
     <h1 className="mt-6 font-display text-2xl font-bold">My D.A.I.V.E. conversations</h1>
+    {returnTo && <Button asChild variant="outline" className="mt-4 h-auto min-h-11 w-full justify-start whitespace-normal py-3 text-left"><Link to={returnTo}><ArrowLeft /><span>Back to {returnLabel}</span></Link></Button>}
     {user&&<ChatDeliveryChoice scope={`${user.id}:app`} />}
     {loading ? <p className="mt-4 text-sm text-muted-foreground">Loading…</p> : !user ? (
       sentLink ? <p role="status" className="mt-4 rounded-md border border-border bg-card p-4 text-sm">Check {email} for a sign-in link. Open it on this phone to see your conversations. No password needed.</p> :
