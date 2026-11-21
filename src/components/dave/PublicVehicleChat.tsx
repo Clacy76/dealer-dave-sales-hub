@@ -165,7 +165,7 @@ export function PublicVehicleChat({ token, vehicleTitle, hasPrice = false }: { t
     </div>
     <audio ref={live.audioRef} autoPlay playsInline hidden />
     <div className="grid grid-cols-2 gap-2" role="group" aria-label="How to chat with D.A.I.V.E.">
-      <Button size="lg" variant={mode === "voice" ? "default" : "outline"} disabled={busy || mode === "voice"} onClick={beginVoice}><Mic className="size-5" />{t.start}</Button>
+      <Button size="lg" variant={mode === "text" ? "outline" : "default"} disabled={busy || mode === "voice"} onClick={beginVoice}><Mic className="size-5" />{t.start}</Button>
       <Button size="lg" variant={mode === "text" ? "default" : "outline"} disabled={busy || mode === "text"} onClick={beginText}><Keyboard className="size-5" />{lang === "es" ? "Chat de texto" : "Text chat"}</Button>
     </div>
     {vehicleTitle && !liveOn && msgs.filter(m => m.role === "customer").length === 0 && <div className="space-y-1.5" data-testid="starter-prompts">

@@ -1062,3 +1062,50 @@ html[data-dash-style="tower"] .workspace-frame { border-color: var(--tw-chrome-e
  .vw-showroom-header-compact { padding-block: 16px 24px; }
  .vw-showroom-header-compact .vw-showroom-title { font-size: 26px; }
 }
+
+/* Customer vehicle QR showroom: scoped midnight/graphite tokens so shared chat/gallery components inherit them. */
+.qr-showroom {
+  --background: oklch(0.17 0.03 258);
+  --foreground: oklch(0.97 0.005 250);
+  --card: oklch(0.23 0.03 258 / 0.92);
+  --card-foreground: oklch(0.97 0.005 250);
+  --popover: oklch(0.23 0.03 258);
+  --popover-foreground: oklch(0.97 0.005 250);
+  --muted: oklch(0.29 0.03 258);
+  --muted-foreground: oklch(0.8 0.02 250);
+  --secondary: oklch(0.32 0.05 256);
+  --secondary-foreground: oklch(0.97 0.005 250);
+  --accent: oklch(0.34 0.06 252);
+  --accent-foreground: oklch(0.98 0 0);
+  --primary: oklch(0.62 0.21 256);
+  --primary-foreground: oklch(0.99 0 0);
+  --border: oklch(0.4 0.04 256 / 0.7);
+  --input: oklch(0.42 0.04 256);
+  --ring: oklch(0.7 0.18 256);
+  --destructive: oklch(0.68 0.2 25);
+  --showroom-glow: oklch(0.6 0.2 256 / 0.35);
+  --showroom-glow-2: oklch(0.55 0.14 230 / 0.22);
+  --showroom-graphite: oklch(0.13 0.012 258);
+  color: var(--foreground);
+  background:
+    radial-gradient(60rem 30rem at 15% -5%, var(--showroom-glow), transparent 60%),
+    radial-gradient(50rem 28rem at 100% 10%, var(--showroom-glow-2), transparent 60%),
+    repeating-linear-gradient(135deg, oklch(1 0 0 / 0.018) 0 2px, transparent 2px 8px),
+    linear-gradient(180deg, var(--background), var(--showroom-graphite));
+  background-attachment: fixed;
+}
+.qr-showroom-masthead {
+  background: linear-gradient(90deg, oklch(0.13 0.03 258 / 0.95), oklch(0.2 0.06 256 / 0.9));
+  border-bottom: 1px solid oklch(0.62 0.21 256 / 0.45);
+  box-shadow: 0 1px 0 oklch(0.62 0.21 256 / 0.25), 0 12px 30px -18px var(--showroom-glow);
+}
+.qr-showroom-card {
+  background: linear-gradient(180deg, oklch(0.25 0.035 258 / 0.95), oklch(0.2 0.03 258 / 0.95));
+  border: 1px solid var(--border);
+  box-shadow: 0 24px 50px -28px oklch(0 0 0 / 0.8), inset 0 1px 0 oklch(1 0 0 / 0.06);
+  backdrop-filter: blur(6px);
+}
+.qr-showroom-cta {
+  background: linear-gradient(180deg, oklch(0.66 0.22 256), oklch(0.55 0.22 258));
+  box-shadow: 0 10px 24px -10px var(--showroom-glow);
+}
