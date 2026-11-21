@@ -14,6 +14,7 @@ import { visitTurn } from './visit.server';
 import { colorPivotReply } from './aging';
 import { acquisitionTurn } from './acquisition.server';
 import { liveChatLanguage, liveLanguageInstruction, liveOpeningInstruction, type PublicChatLanguage } from './public-chat-language';
+import { spokenMoney } from './spoken-money';
 
 type ModelMessage = { role: "user" | "assistant"; content: string };
 type CurriculumResult = never;
@@ -175,7 +176,11 @@ export async function answerQuestion(
   const selected=selectedVehicleToken([...shop.ctx.transcript,...conversational],shop.ctx.originalToken??'');
   if(selected)await shoppingInventory({kind:'vehicle',access:ctx.secret},emptyShoppingFilters,selected);
   const selectedFacts=selected?await qrVehicleFacts(selected):null;
-  if(selectedFacts){ctx.facts=selectedFacts;ctx.sheet=await vehicleIntel(selected);}
+  if(selectedFacts){ctx.facts=selectedFacts;}
+  const { publicVehicleGuidance } = await import('./vehicle-guidance.server');
+  const guidance = await publicVehicleGuidance([...shop.ctx.transcript,...conversational], ctx.facts, ctx.language ?? 'en');
+  if (guidance !== null) return guidance;
+  if(selectedFacts)ctx.sheet=await vehicleIntel(selected);
   const lastUser = [...messages].reverse().find((m) => m.role === "user")?.content ?? "";
   const acquisitionReply = await acquisitionTurn({kind:'vehicle',access:ctx.secret},conversational);
   if(acquisitionReply!==null)return acquisitionReply;
@@ -377,7 +382,7 @@ export function bindLiveConnection(
     if (closing) return;
     if (gateway?.readyState !== 1) return stop();
     try {
-      for (const content of commentaryChunks(answer)) {
+      for (const content of commentaryChunks(spokenMoney(answer, vehicle?.language ?? 'en'))) {
         gateway.send(
           JSON.stringify({
             type: "session.commentary.append",

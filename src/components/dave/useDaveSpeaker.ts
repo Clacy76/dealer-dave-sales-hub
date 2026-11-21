@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { speechChunks, type DaveVoiceSettings } from "@/lib/dave/dave-voice";
+import { spokenMoney } from '@/lib/dave/spoken-money';
 
 type Synth = (text: string) => Promise<{ ok: true; audio: string; mime: string } | { ok: false }>;
 const SILENT = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
@@ -17,7 +18,7 @@ export function useDaveSpeaker(settings: DaveVoiceSettings, lang: "en" | "es") {
   function browserSay(text: string, id: number, onPlaybackStart?: () => void): Promise<void> {
     return new Promise((done) => {
       if (!("speechSynthesis" in window) || id !== gen.current) return done();
-      const u = new SpeechSynthesisUtterance(text); u.lang = lang === "es" ? "es-US" : "en-US"; u.rate = settings.speed;
+      const u = new SpeechSynthesisUtterance(spokenMoney(text, lang)); u.lang = lang === "es" ? "es-US" : "en-US"; u.rate = settings.speed;
       const voices = window.speechSynthesis.getVoices().filter((v) => v.lang.toLowerCase().startsWith(lang));
       u.voice = voices.find((v) => /natural|neural|enhanced|premium/i.test(v.name)) ?? voices.find((v) => /google/i.test(v.name)) ?? voices[0] ?? null;
       u.onstart = () => { if (id === gen.current) onPlaybackStart?.(); };

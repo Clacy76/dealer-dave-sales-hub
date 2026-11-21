@@ -3,7 +3,7 @@ import { useLiveVoice } from "./use-live-voice";
 import { appendDelta, nextVoicePhase, type VoicePhase } from "@/lib/dave/voice-phase";
 import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { Mic, MicOff, Send, Volume2, VolumeX, UserRound, MessageCircle, PhoneOff, Keyboard } from "lucide-react";
+import { Mic, MicOff, Send, Volume2, VolumeX, UserRound, MessageCircle, PhoneOff, Keyboard, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useDictation } from "@/components/assistant/useDictation";
@@ -17,6 +17,7 @@ import { ShoppingPanel } from './ShoppingPanel';
 import type { ShoppingVehicle } from '@/lib/dave/shopping';
 import { vehicleStarters } from '@/lib/qr/vehicle-starters';
 import { initialPublicChatLanguage, PUBLIC_CHAT_LANGUAGE_KEY, type PublicChatLanguage } from '@/lib/dave/public-chat-language';
+import { downloadShopperTranscript, hasShopperExchange, shopperTranscript } from '@/lib/dave/shopper-transcript';
 
 const LOCALE = { en: "en-US", es: "es-US" } as const;
 const T = {
@@ -201,6 +202,7 @@ export function PublicVehicleChat({ token, vehicleTitle, hasPrice = false }: { t
         {msgs.map((m, i) => <div key={i} className={`rounded-md p-3 text-sm ${m.role === "dave" ? "border border-border bg-card" : "ml-6 bg-primary/10"}`}><p className="mb-1 text-xs font-bold text-primary">{m.role === "dave" ? "D.A.I.V.E." : t.you}</p><p>{m.body}</p></div>)}
         {busy && !showForm && <p role="status" className="text-xs text-muted-foreground">{t.typing}</p>}<div ref={endRef} />
       </div>
+      {hasShopperExchange(msgs) && <Button type="button" variant="outline" className="w-full" onClick={() => void downloadShopperTranscript(shopperTranscript(msgs, vehicleTitle ?? 'Vehicle', lang)).catch(() => setErr(lang === 'es' ? 'No se pudo descargar. Inténtelo de nuevo.' : 'Download failed. Please try again.'))}><Download className="size-4" />{lang === 'es' ? 'Descargar conversación' : 'Download transcript'}</Button>}
       {mode === "text" && <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); send(); }}>
         <Input aria-label="Message D.A.I.V.E." placeholder={t.ph} maxLength={1000} value={mic.interim ? `${text} ${mic.interim}` : text} onChange={(e) => { speaker.stop(); setText(e.target.value); }} />
         <Button type="button" size="icon" variant={mic.listening ? "default" : "outline"} aria-label={mic.listening ? (lang === 'es' ? 'Detener micrófono' : 'Stop microphone') : (lang === 'es' ? 'Dictar mensaje' : 'Speak your message')} disabled={!mic.supported} onClick={() => (mic.listening ? mic.stop() : mic.start(text, LOCALE[lang]))}>{mic.listening ? <MicOff className="size-4" /> : <Mic className="size-4" />}</Button>

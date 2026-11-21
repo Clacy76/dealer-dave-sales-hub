@@ -1,4 +1,5 @@
 /** Pure safety checks for public vehicle-QR Dave replies. Dave may only state numbers that come from the dealer's vehicle facts. */
+import { listedMoney } from './vehicle-guidance';
 export type ChatFacts = { year?: number | null; price: number | null; msrp: number | null; mileage: number | null };
 
 const FALLBACK = {
@@ -15,7 +16,7 @@ const digits = (s: string) => s.replace(/[^0-9]/g, "");
 
 /** Returns the reply if safe, otherwise a fallback that defers to staff. */
 export function guardReply(reply: string, facts: ChatFacts, lang: "en" | "es" = "en"): string {
-  const text = reply.trim();
+  let text = reply.trim();
   if (!text) return FALLBACK[lang];
   // Generative replies never own action outcomes. Deterministic visit replies bypass this guard only after tool execution.
   if (/\b(?:I(?:'ve| have)?|we(?:'ve| have)?|your request (?:has been|was|is))\s+(?:sent|submitted|notified|requested|booked)|\b(?:request|appointment)\s+(?:is |has been )?(?:sent|queued|confirmed)|\b(?:key|water)\s+(?:is|will be)\s+(?:on (?:its|the) way|delivered)|\b(?:you(?:'ll| will)?|we (?:can|will))\s+(?:save|get a discount)|\bdiscount (?:is|will be)\b/i.test(text)) return FALLBACK[lang];
@@ -24,9 +25,13 @@ export function guardReply(reply: string, facts: ChatFacts, lang: "en" | "es" = 
   if (/\d+(\.\d+)?\s*%|\bAPR\b|\/\s?mo\b|per month|al mes|mensual/i.test(text)) return FALLBACK[lang];
   // Never promise a towing/payload capability; exact configuration must be verified.
   if (/\b(?:can|will|could|able to|rated to|is rated for|handles?|easily)\s+(?:easily\s+|definitely\s+)?(?:tow|pull|haul)\b[^.?!]*\d|\btow(?:ing)? capacity (?:of|is)\s*(?:up to\s*)?\d/i.test(text)) return TOW_FALLBACK[lang];
+  if (/(?:tow(?:ing)?|payload|remolque|carga útil)[^.?!\n]*\d[\d,.]*\s*(?:lb|lbs|pounds|kg|libras)|(?:tow(?:ing)?|payload|remolque|carga útil)\s*(?:capacity|rating|máxim[oa])?\s*[:=]\s*\d/i.test(text)) return TOW_FALLBACK[lang];
   const allowed = new Set([facts.price, facts.msrp].filter((n): n is number => n != null).map((n) => String(Math.round(n))));
   for (const m of text.matchAll(/\$\s?[\d,]+(\.\d+)?k?/gi)) {
     if (!allowed.has(digits(m[0].replace(/\.\d+$/, "")))) return FALLBACK[lang];
+    const value = Number(m[0].replace(/[$,\s]/g, ''));
+    if (!Number.isFinite(value) || ![facts.price, facts.msrp].includes(value)) return FALLBACK[lang];
+    text = text.replace(m[0], listedMoney(value));
   }
   return text.slice(0, 1500);
 }

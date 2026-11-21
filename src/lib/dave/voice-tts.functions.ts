@@ -4,6 +4,7 @@ import { z } from "zod";
 import type { Database } from "@/integrations/supabase/types";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { DAVE_TONES, DAVE_VOICES } from "./dave-voice";
+import { spokenMoney } from './spoken-money';
 
 const settings = z.object({
   voice: z.enum(DAVE_VOICES.map((v) => v.id) as [string, ...string[]]),
@@ -18,7 +19,7 @@ async function synth(text: string, s: Settings): Promise<{ audio: string; mime: 
   const { generateSpeech } = await import("@lovable.dev/ai-gateway");
   const pace = s.speed >= 1.15 ? "a brisk, lively pace" : s.speed <= 0.9 ? "a relaxed, unhurried pace" : "a natural conversational pace";
   const lang = s.lang === "es" ? "in natural Latin American Spanish, as a native Spanish speaker" : "in natural American English";
-  const prompt = `Read the following line aloud ${lang}, ${DAVE_TONES[s.tone]}, at ${pace}, with expressive natural intonation. Pronounce vehicle model names and trims correctly (e.g. "X5 xDrive45e" as "X five, x-drive forty-five e"). Say only the line:\n${text}`;
+  const prompt = `Read the following line aloud ${lang}, ${DAVE_TONES[s.tone]}, at ${pace}, with expressive natural intonation. Pronounce vehicle model names and trims correctly (e.g. "X5 xDrive45e" as "X five, x-drive forty-five e"). Say only the line:\n${spokenMoney(text, s.lang)}`;
   const r = await generateSpeech({
     model: "google/gemini-3.1-flash-tts-preview",
     contents: [{ role: "user", parts: [{ text: prompt }] }],

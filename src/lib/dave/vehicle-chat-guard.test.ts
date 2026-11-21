@@ -4,6 +4,8 @@ import { guardReply } from "./vehicle-chat-guard";
 const facts = { price: 38995, msrp: null, mileage: 41000 };
 describe("guardReply", () => {
   it("allows the dealer's public price", () => expect(guardReply("It's listed at $38,995.", facts)).toContain("$38,995"));
+  it('normalizes only an exact allowed retail price, never inventing its cents',()=>{expect(guardReply('Listed at $26998.',{price:26998,msrp:null,mileage:84036})).toContain('$26,998');expect(guardReply('Listed at $26,998.50.',{price:26998,msrp:null,mileage:84036})).not.toContain('$26,998.50');});
+  it('blocks ungrounded towing and payload claims including Spanish and colon variants',()=>{for(const answer of ['Maximum towing: 12,200 lb','Payload is 2,000 pounds','Capacidad de remolque: 12,200 libras'])expect(guardReply(answer,facts)).not.toMatch(/12,200|2,000/);});
   it("blocks an invented price", () => expect(guardReply("I can do $35,000 today.", facts)).not.toContain("35,000"));
   it("blocks any price when the dealer hid it", () => expect(guardReply("It's $38,995.", { price: null, msrp: null, mileage: null })).not.toContain("38,995"));
   it("blocks rates and monthly payments", () => {
