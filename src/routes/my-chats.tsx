@@ -1,17 +1,18 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useQuery } from '@tanstack/react-query';
 import { useServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { Mail, MessageCircle } from "lucide-react";
+import { Download, Mail, MessageCircle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { claimVehicleChats } from "@/lib/dave/vehicle-chat.functions";
-import { readChatSecrets } from "@/lib/dave/vehicle-chat-storage";
+import { myShopperChats, emailMyShopperChat } from '@/lib/consumer/my-chats.functions';
+import { downloadShopperTranscript, shopperTranscript } from '@/lib/dave/shopper-transcript';
 
 export const Route = createFileRoute("/my-chats")({
-  validateSearch: z.object({ email: z.string().max(200).optional() }),
+  validateSearch: z.object({ email: z.string().max(200).optional(), chatId:z.string().uuid().optional() }),
   head: () => ({ meta: [
     { title: "My D.A.I.V.E. conversations — DealerIQ" }, { name: "description", content: "Sign in with your email to see your vehicle conversations with D.A.I.V.E." },
     { property: "og:title", content: "My D.A.I.V.E. conversations — DealerIQ" }, { property: "og:description", content: "Your saved vehicle chat transcripts." },
@@ -20,23 +21,15 @@ export const Route = createFileRoute("/my-chats")({
   component: MyChats,
 });
 
-type Chat = { id: string; vehicle_title: string; dealer_name: string; created_at: string; transcript: { role: string; body: string }[] };
-
 function MyChats() {
   const { user, loading } = useAuth();
   const search = Route.useSearch();
-  const claim = useServerFn(claimVehicleChats);
+  const list = useServerFn(myShopperChats), deliver=useServerFn(emailMyShopperChat);
   const [email, setEmail] = useState(search.email ?? ""), [sentLink, setSentLink] = useState(false), [err, setErr] = useState("");
-  const [chats, setChats] = useState<Chat[] | null>(null), [open, setOpen] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!user) return;
-    (async () => {
-      await claim({ data: { secrets: readChatSecrets() } }).catch(() => null);
-      const { data } = await supabase.from("vehicle_chats").select("id, vehicle_title, dealer_name, created_at, transcript").eq("consumer_user_id", user.id).order("created_at", { ascending: false }).limit(50);
-      setChats((data ?? []) as unknown as Chat[]);
-    })();
-  }, [user]);
+  const [open, setOpen] = useState<string | null>(search.chatId??null),[delivery,setDelivery]=useState(''),[mailBusy,setMailBusy]=useState(false);
+  const query=useQuery({queryKey:['my-shopper-chats',user?.id],queryFn:()=>list(),enabled:!loading&&!!user,retry:false});
+  const chats=query.data??[];
+  async function sendChatLink(chatId:string){setMailBusy(true);setDelivery('');try{const result=await deliver({data:{chatId,requestId:crypto.randomUUID()}});setDelivery(result.sent?'Your conversation link was sent to your verified email.':'Email delivery is unavailable for this address. Your transcript is still available here.');}catch{setDelivery('The email could not be sent. You can still download your transcript.');}finally{setMailBusy(false);}}
 
   async function sendLink(e: React.FormEvent) {
     e.preventDefault(); setErr("");
@@ -50,18 +43,20 @@ function MyChats() {
     {loading ? <p className="mt-4 text-sm text-muted-foreground">Loading…</p> : !user ? (
       sentLink ? <p role="status" className="mt-4 rounded-md border border-border bg-card p-4 text-sm">Check {email} for a sign-in link. Open it on this phone to see your conversations. No password needed.</p> :
       <form className="mt-4 space-y-3" onSubmit={sendLink}>
-        <p className="text-sm text-muted-foreground">Enter the email you gave D.A.I.V.E. We'll send a one-time sign-in link that creates your account. Only chats you sent to the team with this same email appear.</p>
+        <p className="text-sm text-muted-foreground">Verify your email to see conversations already linked to your account. Older anonymous conversations are not attached automatically.</p>
         <label className="block text-sm">Email<Input type="email" required maxLength={200} value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" /></label>
         <Button type="submit" className="w-full"><Mail className="size-4" />Email me a sign-in link</Button>
         {err && <p role="alert" className="text-sm text-destructive">{err}</p>}
       </form>
-    ) : chats === null ? <p className="mt-4 text-sm text-muted-foreground">Loading your conversations…</p> : chats.length === 0 ? (
-      <p className="mt-4 text-sm text-muted-foreground">No conversations yet. Scan a vehicle QR code, chat with D.A.I.V.E. and send your details to the team using {user.email}. Then come back here on the same phone.</p>
+    ) : query.isPending ? <p className="mt-4 text-sm text-muted-foreground">Loading your conversations…</p> : query.error ? <p role="alert" className="mt-4 text-sm text-destructive">Verify your email to load your saved chats, or try again later.</p> : chats.length === 0 ? (
+      <p className="mt-4 text-sm text-muted-foreground">No account-linked conversations yet. Verified QR chat setup is pending; older anonymous sessions remain separate. No dealership contact request is required to view an account-linked chat.</p>
     ) : <ul className="mt-4 space-y-3">{chats.map((c) => <li key={c.id} className="rounded-md border border-border bg-card p-4">
-      <button className="flex w-full items-start gap-3 text-left" onClick={() => setOpen(open === c.id ? null : c.id)} aria-expanded={open === c.id}>
-        <MessageCircle className="mt-0.5 size-5 text-primary" /><span><span className="block font-semibold">{c.vehicle_title}</span><span className="text-xs text-muted-foreground">{c.dealer_name} · {new Date(c.created_at).toLocaleString()}</span></span></button>
+      <Button variant="ghost" className="flex h-auto w-full items-start justify-start gap-3 whitespace-normal text-left" onClick={() => setOpen(open === c.id ? null : c.id)} aria-expanded={open === c.id}>
+        <MessageCircle className="mt-0.5 size-5 text-primary" /><span><span className="block font-semibold">{c.vehicle_title}</span><span className="text-xs text-muted-foreground">{c.dealer_name} · {new Date(c.created_at).toLocaleString()}</span></span></Button>
       {open === c.id && <div className="mt-3 space-y-2">{c.transcript.map((m, i) => <div key={i} className={`rounded-md p-2 text-sm ${m.role === "dave" ? "bg-muted" : "ml-6 bg-primary/10"}`}><p className="text-xs font-bold text-primary">{m.role === "dave" ? "D.A.I.V.E." : "You"}</p><p>{m.body}</p></div>)}</div>}
+      {open===c.id&&<div className="mt-3 flex flex-wrap gap-2"><Button variant="outline" onClick={()=>void downloadShopperTranscript(shopperTranscript(c.transcript,c.vehicle_title,'en')).catch(()=>setDelivery('Download failed. Please try again.'))}><Download/>Download transcript</Button><Button variant="outline" disabled={mailBusy} onClick={()=>void sendChatLink(c.id)}><Mail/>Email my chat link</Button></div>}
     </li>)}</ul>}
+    {delivery&&<p role="status" className="mt-4 text-sm">{delivery}</p>}
     <p className="mt-8 text-xs text-muted-foreground">Your conversations are visible to you and to the dealership you contacted. <Link to="/take-dave" className="underline">Take D.A.I.V.E. With You</Link></p>
   </main>;
 }

@@ -1,12 +1,18 @@
 /** Device-local continuity for "Take D.A.I.V.E. With You". Stores only the printed QR token, dealer and vehicle labels — never chat secrets or auth tokens. */
-export type RecentVisit = { token: string; dealer: string; vehicle: string; at: number };
+export type RecentVisit = { token: string; dealer: string; vehicle: string; at: number; kind?: 'vehicle'|'sign'; selected?: string; source?: 'website'|'qr' };
 const KEY = "dealeriq.dave.recentVisits", INSTALLED = "dealeriq.dave.installed";
-const TOKEN = /^[A-Za-z0-9_-]{6,128}$/;
+const TOKEN = /^(?:[A-Za-z0-9_-]{6,32})$/;
 
 export function parseVisits(raw: string | null): RecentVisit[] {
   try {
     const v = JSON.parse(raw ?? "[]");
-    return Array.isArray(v) ? v.filter((x) => x && typeof x.token === "string" && TOKEN.test(x.token) && typeof x.dealer === "string" && typeof x.vehicle === "string" && typeof x.at === "number").slice(0, 10) : [];
+    if(!Array.isArray(v))return [];
+    return v.flatMap((x:unknown):RecentVisit[]=>{
+      if(!x||typeof x!=='object')return [];
+      const r=x as Record<string,unknown>;
+      if(typeof r['token']!=='string'||!TOKEN.test(r['token'])||typeof r['dealer']!=='string'||typeof r['vehicle']!=='string'||typeof r['at']!=='number'||!Number.isFinite(r['at']))return [];
+      return [{token:r['token'],dealer:r['dealer'].slice(0,120),vehicle:r['vehicle'].slice(0,160),at:r['at'],...(r['kind']==='sign'||r['kind']==='vehicle'?{kind:r['kind']}:{}),...(typeof r['selected']==='string'&&/^[a-f0-9]{16}$/.test(r['selected'])?{selected:r['selected']}:{}),...(r['source']==='website'||r['source']==='qr'?{source:r['source']}:{})}];
+    }).slice(0,10);
   } catch { return []; }
 }
 export function readRecentVisits(): RecentVisit[] { try { return parseVisits(localStorage.getItem(KEY)); } catch { return []; } }
@@ -14,7 +20,9 @@ export function saveRecentVisit(v: Omit<RecentVisit, "at">) {
   if (!TOKEN.test(v.token)) return;
   try {
     const list = readRecentVisits().filter((x) => x.token !== v.token);
-    list.unshift({ token: v.token, dealer: v.dealer.slice(0, 120), vehicle: v.vehicle.slice(0, 160), at: Date.now() });
+    const safe=parseVisits(JSON.stringify([{...v,at:Date.now()}]))[0];
+    if(!safe)return;
+    list.unshift(safe);
     localStorage.setItem(KEY, JSON.stringify(list.slice(0, 10)));
   } catch { /* storage unavailable */ }
 }

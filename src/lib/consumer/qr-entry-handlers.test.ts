@@ -1,0 +1,45 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+const mock=vi.hoisted(()=>({getUser:vi.fn(),rpc:vi.fn(),connect:vi.fn(),header:vi.fn()}));
+vi.mock('@tanstack/react-start',()=>({createServerFn:()=>{const b={middleware:()=>b,inputValidator:()=>b,handler:(fn:unknown)=>fn};return b;}}));
+vi.mock('@tanstack/react-start/server',()=>({getRequestHeader:mock.header,setResponseHeader:vi.fn()}));
+vi.mock('@/integrations/supabase/auth-middleware',()=>({requireSupabaseAuth:{}}));
+vi.mock('@supabase/supabase-js',()=>({createClient:()=>({auth:{getUser:mock.getUser},rpc:mock.rpc})}));
+import {vehicleChatStart,vehicleChatTurn,vehicleChatSubmit,claimVehicleChats} from '@/lib/dave/vehicle-chat.functions';
+import {qrChatStart,qrChatInventory,qrChatTurn,qrChatSubmit,qrChatPhoto} from '@/lib/dave/qr.functions';
+import {shoppingSearch} from '@/lib/dave/shopping.functions';
+import {daveSpeakChat} from '@/lib/dave/voice-tts.functions';
+import {bindLiveConnection,type LiveSocket} from '@/lib/dave/live-relay.server';
+const context={supabase:{auth:{getUser:mock.getUser}}};
+type Handler=(args:{data:unknown;context:typeof context})=>Promise<unknown>;
+beforeEach(()=>{vi.clearAllMocks();vi.stubEnv('SUPABASE_URL','https://fixture.invalid');vi.stubEnv('SUPABASE_PUBLISHABLE_KEY','fixture');mock.header.mockReturnValue('Bearer fixture');mock.getUser.mockResolvedValue({error:null,data:{user:{id:'fixture',email:'shopper@example.test',email_confirmed_at:'2026-11-21'}}});});
+afterEach(()=>{vi.unstubAllEnvs();vi.useRealTimers();});
+describe('actual QR server entry handlers are closed before legacy RPCs or paid work',()=>{
+  it.each([
+    ['vehicle start',vehicleChatStart,{}],['vehicle turn',vehicleChatTurn,{}],['vehicle submit',vehicleChatSubmit,{}],['legacy claim',claimVehicleChats,{secrets:[]}],
+    ['showroom start',qrChatStart,{}],['showroom inventory',qrChatInventory,{}],['showroom turn',qrChatTurn,{}],['showroom submit',qrChatSubmit,{}],['showroom photo',qrChatPhoto,{}],
+    ['vehicle speech',daveSpeakChat,{}],['shared vehicle inventory',shoppingSearch,{entry:{kind:'vehicle',access:'a'.repeat(64)}}],['shared website inventory',shoppingSearch,{entry:{kind:'sign',access:'b'.repeat(64)}}],
+  ])('%s cannot bypass pending verified binding, even with a valid identity',async(_name,fn,data)=>{
+    await expect((fn as unknown as Handler)({data,context})).rejects.toThrow('setup is pending');
+    expect(mock.getUser).toHaveBeenCalledOnce();expect(mock.rpc).not.toHaveBeenCalled();
+  });
+  it('rejects an unverified identity before a direct vehicle start',async()=>{
+    mock.getUser.mockResolvedValue({error:null,data:{user:{id:'fixture',email:'shopper@example.test'}}});
+    await expect((vehicleChatStart as unknown as Handler)({data:{token:'478afec8180147ba'},context})).rejects.toThrow('Verify your email');
+    expect(mock.rpc).not.toHaveBeenCalled();
+  });
+  it('rejects a stolen session/token under every account rather than attaching anonymous history',async()=>{
+    for(const kind of ['vehicle','sign']){
+      await expect((shoppingSearch as unknown as Handler)({data:{entry:{kind,access:'c'.repeat(64)},selected:'478afec8180147ba'},context})).rejects.toThrow('setup is pending');
+    }
+    expect(mock.rpc).not.toHaveBeenCalled();
+  });
+  it('rejects a direct voice handshake before any session read, budget or gateway call',async()=>{
+    vi.useFakeTimers();let receive:((data:unknown)=>void)|undefined;const sent:string[]=[];const tasks:Promise<unknown>[]=[];
+    const socket:LiveSocket={readyState:1,send:data=>sent.push(data),close:vi.fn(),onMessage:fn=>{receive=fn;},onClose:vi.fn(),onError:vi.fn()};
+    bindLiveConnection(socket,{baseURL:'',key:'',liveModel:'',backendModel:'',authURL:'',authKey:''},{waitUntil:task=>tasks.push(task)},mock.connect);
+    if(!receive)throw new Error('Voice handler not registered');
+    receive(JSON.stringify({type:'app.start',sdp:'fixture sdp',accessToken:'a'.repeat(64)}));await Promise.all(tasks);
+    expect(sent.some(event=>event.includes('setup is pending'))).toBe(true);expect(mock.rpc).not.toHaveBeenCalled();expect(mock.connect).not.toHaveBeenCalled();
+    vi.clearAllTimers();
+  });
+});

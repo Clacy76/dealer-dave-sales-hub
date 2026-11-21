@@ -543,6 +543,8 @@ export function bindLiveConnection(
   }
 
   async function startSession(sdp: string, accessToken: string, requestedLanguage: unknown) {
+    // Public voice remains closed until account-bound credentials and periodic revalidation exist.
+    (await import('@/lib/consumer/qr-entry')).requireQrVerifiedContract();
     if (closing || browser.readyState !== 1) return;
     clearTimeout(startTimer);
     startupTimer = setTimeout(() => {

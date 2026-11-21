@@ -4,6 +4,8 @@ vi.mock('@supabase/supabase-js',()=>({createClient:()=>({rpc:mocks.rpc})}));
 vi.mock('./shopping.server',()=>({shoppingInventory:mocks.shop,admitPublicAi:mocks.admit}));
 vi.mock('@/lib/qr/vehicle-facts.server',()=>({qrVehicleFacts:mocks.facts}));
 vi.mock('./vehicle-intel.server',()=>({vehicleIntel:mocks.intel}));
+// Post-admission language fixture; actual public voice denial is tested in consumer/qr-entry-handlers.test.ts.
+vi.mock('@/lib/consumer/qr-entry',()=>({requireQrVerifiedContract:vi.fn()}));
 import { bindLiveConnection, type LiveSocket } from './live-relay.server';
 afterEach(()=>vi.restoreAllMocks());
 describe('actual live startup language (no provider calls)',()=>{

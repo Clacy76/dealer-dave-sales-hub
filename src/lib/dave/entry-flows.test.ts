@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const mock=vi.hoisted(()=>({rpc:vi.fn(),shop:vi.fn(),facts:vi.fn(),intel:vi.fn(),visit:vi.fn(),acquisition:vi.fn(),ai:vi.fn()}));
 vi.mock('@tanstack/react-start',()=>({createServerFn:()=>{const builder={inputValidator:()=>builder,middleware:()=>builder,handler:(fn:unknown)=>fn};return builder;}}));
 vi.mock('@/integrations/supabase/auth-middleware',()=>({requireSupabaseAuth:{}}));
+// Post-admission domain fixtures only; real denial coverage lives in consumer/qr-entry-handlers.test.ts.
+vi.mock('@/lib/consumer/qr-entry.server',()=>({requireQrShopper:vi.fn(async()=>{})}));
 vi.mock('@supabase/supabase-js',()=>({createClient:()=>({rpc:mock.rpc})}));
 vi.mock('./shopping.server',()=>({shoppingInventory:mock.shop}));
 vi.mock('@/lib/qr/vehicle-facts.server',()=>({qrVehicleFacts:mock.facts}));
@@ -24,15 +26,15 @@ beforeEach(()=>{
 describe('production text and realtime delegation entry paths (fully mocked)',()=>{
   it('actual text and voice execute service acquisition before shopping finance or visit logic',async()=>{
     mock.acquisition.mockResolvedValue('Happy to help while you wait. What year is your vehicle?');
-    const handler=vehicleChatTurn as unknown as (arg:{data:{secret:string;message:string;lang:'en'}})=>Promise<{reply:string}>;
-    const text=await handler({data:{secret:'test',message:'Here for an oil change',lang:'en'}});
+    const handler=vehicleChatTurn as unknown as (arg:{context:{supabase:unknown};data:{secret:string;message:string;lang:'en'}})=>Promise<{reply:string}>;
+    const text=await handler({context:{supabase:{}},data:{secret:'test',message:'Here for an oil change',lang:'en'}});
     const voice=await answerQuestion([{role:'user',content:'Here for an oil change'}],{baseURL:'',key:'',liveModel:'',backendModel:'',authURL:'',authKey:''},{runID:'test',sessionID:'test',delegationID:'test'},new AbortController().signal,()=>{}, {facts:await mock.facts(),dealer:'TEST dealer',secret:'test'});
     expect(text.reply).toBe(voice);expect(mock.acquisition).toHaveBeenCalledTimes(2);expect(mock.visit).not.toHaveBeenCalled();expect(mock.ai).not.toHaveBeenCalled();
   });
   it('text calls the execution boundary, persists its exact result, and does not ask AI to invent success',async()=>{
     // createServerFn builder is isolated above; invoke the actual server handler body.
-    const handler=vehicleChatTurn as unknown as (arg:{data:{secret:string;message:string;lang:'en'}})=>Promise<{reply:string}>;
-    const r=await handler({data:{secret:'test',message:'Yes',lang:'en'}});
+    const handler=vehicleChatTurn as unknown as (arg:{context:{supabase:unknown};data:{secret:string;message:string;lang:'en'}})=>Promise<{reply:string}>;
+    const r=await handler({context:{supabase:{}},data:{secret:'test',message:'Yes',lang:'en'}});
     expect(mock.visit).toHaveBeenCalledWith('test',token,[...history,{role:'customer',body:'Yes'}],null,'America/Chicago');
     expect(mock.rpc).toHaveBeenCalledWith('vehicle_chat_append',expect.objectContaining({_dave:r.reply}));
     expect(mock.ai).not.toHaveBeenCalled();
@@ -52,8 +54,8 @@ describe('production text and realtime delegation entry paths (fully mocked)',()
   });
   it('text and voice offer the same conditional color pivot without invented savings',async()=>{
     mock.visit.mockResolvedValue(null);mock.shop.mockResolvedValue({ctx:{transcript:history,originalToken:token},active:null,vehicles:[],preferences:{hasColorAlternatives:true},timezone:'America/Chicago'});
-    const handler=vehicleChatTurn as unknown as (arg:{data:{secret:string;message:string;lang:'en'}})=>Promise<{reply:string}>;
-    const text=await handler({data:{secret:'test',message:'Blue only please',lang:'en'}});
+    const handler=vehicleChatTurn as unknown as (arg:{context:{supabase:unknown};data:{secret:string;message:string;lang:'en'}})=>Promise<{reply:string}>;
+    const text=await handler({context:{supabase:{}},data:{secret:'test',message:'Blue only please',lang:'en'}});
     const voice=await answerQuestion([{role:'user',content:'Blue only please'}],{baseURL:'',key:'',liveModel:'',backendModel:'',authURL:'',authKey:''},{runID:'test',sessionID:'test',delegationID:'test'},new AbortController().signal,()=>{}, {facts:await mock.facts(),dealer:'TEST dealer',secret:'test'});
     expect(text.reply).toBe(voice);expect(voice).toContain('Any savings would need the team’s confirmation');expect(mock.ai).not.toHaveBeenCalled();
   });

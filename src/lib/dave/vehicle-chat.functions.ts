@@ -9,6 +9,7 @@ import { daveSalesPrompt } from "./sales-brain";
 import { needsFromMessages, needsContext } from './needs';
 import { colorPivotReply } from './aging';
 import { selectedVehicleToken, shoppingFiltersFromMessages, redactCreditScore, serviceDiscovery } from './shopping';
+import { requireQrShopper } from '@/lib/consumer/qr-entry.server';
 
 const secret = z.string().regex(/^[a-f0-9]{64}$/);
 const lang = z.enum(["en", "es"]).default("en");
@@ -23,8 +24,10 @@ const clean = (m: string) => /expired|available|busy|limit|too long|Enter|agree|
 
 /** Public: start a Dave chat for the scanned vehicle. Gated by the release flag; rate-limited in the database. */
 export const vehicleChatStart = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .inputValidator((d) => z.object({ token: z.string().regex(/^[a-f0-9]{16}$/), lang }).parse(d))
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
+    await requireQrShopper(context.supabase);
     requireReleaseGate(CUSTOMER_QR_SUBMISSION_ENABLED, "Customer chat");
     const r = await publicClient().rpc("vehicle_chat_start", { _token: data.token, _lang: data.lang });
     if (r.error) throw new Error(clean(r.error.message));
@@ -33,8 +36,10 @@ export const vehicleChatStart = createServerFn({ method: "POST" })
 
 /** Public: one customer turn. Reply is grounded only in public-safe vehicle facts and passed through guardReply. */
 export const vehicleChatTurn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .inputValidator((d) => z.object({ secret, message: z.string().trim().min(1).max(1000), lang }).parse(d))
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
+    await requireQrShopper(context.supabase);
     requireReleaseGate(CUSTOMER_QR_SUBMISSION_ENABLED, "Customer chat");
     const sb = publicClient();
     const g = await sb.rpc("vehicle_chat_get", { _secret: data.secret });
@@ -93,11 +98,13 @@ export const vehicleChatTurn = createServerFn({ method: "POST" })
 
 /** Public: shopper explicitly shares contact details; creates the dealership lead with this vehicle attached. */
 export const vehicleChatSubmit = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .inputValidator((d) => z.object({ secret, input: z.object({
     name: z.string().trim().min(1).max(80), email: z.string().trim().email().max(200), phone: z.string().trim().min(7).max(40),
     consent: z.literal(true), followup: z.boolean(), appointment: z.enum(["none", "test_drive", "appraisal"]), time: z.string().max(200), trade: z.string().max(300),
   }) }).parse(d))
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
+    await requireQrShopper(context.supabase);
     requireReleaseGate(CUSTOMER_QR_SUBMISSION_ENABLED, "Customer submission");
     const r = await publicClient().rpc("vehicle_chat_submit", { _secret: data.secret, _input: data.input as unknown as Json });
     if (r.error) throw new Error(clean(r.error.message));
@@ -109,6 +116,7 @@ export const claimVehicleChats = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) => z.object({ secrets: z.array(secret).max(50) }).parse(d))
   .handler(async ({ data, context }) => {
+    await requireQrShopper(context.supabase);
     if (!data.secrets.length) return { claimed: 0 };
     const r = await context.supabase.rpc("vehicle_chat_claim", { _secrets: data.secrets });
     if (r.error) throw new Error("Could not link your chats");

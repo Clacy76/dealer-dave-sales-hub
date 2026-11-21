@@ -5,6 +5,7 @@ import type { Database } from "@/integrations/supabase/types";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { DAVE_TONES, DAVE_VOICES } from "./dave-voice";
 import { spokenMoney } from './spoken-money';
+import { requireQrShopper } from '@/lib/consumer/qr-entry.server';
 
 const settings = z.object({
   voice: z.enum(DAVE_VOICES.map((v) => v.id) as [string, ...string[]]),
@@ -38,8 +39,10 @@ function publicClient() {
 
 /** Public: speak a chunk of one of Dave's own replies in this chat. Arbitrary text is refused, so the endpoint can't be used as a free TTS service. */
 export const daveSpeakChat = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .inputValidator((d) => z.object({ secret: z.string().regex(/^[a-f0-9]{64}$/), text: z.string().trim().min(1).max(400), settings }).parse(d))
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
+    await requireQrShopper(context.supabase);
     const g = await publicClient().rpc("vehicle_chat_get", { _secret: data.secret });
     if (g.error) return { ok: false as const };
     const transcript = ((g.data as { transcript?: { role: string; body: string }[] })?.transcript ?? []).filter((m) => m.role === "dave").slice(-1);

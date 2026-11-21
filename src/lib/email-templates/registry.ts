@@ -1,4 +1,5 @@
 import { template as staffInvitation } from './staff-invitation'
+import { template as shopperChatLink } from './shopper-chat-link'
 import type { ComponentType } from 'react'
 
 export interface TemplateEntry {
@@ -19,6 +20,7 @@ export interface TemplateEntry {
  *   // then add to TEMPLATES: 'welcome': welcomeTemplate
  */
 export const TEMPLATES: Record<string, TemplateEntry> = {
+  'shopper-chat-link': shopperChatLink,
   'staff-invitation': staffInvitation,
   // Add templates here as they are created, e.g.:
   // 'welcome': welcomeTemplate,

@@ -4,6 +4,7 @@ import { resolveQr } from "@/lib/qr/resolve.functions";
 import { qrVehicleDetails } from "@/lib/qr/vehicle-public.functions";
 import { detailLines, PRICE_DISCLOSURE } from "@/lib/qr/vehicle-public-display";
 import { CustomerVehicleScreen } from '@/components/dave/CustomerVehicleScreen';
+import { QrShopperEntry } from '@/components/consumer/QrShopperEntry';
 
 export const Route = createFileRoute("/v/$token")({
   validateSearch: z.object({ src: z.string().optional(), ref: z.string().optional() }),
@@ -26,9 +27,9 @@ function QrFallback() {
   const r = Route.useLoaderData();
   const { token } = Route.useParams();
   const d = r.details;
-  if (r.found) return <CustomerVehicleScreen dealer={r.dealer} scannedId="scanned" token={token} available={d ? d.available && r.available : r.available}
+  if (r.found) return <QrShopperEntry entry={{kind:'vehicle',token}} dealer={r.dealer} vehicle={r.title||'Vehicle'}><CustomerVehicleScreen dealer={r.dealer} scannedId="scanned" token={token} available={d ? d.available && r.available : r.available}
     details={d ? { lines: detailLines(d), photos: d.photos, disclosure: PRICE_DISCLOSURE } : null}
-    vehicles={[{ id: 'scanned', title: d ? [d.title, d.trim].filter(Boolean).join(" ") : r.title || 'Vehicle', price: d?.price ?? null, color: d?.color ?? null, mileage: d?.mileage ?? null, features: d?.options ?? [], ...(d?.photos[0] ? { photo: d.photos[0] } : {}) }]} />;
+    vehicles={[{ id: 'scanned', title: d ? [d.title, d.trim].filter(Boolean).join(" ") : r.title || 'Vehicle', price: d?.price ?? null, color: d?.color ?? null, mileage: d?.mileage ?? null, features: d?.options ?? [], ...(d?.photos[0] ? { photo: d.photos[0] } : {}) }]} /></QrShopperEntry>;
   return (
     <main className="flex min-h-screen items-center justify-center p-6">
       <div className="max-w-md text-center">
