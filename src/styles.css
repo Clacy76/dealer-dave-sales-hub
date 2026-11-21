@@ -1109,3 +1109,34 @@ html[data-dash-style="tower"] .workspace-frame { border-color: var(--tw-chrome-e
   background: linear-gradient(180deg, oklch(0.66 0.22 256), oklch(0.55 0.22 258));
   box-shadow: 0 10px 24px -10px var(--showroom-glow);
 }
+
+
+/* Shared QR admission screen: presentation-only, independent of dealer permissions. */
+.qr-welcome {
+  --background: oklch(0.18 0.035 258);
+  --foreground: oklch(0.98 0.003 250);
+  --card: oklch(0.225 0.019 258);
+  --card-foreground: var(--foreground);
+  --muted: oklch(0.27 0.022 258);
+  --muted-foreground: oklch(0.81 0.018 250);
+  --primary: oklch(0.78 0.1 220);
+  --primary-foreground: oklch(0.16 0.032 258);
+  --border: oklch(0.4 0.032 252);
+  --input: oklch(0.48 0.04 250);
+  --ring: var(--primary);
+  --accent: oklch(0.33 0.04 250);
+  --accent-foreground: var(--foreground);
+  --destructive: oklch(0.8 0.13 25);
+  --qr-welcome-blue: oklch(0.32 0.09 255);
+  --qr-welcome-graphite: oklch(0.15 0.008 258);
+  --qr-welcome-shadow: 0 18px 50px oklch(0.1 0.015 258 / 0.3);
+  background: linear-gradient(125deg, var(--qr-welcome-blue), var(--background) 52%, var(--qr-welcome-graphite));
+}
+.qr-welcome-status { box-shadow: var(--qr-welcome-shadow); }
+.qr-welcome-photo { aspect-ratio: 16 / 10; }
+.qr-welcome-chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--border); background: var(--muted); padding: 8px 10px; border-radius: 6px; }
+.qr-welcome details[open] summary svg { transform: rotate(180deg); }
+@media (max-width: 1023px) {
+  .qr-welcome-photo { aspect-ratio: 16 / 7; max-height: 230px; }
+  .qr-welcome-chip { padding: 6px 8px; }
+}

@@ -11,7 +11,7 @@ import { qrEntryPath } from '@/lib/consumer/qr-entry';
 type PromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
 
 /** Sticky bottom CTA on the customer QR page. Real install prompt where the browser offers one, honest steps elsewhere; no app-store links until native apps are published. */
-export function TakeDaveBar({ token, dealer, vehicle, kind='vehicle', selected, source }: { token: string; dealer: string; vehicle: string; kind?: 'vehicle'|'sign'; selected?: string; source?: 'website'|'qr' }) {
+export function TakeDaveBar({ token, dealer, vehicle, kind='vehicle', selected, source, compact=false }: { token: string; dealer: string; vehicle: string; kind?: 'vehicle'|'sign'; selected?: string; source?: 'website'|'qr'; compact?: boolean }) {
   const entryPath = qrEntryPath({kind,token,...(selected?{selected}:{}),...(source?{source}:{})});
   const [platform, setPlatform] = useState<Platform | null>(null), [evt, setEvt] = useState<PromptEvent | null>(null);
   const [installed, setInstalled] = useState(false), [open, setOpen] = useState(false), [keyboard, setKeyboard] = useState(false), [qr, setQr] = useState("");
@@ -42,12 +42,12 @@ export function TakeDaveBar({ token, dealer, vehicle, kind='vehicle', selected, 
   }
   const label = installed ? "Open D.A.I.V.E." : platform === "desktop" ? "Continue on your phone" : "Take D.A.I.V.E. With You";
   return <>
-    <div aria-hidden className="h-24" />
-    <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 px-3 pt-3 shadow-2xl backdrop-blur" style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}>
+    {!compact && <div aria-hidden className="h-24" />}
+    <div className={compact ? 'mt-5 border-t border-border pt-4' : 'fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 px-3 pt-3 shadow-2xl backdrop-blur'} style={compact ? undefined : { paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}>
       <div className="mx-auto flex max-w-5xl items-center gap-3">
         <BrandIcon className="size-10 shrink-0" />
-        <div className="min-w-0 flex-1"><p className="truncate font-display text-sm font-bold">{label}</p><p className="truncate text-xs text-muted-foreground">Private shortlist, inspections and D.A.I.V.E. — free</p></div>
-        <Button type="button" onClick={primary} className="shrink-0">{installed ? <ExternalLink /> : platform === "desktop" ? <Smartphone /> : <Download />}{installed ? "Open" : platform === "desktop" ? "Show QR" : "Install"}</Button>
+        <div className="min-w-0 flex-1"><p className={`${compact ? 'text-wrap' : 'truncate'} font-display text-sm font-bold`}>{compact ? 'Take D.A.I.V.E. With You' : label}</p><p className="text-xs text-muted-foreground">{compact ? 'Save to your phone' : 'Private shortlist, inspections and D.A.I.V.E. — free'}</p></div>
+        <Button type="button" onClick={primary} variant={compact ? 'outline' : 'default'} className="shrink-0">{installed ? <ExternalLink /> : platform === "desktop" ? <Smartphone /> : <Download />}{installed ? "Open" : platform === "desktop" ? "Show QR" : "Install"}</Button>
       </div>
     </div>
     <Sheet open={open} onOpenChange={setOpen}>
