@@ -15,6 +15,17 @@ export function sessionTurns(transcript:unknown):SessionTurn[] {
   });
 }
 export function sessionDetail(transcript:unknown){return {messages:sessionTurns(transcript),channel:sessionChannel(transcript)};}
+/** Show completed persisted shopper/reply pairs; an admitted trailing shopper turn is still pending. */
+export function completedSessionDetail(transcript:unknown) {
+  const detail=sessionDetail(transcript),messages:SessionTurn[]=[],pending:SessionTurn[]=[];
+  let completed=0;
+  for(const turn of detail.messages){
+    if(turn.role==='customer'){pending.push(turn);continue;}
+    if(pending.length){messages.push(...pending,turn);completed+=pending.length;pending.length=0;}
+    else messages.push(turn);
+  }
+  return {messages,channel:detail.channel,completedTurns:completed};
+}
 export function sessionActivity(session:ShopperSession,observedAt:string|null,now:number) {
   const last=observedAt??session.lastActiveAt;
   return {lastAt:last,recent:!session.expired&&last!==null&&now-Date.parse(last)>=0&&now-Date.parse(last)<120000,observed:observedAt!==null};

@@ -2,7 +2,7 @@ import {createServerFn} from '@tanstack/react-start';
 import {setResponseHeader} from '@tanstack/react-start/server';
 import {z} from 'zod';
 import {requireSupabaseAuth} from '@/integrations/supabase/auth-middleware';
-import {sessionDetail,type ShopperSession} from './shopper-sessions';
+import {completedSessionDetail,type ShopperSession} from './shopper-sessions';
 
 const scope=z.object({dealershipId:z.string().uuid()});
 /** Caller-scoped reads only: existing RLS also restricts website sessions to managers or assigned customers. */
@@ -31,5 +31,6 @@ export const shopperSessionTranscript=createServerFn({method:'POST'}).middleware
   if(membership.error||membership.data!==true)throw new Error('Active dealership membership required');
   const read=await sb.from(data.kind==='vehicle'?'vehicle_chats':'dave_qr_chats').select('transcript,turns,conversation_id').eq('dealership_id',data.dealershipId).eq('id',data.id).maybeSingle();
   if(read.error||!read.data)throw new Error('This session is not available in this dealership');
-  return {...sessionDetail(read.data.transcript),turns:read.data.turns,conversationId:read.data.conversation_id};
+  const detail=completedSessionDetail(read.data.transcript);
+  return {messages:detail.messages,channel:detail.channel,turns:detail.completedTurns,conversationId:read.data.conversation_id};
 });

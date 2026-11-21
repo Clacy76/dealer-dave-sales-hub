@@ -19,10 +19,11 @@ import { CHANNELS, conversationsQuery, customerName, label, messagesQuery } from
 import {shopperSessionList} from '@/lib/crm/shopper-sessions.functions';
 import {sessionActivity} from '@/lib/crm/shopper-sessions';
 import {ShopperSessionThread} from '@/components/crm/ShopperSessionThread';
+import { orderedShopperSessions, sessionSearch } from '@/lib/crm/session-navigation';
 
 export const Route = createFileRoute("/_authenticated/d/$dealershipId/conversations")({
   head: () => pageMeta("Conversations — DealerIQ Sales Hub", "Customer conversation inbox with history, notes and staff takeover."),
-  validateSearch: (search: Record<string, unknown>): { conversation?: string } => ({ ...(typeof search["conversation"] === "string" && /^[0-9a-f-]{36}$/i.test(search["conversation"]) ? { conversation: search["conversation"] } : {}) }),
+  validateSearch: (search: Record<string, unknown>) => ({ ...sessionSearch(search), ...(typeof search["conversation"] === "string" && /^[0-9a-f-]{36}$/i.test(search["conversation"]) ? { conversation: search["conversation"] } : {}) }),
   component: Inbox,
 });
 
@@ -34,14 +35,14 @@ const KIND_STYLE: Record<string, string> = {
 function Inbox() {
   const { dealershipId } = Route.useParams();
   const { user } = useWorkspace(dealershipId);
-  const { conversation } = Route.useSearch();
+  const { conversation, shopperSession, sessionKind } = Route.useSearch();
   const qc = useQueryClient();
   const convs = useQuery(conversationsQuery(dealershipId));
   const team = useQuery(teamQuery(dealershipId));
-  const [filter, setFilter] = useState(conversation ? "all" : "sessions");
+  const [filter, setFilter] = useState(conversation && !shopperSession ? "all" : "sessions");
   const readSessions=useServerFn(shopperSessionList);
   const sessions=useQuery({queryKey:['shopper-sessions',dealershipId],queryFn:()=>readSessions({data:{dealershipId}}),refetchInterval:5000,refetchIntervalInBackground:false,retry:false});
-  const [sessionKey,setSessionKey]=useState<string|null>(null);
+  const [sessionKey,setSessionKey]=useState<string|null>(shopperSession && sessionKind ? `${sessionKind}:${shopperSession}` : null);
   const counts=useRef(new Map<string,number>());
   const [observed,setObserved]=useState<Record<string,string>>({});
   useEffect(()=>{
@@ -49,12 +50,13 @@ function Inbox() {
     for(const s of sessions.data?.sessions??[]){const key=`${s.kind}:${s.id}`;const previous=counts.current.get(key);if(previous!==undefined&&s.turns>previous)updates[key]=new Date().toISOString();counts.current.set(key,s.turns);}
     if(Object.keys(updates).length)setObserved(old=>({...old,...updates}));
   },[sessions.data]);
-  const sessionRows=sessions.isError?[]:sessions.data?.sessions??[];
+  const sessionRows=orderedShopperSessions(sessions.isError?[]:sessions.data?.sessions??[],observed,Date.now());
+  const recentSessions=sessionRows.filter(s=>sessionActivity(s,observed[`${s.kind}:${s.id}`]??null,Date.now()).recent);
   useEffect(()=>{if(sessionKey===null&&sessionRows[0])setSessionKey(`${sessionRows[0].kind}:${sessionRows[0].id}`);},[sessionRows,sessionKey]);
   const currentSession=sessionRows.find(s=>`${s.kind}:${s.id}`===sessionKey)??(sessionKey===null?sessionRows[0]??null:null);
   const [where, setWhere] = useState<"" | Presence>("");
   const [selected, setSelected] = useState<string | null>(conversation ?? null);
-  useEffect(() => { if (conversation) {setSelected(conversation);setFilter('all');} }, [conversation]);
+  useEffect(() => { if (shopperSession && sessionKind) {setSessionKey(`${sessionKind}:${shopperSession}`);setFilter('sessions');} else if (conversation) {setSelected(conversation);setFilter('all');} }, [conversation,shopperSession,sessionKind]);
   const ids = (convs.data ?? []).slice(0, 200).map((c) => c.id);
   const meta = useQuery({
     queryKey: ["conversation-presence", dealershipId, ids.join(",")], enabled: ids.length > 0,
@@ -90,6 +92,11 @@ function Inbox() {
       <Alert className="mb-4"><AlertDescription>
         Texting and email are not connected. D.A.I.V.E. sessions show saved shopper turns before lead submission. Nothing is sent to the customer from this page.
       </AlertDescription></Alert>
+      <section aria-label="Active D.A.I.V.E. shoppers" className="mb-4 border-b border-border pb-4">
+        <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-display text-lg font-semibold">Active D.A.I.V.E. shoppers <Badge variant="secondary">{recentSessions.length}</Badge></h2><Button variant="outline" size="sm" onClick={()=>setFilter('sessions')}>View shopper sessions</Button></div>
+        <div className="mt-3 flex flex-wrap gap-2">{recentSessions.slice(0,6).map(s=><Button key={`${s.kind}:${s.id}`} variant="outline" className="h-auto min-h-11 max-w-full whitespace-normal text-left" onClick={()=>{setSessionKey(`${s.kind}:${s.id}`);setFilter('sessions');}}>{s.title} · {s.turns} turns</Button>)}</div>
+        {!recentSessions.length&&<p className="mt-2 text-sm text-muted-foreground">No recently observed shopper turns. Saved sessions and historical conversations remain below.</p>}
+      </section>
       <div className="grid gap-4 lg:grid-cols-[320px_1fr]">
         <div className="rounded-lg border bg-card">
           <div className="flex flex-wrap gap-1 border-b p-2">
@@ -115,7 +122,7 @@ function Inbox() {
             {!list.length && <li className="p-6 text-center text-sm text-muted-foreground">{convs.isLoading ? "Loading…" : filter === "handoff" ? "No shoppers are waiting for a person." : "No conversations here. Adding a lead starts one."}</li>}
           </ul>}
         </div>
-        {filter==='sessions'?(currentSession?<ShopperSessionThread key={`${dealershipId}:${currentSession.kind}:${currentSession.id}`} session={currentSession} dealershipId={dealershipId}/>:<div className="grid place-items-center rounded-lg border bg-card p-10 text-muted-foreground">Choose a saved session.</div>):current ? (
+        {filter==='sessions'?(currentSession?<ShopperSessionThread key={`${dealershipId}:${currentSession.kind}:${currentSession.id}`} session={currentSession} dealershipId={dealershipId}/>:<div className="grid place-items-center rounded-lg border bg-card p-10 text-muted-foreground">{shopperSession&&sessions.isSuccess?'This session is not available in your dealership scope.':'Choose a saved session.'}</div>):current ? (
           <Thread key={current.id} presence={presenceOf(current)} customerTexts={meta.data?.get(current.id)?.texts ?? []} conv={current} userId={user.id} dealershipId={dealershipId} people={people} onPatch={patch} />
         ) : (
           <div className="grid place-items-center rounded-lg border bg-card p-10 text-muted-foreground">{conversation && conversation === selected && convs.isSuccess ? "This conversation isn’t available in this dealership." : "Choose a conversation."}</div>

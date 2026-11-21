@@ -1,5 +1,5 @@
 import {describe,expect,it,vi,beforeEach} from 'vitest';
-import {sessionActivity,sessionDetail,type ShopperSession} from './shopper-sessions';
+import {sessionActivity,sessionDetail,completedSessionDetail,type ShopperSession} from './shopper-sessions';
 const m=vi.hoisted(()=>({rpc:vi.fn(),from:vi.fn(),headers:vi.fn(),queries:[] as {table:string;columns:string;filters:Record<string,string>}[],role:'owner',rows:[] as Record<string,unknown>[]}));
 vi.mock('@tanstack/react-start',()=>({createServerFn:()=>{const b={middleware:()=>b,inputValidator:()=>b,handler:(fn:unknown)=>fn};return b;}}));
 vi.mock('@tanstack/react-start/server',()=>({setResponseHeader:m.headers}));
@@ -27,9 +27,9 @@ describe('authorized saved shopper session reads',()=>{
     expect(m.rpc).toHaveBeenCalledWith('is_member',{_user_id:context.userId,_dealership_id:dealer});expect(m.headers).toHaveBeenCalledWith('Cache-Control','no-store');
   });
   it('reads saved completed turns again when polling, without inventing a second thread',async()=>{
-    const before=await detail({data:{dealershipId:dealer,kind:'vehicle',id},context});expect(before.turns).toBe(3);
+    const before=await detail({data:{dealershipId:dealer,kind:'vehicle',id},context});expect(before.turns).toBe(1);
     const row=m.rows[0];if(!row)throw Error('Fixture missing');row['turns']=4;row['transcript']=[...(row['transcript'] as unknown[]),{role:'customer',body:'Axle?'},{role:'dave',body:'Not confirmed'}];
-    const after=await detail({data:{dealershipId:dealer,kind:'vehicle',id},context});expect(after.turns).toBe(4);expect(after.messages).toHaveLength(5);expect(after.conversationId).toBeNull();
+    const after=await detail({data:{dealershipId:dealer,kind:'vehicle',id},context});expect(after.turns).toBe(2);expect(after.messages).toHaveLength(5);expect(after.conversationId).toBeNull();
   });
   it('rejects a nonmember before either table is queried',async()=>{
     m.rpc.mockResolvedValue({data:false,error:null});await expect(list({data:{dealershipId:dealer},context})).rejects.toThrow('membership');await expect(detail({data:{dealershipId:dealer,kind:'vehicle',id},context})).rejects.toThrow('membership');expect(m.from).not.toHaveBeenCalled();
@@ -45,6 +45,13 @@ describe('authorized saved shopper session reads',()=>{
   });
 });
 describe('truthful session metadata',()=>{
+  it('publishes voice/text turns only once their saved assistant reply arrives',()=>{
+    const partial=[{role:'dave',body:'Opening'},{role:'customer',body:'Voice question',input:'voice'}];
+    expect(completedSessionDetail(partial)).toMatchObject({completedTurns:0,messages:[{role:'dave',body:'Opening',input:'unknown'}]});
+    const complete=completedSessionDetail([...partial,{role:'dave',body:'Saved answer'},{role:'customer',body:'Text question',input:'text'}]);
+    expect(complete.completedTurns).toBe(1);expect(complete.messages).toHaveLength(3);expect(complete.messages[1]?.input).toBe('voice');
+    expect(completedSessionDetail([...partial,{role:'dave',body:'Saved answer'},{role:'customer',body:'Text question',input:'text'},{role:'dave',body:'Second saved answer'}]).completedTurns).toBe(2);
+  });
   it('retains only customer/assistant turns and actual input/source tags',()=>{
     const result=sessionDetail([{role:'note',body:'Private staff note'},{role:'customer',body:'Hi',entry:'website',input:'voice'},{role:'dave',body:'Hello'},{role:'system',body:'Internal'}]);
     expect(result.messages).toHaveLength(2);expect(result.messages[0]?.input).toBe('voice');expect(result.channel).toBe('website');expect(sessionDetail([{role:'customer',body:'Hello'}]).channel).toBe('unknown');
