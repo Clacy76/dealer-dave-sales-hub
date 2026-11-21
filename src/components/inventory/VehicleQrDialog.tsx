@@ -7,10 +7,12 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { vehicleQrState } from "@/lib/qr/vehicle-qr";
 import { DEFAULT_STICKER, quickStickerHtml } from "@/lib/qr/quick-sticker";
 import { Input } from "@/components/ui/input";
+import { Link } from "@tanstack/react-router";
+import { customerSeesPriceAndPhotos } from "@/lib/inventory/customer-display";
 
-type V = { public_token: string | null; year: number | null; make: string | null; model: string | null; trim_level?: string | null; stock_number: string | null; vin: string | null; price?: number | null };
+type V = { public_token: string | null; year: number | null; make: string | null; model: string | null; trim_level?: string | null; stock_number: string | null; vin: string | null; price?: number | null; public_visible?: boolean; status?: string; missing_since?: string | null };
 
-export function VehicleQrDialog({ vehicle, dealerName, size = "sm", label = "Generate QR" }: { vehicle: V; dealerName?: string | undefined; size?: "sm" | "default"; label?: string }) {
+export function VehicleQrDialog({ vehicle, dealerName, size = "sm", label = "Generate QR", displayLink }: { vehicle: V; dealerName?: string | undefined; size?: "sm" | "default"; label?: string; displayLink?: { dealershipId: string; vehicleId: string; canChange: boolean } }) {
   const [open, setOpen] = useState(false);
   const [img, setImg] = useState<string | null>(null);
   const [labelWidth, setLabelWidth] = useState(DEFAULT_STICKER.width);
@@ -18,6 +20,7 @@ export function VehicleQrDialog({ vehicle, dealerName, size = "sm", label = "Gen
   const [showPrice, setShowPrice] = useState(false);
   const state = vehicleQrState(vehicle.public_token);
   const title = [vehicle.year, vehicle.make, vehicle.model, vehicle.trim_level].filter(Boolean).join(" ") || "Vehicle";
+  const hiddenFromCustomers = vehicle.public_visible !== undefined && vehicle.status !== undefined && !customerSeesPriceAndPhotos({ public_visible: vehicle.public_visible, status: vehicle.status, missing_since: vehicle.missing_since ?? null });
   const url = state.kind === "ready" ? state.url : null;
 
   useEffect(() => {
@@ -51,6 +54,15 @@ export function VehicleQrDialog({ vehicle, dealerName, size = "sm", label = "Gen
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>Stock {vehicle.stock_number ?? "—"} · VIN {vehicle.vin ?? "—"}{dealerName ? ` · ${dealerName}` : ""} · Source: vehicle QR</DialogDescription>
         </DialogHeader>
+        {state.kind === "ready" && hiddenFromCustomers && (
+          <div role="status" data-testid="qr-hidden-notice" className="rounded-md border border-warning bg-warning/10 p-3 text-sm">
+            <p className="font-semibold">Not shown to customers yet</p>
+            <p className="text-muted-foreground">This QR works, but the customer page hides the price and photos until the vehicle is shown to customers.</p>
+            {displayLink?.canChange
+              ? <Link to="/d/$dealershipId/inventory/$vehicleId" params={{ dealershipId: displayLink.dealershipId, vehicleId: displayLink.vehicleId }} hash="customer-display" onClick={() => { setOpen(false); setTimeout(() => document.getElementById("customer-display")?.scrollIntoView({ block: "center" }), 50); }} className="mt-1 inline-block font-medium text-primary hover:underline">Go to Show to customers</Link>
+              : <p className="mt-1 text-xs text-muted-foreground">Ask a dealership owner to turn on Show to customers.</p>}
+          </div>
+        )}
         {state.kind === "ready" ? (
           <>
             <a href={state.url} target="_blank" rel="noopener noreferrer" className="mx-auto block rounded-md bg-background p-2">

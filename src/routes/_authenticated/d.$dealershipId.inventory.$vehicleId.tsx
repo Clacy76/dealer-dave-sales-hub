@@ -13,6 +13,8 @@ import { locationsQuery } from "@/lib/queries";
 import { permanentQrPath } from "@/lib/qr/safe-target";
 import { VehicleQrDialog } from "@/components/inventory/VehicleQrDialog";
 import { useAssistantFocus, AskAssistantButton } from "@/components/assistant/AssistantDock";
+import { CustomerDisplayControl } from "@/components/inventory/CustomerDisplayControl";
+import { isOwner } from "@/lib/inventory/customer-display";
 import { STATUS_LABELS, canEditInventory, vehicleQuery, vehicleTitle } from "@/lib/inventory/queries";
 
 export const Route = createFileRoute("/_authenticated/d/$dealershipId/inventory/$vehicleId")({
@@ -54,7 +56,7 @@ function VehicleDetail() {
       <PageHeader
         title={vehicleTitle(v)}
         description={`Stock ${v.stock_number ?? "—"} · VIN ${v.vin ?? "—"}`}
-        action={<div className="flex items-center gap-3"><VehicleQrDialog vehicle={v} dealerName={dealership?.name} size="default" label="Generate QR Code" /><Link to="/d/$dealershipId/inventory" params={{ dealershipId }} className="text-sm text-primary hover:underline">Back to inventory</Link></div>}
+        action={<div className="flex items-center gap-3"><VehicleQrDialog vehicle={v} dealerName={dealership?.name} size="default" label="Generate QR Code" displayLink={{ dealershipId, vehicleId: v.id, canChange: isOwner(roles) }} /><Link to="/d/$dealershipId/inventory" params={{ dealershipId }} className="text-sm text-primary hover:underline">Back to inventory</Link></div>}
       />
       <div className="mb-6 grid gap-3 rounded-lg border bg-card p-4 text-sm sm:grid-cols-3">
         <div><span className="text-muted-foreground">Status</span><div><Badge>{STATUS_LABELS[v.status]}</Badge></div></div>
@@ -64,6 +66,8 @@ function VehicleDetail() {
         <div><span className="text-muted-foreground">Feed last updated</span><div>{fmt(v.source_updated_at)}</div></div>
         <div><span className="text-muted-foreground">Last seen in an import</span><div>{fmt(v.last_seen_at)}</div></div>
       </div>
+
+      <CustomerDisplayControl dealershipId={dealershipId} vehicle={v} canChange={isOwner(roles)} onSaved={refresh} />
 
       {v.missing_since && (
         <div role="alert" className="mb-6 rounded-lg border border-destructive/40 bg-destructive/5 p-4 text-sm">
