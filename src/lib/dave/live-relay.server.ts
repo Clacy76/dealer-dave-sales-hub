@@ -150,7 +150,7 @@ Personality: warm, upbeat, jovial but professional adult male sales guide. Natur
 ${liveLanguageInstruction(language)}
 Pronounce trims naturally (e.g. "xDrive45e" as "x-drive forty-five e").
 For ANY question about this vehicle, a different type of vehicle, towing, space or seating for their family, other cars on the lot, hours, price, features, availability, trade-ins, test drives or financing, delegate to your backend and speak its answer faithfully, without adding numbers.
-Also delegate EVERY follow-up during a visit, service acquisition or pricing request, including yes/no, vehicle year/make/model/mileage/trim, optional loan discovery, skip, sale-only, names, location, contact details, time, consent, color flexibility and corrections. Speak the backend result faithfully. Never infer presence from a scan or announce an action yourself. A request is not a booking or a delivery promise.
+Also delegate EVERY guided walkaround request and continuation (next, previous, skip, stop, yes/no, use, loaded trailer weight, payload and equipment questions), and EVERY follow-up during a visit, service acquisition or pricing request, including yes/no, vehicle year/make/model/mileage/trim, optional loan discovery, skip, sale-only, names, location, contact details, time, consent, color flexibility and corrections. Speak the backend result faithfully. Never infer presence from a scan or announce an action yourself. A request is not a booking or a delivery promise.
 Never invent prices, payments, rates, approvals, trade values, history or inspections. Never claim an appointment is booked; the team confirms test drives. Say AI assistant if asked whether you're human.
 Do not push a salesperson; only mention tapping "Talk to the team" when they ask for a person, test drive, appointment, pricing negotiation, financing or trade appraisal. Stay on car-shopping topics.`;
 }
@@ -177,6 +177,9 @@ export async function answerQuestion(
   if(selected)await shoppingInventory({kind:'vehicle',access:ctx.secret},emptyShoppingFilters,selected);
   const selectedFacts=selected?await qrVehicleFacts(selected):null;
   if(selectedFacts){ctx.facts=selectedFacts;}
+  const { publicWalkaroundReply } = await import('./walkaround.server');
+  const walkaround=await publicWalkaroundReply([...shop.ctx.transcript,...conversational],ctx.facts,shop.vehicles,lookupOk,ctx.language??'en');
+  if(walkaround!==null)return walkaround;
   const { publicVehicleGuidance } = await import('./vehicle-guidance.server');
   const guidance = await publicVehicleGuidance([...shop.ctx.transcript,...conversational], ctx.facts, ctx.language ?? 'en');
   if (guidance !== null) return guidance;

@@ -3,7 +3,7 @@ import { useLiveVoice } from "./use-live-voice";
 import { appendDelta, nextVoicePhase, type VoicePhase } from "@/lib/dave/voice-phase";
 import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { Mic, MicOff, Send, Volume2, VolumeX, UserRound, MessageCircle, PhoneOff, Keyboard, Download } from "lucide-react";
+import { Mic, MicOff, Send, Volume2, VolumeX, UserRound, MessageCircle, PhoneOff, Keyboard, Download, Footprints, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useDictation } from "@/components/assistant/useDictation";
@@ -18,6 +18,8 @@ import type { ShoppingVehicle } from '@/lib/dave/shopping';
 import { vehicleStarters } from '@/lib/qr/vehicle-starters';
 import { initialPublicChatLanguage, PUBLIC_CHAT_LANGUAGE_KEY, type PublicChatLanguage } from '@/lib/dave/public-chat-language';
 import { downloadShopperTranscript, hasShopperExchange, shopperTranscript } from '@/lib/dave/shopper-transcript';
+import { readWalkaround, type WalkaroundState } from '@/lib/dave/walkaround';
+import { WalkaroundPanel } from './WalkaroundPanel';
 
 const LOCALE = { en: "en-US", es: "es-US" } as const;
 const T = {
@@ -34,11 +36,13 @@ const T = {
 };
 
 /** Public customer chat on the vehicle QR page. Contact details are collected only by explicit submission. */
-export function PublicVehicleChat({ token, vehicleTitle, hasPrice = false }: { token: string; vehicleTitle?: string; hasPrice?: boolean }) {
+export function PublicVehicleChat({ token, vehicleTitle, hasPrice = false, approvedPhotos = [], vehiclePrice = null }: { token: string; vehicleTitle?: string; hasPrice?: boolean; approvedPhotos?: string[]; vehiclePrice?: number|null }) {
   const start = useServerFn(vehicleChatStart), turn = useServerFn(vehicleChatTurn), submit = useServerFn(vehicleChatSubmit);
   const [lang, setLang] = useState<"en" | "es">("en");
   const [secret, setSecret] = useState<string | null>(null), [msgs, setMsgs] = useState<VehicleChatMsg[]>([]), [text, setText] = useState("");
   const [activeToken,setActiveToken] = useState(token);
+  const [activeVehicle,setActiveVehicle] = useState<ShoppingVehicle|null>(null);
+  const [liveWalkaround,setLiveWalkaround] = useState<WalkaroundState|null>(null);
   const [busy, setBusy] = useState(false), [err, setErr] = useState(""), [speak, setSpeak] = useState(true), [handsFree, setHandsFree] = useState(false);
   const [voice, setVoice] = useState<DaveVoiceSettings>(DEFAULT_DAVE_VOICE);
   const tts = useServerFn(daveSpeakChat);
@@ -64,8 +68,11 @@ export function PublicVehicleChat({ token, vehicleTitle, hasPrice = false }: { t
         setMsgs((x) => appendDelta(x, "dave", d, 3000));
         if (quiet.current) clearTimeout(quiet.current);
         quiet.current = setTimeout(() => setPhase((p) => (p === "speaking" ? "listening" : p)), 1500);
-      } else if (e.type === "app.dave.answer" && typeof txt === "string" && /test drive|prueba|appointment|cita/i.test(txt)) {
-        setShowForm(true);
+      } else if (e.type === "app.dave.answer" && typeof txt === "string") {
+        const guided=readWalkaround([{role:'dave',body:txt}]);
+        if(guided)setLiveWalkaround(guided);
+        else if(/^(?:Walkaround ended|Recorrido terminado)/.test(txt))setLiveWalkaround(null);
+        else if(/test drive|prueba|appointment|cita/i.test(txt))setShowForm(true);
       }
     },
   });
@@ -78,6 +85,11 @@ export function PublicVehicleChat({ token, vehicleTitle, hasPrice = false }: { t
   const handsFreeOn = handsFree && mode === "voice";
   const endRef = useRef<HTMLDivElement>(null);
   const t = T[lang];
+  const guided=readWalkaround(msgs)??liveWalkaround;
+  const selectedActive=activeVehicle?.token===activeToken?activeVehicle:null;
+  const guidedTitle=activeToken===token?vehicleTitle??'Vehicle':selectedActive?.title??(lang==='es'?'Vehículo seleccionado':'Selected vehicle');
+  const guidedPhotos=activeToken===token?approvedPhotos:selectedActive?.photo?[selectedActive.photo]:[];
+  const guidedPrice=activeToken===token?vehiclePrice:selectedActive?.price??null;
   useEffect(() => {
     setVoice(loadDaveVoice());
     let saved: string | null = null;
@@ -135,7 +147,9 @@ export function PublicVehicleChat({ token, vehicleTitle, hasPrice = false }: { t
   }
   async function send(explicit?: string) {
     const secret = secretRef.current; const m = (explicit??text).trim(); if (!m || !secret || busy) return; mic.stop(); speaker.stop(); speaker.unlock(); setBusy(true); setErr(""); setMsgs((x) => [...x, { role: "customer", body: m }]); setText("");
-    try { const r = await turn({ data: { secret, message: m, lang } }); setActiveToken(r.activeToken); setMsgs((x) => [...x, { role: "dave", body: r.reply }]); say(r.reply);
+    try { const r = await turn({ data: { secret, message: m, lang } }); setActiveToken(r.activeToken); setMsgs((x) => [...x, { role: "dave", body: r.reply }]);
+      const tour=readWalkaround([{role:'dave',body:r.reply}]);if(tour)setLiveWalkaround(tour);else if(/^(?:Walkaround ended|Recorrido terminado)/.test(r.reply))setLiveWalkaround(null);
+      say(r.reply);
       if (/test drive|prueba de manejo|appointment|cita|person|persona|salesperson|vendedor|buy|comprar/i.test(m)) setShowForm(true); }
     catch (e) { setErr(e instanceof Error ? e.message : "D.A.I.V.E. couldn't answer. Try again."); setMsgs((x) => x.slice(0, -1)); setText(m); } finally { setBusy(false); }
   }
@@ -147,7 +161,7 @@ export function PublicVehicleChat({ token, vehicleTitle, hasPrice = false }: { t
   }
   function selectCar(v:ShoppingVehicle) {
     // End the current call before a text selection; the next call restores the same transcript/active car.
-    endVoice();setMode('text');void send(`[Vehicle selection: ${v.token}] ${lang === 'es' ? 'Hablemos del' : "Let's talk about the"} ${v.title}.`);
+    endVoice();setLiveWalkaround(null);setMode('text');void send(`[Vehicle selection: ${v.token}] ${lang === 'es' ? 'Hablemos del' : "Let's talk about the"} ${v.title}.`);
   }
   async function onSubmit(f: FormData) {
     if (!secret) return; setBusy(true); setErr("");
@@ -169,6 +183,8 @@ export function PublicVehicleChat({ token, vehicleTitle, hasPrice = false }: { t
       <Button size="lg" variant={mode === "text" ? "outline" : "default"} disabled={busy || mode === "voice"} onClick={beginVoice}><Mic className="size-5" />{t.start}</Button>
       <Button size="lg" variant={mode === "text" ? "default" : "outline"} disabled={busy || mode === "text"} onClick={beginText}><Keyboard className="size-5" />{lang === "es" ? "Chat de texto" : "Text chat"}</Button>
     </div>
+    {!guided&&<Button type="button" variant="outline" className="h-auto w-full whitespace-normal py-3" disabled={busy||liveOn} onClick={()=>void askStarter(lang==='es'?'Iniciar recorrido guiado de este vehículo':'Walk me around this vehicle')}><Footprints className="size-4 shrink-0"/>{lang==='es'?'Guíeme por este vehículo':'Walk me around this vehicle'}</Button>}
+    {guided&&<WalkaroundPanel state={guided} lang={lang} title={guidedTitle} price={guidedPrice} photos={guidedPhotos} disabled={busy||liveOn} onCommand={q=>void askStarter(q)}/>}
     {vehicleTitle && !liveOn && msgs.filter(m => m.role === "customer").length === 0 && <div className="space-y-1.5" data-testid="starter-prompts">
       <p className="text-xs font-semibold text-muted-foreground">{lang === "es" ? "Pregunte algo rápido" : "Quick questions"}</p>
       <div className="flex flex-wrap gap-2">{vehicleStarters(vehicleTitle, lang, hasPrice).map(q => <Button key={q} type="button" size="sm" variant="secondary" className="h-auto whitespace-normal py-1.5 text-left text-xs" disabled={busy} onClick={() => void askStarter(q)}>{q}</Button>)}</div>
@@ -199,9 +215,10 @@ export function PublicVehicleChat({ token, vehicleTitle, hasPrice = false }: { t
     </div>}
     {secret && <>
       <div aria-live="polite" className="max-h-[28rem] space-y-3 overflow-y-auto">
-        {msgs.map((m, i) => <div key={i} className={`rounded-md p-3 text-sm ${m.role === "dave" ? "border border-border bg-card" : "ml-6 bg-primary/10"}`}><p className="mb-1 text-xs font-bold text-primary">{m.role === "dave" ? "D.A.I.V.E." : t.you}</p><p>{m.body}</p></div>)}
+        {msgs.map((m, i) => <div key={i} className={`rounded-md p-3 text-sm ${m.role === "dave" ? "border border-border bg-card" : "ml-6 bg-primary/10"}`}><p className="mb-1 text-xs font-bold text-primary">{m.role === "dave" ? "D.A.I.V.E." : t.you}</p><p className="whitespace-pre-line">{m.body}</p></div>)}
         {busy && !showForm && <p role="status" className="text-xs text-muted-foreground">{t.typing}</p>}<div ref={endRef} />
       </div>
+      {guided&&guided.step<7&&!guided.paused&&<Button type="button" className="w-full" disabled={busy||liveOn} onClick={()=>void askStarter(lang==='es'?'Siguiente':'Next')}>{lang==='es'?'Continuar recorrido':'Continue walkaround'}<ArrowRight className="size-4"/></Button>}
       {hasShopperExchange(msgs) && <Button type="button" variant="outline" className="w-full" onClick={() => void downloadShopperTranscript(shopperTranscript(msgs, vehicleTitle ?? 'Vehicle', lang)).catch(() => setErr(lang === 'es' ? 'No se pudo descargar. Inténtelo de nuevo.' : 'Download failed. Please try again.'))}><Download className="size-4" />{lang === 'es' ? 'Descargar conversación' : 'Download transcript'}</Button>}
       {mode === "text" && <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); send(); }}>
         <Input aria-label="Message D.A.I.V.E." placeholder={t.ph} maxLength={1000} value={mic.interim ? `${text} ${mic.interim}` : text} onChange={(e) => { speaker.stop(); setText(e.target.value); }} />
@@ -209,7 +226,7 @@ export function PublicVehicleChat({ token, vehicleTitle, hasPrice = false }: { t
         <Button type="submit" size="icon" aria-label={lang === 'es' ? 'Enviar mensaje' : 'Send message'} disabled={busy || !text.trim()}><Send className="size-4" /></Button>
       </form>}
       {!sent && !showForm && <Button variant="outline" className="w-full" onClick={() => setShowForm(true)}><UserRound className="size-4" />{t.team}</Button>}
-      <ShoppingPanel entry={{kind:'vehicle',access:secret}} activeToken={activeToken} onSelect={selectCar} disabled={busy||liveOn}/>
+      <ShoppingPanel entry={{kind:'vehicle',access:secret}} activeToken={activeToken} onSelect={selectCar} onActive={setActiveVehicle} disabled={busy||liveOn}/>
       {showForm && !sent && <form className="space-y-3 rounded-md border border-border bg-card p-4" onSubmit={(e) => { e.preventDefault(); onSubmit(new FormData(e.currentTarget)); }}>
         <h3 className="font-semibold">{t.formTitle}</h3>
         <label className="block text-sm">{t.name}<Input name="name" required maxLength={80} autoComplete="name" /></label>

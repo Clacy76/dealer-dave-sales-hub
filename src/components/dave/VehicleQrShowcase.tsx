@@ -48,7 +48,7 @@ export function VehicleQrShowcase({ dealer, vehicle, photos, lines, disclosure, 
           <div className="qr-showroom-card rounded-2xl p-4 sm:p-5">
             <div className="flex items-center gap-3"><span className="flex size-11 items-center justify-center rounded-full bg-primary text-primary-foreground"><ShieldCheck className="size-5" aria-hidden /></span><div><h2 id="daive-title" className="font-display text-xl font-bold">Meet D.A.I.V.E.</h2><p className="text-xs text-muted-foreground">Dealer AI Virtual Expert</p></div></div>
             <p className="mt-3 text-sm">Ask about this {vehicle.title}, or tell me what you need and I'll help you explore what's here.</p>
-            {chatReady ? <PublicVehicleChat token={token} vehicleTitle={vehicle.title} hasPrice={vehicle.price != null} />
+            {chatReady ? <PublicVehicleChat token={token} vehicleTitle={vehicle.title} hasPrice={vehicle.price != null} approvedPhotos={photos} vehiclePrice={vehicle.price} />
               : <p className="mt-5 text-sm text-muted-foreground">Chat isn't available for this vehicle right now. Please ask a member of the dealership team for help.</p>}
           </div>
         </aside>

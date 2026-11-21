@@ -46,11 +46,18 @@ export const vehicleChatTurn = createServerFn({ method: "POST" })
     const messages = [...chat.transcript, { role: 'customer', body: data.message }];
     const filters = shoppingFiltersFromMessages(messages);
     let lookupOk = true;
-    const shopping = await shoppingInventory({kind:'vehicle',access:data.secret},filters,selected).catch((e) => { if (/expired|no longer available/i.test(String(e?.message))) throw e; lookupOk = false; return { vehicles: [], active: null, preferences: undefined, timezone: undefined }; });
+    const shopping = await shoppingInventory({kind:'vehicle',access:data.secret},filters,selected).catch((e) => { if (selected!==chat.token || /expired|no longer available/i.test(String(e?.message))) throw e; lookupOk = false; return { vehicles: [], active: null, preferences: undefined, timezone: undefined }; });
     const needs = needsFromMessages([...chat.transcript, { role: 'customer', body: data.message }]);
     const { qrVehicleFacts } = await import("@/lib/qr/vehicle-facts.server");
     const v = await qrVehicleFacts(selected);
     if (!v) throw new Error("This vehicle is no longer available");
+    const { publicWalkaroundReply } = await import('./walkaround.server');
+    const walkaround = await publicWalkaroundReply(messages,v,shopping.vehicles,lookupOk,data.lang);
+    if(walkaround!==null) {
+      const saved=await sb.rpc('vehicle_chat_append',{_secret:data.secret,_customer:redactCreditScore(data.message),_dave:walkaround});
+      if(saved.error)throw new Error(clean(saved.error.message));
+      return {reply:walkaround,activeToken:selected};
+    }
     const { publicVehicleGuidance } = await import('./vehicle-guidance.server');
     const guidance = await publicVehicleGuidance(messages, v, data.lang);
     if (guidance !== null) {
