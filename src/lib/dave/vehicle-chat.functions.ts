@@ -51,19 +51,19 @@ export const vehicleChatTurn = createServerFn({ method: "POST" })
     const { qrVehicleFacts } = await import("@/lib/qr/vehicle-facts.server");
     const v = await qrVehicleFacts(selected);
     if (!v) throw new Error("This vehicle is no longer available");
-    const { publicWalkaroundReply } = await import('./walkaround.server');
-    const walkaround = await publicWalkaroundReply(messages,v,shopping.vehicles,lookupOk,data.lang);
-    if(walkaround!==null) {
-      const saved=await sb.rpc('vehicle_chat_append',{_secret:data.secret,_customer:redactCreditScore(data.message),_dave:walkaround});
-      if(saved.error)throw new Error(clean(saved.error.message));
-      return {reply:walkaround,activeToken:selected};
-    }
     const { publicVehicleGuidance } = await import('./vehicle-guidance.server');
     const guidance = await publicVehicleGuidance(messages, v, data.lang);
     if (guidance !== null) {
       const saved = await sb.rpc('vehicle_chat_append', { _secret: data.secret, _customer: redactCreditScore(data.message), _dave: guidance });
       if (saved.error) throw new Error(clean(saved.error.message));
       return { reply: guidance, activeToken: selected };
+    }
+    const { publicWalkaroundReply } = await import('./walkaround.server');
+    const walkaround = await publicWalkaroundReply(messages,v,shopping.vehicles,lookupOk,data.lang);
+    if(walkaround!==null) {
+      const saved=await sb.rpc('vehicle_chat_append',{_secret:data.secret,_customer:redactCreditScore(data.message),_dave:walkaround});
+      if(saved.error)throw new Error(clean(saved.error.message));
+      return {reply:walkaround,activeToken:selected};
     }
     const facts = { title: [v.title, v.trim].filter(Boolean).join(" "), dealer: chat.dealer, available: v.available, price: v.price, msrp: v.msrp, mileage: v.mileage, condition: v.condition, exterior: v.color, interior: v.interior, vin: v.vin, stock: v.stock, specs: v.specs, options: v.options, photos: v.photos.length };
     const { vehicleIntel } = await import("./vehicle-intel.server");

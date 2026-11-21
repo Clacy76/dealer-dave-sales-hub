@@ -20,7 +20,7 @@ function statedTexas(customers: readonly Turn[]) {
 }
 export function guidanceKind(messages: readonly Turn[]) {
   const last = [...messages].reverse().find(m => m.role === 'customer')?.body ?? '';
-  if (/\b(tow(?:ing)?|trailering|remol(?:c|q)\w*)\b/i.test(last)) return 'towing';
+  if (/\b(tow(?:s|ing|ed)?|trailering|remol(?:c|q)\w*)\b/i.test(last)) return 'towing';
   if (/out[ -]?(?:the[ -]?)?door|\bOTD\b|total (?:price|cost)|precio (?:total|final)/i.test(last)) return 'otd';
   const previous = [...messages].reverse().find(m => m.role === 'dave')?.body ?? '';
   if (/driver-door trailering label|etiqueta de remolque/i.test(previous) && /\b(?:axle|package|cab|bed|label|3\.23|3\.42|NHT|don't know|do not know|not sure|eje|paquete|cabina|caja|no sé)\b/i.test(last)) return 'towing';

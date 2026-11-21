@@ -11,6 +11,13 @@ function turn(history:WalkaroundTurn[],body:string,lang:'en'|'es'='en') {
   return readWalkaround(history)?.step;
 }
 describe('Academy broad → example → confirmation discovery',()=>{
+  it('factual vehicle questions interrupt discovery and an explicit rejection keeps it stopped',()=>{
+    const history:WalkaroundTurn[]=[];turn(history,'Walk me around this vehicle');turn(history,'Work');
+    const question='I am not worried about that right now, just tell me what this 2019 Silverado tows';
+    history.push({role:'customer',body:question});expect(walkaroundReply(history,vehicle,null,[],true)).toBeNull();expect(readWalkaround(history)).toBeNull();
+    history.push({role:'dave',body:'Conditional manufacturer figures'}, {role:'customer',body:'I have a 3.23 axle'});expect(walkaroundReply(history,vehicle,null,[],true)).toBeNull();
+    expect(walkaroundReply([{role:'customer',body:'Work'},{role:'dave',body:'Walkaround 0/7 — Your plans'},{role:'customer',body:'What engine does it have?'}],vehicle,null,[],true)).toBeNull();
+  });
   it('keeps discovery before equipment until the shopper provides an example and confirms the priority',()=>{
     const history:WalkaroundTurn[]=[];
     expect(turn(history,'Walk me around this vehicle')).toBe(0);

@@ -1,0 +1,4 @@
+# Shopper sessions
+- Saved session list/detail use authenticated caller-scoped SELECTs with explicit dealership/id filters and existing RLS; never use admin/public-secret retrieval or create CRM leads/threads to show unlinked transcripts.
+- Session polling is page-scoped and stops in the background; stable IDs preserve selection, only observed turn-count changes imply recent vehicle activity, and historical timestamps/input modes stay unknown where not persisted.
+- Website source/input labels reuse analytics transcript tags; session views expose only customer/assistant text, never secret hashes, contact columns or raw microphone recordings.

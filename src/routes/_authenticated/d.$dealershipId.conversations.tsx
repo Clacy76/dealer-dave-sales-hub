@@ -1,6 +1,7 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import {useServerFn} from '@tanstack/react-start';
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { pageMeta } from "@/lib/route-meta";
@@ -15,6 +16,9 @@ import { useAssistantFocus, AskAssistantButton } from "@/components/assistant/As
 import { HandoffControls } from "@/components/crm/HandoffControls";
 import { PRESENCE_LABEL, ROUTING, lastVehicleSelection, presenceFor, stripSelectionTag, type Presence } from "@/lib/crm/handoff-presence";
 import { CHANNELS, conversationsQuery, customerName, label, messagesQuery } from "@/lib/crm/queries";
+import {shopperSessionList} from '@/lib/crm/shopper-sessions.functions';
+import {sessionActivity} from '@/lib/crm/shopper-sessions';
+import {ShopperSessionThread} from '@/components/crm/ShopperSessionThread';
 
 export const Route = createFileRoute("/_authenticated/d/$dealershipId/conversations")({
   head: () => pageMeta("Conversations — DealerIQ Sales Hub", "Customer conversation inbox with history, notes and staff takeover."),
@@ -34,10 +38,23 @@ function Inbox() {
   const qc = useQueryClient();
   const convs = useQuery(conversationsQuery(dealershipId));
   const team = useQuery(teamQuery(dealershipId));
-  const [filter, setFilter] = useState(conversation ? "all" : "handoff");
+  const [filter, setFilter] = useState(conversation ? "all" : "sessions");
+  const readSessions=useServerFn(shopperSessionList);
+  const sessions=useQuery({queryKey:['shopper-sessions',dealershipId],queryFn:()=>readSessions({data:{dealershipId}}),refetchInterval:5000,refetchIntervalInBackground:false,retry:false});
+  const [sessionKey,setSessionKey]=useState<string|null>(null);
+  const counts=useRef(new Map<string,number>());
+  const [observed,setObserved]=useState<Record<string,string>>({});
+  useEffect(()=>{
+    const updates:Record<string,string>={};
+    for(const s of sessions.data?.sessions??[]){const key=`${s.kind}:${s.id}`;const previous=counts.current.get(key);if(previous!==undefined&&s.turns>previous)updates[key]=new Date().toISOString();counts.current.set(key,s.turns);}
+    if(Object.keys(updates).length)setObserved(old=>({...old,...updates}));
+  },[sessions.data]);
+  const sessionRows=sessions.isError?[]:sessions.data?.sessions??[];
+  useEffect(()=>{if(sessionKey===null&&sessionRows[0])setSessionKey(`${sessionRows[0].kind}:${sessionRows[0].id}`);},[sessionRows,sessionKey]);
+  const currentSession=sessionRows.find(s=>`${s.kind}:${s.id}`===sessionKey)??(sessionKey===null?sessionRows[0]??null:null);
   const [where, setWhere] = useState<"" | Presence>("");
   const [selected, setSelected] = useState<string | null>(conversation ?? null);
-  useEffect(() => { if (conversation) setSelected(conversation); }, [conversation]);
+  useEffect(() => { if (conversation) {setSelected(conversation);setFilter('all');} }, [conversation]);
   const ids = (convs.data ?? []).slice(0, 200).map((c) => c.id);
   const meta = useQuery({
     queryKey: ["conversation-presence", dealershipId, ids.join(",")], enabled: ids.length > 0,
@@ -56,7 +73,7 @@ function Inbox() {
   const needsHandoff = (c: { handoff_status: string }) => c.handoff_status === "requested" || c.handoff_status === "claimed";
   const list = (convs.data ?? []).filter((c) => filter === "all" || (filter === "handoff" ? needsHandoff(c) : c.status === filter) || (filter === "mine" && c.assigned_to === user.id)).filter((c) => !where || presenceOf(c) === where);
   const current = (convs.data ?? []).find((c) => c.id === selected) ?? null;
-  useAssistantFocus(current ? { type: "conversation", id: current.id, label: "Selected conversation" } : null);
+  useAssistantFocus(filter!=='sessions'&&current ? { type: "conversation", id: current.id, label: "Selected conversation" } : null);
   const people = (team.data ?? []).filter((m) => m.active);
 
   async function patch(p: { status?: string; assigned_to?: string | null; handler?: string }) {
@@ -71,17 +88,22 @@ function Inbox() {
     <>
       <PageHeader title="Conversations" description="Every customer conversation, its full history and who is handling it." />
       <Alert className="mb-4"><AlertDescription>
-        Texting and email are not connected yet. Messages here are logged by your team. Nothing is sent to the customer from this page. D.A.I.V.E.'s automatic replies are not switched on.
+        Texting and email are not connected. D.A.I.V.E. sessions show saved shopper turns before lead submission. Nothing is sent to the customer from this page.
       </AlertDescription></Alert>
       <div className="grid gap-4 lg:grid-cols-[320px_1fr]">
         <div className="rounded-lg border bg-card">
           <div className="flex flex-wrap gap-1 border-b p-2">
+            <Button size="sm" variant={filter==='sessions'?'default':'ghost'} onClick={()=>setFilter('sessions')}>D.A.I.V.E. sessions ({sessionRows.length})</Button>
             {["handoff", "open", "waiting", "closed", "mine", "all"].map((f) => (
               <Button key={f} size="sm" variant={filter === f ? "default" : "ghost"} onClick={() => setFilter(f)}>{f === "handoff" ? `Needs handoff (${(convs.data ?? []).filter(needsHandoff).length})` : label(f)}</Button>
             ))}
           </div>
-          <div className="border-b p-2"><select aria-label="Shopper location" value={where} onChange={(e) => setWhere(e.target.value as "" | Presence)} className={`${sel} w-full`}><option value="">All locations</option>{(Object.keys(PRESENCE_LABEL) as Presence[]).map((k) => <option key={k} value={k}>{PRESENCE_LABEL[k]}</option>)}</select></div>
-          <ul className="max-h-[70vh] overflow-y-auto">
+          {filter==='sessions'?<div className="border-b p-2 text-xs text-muted-foreground">{sessions.isFetching?'Checking saved activity…':'Saved sessions'}{sessions.data?.capped?' · Latest 200 per source':''}</div>:<div className="border-b p-2"><select aria-label="Shopper location" value={where} onChange={(e) => setWhere(e.target.value as "" | Presence)} className={`${sel} w-full`}><option value="">All locations</option>{(Object.keys(PRESENCE_LABEL) as Presence[]).map((k) => <option key={k} value={k}>{PRESENCE_LABEL[k]}</option>)}</select></div>}
+          {filter==='sessions'?<ul aria-label="D.A.I.V.E. sessions" className="max-h-[70vh] overflow-y-auto">
+            {sessionRows.map(s=>{const key=`${s.kind}:${s.id}`;const activity=sessionActivity(s,observed[key]??null,Date.now());return <li key={key}><Button variant="ghost" className={`h-auto w-full justify-start whitespace-normal rounded-none border-b p-3 text-left ${currentSession?.id===s.id&&currentSession.kind===s.kind?'bg-muted':''}`} onClick={()=>setSessionKey(key)}><span className="min-w-0 space-y-1"><span className="block font-medium">{s.title}</span><span className="block text-xs text-muted-foreground">{s.kind==='vehicle'?'Vehicle QR · input unknown':'Website / showroom · source in transcript'} · {s.turns} turns {s.test?'· TEST':''}</span><span className="block text-xs">{activity.recent?'Recent activity':s.expired?'Expired session':'Activity unknown'} · {activity.lastAt?`${activity.observed?'Observed':'Last active'} ${new Date(activity.lastAt).toLocaleString()}`:`Started ${new Date(s.createdAt).toLocaleString()} · Last active unavailable`}</span><span className="block text-xs text-muted-foreground">{s.conversationId?'Linked to CRM':'No lead submitted'} · {s.id.slice(0,8)}</span></span></Button></li>;})}
+            {sessions.isError&&<li role="alert" className="p-3 text-sm text-destructive">{sessions.error instanceof Error?sessions.error.message:'Sessions unavailable'}</li>}
+            {!sessionRows.length&&!sessions.isError&&<li className="p-6 text-sm text-muted-foreground">{sessions.isPending?'Loading sessions…':'No saved sessions available in your dealership scope.'}</li>}
+          </ul>:<ul className="max-h-[70vh] overflow-y-auto">
             {list.map((c) => (
               <li key={c.id}>
                 <button onClick={() => setSelected(c.id)} className={`w-full border-b p-3 text-left hover:bg-muted/50 ${selected === c.id ? "bg-muted" : ""}`}>
@@ -91,9 +113,9 @@ function Inbox() {
               </li>
             ))}
             {!list.length && <li className="p-6 text-center text-sm text-muted-foreground">{convs.isLoading ? "Loading…" : filter === "handoff" ? "No shoppers are waiting for a person." : "No conversations here. Adding a lead starts one."}</li>}
-          </ul>
+          </ul>}
         </div>
-        {current ? (
+        {filter==='sessions'?(currentSession?<ShopperSessionThread key={`${dealershipId}:${currentSession.kind}:${currentSession.id}`} session={currentSession} dealershipId={dealershipId}/>:<div className="grid place-items-center rounded-lg border bg-card p-10 text-muted-foreground">Choose a saved session.</div>):current ? (
           <Thread key={current.id} presence={presenceOf(current)} customerTexts={meta.data?.get(current.id)?.texts ?? []} conv={current} userId={user.id} dealershipId={dealershipId} people={people} onPatch={patch} />
         ) : (
           <div className="grid place-items-center rounded-lg border bg-card p-10 text-muted-foreground">{conversation && conversation === selected && convs.isSuccess ? "This conversation isn’t available in this dealership." : "Choose a conversation."}</div>
@@ -126,7 +148,7 @@ function Thread({ conv, presence, customerTexts, userId, dealershipId, people, o
   const vehicleId = (conv.customer as { vehicle_id?: string | null } | null)?.vehicle_id ?? null;
   const vehicle = useQuery({
     queryKey: ["handoff-vehicle", dealershipId, pick, vehicleId], enabled: Boolean(pick || vehicleId),
-    queryFn: async () => { const q = supabase.from("vehicles").select("id, year, make, model, trim_level, stock_number, price").eq("dealership_id", dealershipId); const { data } = await (pick ? q.eq("public_token", pick) : q.eq("id", vehicleId!)).maybeSingle(); return data; },
+    queryFn: async () => { if(!pick&&!vehicleId)return null;const q = supabase.from("vehicles").select("id, year, make, model, trim_level, stock_number, price").eq("dealership_id", dealershipId); const { data } = await (pick ? q.eq("public_token", pick) : q.eq("id", vehicleId??'')).maybeSingle(); return data; },
   });
   const [taking, setTaking] = useState(false);
   async function takeOver() {

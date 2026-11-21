@@ -177,12 +177,12 @@ export async function answerQuestion(
   if(selected)await shoppingInventory({kind:'vehicle',access:ctx.secret},emptyShoppingFilters,selected);
   const selectedFacts=selected?await qrVehicleFacts(selected):null;
   if(selectedFacts){ctx.facts=selectedFacts;}
-  const { publicWalkaroundReply } = await import('./walkaround.server');
-  const walkaround=await publicWalkaroundReply([...shop.ctx.transcript,...conversational],ctx.facts,shop.vehicles,lookupOk,ctx.language??'en');
-  if(walkaround!==null)return walkaround;
   const { publicVehicleGuidance } = await import('./vehicle-guidance.server');
   const guidance = await publicVehicleGuidance([...shop.ctx.transcript,...conversational], ctx.facts, ctx.language ?? 'en');
   if (guidance !== null) return guidance;
+  const { publicWalkaroundReply } = await import('./walkaround.server');
+  const walkaround=await publicWalkaroundReply([...shop.ctx.transcript,...conversational],ctx.facts,shop.vehicles,lookupOk,ctx.language??'en');
+  if(walkaround!==null)return walkaround;
   if(selectedFacts)ctx.sheet=await vehicleIntel(selected);
   const lastUser = [...messages].reverse().find((m) => m.role === "user")?.content ?? "";
   const acquisitionReply = await acquisitionTurn({kind:'vehicle',access:ctx.secret},conversational);

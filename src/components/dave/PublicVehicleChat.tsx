@@ -179,6 +179,7 @@ export function PublicVehicleChat({ token, vehicleTitle, hasPrice = false, appro
       {mode === "text" && <Button type="button" variant="outline" size="sm" aria-pressed={speak} onClick={() => { setSpeak((v) => !v); speaker.stop(); }}>{speak ? <Volume2 className="size-4" /> : <VolumeX className="size-4" />}{speak ? (lang === "es" ? "Leer respuestas" : "Read replies aloud") : (lang === "es" ? "Sin voz" : "Replies muted")}</Button>}
     </div>
     <audio ref={live.audioRef} autoPlay playsInline hidden />
+    <p className="text-xs text-muted-foreground">{lang==='es'?'Los mensajes se guardan para revisión del personal autorizado de este concesionario, incluso durante la conversación. DealerIQ no guarda grabaciones del micrófono. Compartir contacto y solicitar seguimiento requiere su consentimiento por separado.':'Messages are saved for authorized staff at this dealership to review, including while you chat. DealerIQ does not store microphone recordings. Sharing contact details and requesting follow-up require your separate consent.'}</p>
     <div className="grid grid-cols-2 gap-2" role="group" aria-label="How to chat with D.A.I.V.E.">
       <Button size="lg" variant={mode === "text" ? "outline" : "default"} disabled={busy || mode === "voice"} onClick={beginVoice}><Mic className="size-5" />{t.start}</Button>
       <Button size="lg" variant={mode === "text" ? "default" : "outline"} disabled={busy || mode === "text"} onClick={beginText}><Keyboard className="size-5" />{lang === "es" ? "Chat de texto" : "Text chat"}</Button>

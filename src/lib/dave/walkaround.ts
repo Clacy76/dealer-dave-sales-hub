@@ -17,7 +17,7 @@ export const WALKAROUND_STOPS = [
 export function walkaroundCommand(step:number,lang:'en'|'es') {return lang==='es'?`Recorrido paso ${step}`:`Walkaround stop ${step}`;}
 export function readWalkaround(messages:readonly WalkaroundTurn[]):WalkaroundState|null {
   for(const m of [...messages].reverse()) {
-    if(m.role==='customer' && /^\[Vehicle selection:/.test(m.body)) return null;
+    if(m.role==='customer' && (/^\[Vehicle selection:/.test(m.body)||declinesDiscovery(m.body))) return null;
     if(m.role!=='dave') continue;
     if(/^(?:Walkaround ended|Recorrido terminado)/.test(m.body)) return null;
     const step=m.body.match(/^(?:Walkaround|Recorrido) ([0-7])\/7/);
@@ -37,8 +37,17 @@ export function walkaroundCoverage(messages:readonly WalkaroundTurn[]) {
 }
 const start=/walk me around|(?:start|begin|restart|complete|guided|full|resume) (?:the |a |this )?(?:vehicle )?walkaround|show me around (?:this|the) (?:car|truck|vehicle)|(?:iniciar|empezar|reiniciar|comenzar|continuar) (?:el |un )?recorrido|recorrido guiado/i;
 const end=/^(?:stop|end|finish|cancel) (?:the )?walkaround|^(?:terminar|finalizar|cancelar) (?:el )?recorrido/i;
+function declinesDiscovery(body:string) {
+  return /(?:not worried|not concerned|don'?t (?:want|need) (?:to discuss|discovery|a tour|a walkaround)|skip (?:discovery|the questions)|no me preocupa|no quiero (?:un recorrido|hablar de eso))/i.test(body);
+}
+/** Explicit factual questions interrupt, rather than become answers to, Academy discovery. */
+export function directVehicleQuestion(body:string) {
+  return /\b(?:what|how|does|do|is|are|can|tell me|just tell|cuánto|qué|tiene|dígame)\b|[?¿]/i.test(body)
+    && /tow(?:s|ing|ed)?|trailering|payload|engine|horsepower|transmission|seats?|bed|cab|camera|carplay|bluetooth|airbags?|safety|price|mileage|condition|history|damage|remol(?:c|q)|motor|asientos|precio|kilometraje|seguridad|historial/i.test(body);
+}
 export function isWalkaroundTurn(messages:readonly WalkaroundTurn[]) {
   const last=[...messages].reverse().find(m=>m.role==='customer')?.body ?? '';
+  if(directVehicleQuestion(last)||declinesDiscovery(last))return false;
   return start.test(last)||/^(?:Walkaround stop|Recorrido paso) [0-7]/i.test(last)||!!readWalkaround(messages);
 }
 function profile(messages:readonly WalkaroundTurn[]) {
@@ -76,6 +85,7 @@ function listedFeatures(listed:string[],pattern:RegExp,es:boolean,benefit:string
 }
 function stateForTurn(messages:readonly WalkaroundTurn[]):number|null {
   const last=[...messages].reverse().find(m=>m.role==='customer')?.body.trim()??'';
+  if(directVehicleQuestion(last)||declinesDiscovery(last))return null;
   const state=readWalkaround(messages);
   if(end.test(last))return state?-1:null;
   if(start.test(last))return /resume|continuar/i.test(last)&&state?state.step:0;

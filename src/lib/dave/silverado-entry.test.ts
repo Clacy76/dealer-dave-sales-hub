@@ -9,6 +9,7 @@ vi.mock('./shopping.server',()=>({shoppingInventory:m.shop}));
 vi.mock('@/lib/qr/vehicle-facts.server',()=>({qrVehicleFacts:m.facts}));
 vi.mock('./vehicle-intel.server',()=>({vehicleIntel:m.intel}));
 vi.mock('./vehicle-guidance.server',()=>({publicVehicleGuidance:async(messages:{role:string;body:string}[],facts:PublicVehicleView,lang:'en'|'es')=>vehicleGuidance(messages,facts,{source:'fixture',verified:{'engine code':'L84',drivetrain:'4WD'},unknown:[]},lang)}));
+vi.mock('./walkaround.server',()=>({publicWalkaroundReply:vi.fn(async()=>{throw new Error('Direct question must not enter discovery');})}));
 vi.mock('@lovable.dev/ai-gateway',()=>({generateResponse:m.ai}));
 import { vehicleChatTurn } from './vehicle-chat.functions';
 import { answerQuestion } from './live-relay.server';
@@ -26,5 +27,15 @@ describe('normal public text and live voice delegation (no production requests)'
     m.shop.mockRejectedValue(new Error('Vehicle no longer available'));
     const handler=vehicleChatTurn as unknown as (args:{data:{secret:string;message:string;lang:'en'}})=>Promise<unknown>;
     await expect(handler({data:{secret:'fixture',message:'OTD',lang:'en'}})).rejects.toThrow('no longer available');expect(m.facts).not.toHaveBeenCalled();expect(m.rpc).not.toHaveBeenCalledWith('vehicle_chat_append',expect.anything());
+  });
+  it('answers the exact multi-turn rejection/tows question immediately in real text/live handlers with conditional manufacturer figures',async()=>{
+    const transcript=[{role:'customer',body:'Walk me around this vehicle'},{role:'dave',body:'Walkaround 0/7 — Your plans · Example\n\nCan you give me an example of what is difficult with your current vehicle?'}];
+    m.rpc.mockImplementation(async(name:string)=>({error:null,data:name==='vehicle_chat_get'?{token,transcript,turns:1,dealer:'Hi Line Motors',title:f.title}:true}));
+    m.shop.mockResolvedValue({ctx:{transcript,originalToken:token},active:null,vehicles:[],preferences:{hasColorAlternatives:false}});
+    const question='I am not worried about that right now, just tell me what this 2019 Silverado tows';
+    const handler=vehicleChatTurn as unknown as (args:{data:{secret:string;message:string;lang:'en'}})=>Promise<{reply:string}>;
+    const text=await handler({data:{secret:'fixture',message:question,lang:'en'}});
+    const voice=await answerQuestion([{role:'user',content:question}],{baseURL:'',key:'',liveModel:'',backendModel:'',authURL:'',authKey:''},{runID:'fixture',sessionID:'fixture',delegationID:'fixture'},new AbortController().signal,()=>{},{facts:f,dealer:'Hi Line Motors',secret:'fixture',language:'en'});
+    expect(text.reply).toBe(voice);expect(text.reply).toContain('9,600 lb');expect(text.reply).toContain('11,400 lb short box');expect(text.reply).toContain('not confirmed on this VIN');expect(text.reply).not.toContain('Walkaround');expect(text.reply).not.toContain('difficult');expect(m.ai).not.toHaveBeenCalled();
   });
 });
