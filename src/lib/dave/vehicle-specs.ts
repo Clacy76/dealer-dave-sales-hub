@@ -26,7 +26,7 @@ export function parseVpic(row: Record<string, unknown>): SpecSheet {
     if (!SKIP.has(v)) verified[label] = v.length > 200 ? v.slice(0, 200) : v;
   }
   return {
-    source: "NHTSA vPIC VIN decode (factory build data; 'Optional' means available on the model, not confirmed on this car)",
+    source: "NHTSA vPIC manufacturer-reported VIN decode (not an OEM build sheet; 'Optional' means available, not confirmed installed)",
     verified,
     unknown: ["torque", "MPG/electric range", "cargo volume", "towing capacity", "warranty remaining", "installed packages not listed by the dealer", "airbag count"],
   };

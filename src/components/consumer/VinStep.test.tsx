@@ -1,5 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { specificationsFromVpic } from '@/lib/vehicles/specifications';
 import { VinStep } from './VinStep';
 const mock = vi.hoisted(() => ({decode: vi.fn(), ocr: vi.fn()}));
 vi.mock('@tanstack/react-start', () => ({useServerFn: (fn: unknown) => fn}));
@@ -28,4 +29,17 @@ it('lookup failure keeps VIN and editable fields with retry', async () => {
 });
 it('shopper flow still requires VIN confirmation before lookup', async()=>{
  render(<VinStep signedIn startLabel="Continue" onDone={vi.fn()}/>);fireEvent.click(screen.getByRole('button',{name:'Start Scan'}));fireEvent.click(screen.getByText('Capture fixture'));await screen.findByRole('heading',{name:'Check the VIN'});expect(mock.decode).not.toHaveBeenCalled();
+});
+
+it('preserves plate OCR capture and requires review before handing sourced specs to the next inspection screen',async()=>{
+ const specifications=specificationsFromVpic({ModelYear:'2003',Make:'HONDA',Model:'Accord',Seats:'5',DriveType:'FWD'},car.vin);
+ mock.ocr.mockResolvedValue({vin:car.vin,error:null});mock.decode.mockResolvedValue({vehicle:{...car,specifications},error:null});
+ vi.stubGlobal('createImageBitmap',vi.fn(async()=>({width:100,height:100,close:()=>{}})));vi.spyOn(HTMLCanvasElement.prototype,'getContext').mockReturnValue({drawImage:()=>{}} as unknown as CanvasRenderingContext2D);vi.spyOn(HTMLCanvasElement.prototype,'toDataURL').mockReturnValue('data:image/jpeg;base64,YQ==');
+ const done=vi.fn();render(<VinStep signedIn startLabel="Continue with reviewed VIN" onDone={done}/>);
+ fireEvent.change(screen.getByLabelText('VIN plate photo'),{target:{files:[new File(['fixture'],'plate.jpg',{type:'image/jpeg'})]}});
+ await screen.findByRole('heading',{name:'Check the VIN'});expect(mock.decode).not.toHaveBeenCalled();fireEvent.click(screen.getByRole('checkbox'));fireEvent.click(screen.getByRole('button',{name:'Confirm VIN & look up vehicle'}));await screen.findByRole('heading',{name:'2003 Honda Accord EX-V6'});
+ fireEvent.click(screen.getByRole('button',{name:'Continue with reviewed VIN'}));expect(done).toHaveBeenCalledWith(expect.objectContaining({vin:car.vin,vinSource:'ocr',specifications}));vi.unstubAllGlobals();vi.restoreAllMocks();
+});
+it('partial replacement decode never inherits old trim or engine fields',async()=>{
+ mock.decode.mockResolvedValue({vehicle:{...car,trim:'',engine:'',body:''},error:null});render(<VinStep autoLookup signedIn initial={{vin:car.vin,vinSource:'manual',trim:'Old optional trim',engine:'Old engine'}} startLabel="Continue" onDone={vi.fn()}/>);fireEvent.click(screen.getByRole('button',{name:'Confirm VIN & look up vehicle'}));await screen.findByRole('heading',{name:'2003 Honda Accord'});expect(screen.getByRole('textbox',{name:'Trim'})).toHaveValue('');expect(screen.getByRole('textbox',{name:'Engine'})).toHaveValue('');
 });

@@ -1,8 +1,9 @@
+import { oemContext } from "@/lib/vehicles/specifications";
 import { generateResponse } from "@lovable.dev/ai-gateway";
 import { parseVpic, verifyWebFacts, roomierAlternatives, alternativeCandidates, alternativesScope, type SpecSheet, type WebFact, type InventoryOption } from "./vehicle-specs";
 
 /** Cached per-vehicle intelligence: NHTSA build data + verified web model-year specs + roomier same-dealer inventory. */
-export type VehicleIntel = { sheet: SpecSheet | null; web: WebFact[]; seats: number | null; alternatives: InventoryOption[]; alternativesScope?: ReturnType<typeof alternativesScope>; dealerLocalTime: string | null };
+export type VehicleIntel = { sheet: SpecSheet | null; oem?: ReturnType<typeof oemContext>; web: WebFact[]; seats: number | null; alternatives: InventoryOption[]; alternativesScope?: ReturnType<typeof alternativesScope>; dealerLocalTime: string | null };
 
 type Veh = { id: string; dealership_id: string; vin: string | null; year: number | null; make: string | null; model: string | null; trim_level: string | null; body_style: string | null; public_token: string };
 const db = async () => (await import("@/integrations/supabase/client.server")).supabaseAdmin as any;
@@ -85,5 +86,6 @@ export async function vehicleIntel(token: string): Promise<VehicleIntel> {
   const options: InventoryOption[] = otherSheets.map(({ o, s }) => ({ title: [o.year, o.make, o.model, o.trim_level].filter(Boolean).join(" "), body: s?.verified["body"] ?? o.body_style, seats: seatsOf(s), rows: rowsOf(s), link: `/v/${o.public_token}` }));
   let dealerLocalTime: string | null = null;
   try { dealerLocalTime = new Intl.DateTimeFormat("en-US", { timeZone: dl?.timezone || "America/Chicago", weekday: "long", hour: "numeric", minute: "2-digit" }).format(new Date()); } catch { /* ignore */ }
-  return { sheet, web, seats: seatsOf(sheet), alternatives: roomierAlternatives(seatsOf(sheet), options), alternativesScope: alternativesScope(candidates.length, options.filter(o => o.seats != null).length, DECODE_LIMIT), dealerLocalTime };
+  const oem=oemContext({year:String(v.year??''),make:v.make??'',model:v.model??'',trim:v.trim_level??undefined,engineCode:sheet?.verified['engine code'],displacement:sheet?.verified['displacement liters'],cylinders:sheet?.verified['cylinders'],drivetrain:sheet?.verified['drivetrain']});
+  return { sheet, oem, web, seats: seatsOf(sheet), alternatives: roomierAlternatives(seatsOf(sheet), options), alternativesScope: alternativesScope(candidates.length, options.filter(o => o.seats != null).length, DECODE_LIMIT), dealerLocalTime };
 }

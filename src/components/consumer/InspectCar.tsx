@@ -8,6 +8,8 @@ import { CHECKLIST, DISCLAIMER, ESTIMATE_NOTICE, MAX_PHOTOS, missingAreas, repor
 import { deleteAllInspections, deleteInspection, listInspections, saveInspection } from '@/lib/consumer/inspection-store';
 import { assessInspection, inspectionDave } from '@/lib/consumer/inspection.functions';
 import { decodeVin, extractSticker } from '@/lib/consumer/shopping.functions';
+import { VehicleSpecifications } from './VehicleSpecifications';
+import { specificationsMatch } from '@/lib/vehicles/specifications';
 import { VinStep } from '@/components/consumer/VinStep';
 import type { ShoppingCar } from '@/lib/consumer/shopping';
 
@@ -42,7 +44,7 @@ export function InspectCar({ principal, signedIn, cars, store: storeProp, audien
   useEffect(() => { setCur(null); setView('home'); setChat([]); setPick([]); void refresh(); if (autoStart) start(); return () => { window.speechSynthesis?.cancel(); }; }, [principal]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function persist(i: Inspection) { setCur(i); try { await store.save(i); await refresh(); } catch (e) { setNotice(e instanceof Error ? e.message : 'Could not save on this device — storage may be full.'); } }
-  function start(from?: ShoppingCar) { const i = newDraft ? newDraft() : blank(); if (from) i.vehicle = { ...i.vehicle, vin: from.vin, year: from.year, make: from.make, model: from.model, trim: from.trim }; setCur(i); setChat([]); setConsent(false); setNotice(''); setView('edit'); }
+  function start(from?: ShoppingCar) { const i = newDraft ? newDraft() : blank(); if (from) i.vehicle = { ...i.vehicle, vin: from.vin, year: from.year, make: from.make, model: from.model, trim: from.trim, specifications: from.specifications }; setCur(i); setChat([]); setConsent(false); setNotice(''); setView('edit'); }
   async function addPhotos(files: FileList | null) {
     if (!files?.length || !cur) return; setNotice('');
     const room = MAX_PHOTOS - cur.photos.length; if (room <= 0) { setNotice(`Up to ${MAX_PHOTOS} photos per inspection. Remove one to add another.`); return; }
@@ -100,11 +102,12 @@ export function InspectCar({ principal, signedIn, cars, store: storeProp, audien
     return <div className="space-y-5">{Notice}
       <div className="flex items-center justify-between"><h2 className="font-display text-xl font-bold">Inspect this car</h2><Button variant="ghost" size="sm" onClick={() => { setView('home'); void refresh(); }}><X />Close</Button></div>
       <section className="rounded-md border border-border bg-card p-4"><h3 className="font-semibold">1 · Which car?</h3>
-        {cars.length > 0 && !v.make && !v.vin && <div className="mt-2 flex flex-wrap gap-2">{cars.slice(-4).map(c => <Button key={c.id} size="sm" variant="outline" onClick={() => setCur({ ...cur, vehicle: { ...v, vin: c.vin, year: c.year, make: c.make, model: c.model, trim: c.trim } })}>{[c.year, c.make, c.model].filter(Boolean).join(' ') || c.vin}</Button>)}</div>}
-        {!v.make || !v.model ? <div className="mt-3"><VinStep key={cur.id} autoLookup={dealer} signedIn={signedIn} startLabel="Looks right — start photos" initial={v.vin ? { ...v, body: v.body ?? '', engine: v.engine ?? '', vinSource: v.vinSource ?? 'manual', decoded: !!v.vinDecoded } : undefined}
-          onDone={r => { const next = { ...cur, vehicle: { ...v, vin: r.vin, year: r.year, make: r.make, model: r.model, trim: r.trim, body: r.body, engine: r.engine, vinSource: r.vinSource, vinDecoded: r.decoded } }; void persist(next); setTimeout(() => document.getElementById('inspect-photos')?.scrollIntoView({ behavior: 'smooth' }), 50); }} /></div>
+        {cars.length > 0 && !v.make && !v.vin && <div className="mt-2 flex flex-wrap gap-2">{cars.slice(-4).map(c => <Button key={c.id} size="sm" variant="outline" onClick={() => setCur({ ...cur, vehicle: { ...v, vin: c.vin, year: c.year, make: c.make, model: c.model, trim: c.trim, specifications:c.specifications } })}>{[c.year, c.make, c.model].filter(Boolean).join(' ') || c.vin}</Button>)}</div>}
+        {!v.make || !v.model ? <div className="mt-3"><VinStep key={cur.id} autoLookup={dealer} signedIn={signedIn} startLabel="Looks right — start photos" initial={v.vin ? { ...v, body: v.body ?? '', engine: v.engine ?? '', vinSource: v.vinSource ?? 'manual', decoded: !!v.vinDecoded, specifications:v.specifications } : undefined}
+          onDone={r => { const next = { ...cur, vehicle: { ...v, vin: r.vin, year: r.year, make: r.make, model: r.model, trim: r.trim, body: r.body, engine: r.engine, vinSource: r.vinSource, vinDecoded: r.decoded, specifications: r.specifications } }; void persist(next); setTimeout(() => document.getElementById('inspect-photos')?.scrollIntoView({ behavior: 'smooth' }), 50); }} /></div>
           : <div className="mt-2 space-y-2"><div className="flex items-center justify-between gap-2"><div><p className="font-semibold">{vehicleLabel(v)}</p><p className="text-xs text-muted-foreground">{v.vin ? `VIN ${v.vin}` : 'No VIN'}{v.body ? ` · ${v.body}` : ''}{v.engine ? ` · ${v.engine}` : ''}{v.vinDecoded ? ' · NHTSA decode' : ''}</p></div><Button size="sm" variant="ghost" onClick={() => setCur({ ...cur, vehicle: { ...v, make: '', model: '' } })}>Change</Button></div>
             <Input aria-label="Mileage" placeholder="Mileage (optional)" maxLength={20} value={v.mileage} onChange={e => setV('mileage', e.target.value)} onBlur={() => void persist(cur)} /></div>}
+        {v.make && v.model && <VehicleSpecifications report={specificationsMatch(v.specifications,v)?v.specifications:undefined}/>}
       </section>
       <section id="inspect-photos" className="rounded-md border border-border bg-card p-4"><h3 className="font-semibold">2 · Photo checklist <span className="text-sm font-normal text-muted-foreground">({cur.photos.length}/{MAX_PHOTOS})</span></h3>
         <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">{CHECKLIST.map(c => { const n = cur.photos.filter(p => p.area === c.id).length; return <button key={c.id} type="button" onClick={() => setArea(c.id)} aria-pressed={area === c.id} className={`rounded-md border p-3 text-left text-sm transition ${area === c.id ? 'border-primary bg-primary/10' : 'border-border'}`}><span className="flex items-center gap-1 font-semibold">{n > 0 && <Check className="size-4 text-kpi-teal" />}{c.label}</span><span className="block text-xs text-muted-foreground">{c.hint}</span></button>; })}</div>
@@ -129,6 +132,7 @@ export function InspectCar({ principal, signedIn, cars, store: storeProp, audien
       <div className="flex flex-wrap items-center justify-between gap-2"><div><h2 className="font-display text-xl font-bold">{vehicleLabel(cur.vehicle)}</h2><p className="text-xs text-muted-foreground">{cur.photos.length} photos · reviewed {new Date(cur.assessedAt!).toLocaleString()}</p></div>
         <div className="flex flex-wrap gap-2"><Button size="sm" variant="outline" onClick={() => pdf(cur)}><FileDown />PDF</Button><Button size="sm" variant="outline" onClick={() => void share(cur)}><Share2 />Share</Button><Button size="sm" variant="outline" onClick={() => setView('edit')}>Edit photos</Button><Button size="sm" variant="ghost" onClick={() => { setView('home'); void refresh(); }}><X />Close</Button></div></div>
       {Disclaimer}
+      <VehicleSpecifications report={specificationsMatch(cur.vehicle.specifications,cur.vehicle)?cur.vehicle.specifications:undefined}/>
       {extra?.(cur, setCur, persist)}
       <section className="rounded-md border border-border bg-card p-4"><p>{a.summary}</p><div className="mt-3 flex flex-wrap gap-2 text-xs">{(['significant', 'moderate', 'minor', 'info'] as const).map(s => <span key={s} className={`rounded px-2 py-1 ${sevClass[s]}`}>{c[s]} {s}</span>)}</div></section>
       {a.areas.length > 0 && <section className="grid gap-2 sm:grid-cols-2">{a.areas.map(x => <div key={x.area} className="rounded-md border border-border p-3 text-sm"><b>{CHECKLIST.find(k => k.id === x.area)!.label}</b> · {condLabel[x.condition]}<p className="text-xs text-muted-foreground">{x.note}</p></div>)}</section>}

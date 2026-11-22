@@ -1,3 +1,4 @@
+import type { Specifications } from '@/lib/vehicles/specifications';
 import type { DealerFields } from '@/lib/inspections/auction';
 import { z } from 'zod';
 
@@ -35,7 +36,7 @@ export type Finding = z.infer<typeof findingSchema>;
 
 export type InspectionPhoto = { id: string; area: AreaId; image: string; name: string };
 export type Inspection = {
-  id: string; createdAt: string; vehicle: { vin: string; year: string; make: string; model: string; trim: string; mileage: string; body?: string | undefined; engine?: string | undefined; vinSource?: 'barcode' | 'ocr' | 'voice' | 'manual' | 'none' | undefined; vinDecoded?: boolean | undefined };
+  id: string; createdAt: string; vehicle: { vin: string; year: string; make: string; model: string; trim: string; mileage: string; body?: string | undefined; engine?: string | undefined; vinSource?: 'barcode' | 'ocr' | 'voice' | 'manual' | 'none' | undefined; vinDecoded?: boolean | undefined; specifications?: Specifications | undefined };
   photos: InspectionPhoto[]; assessment: Assessment | null; assessedAt: string | null;
   dealer?: DealerFields | undefined;
 };

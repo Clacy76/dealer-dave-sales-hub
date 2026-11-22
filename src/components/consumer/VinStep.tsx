@@ -8,15 +8,17 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { spokenToVin, validateVin, vinFromScan, vinGroups, type DecodedVehicle } from '@/lib/consumer/vin';
 import { decodeVehicleVin, type VinDecodeResult } from '@/lib/consumer/vin.functions';
+import { VehicleSpecifications } from './VehicleSpecifications';
+import { specificationsSchema, specificationsMatch, type Specifications } from '@/lib/vehicles/specifications';
 import { readVinPhoto } from '@/lib/consumer/trade-in.functions';
 
-export type VinVehicle = { vin: string; year: string; make: string; model: string; trim: string; body: string; engine: string; vinSource: 'barcode' | 'ocr' | 'voice' | 'manual' | 'none'; decoded: boolean };
+export type VinVehicle = { vin: string; year: string; make: string; model: string; trim: string; body: string; engine: string; vinSource: 'barcode' | 'ocr' | 'voice' | 'manual' | 'none'; decoded: boolean; specifications?: Specifications | undefined };
 type Stage = 'choose' | 'scan' | 'speak' | 'live' | 'confirm' | 'card';
 const CACHE_DAYS = 30;
 
 /** Public NHTSA spec data only — cached on this device by VIN to avoid repeat lookups. */
 function cached(vin: string): DecodedVehicle | null {
-  try { const r = JSON.parse(localStorage.getItem(`dealeriq.vin.${vin}`) ?? 'null') as { at: number; v: DecodedVehicle } | null; return r && Date.now() - r.at < CACHE_DAYS * 864e5 ? r.v : null; } catch { return null; }
+  try { const r = JSON.parse(localStorage.getItem(`dealeriq.vin.${vin}`) ?? 'null') as { at: number; v: DecodedVehicle } | null; return r && r.v.vin === vin && specificationsSchema.safeParse(r.v.specifications).success && Date.now() - r.at < CACHE_DAYS * 864e5 ? r.v : null; } catch { return null; }
 }
 function remember(v: DecodedVehicle) { try { localStorage.setItem(`dealeriq.vin.${v.vin}`, JSON.stringify({ at: Date.now(), v })); } catch { /* storage full */ } }
 
@@ -35,12 +37,13 @@ export function VinStep({ initial, signedIn, startLabel, onDone, autoLookup = fa
   const [busy, setBusy] = useState(''), [err, setErr] = useState(''), [decodeErr, setDecodeErr] = useState<VinDecodeResult['error']>(null), [warnings, setWarnings] = useState<string[]>([]);
   const [car, setCar] = useState({ year: initial?.year ?? '', make: initial?.make ?? '', model: initial?.model ?? '', trim: initial?.trim ?? '', body: initial?.body ?? '', engine: initial?.engine ?? '' }), [decoded, setDecoded] = useState(!!initial?.decoded);
   const [online, setOnline] = useState(true);
+  const [specifications, setSpecifications] = useState<Specifications | undefined>(initial?.specifications);
   const barcodePhoto = useRef<HTMLInputElement>(null), platePhoto = useRef<HTMLInputElement>(null);
   const decode = useServerFn(decodeVehicleVin), ocr = useServerFn(readVinPhoto);
   const val = validateVin(vin);
   const generation = useRef(0);
   const pendingVin = useRef<string | null>(null);
-  const invalidate = () => { generation.current++; pendingVin.current = null; setBusy(''); };
+  const invalidate = () => { generation.current++; pendingVin.current = null; setBusy(''); setSpecifications(undefined); };
   useEffect(() => () => { generation.current++; }, []);
 
   useEffect(() => { const u = () => setOnline(navigator.onLine); u(); window.addEventListener('online', u); window.addEventListener('offline', u); return () => { window.removeEventListener('online', u); window.removeEventListener('offline', u); }; }, []);
@@ -67,7 +70,7 @@ export function VinStep({ initial, signedIn, startLabel, onDone, autoLookup = fa
   async function runDecode(raw = vin) {
     const valid = validateVin(raw); if (!valid.ok || pendingVin.current === valid.vin) return;
     const request = ++generation.current; pendingVin.current = valid.vin;
-    setDecodeErr(null); setWarnings([]); setDecoded(false);
+    setDecodeErr(null); setWarnings([]); setDecoded(false); setSpecifications(undefined); setCar({year:'',make:'',model:'',trim:'',body:'',engine:''});
     const current = () => generation.current === request;
     if (autoLookup) setStage('card');
     setBusy('decode');
@@ -84,10 +87,11 @@ export function VinStep({ initial, signedIn, startLabel, onDone, autoLookup = fa
     } finally { if (current()) { pendingVin.current = null; setBusy(''); } }
   }
   function apply(v: DecodedVehicle) {
-    setCar(c => ({ year: v.year || c.year, make: v.make || c.make, model: v.model || c.model, trim: v.trim || c.trim, body: v.body || c.body, engine: v.engine || c.engine }));
+    setCar({year:v.year,make:v.make,model:v.model,trim:v.trim,body:v.body,engine:v.engine});
+    setSpecifications(v.specifications);
     setWarnings(v.warnings); setDecoded(true); setStage('card');
   }
-  const finish = (noVin = false) => onDone({ vin: noVin ? '' : val.vin, ...car, vinSource: noVin ? 'none' : source, decoded: noVin ? false : decoded });
+  const finish = (noVin = false) => onDone({ vin: noVin ? '' : val.vin, ...car, vinSource: noVin ? 'none' : source, decoded: noVin ? false : decoded, ...(specificationsMatch(specifications,{vin:val.vin,...car}) ? {specifications} : {}) });
 
   return <div className="space-y-4">
       <input ref={barcodePhoto} type="file" accept="image/*" capture="environment" className="hidden" aria-label="Barcode photo" onChange={e => { void fromBarcodePhoto(e.target.files?.[0]); e.target.value = ''; }} />
@@ -145,6 +149,7 @@ export function VinStep({ initial, signedIn, startLabel, onDone, autoLookup = fa
       {decodeErr && <div role="alert" className="flex items-start gap-2 rounded-md border border-warning bg-warning/10 p-3 text-sm"><AlertTriangle className="mt-0.5 size-4 shrink-0" /><span className="flex-1">{decodeErr.message}</span>{decodeErr.kind !== 'invalid' && decodeErr.kind !== 'no_match' && <Button size="sm" variant="outline" disabled={busy === 'decode'} onClick={() => void runDecode()}>{busy === 'decode' ? <Loader2 className="animate-spin" /> : <RotateCcw />}Retry</Button>}</div>}
       {warnings.length > 0 && <ul className="list-disc pl-5 text-xs text-muted-foreground">{warnings.map(w => <li key={w}>{w}</li>)}</ul>}
       <div className="grid grid-cols-2 gap-2">{(['year', 'make', 'model', 'trim', 'body', 'engine'] as const).map(k => <label key={k} className="text-sm">{{ year: 'Year', make: 'Make', model: 'Model', trim: 'Trim', body: 'Body', engine: 'Engine' }[k]}<Input className="h-11" value={car[k]} maxLength={k === 'year' ? 4 : 80} inputMode={k === 'year' ? 'numeric' : undefined} placeholder={k === 'trim' && decoded && !car.trim ? 'Not provided — optional' : undefined} onChange={e => { invalidate(); setCar({ ...car, [k]: e.target.value }); }} /></label>)}</div>
+      <VehicleSpecifications report={specificationsMatch(specifications,{vin:val.vin,...car}) ? specifications : undefined}/>
       {decoded && <p className="text-xs text-muted-foreground">From NHTSA's public VIN database — factory specs only, not installed options or condition. Correct anything that doesn't match.</p>}
       <Button className="diq-capture w-full" disabled={busy === 'decode' || !car.year || !car.make || !car.model} onClick={() => finish(source === 'none' || !val.ok)}>{startLabel}</Button>
       {(!car.year || !car.make || !car.model) && <p className="text-xs text-muted-foreground">Add year, make and model to continue.</p>}

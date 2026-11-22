@@ -18,7 +18,9 @@ export const decodeVehicleVin = createServerFn({ method: 'POST' })
       for (;;) { const { done, value } = await reader.read(); if (done) break; n += value.length; if (n > 200_000) { await reader.cancel(); throw new Error('too large'); } chunks.push(value); }
       const buf = new Uint8Array(n); let o = 0; for (const c of chunks) { buf.set(c, o); o += c.length; }
       const json = z.object({ Results: z.array(z.record(z.string(), z.string().nullable().optional())).min(1) }).parse(JSON.parse(new TextDecoder().decode(buf)));
-      const vehicle = parseVpic(json.Results[0]!, v.vin);
+      const row = json.Results[0];
+      if (!row) throw new Error('empty result');
+      const vehicle = parseVpic(row, v.vin);
       if (!vehicle.year && !vehicle.make && !vehicle.model) return { vehicle: null, error: { kind: 'no_match', message: 'NHTSA has no details for this VIN. Double-check it, or enter the details yourself.' } };
       return { vehicle, error: null };
     } catch (e) {

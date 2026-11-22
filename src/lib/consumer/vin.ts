@@ -1,3 +1,4 @@
+import { specificationsFromVpic, type Specifications } from '@/lib/vehicles/specifications';
 /** VIN normalization, validation and NHTSA vPIC result parsing. Pure; shared by trade-in walkaround and Vehicle IQ inspection. */
 export const VIN_PATTERN = /^[A-HJ-NPR-Z0-9]{17}$/;
 const TRANSLIT: Record<string, number> = { A: 1, B: 2, C: 3, D: 4, E: 5, F: 6, G: 7, H: 8, J: 1, K: 2, L: 3, M: 4, N: 5, P: 7, R: 9, S: 2, T: 3, U: 4, V: 5, W: 6, X: 7, Y: 8, Z: 9 };
@@ -59,7 +60,7 @@ export function vinFromScan(text: string): string | null {
   return null;
 }
 
-export type DecodedVehicle = { vin: string; year: string; make: string; model: string; trim: string; body: string; engine: string; complete: boolean; warnings: string[] };
+export type DecodedVehicle = { vin: string; year: string; make: string; model: string; trim: string; body: string; engine: string; complete: boolean; warnings: string[]; specifications?: Specifications | undefined };
 const titleCase = (s: string) => s.toLowerCase().replace(/\b[a-z]/g, c => c.toUpperCase());
 
 /**
@@ -78,7 +79,7 @@ export function parseVpic(row: Record<string, string | null | undefined>, vin: s
   const warnings: string[] = [];
   if (!clean) warnings.push(g('ErrorText') || 'NHTSA reported this VIN decode as incomplete.');
   if (!g('Trim')) warnings.push('Trim was not provided by NHTSA — enter it only if you know it.');
-  return { vin, year, make, model: g('Model'), trim: g('Trim'), body: g('BodyClass'), engine, complete: clean && !!(year && make && g('Model')), warnings };
+  return { vin, year, make, model: g('Model'), trim: g('Trim'), body: g('BodyClass'), engine, complete: clean && !!(year && make && g('Model')), warnings, specifications: specificationsFromVpic(row, vin) };
 }
 
 const SPOKEN: Record<string, string> = { zero: '0', oh: '0', o: '0', one: '1', won: '1', two: '2', to: '2', too: '2', three: '3', four: '4', for: '4', five: '5', six: '6', seven: '7', eight: '8', ate: '8', nine: '9',
