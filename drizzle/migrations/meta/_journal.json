@@ -617,6 +617,13 @@
       "when": 1795039063966,
       "tag": "0087_daily_game_plan",
       "breakpoints": true
+    },
+    {
+      "idx": 88,
+      "version": "7",
+      "when": 1795310853574,
+      "tag": "0088_qr_submit_no_customer_attach",
+      "breakpoints": true
     }
   ]
 }
