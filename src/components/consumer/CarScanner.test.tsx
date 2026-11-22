@@ -86,6 +86,13 @@ describe('camera lifecycle', () => {
     act(() => cb?.({getText: () => 'PART123'}, undefined, {stop: scanner.stop})); expect(onScan).not.toHaveBeenCalled();
     act(() => cb?.({getText: () => 'I1HGCM82633A004352'}, undefined, {stop: scanner.stop})); expect(onScan).toHaveBeenCalledWith('1HGCM82633A004352');
   });
+  it('accepts a Code 39 VIN with its matching checksum and emits only the 17-character VIN', async () => {
+    const onScan = vi.fn(); media(vi.fn().mockResolvedValue({getVideoTracks: () => [], getTracks: () => []}));
+    render(<CarScanner autoStart vinOnly onScan={onScan} />); await waitFor(() => expect(scanner.decode).toHaveBeenCalledOnce());
+    const cb = scanner.decode.mock.calls[0]?.[2];
+    act(() => cb?.({getText: () => '1HGCM82633A004352S'}, undefined, {stop: scanner.stop}));
+    expect(onScan).toHaveBeenCalledWith('1HGCM82633A004352');
+  });
   it('manual fallback immediately releases camera and suppresses late results', async () => {
     const stop = vi.fn(), onScan = vi.fn(), onCancel = vi.fn(); media(vi.fn().mockResolvedValue({getVideoTracks: () => [], getTracks: () => [{stop}]}));
     render(<CarScanner autoStart onScan={onScan} onCancel={onCancel} />); await waitFor(() => expect(scanner.decode).toHaveBeenCalledOnce());

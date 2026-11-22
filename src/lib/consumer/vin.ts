@@ -32,10 +32,30 @@ export function validateVin(raw: string): VinValidation {
   return { vin, ok: true, error: null, checkDigit: 'not_applicable' };
 }
 
-/** Pull a VIN out of scanned barcode text (may contain extra fields). Returns the first candidate that validates. */
+const CODE39_ALPHABET = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ-. $/+%';
+
+/** Some door-label Code 39 barcodes append a Modulo-43 checksum to the 17-character VIN. */
+function vinWithoutCode39Checksum(raw: string): string | null {
+  const normalized = normalizeVin(raw);
+  const candidates = normalized.length === 19 && (normalized[0] === 'I' || normalized[0] === 'X') ? [normalized.slice(1)] : [normalized];
+  for (const candidate of candidates) {
+    if (candidate.length !== 18) continue;
+    const vin = candidate.slice(0, 17);
+    const checksum = [...vin].reduce((sum, character) => sum + CODE39_ALPHABET.indexOf(character), 0) % 43;
+    if (CODE39_ALPHABET[checksum] !== candidate[17]) continue;
+    const valid = validateVin(vin); if (valid.ok) return valid.vin;
+  }
+  return null;
+}
+
+/** Pull a VIN out of scanned barcode text (may contain extra fields or a Code 39 checksum). Returns the first candidate that validates. */
 export function vinFromScan(text: string): string | null {
   const direct = validateVin(text); if (direct.ok) return direct.vin;
-  for (const t of text.toUpperCase().split(/[^A-Z0-9]+/)) { const v = validateVin(t); if (v.ok) return v.vin; }
+  const checksummed = vinWithoutCode39Checksum(text); if (checksummed) return checksummed;
+  for (const t of text.toUpperCase().split(/[^A-Z0-9]+/)) {
+    const v = validateVin(t); if (v.ok) return v.vin;
+    const withChecksum = vinWithoutCode39Checksum(t); if (withChecksum) return withChecksum;
+  }
   return null;
 }
 

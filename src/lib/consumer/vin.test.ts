@@ -8,6 +8,11 @@ describe('VIN rules', () => {
   it('does not require a check digit outside North America', () => { expect(validateVin('WVWZZZ1JZXW000001')).toMatchObject({ ok: true, checkDigit: 'not_applicable' }); });
   it('strips labels, spaces and the door-jamb barcode I prefix', () => { expect(normalizeVin('vin: 1hgcm 8263-3a004352')).toBe('1HGCM82633A004352'); expect(normalizeVin('I1HGCM82633A004352')).toBe('1HGCM82633A004352'); });
   it('finds a VIN inside multi-field barcode text', () => { expect(vinFromScan('ABC|1HGCM82633A004352|2019')).toBe('1HGCM82633A004352'); expect(vinFromScan('hello')).toBeNull(); });
+  it('removes only a matching Code 39 Modulo-43 checksum from a scanned VIN', () => {
+    expect(vinFromScan('1HGCM82633A004352S')).toBe('1HGCM82633A004352');
+    expect(vinFromScan('ABC|1HGCM82633A004352S|2019')).toBe('1HGCM82633A004352');
+    expect(vinFromScan('1HGCM82633A004352T')).toBeNull();
+  });
   it('fills only returned fields and never invents trim', () => {
     const d = parseVpic({ ErrorCode: '0', ModelYear: '2003', Make: 'HONDA', Model: 'Accord', Trim: '', BodyClass: 'Coupe', DisplacementL: '3.0', EngineCylinders: '6' }, 'V');
     expect(d).toMatchObject({ year: '2003', make: 'Honda', model: 'Accord', trim: '', body: 'Coupe', engine: '3.0L 6-cyl', complete: true });
