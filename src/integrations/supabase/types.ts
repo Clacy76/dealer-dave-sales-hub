@@ -384,6 +384,8 @@ export type Database = {
           dealership_id: string
           id: string
           kind: string
+          qr_request_id: string | null
+          qr_role: string | null
         }
         Insert: {
           author_id?: string | null
@@ -393,6 +395,8 @@ export type Database = {
           dealership_id: string
           id?: string
           kind: string
+          qr_request_id?: string | null
+          qr_role?: string | null
         }
         Update: {
           author_id?: string | null
@@ -402,6 +406,8 @@ export type Database = {
           dealership_id?: string
           id?: string
           kind?: string
+          qr_request_id?: string | null
+          qr_role?: string | null
         }
         Relationships: [
           {
@@ -836,10 +842,12 @@ export type Database = {
       }
       dave_qr_chats: {
         Row: {
+          account_user_id: string | null
           conversation_id: string | null
           created_at: string
           customer_id: string | null
           dealership_id: string
+          entry: string | null
           expires_at: string
           facts: Json
           id: string
@@ -848,16 +856,19 @@ export type Database = {
           last_turn_at: string | null
           revoked_at: string | null
           secret_hash: string
+          selected_vehicle_id: string | null
           sign_id: string
           test: boolean
           transcript: Json
           turns: number
         }
         Insert: {
+          account_user_id?: string | null
           conversation_id?: string | null
           created_at?: string
           customer_id?: string | null
           dealership_id: string
+          entry?: string | null
           expires_at?: string
           facts?: Json
           id?: string
@@ -866,16 +877,19 @@ export type Database = {
           last_turn_at?: string | null
           revoked_at?: string | null
           secret_hash: string
+          selected_vehicle_id?: string | null
           sign_id: string
           test?: boolean
           transcript?: Json
           turns?: number
         }
         Update: {
+          account_user_id?: string | null
           conversation_id?: string | null
           created_at?: string
           customer_id?: string | null
           dealership_id?: string
+          entry?: string | null
           expires_at?: string
           facts?: Json
           id?: string
@@ -884,6 +898,7 @@ export type Database = {
           last_turn_at?: string | null
           revoked_at?: string | null
           secret_hash?: string
+          selected_vehicle_id?: string | null
           sign_id?: string
           test?: boolean
           transcript?: Json
@@ -909,6 +924,13 @@ export type Database = {
             columns: ["dealership_id"]
             isOneToOne: false
             referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dave_qr_chats_selected_vehicle_id_fkey"
+            columns: ["selected_vehicle_id"]
+            isOneToOne: false
+            referencedRelation: "vehicles"
             referencedColumns: ["id"]
           },
           {
@@ -5827,18 +5849,57 @@ export type Database = {
         Args: { _dealership: string; _est: number; _kind: string }
         Returns: string
       }
+      dave_qr_bound_access: { Args: { _secret: string }; Returns: boolean }
       dave_qr_context: { Args: { _sign_token: string }; Returns: Json }
       dave_qr_context_core: { Args: { _sign_token: string }; Returns: Json }
+      dave_qr_hiline_contact: { Args: never; Returns: Json }
+      dave_qr_hiline_finish_turn: {
+        Args: {
+          _reply: string
+          _request: string
+          _response: Json
+          _secret: string
+        }
+        Returns: Json
+      }
+      dave_qr_hiline_followup: {
+        Args: { _input?: Json; _secret: string }
+        Returns: Json
+      }
+      dave_qr_hiline_is_linked: { Args: { _secret: string }; Returns: boolean }
+      dave_qr_hiline_resume: { Args: never; Returns: Json }
+      dave_qr_hiline_start: {
+        Args: { _contact: Json; _vehicle_token: string }
+        Returns: Json
+      }
       dave_qr_inventory: {
         Args: { _criteria?: Json; _page?: number; _secret: string }
         Returns: Json
       }
+      dave_qr_inventory_legacy: {
+        Args: { _criteria?: Json; _page?: number; _secret: string }
+        Returns: Json
+      }
+      dave_qr_live_website: { Args: { _id: string }; Returns: boolean }
       dave_qr_photo_path: {
         Args: { _photo: string; _secret: string }
         Returns: string
       }
+      dave_qr_photo_path_legacy: {
+        Args: { _photo: string; _secret: string }
+        Returns: string
+      }
+      dave_qr_resume_verified: { Args: { _sign_token: string }; Returns: Json }
       dave_qr_start: { Args: { _sign_token: string }; Returns: Json }
+      dave_qr_start_verified: {
+        Args: { _entry: string; _sign_token: string; _vehicle_token?: string }
+        Returns: Json
+      }
       dave_qr_submit: { Args: { _input: Json; _secret: string }; Returns: Json }
+      dave_qr_submit_legacy: {
+        Args: { _input: Json; _secret: string }
+        Returns: Json
+      }
       dave_qr_turn: {
         Args: {
           _criteria?: Json
@@ -5848,6 +5909,17 @@ export type Database = {
         }
         Returns: Json
       }
+      dave_qr_turn_legacy: {
+        Args: {
+          _criteria?: Json
+          _message: string
+          _request: string
+          _secret: string
+        }
+        Returns: Json
+      }
+      dave_qr_verified_access: { Args: { _secret: string }; Returns: boolean }
+      dave_qr_verified_user: { Args: never; Returns: string }
       deal_paperwork_create: {
         Args: {
           _deal: string

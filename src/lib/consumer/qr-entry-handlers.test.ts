@@ -9,6 +9,7 @@ import {qrChatStart,qrChatInventory,qrChatTurn,qrChatSubmit,qrChatPhoto} from '@
 import {shoppingSearch} from '@/lib/dave/shopping.functions';
 import {daveSpeakChat} from '@/lib/dave/voice-tts.functions';
 import {bindLiveConnection,type LiveSocket} from '@/lib/dave/live-relay.server';
+vi.mock('@/lib/consumer/qr-entry',async o=>({...(await o<typeof import('@/lib/consumer/qr-entry')>()),HILINE_WEBSITE_BINDING_READY:false})); // these tests pin the switched-off gate
 const context={supabase:{auth:{getUser:mock.getUser}}};
 type Handler=(args:{data:unknown;context:typeof context})=>Promise<unknown>;
 beforeEach(()=>{vi.clearAllMocks();vi.stubEnv('SUPABASE_URL','https://fixture.invalid');vi.stubEnv('SUPABASE_PUBLISHABLE_KEY','fixture');mock.header.mockReturnValue('Bearer fixture');mock.getUser.mockResolvedValue({error:null,data:{user:{id:'fixture',email:'shopper@example.test',email_confirmed_at:'2026-11-21'}}});});

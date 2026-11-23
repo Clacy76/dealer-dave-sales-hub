@@ -30,6 +30,7 @@ describe('verified QR boundary', () => {
 });
 import { requireSignShopper } from './qr-entry.server';
 import { entryReady } from './qr-entry';
+vi.mock('@/lib/consumer/qr-entry',async o=>({...(await o<typeof import('@/lib/consumer/qr-entry')>()),HILINE_WEBSITE_BINDING_READY:false})); // these tests pin the switched-off gate
 describe('account-bound sign chat boundary', () => {
   const user = { id: 'u', email: 'shopper@example.test', email_confirmed_at: '2026-11-23' };
   const client = (u: unknown, access: unknown = true) => {
