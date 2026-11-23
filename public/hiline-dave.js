@@ -21,5 +21,8 @@
  }
  window.addEventListener('message',event=>{if(event.origin!==chatOrigin||event.source!==frame.contentWindow||event.data?.type!=='dealeriq:ready')return;frame.contentWindow.postMessage({type:'dealeriq:website-context',dealer,vin:vin()},chatOrigin);});
  function hide(){panel.hidden=true;launcher.setAttribute('aria-expanded','false');launcher.focus();}
- launcher.addEventListener('click',()=>{if(!panel.hidden){hide();return;}panel.hidden=false;launcher.setAttribute('aria-expanded','true');if(!frame.getAttribute('src'))frame.src=chatOrigin+'/embed/hiline';close.focus();});close.addEventListener('click',hide);host.addEventListener('keydown',event=>{if(event.key==='Escape')hide();});
+ // Website chat opens: first open per page visit, before any email step. Random per-load id only; retries reuse it so the server counts once.
+ const visit=(crypto.randomUUID&&crypto.randomUUID())||null;let opened=false;
+ function reportOpen(attempt){if(!visit)return;fetch(chatOrigin+'/api/public/website-chat/open',{method:'POST',mode:'cors',credentials:'omit',keepalive:true,headers:{'Content-Type':'text/plain'},body:JSON.stringify({dealer,visit,vehicle:!!vin()})}).then(r=>{if(r.status>=500&&r.status!==503&&attempt<3)setTimeout(()=>reportOpen(attempt+1),1000*2**attempt);}).catch(()=>{if(attempt<3)setTimeout(()=>reportOpen(attempt+1),1000*2**attempt);});}
+ launcher.addEventListener('click',()=>{if(!panel.hidden){hide();return;}if(!opened){opened=true;reportOpen(0);}panel.hidden=false;launcher.setAttribute('aria-expanded','true');if(!frame.getAttribute('src'))frame.src=chatOrigin+'/embed/hiline';close.focus();});close.addEventListener('click',hide);host.addEventListener('keydown',event=>{if(event.key==='Escape')hide();});
 })();

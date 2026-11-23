@@ -3,6 +3,8 @@ import {z} from 'zod';
 import {requireSupabaseAuth} from '@/integrations/supabase/auth-middleware';
 import {assertCorporateAccess} from '@/lib/admin/access';
 import {bySource,summarize,type ChatRow} from './website-chat';
+import {WEBSITE_CHAT_OPENS_ENABLED} from '@/lib/release-gates';
+import {summarizeOpens,type OpenDay} from './website-chat-opens';
 
 const input=z.object({scope:z.enum(['platform','dealer']),dealershipId:z.string().uuid().nullable(),from:z.string().date(),to:z.string().date()});
 
@@ -27,5 +29,13 @@ export const websiteChatAnalytics=createServerFn({method:'POST'}).middleware([re
   const rows:ChatRow[]=((raw??[]) as unknown as Raw[]).map(r=>({dealership_id:r.dealership_id,dealership_name:r.dealerships?.name??'Dealership',sign_id:r.sign_id,sign_name:r.signage_signs?.name??null,campaign:r.signage_signs?.campaign??null,created_at:r.created_at,turns:r.turns,conversation_id:r.conversation_id,transcript:r.transcript}));
   let dealers:{id:string;name:string}[]=[];
   if(data.scope==='platform'){const d=await supabase.rpc('platform_dealership_directory');dealers=((d.data??[]) as {id:string;name:string}[]).map(x=>({id:x.id,name:x.name}));}
-  return {total:summarize(rows),sources:bySource(rows),dealers,capped:rows.length>=5000};
+  // Opens are a separate launcher metric; before activation nothing exists and nothing is backfilled.
+  let opens:{active:false}|{active:true;opens:number;withVehicle:number}={active:false};
+  if(WEBSITE_CHAT_OPENS_ENABLED){
+    const from=a.from as unknown as (t:string)=>{select:(c:string)=>{gte:(k:string,v:string)=>{lte:(k:string,v:string)=>{eq:(k:string,v:string)=>Promise<{data:OpenDay[]|null;error:unknown}>}&PromiseLike<{data:OpenDay[]|null;error:unknown}>}}};
+    const base=from.call(a,'website_chat_open_daily').select('day,opens,opens_with_vehicle').gte('day',data.from).lte('day',data.to);
+    const res=data.dealershipId?await base.eq('dealership_id',data.dealershipId):await base;
+    if(res.error)throw new Error('Opens read unavailable');opens={active:true,...summarizeOpens(res.data??[])};
+  }
+  return {opens,total:summarize(rows),sources:bySource(rows),dealers,capped:rows.length>=5000};
 });

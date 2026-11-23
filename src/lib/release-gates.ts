@@ -14,4 +14,5 @@ export function unavailableUploadResponse(): Response {
   return Response.json({ error: "Document uploads are unavailable. Contact your dealership directly." }, {
     status: 503, headers: { "Cache-Control": "no-store", "Retry-After": "86400" },
   });
-}
+}/** Website chat opens metric: off until the additive storage in docs/remediation/09 is applied and the site row activated. */
+export const WEBSITE_CHAT_OPENS_ENABLED = false;

@@ -25,6 +25,7 @@ export function WebsiteChatAnalytics({scope,dealershipId}:{scope:'platform'|'dea
     {q.isError&&<p role="alert" className="rounded-md border border-destructive p-3 text-sm">{q.error instanceof Error?q.error.message:'Analytics unavailable'}</p>}
     {q.isLoading&&<p className="text-sm text-muted-foreground">Loading chat analytics…</p>}
     {t&&<>
+      <div className="rounded-md border bg-card p-4 text-sm"><p className="font-semibold">Website chat opens</p>{q.data?.opens.active?<><p className="text-2xl font-bold">{q.data.opens.opens}</p><p className="text-xs text-muted-foreground">Times the website chat button was opened (once per page visit), before any email step. {q.data.opens.withVehicle} were on a vehicle page. Separate from chat sessions.</p></>:<p className="text-muted-foreground">Not active yet. Counting starts when this is switched on; there is no earlier data.</p>}</div>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {stat('Chat sessions',t.sessions,'Includes chats that never became leads')}
         {stat('Turns',t.turns)}
