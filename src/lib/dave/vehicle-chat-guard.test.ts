@@ -18,3 +18,19 @@ describe("guardReply", () => {
   it('blocks model-invented staff notifications and delivery outcomes',()=>{expect(guardReply("I've sent your request to the team.",facts)).not.toContain("I've sent");expect(guardReply('Your request is queued.',facts)).not.toContain('is queued');expect(guardReply('The key will be delivered.',facts)).not.toContain('will be delivered');});
   it('blocks invented savings but permits a conditional pricing check',()=>{expect(guardReply("You'll save money on this one.",facts)).not.toContain("You'll save");expect(guardReply('Would you consider another color if the team could offer additional savings? I can check.',facts)).toContain('Would you consider');});
 });
+
+describe('Hi Line showroom shopping is not mistaken for financing', () => {
+  const none = { price: null, msrp: null, mileage: null };
+  it('keeps an SUV suggestion that quotes real listed inventory prices', () => {
+    const r = guardReply('Here are two SUVs: 2021 Toyota RAV4 at $24,995 and 2020 Honda CR-V at $22,500. Want details on either?', { ...none, listed: [24995, 22500], stated: 'I am looking for an SUV' });
+    expect(r).toContain('RAV4'); expect(r).not.toContain("don't want to guess");
+  });
+  it('allows echoing the shopper budget "SUV under $25k"', () => {
+    const r = guardReply('Under $25k, the 2021 RAV4 at $24,995 fits. Shall I show more?', { ...none, listed: [24995], stated: 'SUV under $25k' });
+    expect(r).toContain('RAV4');
+  });
+  it('still blocks invented prices and monthly payment/APR claims', () => {
+    expect(guardReply('That one is $19,000.', { ...none, listed: [24995], stated: 'SUV' })).toContain("don't want to guess");
+    expect(guardReply('About $420 per month at 6.9% APR.', { ...none, listed: [24995], stated: 'what would my payment be' })).toContain("don't want to guess");
+  });
+});
