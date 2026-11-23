@@ -127,31 +127,6 @@
 
 .workspace-frame { border: 3px solid var(--workspace-boundary); }
 
-/* Temporary Black Friday campaign, isolated from workspace themes. */
-:root {
-  --campaign-midnight: oklch(0.19 0.055 260);
-  --campaign-cobalt: oklch(0.38 0.14 260);
-  --campaign-ink: oklch(0.99 0.002 250);
-  --campaign-muted: oklch(0.86 0.025 250);
-  --campaign-button: oklch(0.52 0.22 260);
-  --campaign-button-hover: oklch(0.46 0.21 260);
-  --campaign-gradient: linear-gradient(100deg, var(--campaign-midnight) 0%, var(--campaign-midnight) 35%, color-mix(in oklch, var(--campaign-cobalt) 94%, transparent) 51%, transparent 80%);
-  --campaign-shadow: 0 18px 48px color-mix(in oklch, var(--campaign-midnight) 38%, transparent);
-}
-.black-friday-hero { position: relative; isolation: isolate; overflow: hidden; background: var(--campaign-midnight); color: var(--campaign-ink); }
-.black-friday-hero::after { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--campaign-gradient); }
-.black-friday-showroom { position: absolute; inset: 0 0 0 auto; width: 70%; height: 100%; object-fit: cover; object-position: 70% center; z-index: -2; }
-.black-friday-muted { color: var(--campaign-muted); }
-.black-friday-eyebrow { color: var(--campaign-muted); letter-spacing: 0; }
-.black-friday-cta { background: var(--campaign-button); color: var(--campaign-ink); }
-.black-friday-cta:hover { background: var(--campaign-button-hover); }
-.black-friday-chat { background: var(--card); color: var(--card-foreground); border-color: var(--border); box-shadow: var(--campaign-shadow); }
-@media(max-width:1023px) {
-  .black-friday-showroom { top: auto; width: 100%; height: 46%; }
-  .black-friday-hero::after { background: linear-gradient(to bottom,var(--campaign-midnight) 0%,var(--campaign-cobalt) 52%,transparent 78%); }
-  .black-friday-chat-stage { padding-top: 52px; }
-}
-
 /* Editorial showroom: one photographic story, quiet data, no repeated card grid. */
 :root { --editorial-scrim: oklch(0.16 0.008 250 / 0.76); --editorial-on-image: oklch(0.99 0 0); --editorial-image-muted: oklch(0.88 0.005 250); }
 .editorial-kpis { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; padding-block: 4px; }
