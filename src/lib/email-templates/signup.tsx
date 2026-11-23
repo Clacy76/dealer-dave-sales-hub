@@ -17,6 +17,7 @@ interface SignupEmailProps {
   siteUrl: string
   recipient: string
   confirmationUrl: string
+  token?: string
 }
 
 export const SignupEmail = ({
@@ -24,6 +25,7 @@ export const SignupEmail = ({
   siteUrl,
   recipient,
   confirmationUrl,
+  token,
 }: SignupEmailProps) => (
   <Html lang="en" dir="ltr">
     <Head>
@@ -47,6 +49,15 @@ export const SignupEmail = ({
           </Link>
           ) by clicking the button below:
         </Text>
+        {token ? (
+          <>
+            <Text style={codeLabel}>Your DealerIQ verification code</Text>
+            <Text style={code}>{token}</Text>
+            <Text style={text}>
+              Enter this code where you were asked for it, or use the button below.
+            </Text>
+          </>
+        ) : null}
         <Button className="dm-btn" style={button} href={confirmationUrl}>
           Verify Email
         </Button>
@@ -84,6 +95,8 @@ const button = {
   padding: '12px 20px',
   textDecoration: 'none',
 }
+const codeLabel = { fontSize: '14px', fontWeight: 'bold' as const, color: '#000000', margin: '0 0 8px' }
+const code = { fontSize: '28px', fontWeight: 'bold' as const, letterSpacing: '6px', fontFamily: 'Courier, monospace', color: '#000000', margin: '0 0 20px' }
 const footer = { fontSize: '12px', color: '#999999', margin: '30px 0 0' }
 // Rendered as a text child, which React may HTML-escape: keep this CSS free of >, &, and quotes.
 const darkModeCss = `
