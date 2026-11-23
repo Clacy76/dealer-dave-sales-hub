@@ -13,13 +13,16 @@ import { qrShopperIdentity } from '@/lib/consumer/qr-entry.functions';
 import { qrEntryPath, type QrEntry } from '@/lib/consumer/qr-entry';
 import { TakeDaveBar } from './TakeDaveBar';
 import { ChatDeliveryChoice } from './ChatDeliveryChoice';
+import { hiLineContactSchema, isHiLineWebsite, type HiLineContact } from '@/lib/consumer/hiline-intake';
 import { rememberQrReturn } from '@/lib/consumer/qr-return';
 
 /** Mounts no chat, prompt, inventory session or microphone until identity AND DB readiness are verified. */
-export function QrShopperEntry({ entry, dealer, vehicle, photo, returnSite, children }: { entry: QrEntry; dealer: string; vehicle: string; photo?: string; returnSite?: { label: string; url: string }; children: ReactNode }) {
+export function QrShopperEntry({ entry, dealer, vehicle, photo, returnSite, children, websiteChat }: { entry: QrEntry; dealer: string; vehicle: string; photo?: string; returnSite?: { label: string; url: string }; children?: ReactNode; websiteChat?: (contact: HiLineContact) => ReactNode }) {
   const { user, loading } = useAuth();
+  const website = isHiLineWebsite(entry);
+  const [phone, setPhone] = useState(''), [consent, setConsent] = useState(false), [accepted, setAccepted] = useState<HiLineContact | null>(null);
   const check = useServerFn(qrShopperIdentity);
-  const identity = useQuery({ queryKey: ['qr-verified-identity', user?.id, entry.kind], queryFn: () => check({ data: { kind: entry.kind } }), enabled: !loading && !!user, retry: false, staleTime: 0, refetchOnWindowFocus: true });
+  const identity = useQuery({ queryKey: ['qr-verified-identity', user?.id, entry.kind, entry.token, entry.source], queryFn: () => check({ data: { kind: entry.kind, token: entry.token, ...(entry.source ? {source:entry.source} : {}) } }), enabled: !loading && !!user, retry: false, staleTime: 0, refetchOnWindowFocus: true });
   const [name, setName] = useState(''), [email, setEmail] = useState(''), [sent, setSent] = useState(false), [busy, setBusy] = useState(false), [error, setError] = useState(''), [code, setCode] = useState('');
   const path = qrEntryPath(entry);
   useEffect(() => { rememberQrReturn(entry, dealer, vehicle); }, [path, dealer, vehicle]);
@@ -34,11 +37,13 @@ export function QrShopperEntry({ entry, dealer, vehicle, photo, returnSite, chil
     event.preventDefault(); setBusy(true); setError('');
     try {
       if (!name.trim()) throw new Error('Enter your name');
+      if (website) setAccepted(hiLineContactSchema.parse({name, phone, consent}));
+      if (user && identity.data?.id === user.id) return;
       try { sessionStorage.setItem(`dealeriq.qr-name:${entry.token}`, name.trim()); } catch { /* optional continuity */ }
       const { error: authError } = await supabase.auth.signInWithOtp({ email: email.trim(), options: { emailRedirectTo: `${window.location.origin}${path}`, data: { full_name: name.trim() } } });
       if (authError) throw new Error('We could not send verification. Please try again later.');
       setSent(true);
-    } catch (reason) { setError(reason instanceof Error ? reason.message : 'Verification is unavailable. Please try again.'); }
+    } catch (reason) { setError(reason instanceof Error ? (reason.name === 'ZodError' ? 'Enter your name and valid phone, and agree to dealer contact before continuing.' : reason.message) : 'Verification is unavailable. Please try again.'); }
     finally { setBusy(false); }
   }
   /** Same-window verification: works inside the dealer website frame, no new tab or cross-site storage hand-off. */
@@ -53,7 +58,8 @@ export function QrShopperEntry({ entry, dealer, vehicle, photo, returnSite, chil
     } catch (reason) { setError(reason instanceof Error ? reason.message : 'Verification failed. Please try again.'); }
     finally { setBusy(false); }
   }
-  if (user && identity.data?.id === user.id && identity.data.ready && name.trim()) return <div key={`${user.id}:${entry.kind}:${entry.token}`}><div className="mx-auto max-w-xl px-4"><ChatDeliveryChoice scope={`${user.id}:${entry.kind}:${entry.token}`} draftScope={`${entry.kind}:${entry.token}`} /></div>{children}</div>;
+  const contact = identity.data?.websiteContact ?? accepted;
+  if (user && identity.data?.id === user.id && identity.data.ready && name.trim() && (!website || contact)) return <div key={`${user.id}:${entry.kind}:${entry.token}`}><div className="mx-auto max-w-xl px-4"><ChatDeliveryChoice scope={`${user.id}:${entry.kind}:${entry.token}`} draftScope={`${entry.kind}:${entry.token}`} /></div>{website && contact && websiteChat ? websiteChat(contact) : children}</div>;
   const isVehicle = entry.kind === 'vehicle' || !!entry.selected;
   return <main className="qr-welcome min-h-screen text-foreground">
     <header className="border-b border-border">
@@ -81,7 +87,7 @@ export function QrShopperEntry({ entry, dealer, vehicle, photo, returnSite, chil
         <p className="mt-3 hidden text-xs leading-relaxed text-muted-foreground lg:block">You can also request a test drive; the dealership confirms availability and timing.</p>
       </section>
       <section className="qr-welcome-status min-w-0 rounded-lg border border-border bg-card p-5 sm:p-7" aria-label="Shopper verification">
-        {loading || (user && identity.isPending) ? <div role="status" className="py-5"><ShieldCheck className="mb-4 size-7 text-primary" /><h2 className="font-display text-xl font-bold">Checking your account…</h2></div> : user && identity.data ? <div>
+        {loading || (user && identity.isPending) ? <div role="status" className="py-5"><ShieldCheck className="mb-4 size-7 text-primary" /><h2 className="font-display text-xl font-bold">Checking your account…</h2></div> : user && identity.data && (!website || !identity.data.ready) ? <div>
           <p className="mb-3 flex items-center gap-2 text-sm font-semibold text-primary"><ShieldCheck className="size-5 shrink-0" />Email verified</p>
           <h2 className="font-display text-2xl font-bold">You’re verified.</h2>
           <p role="status" className="mt-2 text-sm leading-relaxed text-muted-foreground">Your email stays verified. Secure chat setup is pending; no conversation has started here.</p>
@@ -97,7 +103,8 @@ export function QrShopperEntry({ entry, dealer, vehicle, photo, returnSite, chil
           <form onSubmit={verify} className="mt-5 space-y-4">
             <label className="block text-sm font-medium">Name<Input className="mt-1.5 h-11" autoComplete="name" required maxLength={80} value={name} onChange={event => setName(event.target.value)} /></label>
             <label className="block text-sm font-medium">Email<Input className="mt-1.5 h-11" type="email" autoComplete="email" required maxLength={200} value={email} onChange={event => setEmail(event.target.value)} /></label>
-            <Button type="submit" className="min-h-12 w-full" disabled={busy || sent}><Mail className="size-4" />{busy ? 'Sending verification…' : sent ? 'Code sent' : 'Email me a code'}{!busy && !sent && <ArrowRight />}</Button>
+            {website && <><label className="block text-sm font-medium">Contact phone<Input className="mt-1.5 h-11" type="tel" autoComplete="tel" required maxLength={40} value={phone} onChange={event => setPhone(event.target.value)} /></label><p className="text-xs text-muted-foreground">Phone is required for contact, not SMS-verified. No text message will be sent.</p><label className="flex gap-2 text-sm"><input type="checkbox" required checked={consent} onChange={event => setConsent(event.target.checked)} />I agree to share my name, verified email, contact phone and conversation with Hi Line Motors and receive a response about this inquiry. Not marketing or automated-text consent.</label></>}
+            <Button type="submit" className="min-h-12 w-full" disabled={busy || sent}><Mail className="size-4" />{busy ? 'Please wait…' : sent ? 'Code sent' : user && website ? 'Start verified chat' : 'Email me a code'}{!busy && !sent && <ArrowRight />}</Button>
             {sent && <p role="status" className="text-sm">Check your email. Enter the code here to keep chatting on this page{returnSite ? ` inside the ${returnSite.label} website` : ''}. No chat has started.</p>}
             {identity.error && <p role="alert" className="text-sm text-destructive">Please verify your email again to continue.</p>}
             {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
@@ -105,12 +112,12 @@ export function QrShopperEntry({ entry, dealer, vehicle, photo, returnSite, chil
           {sent && <form onSubmit={confirmCode} className="mt-4 space-y-3" aria-label="Enter verification code">
             <label className="block text-sm font-medium">Verification code<Input className="mt-1.5 h-11 tracking-widest" inputMode="numeric" autoComplete="one-time-code" maxLength={12} required value={code} onChange={event => setCode(event.target.value)} /></label>
             <Button type="submit" className="min-h-12 w-full" disabled={busy}><ShieldCheck className="size-4" />{busy ? 'Checking code…' : 'Verify and start'}</Button>
-            <button type="button" className="w-full text-sm underline" disabled={busy} onClick={() => { setSent(false); setCode(''); setError(''); }}>Send a new code</button>
+            <Button variant="link" type="button" className="w-full text-sm underline" disabled={busy} onClick={() => { setSent(false); setCode(''); setError(''); }}>Send a new code</Button>
           </form>}
         </div>}
         <div className="mt-5 border-t border-border pt-4">
-          <p className="text-xs leading-relaxed text-muted-foreground">D.A.I.V.E. is AI. Your name, verified email and saved messages can be reviewed by authorized {dealer} staff, including during chat. No microphone recordings are stored.</p>
-          <p className="mt-2 flex items-start gap-2 text-xs leading-relaxed text-muted-foreground"><Check className="mt-0.5 size-3.5 shrink-0" />Verification is not a marketing opt-in or a CRM lead.</p>
+          <p className="text-xs leading-relaxed text-muted-foreground">D.A.I.V.E. is AI. Your name, verified email{website ? ', contact phone' : ''} and saved messages can be reviewed by authorized {dealer} staff, including during chat. No microphone recordings are stored.</p>
+          <p className="mt-2 flex items-start gap-2 text-xs leading-relaxed text-muted-foreground"><Check className="mt-0.5 size-3.5 shrink-0" />{website ? 'After verification and your agreement, a Hi Line inquiry is created with this conversation. D.A.I.V.E. opens here automatically when secure chat is active.' : 'Verification is not a marketing opt-in or a CRM lead.'}</p>
           <details className="mt-3 text-xs leading-relaxed text-muted-foreground">
             <summary className="flex cursor-pointer list-none items-center gap-2 py-1 font-semibold text-foreground focus-visible:outline-2 focus-visible:outline-ring"><ChevronDown className="size-3.5" />Privacy & conversation details</summary>
             <p className="mt-2">Contact requests and follow-up need separate consent. Test-drive requests require dealership confirmation. Account-linked chats are in My Chats; download or share a transcript, or request a private email link where supported. Older anonymous chats are not attached automatically.</p>

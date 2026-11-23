@@ -8,6 +8,7 @@ vi.mock('@/lib/consumer/qr-entry.server', () => ({ requireQrShopper: m.admit, re
 vi.mock('@supabase/supabase-js', () => ({ createClient: () => ({ rpc: m.rpc }) }));
 vi.mock('@/lib/qr/vehicle-facts.server', () => ({ qrVehicleFacts: m.facts }));
 vi.mock('./qr-welcome', async original => ({ ...await original<object>(), shopperGreeting: m.greeting }));
+vi.mock('./qr-entry',async original=>({...await original<object>(),entryReady:()=>true}));
 import { vehicleChatStart } from '@/lib/dave/vehicle-chat.functions';
 import { qrChatStart } from '@/lib/dave/qr.functions';
 type H = (args: { data: unknown; context: { supabase: object } }) => Promise<{ greeting?: string; title?: string; messages?: {role:string;body:string}[] }>;
@@ -24,18 +25,18 @@ describe('actual startup handlers use authorized resolved context, no duplicate 
   });
   it.each(['qr', 'website'])('showroom %s startup uses resolved dealer/persona without claiming a vehicle', async entry => {
     m.rpc.mockResolvedValue({ error: null, data: { secret: 'fixture', context: { dealer: 'Hi Line Motors', assistant: 'Configured Guide' }, messages: [{role:'dave',body:'legacy'}] } });
-    const result = await (qrChatStart as unknown as H)({ data: { token: sign, entry, vehicle: vehicle }, context });
-    expect(m.rpc).toHaveBeenCalledWith('dave_qr_start_verified', { _sign_token: sign, _entry: entry, _vehicle_token: vehicle }); expect(m.admit).toHaveBeenCalledWith(expect.anything(), null);
+    const result = await (qrChatStart as unknown as H)({ data: { token: sign, entry, vehicle: vehicle, ...(entry==='website'?{contact:{name:'Pat',phone:'+12145550123',consent:true}}:{}) }, context });
+    expect(m.rpc).toHaveBeenCalledWith(entry==='website'?'dave_qr_hiline_start':'dave_qr_start_verified',entry==='website'?{_vehicle_token:vehicle,_contact:{name:'Pat',phone:'+12145550123',consent:true}}:{ _sign_token: sign, _entry: entry, _vehicle_token: vehicle }); expect(m.admit).toHaveBeenCalledWith(expect.anything(), null, true);
     expect(m.greeting).toHaveBeenCalledExactlyOnceWith({ dealer: 'Hi Line Motors', assistant: 'Configured Guide', source: entry });
     expect(result.messages).toEqual([{role:'dave',body:'fixture-opening'}]); expect(m.facts).not.toHaveBeenCalled();
   });
   it('rejects a non-token vehicle claim before the database', async () => {
     await expect(async () => (qrChatStart as unknown as H)({ data: { token: sign, entry: 'website', vehicle: 'invented' }, context })).rejects.toThrow(); expect(m.rpc).not.toHaveBeenCalled();
   });
-  it('website guest start uses only the public showroom RPC after the website-sign check', async () => {
+  it('another configured website guest start uses only the public showroom RPC after the website-sign check', async () => {
     m.rpc.mockResolvedValue({ error: null, data: { secret: 'fixture', context: { dealer: 'Hi Line Motors' }, messages: [] } });
-    await (qrChatStart as unknown as H)({ data: { token: sign, entry: 'website', guest: true }, context });
-    expect(m.guest).toHaveBeenCalledWith(null, sign); expect(m.rpc).toHaveBeenCalledWith('dave_qr_start', { _sign_token: sign }); expect(m.admit).not.toHaveBeenCalled();
+    await (qrChatStart as unknown as H)({ data: { token: '0'.repeat(32), entry: 'website', guest: true }, context });
+    expect(m.guest).toHaveBeenCalledWith(null, '0'.repeat(32)); expect(m.rpc).toHaveBeenCalledWith('dave_qr_start', { _sign_token: '0'.repeat(32) }); expect(m.admit).not.toHaveBeenCalled();
   });
   it('guest start is refused for printed QR entry', async () => {
     await expect((qrChatStart as unknown as H)({ data: { token: sign, entry: 'qr', guest: true }, context })).rejects.toThrow(); expect(m.rpc).not.toHaveBeenCalled();

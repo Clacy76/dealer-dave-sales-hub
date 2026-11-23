@@ -2,6 +2,7 @@ import {createFileRoute} from '@tanstack/react-router';
 import {useEffect,useState} from 'react';
 import {useServerFn} from '@tanstack/react-start';
 import {DealerQrChat} from '@/components/dave/DealerQrChat';
+import {QrShopperEntry} from '@/components/consumer/QrShopperEntry';
 import {Button} from '@/components/ui/button';
 import {hilineWebsiteContext,hilineWebsiteVehicle} from '@/lib/dave/website-embed.functions';
 import {HILINE_WEBSITE_ORIGIN,HILINE_EMBED_SIGN,HILINE_CHAT_URL,trustedWebsiteMessage} from '@/lib/dave/website-embed';
@@ -25,5 +26,5 @@ function WebsiteChat(){
   return()=>{active=false;window.removeEventListener('message',receive);};
  },[match]);
  if(!trusted||!context)return <main className="mx-auto max-w-lg p-6"><h1 className="text-xl font-bold">Hi Line Motors · D.A.I.V.E.</h1><p className="my-4 text-muted-foreground">{context?'Chat is available from Hi Line’s official website or in a separate window.':'Website chat is temporarily unavailable. Please contact Hi Line Motors directly.'}</p><Button asChild variant="outline"><a href={HILINE_CHAT_URL} target="_blank" rel="noopener noreferrer">Open Hi Line chat</a></Button></main>;
- return <>{notice&&<p role="status" className="border-b p-4 text-sm">{notice}</p>}<DealerQrChat guest token={HILINE_EMBED_SIGN} entry="website" context={{...context,dealer:'Hi Line Motors'}} {...(vehicle?{websiteVehicle:vehicle}:{})}/></>;
+ return <>{notice&&<p role="status" className="border-b p-4 text-sm">{notice}</p>}<QrShopperEntry entry={{kind:'sign',token:HILINE_EMBED_SIGN,source:'website',...(vehicle?{selected:vehicle.token}:{})}} dealer="Hi Line Motors" vehicle={vehicle?.title??'Showroom'} websiteChat={contact=><DealerQrChat autoStart websiteContact={contact} token={HILINE_EMBED_SIGN} entry="website" context={{...context,dealer:'Hi Line Motors'}} {...(vehicle?{websiteVehicle:vehicle}:{})}/>}/></>;
 }

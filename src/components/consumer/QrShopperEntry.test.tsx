@@ -49,6 +49,8 @@ describe('in-window code verification', () => {
     mocks.signInWithOtp.mockResolvedValue({ error: null });
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Pat' } });
     fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'pat@example.test' } });
+    fireEvent.change(screen.getByLabelText('Contact phone', {exact:true}), {target:{value:'2145550123'}});
+    fireEvent.click(screen.getByRole('checkbox', {name:/I agree to share/}));
     fireEvent.click(screen.getByRole('button', { name: /Email me a code/ }));
     return screen.findByLabelText('Verification code');
   }

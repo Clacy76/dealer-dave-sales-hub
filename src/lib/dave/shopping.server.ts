@@ -1,3 +1,4 @@
+import { getRequestHeader } from '@tanstack/react-start/server';
 import { storeBodyCounts } from './shopping';
 import { createClient } from '@supabase/supabase-js';
 import type { Database } from '@/integrations/supabase/types';
@@ -5,10 +6,10 @@ import { filterShoppingInventory, type ShoppingEntry, type ShoppingFilters, type
 import { agingThreshold, stockAge } from './aging';
 import { parseOptions } from '@/lib/qr/vehicle-public';
 
-function publicClient() {
+function publicClient(bearer?: string) {
   const url = process.env['SUPABASE_URL'], key = process.env['SUPABASE_PUBLISHABLE_KEY'];
   if (!url || !key) throw new Error('Dave is unavailable');
-  return createClient<Database>(url, key, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: (input, init) => { const h = new Headers(init?.headers); if (key.startsWith('sb_') && h.get('Authorization') === `Bearer ${key}`) h.delete('Authorization'); h.set('apikey', key); return fetch(input, { ...init, headers: h }); } } });
+  return createClient<Database>(url, key, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: (input, init) => { const h = new Headers(init?.headers); if (key.startsWith('sb_') && h.get('Authorization') === `Bearer ${key}`) h.delete('Authorization'); h.set('apikey', key); if(bearer?.startsWith('Bearer '))h.set('Authorization',bearer); return fetch(input, { ...init, headers: h }); } } });
 }
 async function hash(secret: string) {
   return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(secret))), b => b.toString(16).padStart(2, '0')).join('');
@@ -16,7 +17,7 @@ async function hash(secret: string) {
 
 /** Public entry authorization must succeed before any privileged inventory query. */
 export async function authorizeShopping(entry: ShoppingEntry) {
-  const sb = publicClient();
+  const sb = publicClient(entry.kind === 'sign' ? getRequestHeader('Authorization') : undefined);
   if (entry.kind === 'vehicle') {
     const r = await sb.rpc('vehicle_chat_get', { _secret: entry.access });
     if (r.error || !r.data) throw new Error('Chat expired. Please scan again');

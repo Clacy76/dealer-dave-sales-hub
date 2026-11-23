@@ -2,7 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { createClient } from '@supabase/supabase-js';
 import { getRequestHeader } from '@tanstack/react-start/server';
 import type { Database } from '@/integrations/supabase/types';
-import { QR_SIGN_BINDING_READY, QR_VERIFICATION_PENDING, requireQrVerifiedContract, verifiedShopper } from './qr-entry';
+import { HILINE_WEBSITE_BINDING_READY, QR_SIGN_BINDING_READY, QR_VERIFICATION_PENDING, requireQrVerifiedContract, verifiedShopper } from './qr-entry';
 
 export async function requireVerifiedShopper(sb: SupabaseClient<Database>) {
   const { data, error } = await sb.auth.getUser();
@@ -36,7 +36,7 @@ export const bindingRpc = (sb: SupabaseClient<Database>) => (sb.rpc as unknown a
  * Sign (showroom/website) chats: verified identity, then — for every secret-based call — the database confirms
  * as THIS caller that the chat is bound to their account. Runs before any legacy secret RPC, read or AI.
  */
-export async function requireSignShopper(sb: SupabaseClient<Database>, secret: string | null, ready = QR_SIGN_BINDING_READY) {
+export async function requireSignShopper(sb: SupabaseClient<Database>, secret: string | null, ready = QR_SIGN_BINDING_READY || HILINE_WEBSITE_BINDING_READY) {
   const user = await requireVerifiedShopper(sb);
   if (!ready) throw new Error(QR_VERIFICATION_PENDING);
   if (secret === null) return user;
@@ -58,6 +58,8 @@ export async function requireSignShopperRequest(secret: string) {
  */
 export async function requireWebsiteGuest(token: string, secret: string | null) {
   const { WEBSITE_EMBEDS } = await import('@/lib/dave/website-embed');
+  const { HILINE_EMBED_SIGN } = await import('@/lib/dave/website-embed');
+  if (token === HILINE_EMBED_SIGN) throw new Error('Hi Line website chat requires verified email and contact phone');
   if (!WEBSITE_EMBEDS.some(e => e.sign === token)) throw new Error('Guest chat is not available here');
   if (secret === null) return;
   if (!/^[a-f0-9]{64}$/.test(secret)) throw new Error('Chat access expired or invalid');
