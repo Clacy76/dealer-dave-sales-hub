@@ -51,3 +51,29 @@ export async function requireSignShopperRequest(secret: string) {
   const sb=createClient<Database>(url,key,{auth:{persistSession:false,autoRefreshToken:false},global:{headers:{Authorization:authorization}}});
   return requireSignShopper(sb, secret);
 }
+
+/**
+ * Owner-directed Nov 23 rollback: anonymous guest shopping ONLY for reviewed website-embed signs, on the existing
+ * public showroom RPCs (sign/dealer scope, hourly/turn limits, consented submission). Grants no verified access.
+ */
+export async function requireWebsiteGuest(token: string, secret: string | null) {
+  const { WEBSITE_EMBEDS } = await import('@/lib/dave/website-embed');
+  if (!WEBSITE_EMBEDS.some(e => e.sign === token)) throw new Error('Guest chat is not available here');
+  if (secret === null) return;
+  if (!/^[a-f0-9]{64}$/.test(secret)) throw new Error('Chat access expired or invalid');
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(secret));
+  const hash = [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, '0')).join('');
+  const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+  const sign = await supabaseAdmin.from('signage_signs').select('id').eq('token', token).maybeSingle();
+  const chat = sign.data ? await supabaseAdmin.from('dave_qr_chats').select('id').eq('secret_hash', hash).eq('sign_id', sign.data.id).gt('expires_at', new Date().toISOString()).is('revoked_at', null).maybeSingle() : null;
+  if (!chat?.data) throw new Error('Chat access expired or invalid');
+}
+/** Guest (website sign) or verified account-bound sign access; bearer is read from the request when present. */
+export async function requireSignAccess(secret: string | null, guest: string | undefined) {
+  if (guest) return requireWebsiteGuest(guest, secret);
+  const authorization = getRequestHeader('Authorization');
+  const url=process.env['SUPABASE_URL'],key=process.env['SUPABASE_PUBLISHABLE_KEY'];
+  if(!authorization?.startsWith('Bearer ')||!url||!key)throw new Error('Verify your email before chatting');
+  const sb=createClient<Database>(url,key,{auth:{persistSession:false,autoRefreshToken:false},global:{headers:{Authorization:authorization}}});
+  await requireSignShopper(sb, secret);
+}
