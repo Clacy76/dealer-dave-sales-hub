@@ -33,4 +33,9 @@ describe('QR welcome admission and public photo boundaries', () => {
     expect(screen.queryByRole('img')).toBeNull();
     expect(screen.queryByLabelText('Your scanned vehicle')).toBeNull();
   });
+  it('offers only the fixed dealer website as return, never a URL-supplied one, while chat stays gated', () => {
+    render(<QrShopperEntry entry={{ kind: 'sign', token: '8024f169ea109987e14907f0eb65a5a2', source: 'website' }} dealer="Hi Line Motors" vehicle="Showroom" returnSite={{ label: 'Hi Line Motors', url: 'https://www.hilinemotorsinc.com' }}><div data-testid="chat" /></QrShopperEntry>);
+    expect(screen.getByText('Back to Hi Line Motors website').closest('a')?.getAttribute('href')).toBe('https://www.hilinemotorsinc.com');
+    expect(screen.queryByTestId('chat')).toBeNull();
+  });
 });

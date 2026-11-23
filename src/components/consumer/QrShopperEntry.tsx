@@ -16,7 +16,7 @@ import { ChatDeliveryChoice } from './ChatDeliveryChoice';
 import { rememberQrReturn } from '@/lib/consumer/qr-return';
 
 /** Mounts no chat, prompt, inventory session or microphone until identity AND DB readiness are verified. */
-export function QrShopperEntry({ entry, dealer, vehicle, photo, children }: { entry: QrEntry; dealer: string; vehicle: string; photo?: string; children: ReactNode }) {
+export function QrShopperEntry({ entry, dealer, vehicle, photo, returnSite, children }: { entry: QrEntry; dealer: string; vehicle: string; photo?: string; returnSite?: { label: string; url: string }; children: ReactNode }) {
   const { user, loading } = useAuth();
   const check = useServerFn(qrShopperIdentity);
   const identity = useQuery({ queryKey: ['qr-verified-identity', user?.id], queryFn: () => check(), enabled: !loading && !!user, retry: false, staleTime: 0, refetchOnWindowFocus: true });
@@ -77,6 +77,7 @@ export function QrShopperEntry({ entry, dealer, vehicle, photo, children }: { en
           {!name.trim() && <label className="mt-4 block text-sm font-medium">Name<Input autoComplete="name" maxLength={80} value={name} onChange={event => setName(event.target.value)} /></label>}
           <Button asChild className="mt-5 min-h-12 w-full"><Link to="/my-chats" search={{ returnTo: path }}><MessageSquare />My Chats<ArrowRight /></Link></Button>
           <p className="mt-2 text-xs text-muted-foreground">View conversations already linked to your account.</p>
+          {returnSite && <Button asChild variant="outline" className="mt-3 min-h-12 w-full"><a href={returnSite.url} target="_top" rel="noopener">Back to {returnSite.label} website</a></Button>}
         </div> : <div>
           <p className="mb-3 flex items-center gap-2 text-xs font-semibold text-primary"><ShieldCheck className="size-4" />A private link to your conversations</p>
           <h2 className="font-display text-2xl font-bold">Let’s get acquainted.</h2>
@@ -85,7 +86,7 @@ export function QrShopperEntry({ entry, dealer, vehicle, photo, children }: { en
             <label className="block text-sm font-medium">Name<Input className="mt-1.5 h-11" autoComplete="name" required maxLength={80} value={name} onChange={event => setName(event.target.value)} /></label>
             <label className="block text-sm font-medium">Email<Input className="mt-1.5 h-11" type="email" autoComplete="email" required maxLength={200} value={email} onChange={event => setEmail(event.target.value)} /></label>
             <Button type="submit" className="min-h-12 w-full" disabled={busy || sent}><Mail className="size-4" />{busy ? 'Sending verification…' : sent ? 'Verification link sent' : 'Email verification link'}{!busy && !sent && <ArrowRight />}</Button>
-            {sent && <p role="status" className="text-sm">Check your email to return here. No chat has started.</p>}
+            {sent && <p role="status" className="text-sm">{returnSite ? `Check your email. The link opens in a separate DealerIQ tab; you can then return to the ${returnSite.label} website. No chat has started.` : 'Check your email to return here. No chat has started.'}</p>}
             {identity.error && <p role="alert" className="text-sm text-destructive">Please verify your email again to continue.</p>}
             {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
           </form>
