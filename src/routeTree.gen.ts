@@ -85,6 +85,8 @@ import { Route as ApiPublicRenquestCapabilitiesRouteImport } from './routes/api/
 import { Route as ApiPublicRenquestStatusRouteImport } from './routes/api/public/renquest/status'
 import { Route as ApiPublicStipsUploadRouteImport } from './routes/api/public/stips/upload'
 import { Route as ApiPublicWebsiteChatOpenRouteImport } from './routes/api/public/website-chat/open'
+import { Route as LovableEmailAuthPreviewRouteImport } from './routes/lovable/email/auth/preview'
+import { Route as LovableEmailAuthWebhookRouteImport } from './routes/lovable/email/auth/webhook'
 import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
 import { Route as AuthenticatedCDealershipIdMModuleRouteImport } from './routes/_authenticated/c.$dealershipId.m.$module'
 import { Route as AuthenticatedDDealershipIdDealsIndexRouteImport } from './routes/_authenticated/d.$dealershipId.deals.index'
@@ -529,6 +531,16 @@ const ApiPublicWebsiteChatOpenRoute =
     path: '/api/public/website-chat/open',
     getParentRoute: () => rootRouteImport,
   } as any)
+const LovableEmailAuthPreviewRoute = LovableEmailAuthPreviewRouteImport.update({
+  id: '/lovable/email/auth/preview',
+  path: '/lovable/email/auth/preview',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LovableEmailAuthWebhookRoute = LovableEmailAuthWebhookRouteImport.update({
+  id: '/lovable/email/auth/webhook',
+  path: '/lovable/email/auth/webhook',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LovableEmailTransactionalPreviewRoute =
   LovableEmailTransactionalPreviewRouteImport.update({
     id: '/lovable/email/transactional/preview',
@@ -706,6 +718,8 @@ export interface FileRoutesByFullPath {
   '/api/public/renquest/status': typeof ApiPublicRenquestStatusRoute
   '/api/public/stips/upload': typeof ApiPublicStipsUploadRoute
   '/api/public/website-chat/open': typeof ApiPublicWebsiteChatOpenRoute
+  '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
+  '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
   '/c/$dealershipId/': typeof AuthenticatedCDealershipIdIndexRoute
   '/d/$dealershipId/': typeof AuthenticatedDDealershipIdIndexRoute
@@ -798,6 +812,8 @@ export interface FileRoutesByTo {
   '/api/public/renquest/status': typeof ApiPublicRenquestStatusRoute
   '/api/public/stips/upload': typeof ApiPublicStipsUploadRoute
   '/api/public/website-chat/open': typeof ApiPublicWebsiteChatOpenRoute
+  '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
+  '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
   '/c/$dealershipId': typeof AuthenticatedCDealershipIdIndexRoute
   '/d/$dealershipId': typeof AuthenticatedDDealershipIdIndexRoute
@@ -894,6 +910,8 @@ export interface FileRoutesById {
   '/api/public/renquest/status': typeof ApiPublicRenquestStatusRoute
   '/api/public/stips/upload': typeof ApiPublicStipsUploadRoute
   '/api/public/website-chat/open': typeof ApiPublicWebsiteChatOpenRoute
+  '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
+  '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
   '/_authenticated/c/$dealershipId/': typeof AuthenticatedCDealershipIdIndexRoute
   '/_authenticated/d/$dealershipId/': typeof AuthenticatedDDealershipIdIndexRoute
@@ -990,6 +1008,8 @@ export interface FileRouteTypes {
     | '/api/public/renquest/status'
     | '/api/public/stips/upload'
     | '/api/public/website-chat/open'
+    | '/lovable/email/auth/preview'
+    | '/lovable/email/auth/webhook'
     | '/lovable/email/transactional/preview'
     | '/c/$dealershipId/'
     | '/d/$dealershipId/'
@@ -1082,6 +1102,8 @@ export interface FileRouteTypes {
     | '/api/public/renquest/status'
     | '/api/public/stips/upload'
     | '/api/public/website-chat/open'
+    | '/lovable/email/auth/preview'
+    | '/lovable/email/auth/webhook'
     | '/lovable/email/transactional/preview'
     | '/c/$dealershipId'
     | '/d/$dealershipId'
@@ -1177,6 +1199,8 @@ export interface FileRouteTypes {
     | '/api/public/renquest/status'
     | '/api/public/stips/upload'
     | '/api/public/website-chat/open'
+    | '/lovable/email/auth/preview'
+    | '/lovable/email/auth/webhook'
     | '/lovable/email/transactional/preview'
     | '/_authenticated/c/$dealershipId/'
     | '/_authenticated/d/$dealershipId/'
@@ -1227,6 +1251,8 @@ export interface RootRouteChildren {
   ApiPublicRenquestStatusRoute: typeof ApiPublicRenquestStatusRoute
   ApiPublicStipsUploadRoute: typeof ApiPublicStipsUploadRoute
   ApiPublicWebsiteChatOpenRoute: typeof ApiPublicWebsiteChatOpenRoute
+  LovableEmailAuthPreviewRoute: typeof LovableEmailAuthPreviewRoute
+  LovableEmailAuthWebhookRoute: typeof LovableEmailAuthWebhookRoute
   LovableEmailTransactionalPreviewRoute: typeof LovableEmailTransactionalPreviewRoute
   ApiPublicPhotosHilineBytesRoute: typeof ApiPublicPhotosHilineBytesRoute
   ApiPublicPhotosHilineJobsRoute: typeof ApiPublicPhotosHilineJobsRoute
@@ -1768,6 +1794,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicWebsiteChatOpenRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/lovable/email/auth/preview': {
+      id: '/lovable/email/auth/preview'
+      path: '/lovable/email/auth/preview'
+      fullPath: '/lovable/email/auth/preview'
+      preLoaderRoute: typeof LovableEmailAuthPreviewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/lovable/email/auth/webhook': {
+      id: '/lovable/email/auth/webhook'
+      path: '/lovable/email/auth/webhook'
+      fullPath: '/lovable/email/auth/webhook'
+      preLoaderRoute: typeof LovableEmailAuthWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/lovable/email/transactional/preview': {
       id: '/lovable/email/transactional/preview'
       path: '/lovable/email/transactional/preview'
@@ -2115,6 +2155,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicRenquestStatusRoute: ApiPublicRenquestStatusRoute,
   ApiPublicStipsUploadRoute: ApiPublicStipsUploadRoute,
   ApiPublicWebsiteChatOpenRoute: ApiPublicWebsiteChatOpenRoute,
+  LovableEmailAuthPreviewRoute: LovableEmailAuthPreviewRoute,
+  LovableEmailAuthWebhookRoute: LovableEmailAuthWebhookRoute,
   LovableEmailTransactionalPreviewRoute: LovableEmailTransactionalPreviewRoute,
   ApiPublicPhotosHilineBytesRoute: ApiPublicPhotosHilineBytesRoute,
   ApiPublicPhotosHilineJobsRoute: ApiPublicPhotosHilineJobsRoute,
