@@ -19,8 +19,8 @@ import { rememberQrReturn } from '@/lib/consumer/qr-return';
 export function QrShopperEntry({ entry, dealer, vehicle, photo, returnSite, children }: { entry: QrEntry; dealer: string; vehicle: string; photo?: string; returnSite?: { label: string; url: string }; children: ReactNode }) {
   const { user, loading } = useAuth();
   const check = useServerFn(qrShopperIdentity);
-  const identity = useQuery({ queryKey: ['qr-verified-identity', user?.id], queryFn: () => check(), enabled: !loading && !!user, retry: false, staleTime: 0, refetchOnWindowFocus: true });
-  const [name, setName] = useState(''), [email, setEmail] = useState(''), [sent, setSent] = useState(false), [busy, setBusy] = useState(false), [error, setError] = useState('');
+  const identity = useQuery({ queryKey: ['qr-verified-identity', user?.id, entry.kind], queryFn: () => check({ data: { kind: entry.kind } }), enabled: !loading && !!user, retry: false, staleTime: 0, refetchOnWindowFocus: true });
+  const [name, setName] = useState(''), [email, setEmail] = useState(''), [sent, setSent] = useState(false), [busy, setBusy] = useState(false), [error, setError] = useState(''), [code, setCode] = useState('');
   const path = qrEntryPath(entry);
   useEffect(() => { rememberQrReturn(entry, dealer, vehicle); }, [path, dealer, vehicle]);
   useEffect(() => {
@@ -39,6 +39,18 @@ export function QrShopperEntry({ entry, dealer, vehicle, photo, returnSite, chil
       if (authError) throw new Error('We could not send verification. Please try again later.');
       setSent(true);
     } catch (reason) { setError(reason instanceof Error ? reason.message : 'Verification is unavailable. Please try again.'); }
+    finally { setBusy(false); }
+  }
+  /** Same-window verification: works inside the dealer website frame, no new tab or cross-site storage hand-off. */
+  async function confirmCode(event: React.FormEvent) {
+    event.preventDefault(); setBusy(true); setError('');
+    try {
+      const token = code.replace(/\s/g, '');
+      if (!/^\d{6,10}$/.test(token)) throw new Error('Enter the numeric code from your email');
+      const { error: authError } = await supabase.auth.verifyOtp({ email: email.trim(), token, type: 'email' });
+      if (authError) throw new Error('That code is incorrect or expired. Check the newest email, or send a new code.');
+      setCode('');
+    } catch (reason) { setError(reason instanceof Error ? reason.message : 'Verification failed. Please try again.'); }
     finally { setBusy(false); }
   }
   if (user && identity.data?.id === user.id && identity.data.ready && name.trim()) return <div key={`${user.id}:${entry.kind}:${entry.token}`}><div className="mx-auto max-w-xl px-4"><ChatDeliveryChoice scope={`${user.id}:${entry.kind}:${entry.token}`} draftScope={`${entry.kind}:${entry.token}`} /></div>{children}</div>;
@@ -85,11 +97,16 @@ export function QrShopperEntry({ entry, dealer, vehicle, photo, returnSite, chil
           <form onSubmit={verify} className="mt-5 space-y-4">
             <label className="block text-sm font-medium">Name<Input className="mt-1.5 h-11" autoComplete="name" required maxLength={80} value={name} onChange={event => setName(event.target.value)} /></label>
             <label className="block text-sm font-medium">Email<Input className="mt-1.5 h-11" type="email" autoComplete="email" required maxLength={200} value={email} onChange={event => setEmail(event.target.value)} /></label>
-            <Button type="submit" className="min-h-12 w-full" disabled={busy || sent}><Mail className="size-4" />{busy ? 'Sending verification…' : sent ? 'Verification link sent' : 'Email verification link'}{!busy && !sent && <ArrowRight />}</Button>
-            {sent && <p role="status" className="text-sm">{returnSite ? `Check your email. The link opens in a separate DealerIQ tab; you can then return to the ${returnSite.label} website. No chat has started.` : 'Check your email to return here. No chat has started.'}</p>}
+            <Button type="submit" className="min-h-12 w-full" disabled={busy || sent}><Mail className="size-4" />{busy ? 'Sending verification…' : sent ? 'Code sent' : 'Email me a code'}{!busy && !sent && <ArrowRight />}</Button>
+            {sent && <p role="status" className="text-sm">Check your email. Enter the code here to keep chatting on this page{returnSite ? ` inside the ${returnSite.label} website` : ''}. No chat has started.</p>}
             {identity.error && <p role="alert" className="text-sm text-destructive">Please verify your email again to continue.</p>}
             {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
           </form>
+          {sent && <form onSubmit={confirmCode} className="mt-4 space-y-3" aria-label="Enter verification code">
+            <label className="block text-sm font-medium">Verification code<Input className="mt-1.5 h-11 tracking-widest" inputMode="numeric" autoComplete="one-time-code" maxLength={12} required value={code} onChange={event => setCode(event.target.value)} /></label>
+            <Button type="submit" className="min-h-12 w-full" disabled={busy}><ShieldCheck className="size-4" />{busy ? 'Checking code…' : 'Verify and start'}</Button>
+            <button type="button" className="w-full text-sm underline" disabled={busy} onClick={() => { setSent(false); setCode(''); setError(''); }}>Send a new code</button>
+          </form>}
         </div>}
         <div className="mt-5 border-t border-border pt-4">
           <p className="text-xs leading-relaxed text-muted-foreground">D.A.I.V.E. is AI. Your name, verified email and saved messages can be reviewed by authorized {dealer} staff, including during chat. No microphone recordings are stored.</p>

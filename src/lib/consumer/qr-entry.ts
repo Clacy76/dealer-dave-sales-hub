@@ -14,6 +14,9 @@ export function verifiedShopper(user: { id: string; email?: string; email_confir
   return !!user?.id && !!user.email && !!user.email_confirmed_at && user.is_anonymous !== true;
 }
 export const QR_VERIFIED_CONTRACT_READY: boolean = false;
+/** Showroom/website sign chats bound to the verified account (docs/remediation/10). Flip only after that SQL is applied and re-tested. */
+export const QR_SIGN_BINDING_READY: boolean = false;
+export const entryReady = (kind: QrEntry['kind'], signReady = QR_SIGN_BINDING_READY) => kind === 'sign' ? signReady : QR_VERIFIED_CONTRACT_READY;
 export const QR_VERIFICATION_PENDING = 'Verified dealership chat setup is pending. You can still open My Chats or install D.A.I.V.E.';
 /** Never enable from a browser setting or secret. Isolated database enforcement must pass first. */
 export function requireQrVerifiedContract() {

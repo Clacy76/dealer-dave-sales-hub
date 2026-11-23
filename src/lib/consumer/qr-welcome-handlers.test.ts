@@ -3,7 +3,7 @@ const m = vi.hoisted(() => ({ rpc: vi.fn(), facts: vi.fn(), greeting: vi.fn(), a
 vi.mock('@tanstack/react-start', () => ({ createServerFn: () => { let validate = (d: unknown) => d; const b = { middleware: () => b, inputValidator: (fn: (d: unknown) => unknown) => { validate = fn; return b; }, handler: (fn: (a: unknown) => unknown) => (a: { data: unknown; context: unknown }) => fn({ ...a, data: validate(a.data) }) }; return b; } }));
 vi.mock('@/integrations/supabase/auth-middleware', () => ({ requireSupabaseAuth: {} }));
 // Startup fixtures only; unmocked fail-closed direct handlers are covered by qr-entry-handlers.test.ts.
-vi.mock('@/lib/consumer/qr-entry.server', () => ({ requireQrShopper: m.admit }));
+vi.mock('@/lib/consumer/qr-entry.server', () => ({ requireQrShopper: m.admit, requireSignShopper: m.admit, bindingRpc: () => m.rpc }));
 vi.mock('@supabase/supabase-js', () => ({ createClient: () => ({ rpc: m.rpc }) }));
 vi.mock('@/lib/qr/vehicle-facts.server', () => ({ qrVehicleFacts: m.facts }));
 vi.mock('./qr-welcome', async original => ({ ...await original<object>(), shopperGreeting: m.greeting }));
@@ -23,9 +23,13 @@ describe('actual startup handlers use authorized resolved context, no duplicate 
   });
   it.each(['qr', 'website'])('showroom %s startup uses resolved dealer/persona without claiming a vehicle', async entry => {
     m.rpc.mockResolvedValue({ error: null, data: { secret: 'fixture', context: { dealer: 'Hi Line Motors', assistant: 'Configured Guide' }, messages: [{role:'dave',body:'legacy'}] } });
-    const result = await (qrChatStart as unknown as H)({ data: { token: sign, entry, vehicle: 'invented' }, context });
+    const result = await (qrChatStart as unknown as H)({ data: { token: sign, entry, vehicle: vehicle }, context });
+    expect(m.rpc).toHaveBeenCalledWith('dave_qr_start_verified', { _sign_token: sign, _entry: entry, _vehicle_token: vehicle }); expect(m.admit).toHaveBeenCalledWith(context.supabase, null);
     expect(m.greeting).toHaveBeenCalledExactlyOnceWith({ dealer: 'Hi Line Motors', assistant: 'Configured Guide', source: entry });
     expect(result.messages).toEqual([{role:'dave',body:'fixture-opening'}]); expect(m.facts).not.toHaveBeenCalled();
+  });
+  it('rejects a non-token vehicle claim before the database', async () => {
+    await expect(async () => (qrChatStart as unknown as H)({ data: { token: sign, entry: 'website', vehicle: 'invented' }, context })).rejects.toThrow(); expect(m.rpc).not.toHaveBeenCalled();
   });
   it('never replaces or repeats a returning transcript greeting', async () => {
     const messages = [{role:'dave',body:'original'},{role:'customer',body:'question'},{role:'dave',body:'answer'}];
