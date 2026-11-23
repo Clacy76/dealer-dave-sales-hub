@@ -4,7 +4,7 @@ import {requireSupabaseAuth} from '@/integrations/supabase/auth-middleware';
 import {assertCorporateAccess} from '@/lib/admin/access';
 import {bySource,summarize,type ChatRow} from './website-chat';
 import {WEBSITE_CHAT_OPENS_ENABLED} from '@/lib/release-gates';
-import {summarizeOpens,type OpenDay} from './website-chat-opens';
+import {summarizeOpens,type OpenEvent} from './website-chat-opens';
 
 const input=z.object({scope:z.enum(['platform','dealer']),dealershipId:z.string().uuid().nullable(),from:z.string().date(),to:z.string().date()});
 
@@ -32,10 +32,9 @@ export const websiteChatAnalytics=createServerFn({method:'POST'}).middleware([re
   // Opens are a separate launcher metric; before activation nothing exists and nothing is backfilled.
   let opens:{active:false}|{active:true;opens:number;withVehicle:number}={active:false};
   if(WEBSITE_CHAT_OPENS_ENABLED){
-    const from=a.from as unknown as (t:string)=>{select:(c:string)=>{gte:(k:string,v:string)=>{lte:(k:string,v:string)=>{eq:(k:string,v:string)=>Promise<{data:OpenDay[]|null;error:unknown}>}&PromiseLike<{data:OpenDay[]|null;error:unknown}>}}};
-    const base=from.call(a,'website_chat_open_daily').select('day,opens,opens_with_vehicle').gte('day',data.from).lte('day',data.to);
-    const res=data.dealershipId?await base.eq('dealership_id',data.dealershipId):await base;
-    if(res.error)throw new Error('Opens read unavailable');opens={active:true,...summarizeOpens(res.data??[])};
+    const ev=a.from('signage_scans').select('has_vehicle' as 'id').eq('entry' as 'campaign','website_open').gte('scanned_at',`${data.from}T00:00:00Z`).lt('scanned_at',end.toISOString()).limit(50000);
+    const res=data.dealershipId?await ev.eq('dealership_id',data.dealershipId):await ev;
+    if(res.error)throw new Error('Opens read unavailable');opens={active:true,...summarizeOpens((res.data??[]) as unknown as OpenEvent[])};
   }
   return {opens,total:summarize(rows),sources:bySource(rows),dealers,capped:rows.length>=5000};
 });

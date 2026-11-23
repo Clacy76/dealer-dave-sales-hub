@@ -7,7 +7,7 @@ export const Route=createFileRoute('/api/public/website-chat/open')({server:{han
   POST:({request})=>handleOpen(request,{enabled:WEBSITE_CHAT_OPENS_ENABLED,record:async a=>{
     const {supabaseAdmin}=await import('@/integrations/supabase/client.server');
     const rpc=supabaseAdmin.rpc as unknown as (fn:string,args:Record<string,unknown>)=>Promise<{data:unknown;error:unknown}>;
-    const {data,error}=await rpc('record_website_chat_open',{_dealer:a.dealer,_origin:a.origin,_visit:a.visit,_with_vehicle:a.vehicle});
+    const {data,error}=await rpc('record_website_chat_open',{_dealer:a.dealer,_sign_token:a.sign,_visit:a.visit,_with_vehicle:a.vehicle});
     if(error)throw new Error('record failed');return data as OpenResult;
   }}),
 }}});
