@@ -631,6 +631,20 @@
       "when": 1795467577810,
       "tag": "0089_hiline_verified_website_chat",
       "breakpoints": true
+    },
+    {
+      "idx": 90,
+      "version": "7",
+      "when": 1795547931174,
+      "tag": "0090_dealeriq_sales_crm",
+      "breakpoints": true
+    },
+    {
+      "idx": 91,
+      "version": "7",
+      "when": 1795548285571,
+      "tag": "0091_dealeriq_sales_tighten_grants",
+      "breakpoints": true
     }
   ]
 }

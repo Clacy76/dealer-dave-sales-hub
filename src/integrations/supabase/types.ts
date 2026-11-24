@@ -1845,6 +1845,258 @@ export type Database = {
           },
         ]
       }
+      diq_sales_activities: {
+        Row: {
+          author_id: string
+          body: string | null
+          call_result: string | null
+          created_at: string
+          follow_up_at: string | null
+          id: string
+          kind: string
+          prospect_id: string
+        }
+        Insert: {
+          author_id: string
+          body?: string | null
+          call_result?: string | null
+          created_at?: string
+          follow_up_at?: string | null
+          id?: string
+          kind: string
+          prospect_id: string
+        }
+        Update: {
+          author_id?: string
+          body?: string | null
+          call_result?: string | null
+          created_at?: string
+          follow_up_at?: string | null
+          id?: string
+          kind?: string
+          prospect_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "diq_sales_activities_prospect_id_fkey"
+            columns: ["prospect_id"]
+            isOneToOne: false
+            referencedRelation: "diq_sales_prospects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      diq_sales_appointments: {
+        Row: {
+          created_at: string
+          created_by: string
+          duration_minutes: number
+          id: string
+          kind: string
+          notes: string | null
+          prospect_id: string
+          rep_id: string
+          starts_at: string
+          status: string
+          timezone: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by: string
+          duration_minutes?: number
+          id?: string
+          kind: string
+          notes?: string | null
+          prospect_id: string
+          rep_id: string
+          starts_at: string
+          status?: string
+          timezone?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          duration_minutes?: number
+          id?: string
+          kind?: string
+          notes?: string | null
+          prospect_id?: string
+          rep_id?: string
+          starts_at?: string
+          status?: string
+          timezone?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "diq_sales_appointments_prospect_id_fkey"
+            columns: ["prospect_id"]
+            isOneToOne: false
+            referencedRelation: "diq_sales_prospects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      diq_sales_drafts: {
+        Row: {
+          author_id: string
+          body: string
+          created_at: string
+          id: string
+          prospect_id: string
+          purpose: string
+          source: string
+          subject: string
+          updated_at: string
+        }
+        Insert: {
+          author_id: string
+          body?: string
+          created_at?: string
+          id?: string
+          prospect_id: string
+          purpose: string
+          source?: string
+          subject?: string
+          updated_at?: string
+        }
+        Update: {
+          author_id?: string
+          body?: string
+          created_at?: string
+          id?: string
+          prospect_id?: string
+          purpose?: string
+          source?: string
+          subject?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "diq_sales_drafts_prospect_id_fkey"
+            columns: ["prospect_id"]
+            isOneToOne: false
+            referencedRelation: "diq_sales_prospects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      diq_sales_prospects: {
+        Row: {
+          assigned_rep: string | null
+          city: string | null
+          contact_name: string | null
+          contact_title: string | null
+          created_at: string
+          created_by: string
+          email: string | null
+          group_name: string | null
+          id: string
+          next_follow_up_at: string | null
+          phone: string | null
+          stage: string
+          state: string | null
+          store_name: string
+          updated_at: string
+        }
+        Insert: {
+          assigned_rep?: string | null
+          city?: string | null
+          contact_name?: string | null
+          contact_title?: string | null
+          created_at?: string
+          created_by: string
+          email?: string | null
+          group_name?: string | null
+          id?: string
+          next_follow_up_at?: string | null
+          phone?: string | null
+          stage?: string
+          state?: string | null
+          store_name: string
+          updated_at?: string
+        }
+        Update: {
+          assigned_rep?: string | null
+          city?: string | null
+          contact_name?: string | null
+          contact_title?: string | null
+          created_at?: string
+          created_by?: string
+          email?: string | null
+          group_name?: string | null
+          id?: string
+          next_follow_up_at?: string | null
+          phone?: string | null
+          stage?: string
+          state?: string | null
+          store_name?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      diq_sales_staff: {
+        Row: {
+          active: boolean
+          created_at: string
+          email: string
+          granted_by: string
+          role: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          active?: boolean
+          created_at?: string
+          email: string
+          granted_by: string
+          role: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          email?: string
+          granted_by?: string
+          role?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      diq_sales_staff_audit: {
+        Row: {
+          action: string
+          actor_id: string
+          created_at: string
+          id: string
+          role: string | null
+          target_email: string | null
+          target_user_id: string | null
+        }
+        Insert: {
+          action: string
+          actor_id: string
+          created_at?: string
+          id?: string
+          role?: string | null
+          target_email?: string | null
+          target_user_id?: string | null
+        }
+        Update: {
+          action?: string
+          actor_id?: string
+          created_at?: string
+          id?: string
+          role?: string | null
+          target_email?: string | null
+          target_user_id?: string | null
+        }
+        Relationships: []
+      }
       feed_daily_policies: {
         Row: {
           add_new: boolean
@@ -5937,6 +6189,29 @@ export type Database = {
         Args: { _dealership_id: string }
         Returns: boolean
       }
+      diq_sales_can_access: {
+        Args: { _prospect: string; _uid: string }
+        Returns: boolean
+      }
+      diq_sales_directory: {
+        Args: never
+        Returns: {
+          active: boolean
+          email: string
+          role: string
+          user_id: string
+        }[]
+      }
+      diq_sales_grant: {
+        Args: { _email: string; _role: string }
+        Returns: Json
+      }
+      diq_sales_is_manager: { Args: { _uid: string }; Returns: boolean }
+      diq_sales_revoke: {
+        Args: { _confirm: string; _user_id: string }
+        Returns: Json
+      }
+      diq_sales_role: { Args: { _uid: string }; Returns: string }
       find_customer_duplicate: {
         Args: { _dealership_id: string; _email: string; _phone: string }
         Returns: {

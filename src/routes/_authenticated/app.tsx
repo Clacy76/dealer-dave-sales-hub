@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useSalesAccess } from "@/components/sales/SalesShell";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -41,6 +42,7 @@ function WorkspacePicker() {
   const qc = useQueryClient();
   const memberships = useQuery(myMembershipsQuery(user?.id ?? ""));
   const admin = useQuery(isPlatformAdminQuery(user?.id ?? ""));
+  const salesAccess = useSalesAccess();
   const dashboard = useDashboardPath();
   const search = Route.useSearch();
   const prefill: SetupPrefill = parseSetupPrefill(search);
@@ -152,6 +154,11 @@ function WorkspacePicker() {
           </div>
         )}
 
+        {salesAccess.data && (
+          <Button asChild variant="outline" className="mt-6 mr-2">
+            <Link to="/sales">DealerIQ Sales</Link>
+          </Button>
+        )}
         {admin.data && (
           <Button asChild variant="outline" className="mt-6">
             <Link to="/admin">

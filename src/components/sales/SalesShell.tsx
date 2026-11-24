@@ -1,0 +1,37 @@
+import type { ReactNode } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/lib/auth";
+import { WorkspaceShell, Denied } from "@/components/WorkspaceShell";
+
+export const SALES_NAV = [
+  { to: "/sales", label: "Prospects" },
+  { to: "/sales/calendar", label: "Calendar" },
+];
+export type SalesStaff = { user_id: string; email: string; role: string; active: boolean };
+export type SalesCtx = { userId: string; role: "rep" | "manager"; staff: SalesStaff[] };
+
+/** Gate: requires an active DealerIQ Sales row (verified in the database). Dealership staff/shoppers see Denied. */
+export function useSalesAccess() {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: ["diq-sales-access", user?.id], enabled: !!user, staleTime: 60_000,
+    queryFn: async (): Promise<SalesCtx | null> => {
+      const r = await supabase.rpc("diq_sales_role", { _uid: user!.id });
+      if (r.error) throw r.error;
+      if (r.data !== "rep" && r.data !== "manager") return null;
+      const d = await supabase.rpc("diq_sales_directory");
+      if (d.error) throw d.error;
+      return { userId: user!.id, role: r.data, staff: (d.data ?? []) as SalesStaff[] };
+    },
+  });
+}
+
+export function SalesShell({ children }: { children: (ctx: SalesCtx) => ReactNode }) {
+  const access = useSalesAccess();
+  if (access.isPending) return <p className="p-10" role="status">Checking DealerIQ Sales access…</p>;
+  if (access.isError || !access.data) return <Denied message="DealerIQ Sales is for DealerIQ's internal sales team. Ask a platform administrator for access." />;
+  return <WorkspaceShell title="DealerIQ Sales" subtitle={access.data.role === "manager" ? "Sales manager" : "Sales rep"} nav={SALES_NAV}>{children(access.data)}</WorkspaceShell>;
+}
+
+export const staffName = (staff: SalesStaff[], id: string | null) => (id ? staff.find((s) => s.user_id === id)?.email ?? "Former rep" : "Unassigned");
