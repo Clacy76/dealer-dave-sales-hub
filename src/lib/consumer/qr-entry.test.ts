@@ -38,11 +38,8 @@ describe('account-bound sign chat boundary', () => {
     return { sb: { auth: { getUser: vi.fn().mockResolvedValue({ error: null, data: { user: u } }) }, rpc } as unknown as SupabaseClient<Database>, rpc };
   };
   const S = 'a'.repeat(64);
-  it('stays locked until the binding SQL is applied', async () => {
-    const { sb, rpc } = client(user);
-    await expect(requireSignShopper(sb, S)).rejects.toThrow('setup is pending');
-    expect(rpc).not.toHaveBeenCalled();
-    expect(entryReady('sign')).toBe(false);
+  it('opens printed showroom sign chat for verified shoppers', () => {
+    expect(entryReady('sign')).toBe(true);
   });
   it('rejects unverified shoppers before any chat call', async () => {
     const { sb, rpc } = client({ id: 'u', email: 'x@example.test' });

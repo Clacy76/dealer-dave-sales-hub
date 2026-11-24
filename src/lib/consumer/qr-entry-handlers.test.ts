@@ -14,13 +14,21 @@ const context={supabase:{auth:{getUser:mock.getUser}}};
 type Handler=(args:{data:unknown;context:typeof context})=>Promise<unknown>;
 beforeEach(()=>{vi.clearAllMocks();vi.stubEnv('SUPABASE_URL','https://fixture.invalid');vi.stubEnv('SUPABASE_PUBLISHABLE_KEY','fixture');mock.header.mockReturnValue('Bearer fixture');mock.getUser.mockResolvedValue({error:null,data:{user:{id:'fixture',email:'shopper@example.test',email_confirmed_at:'2026-11-21'}}});});
 afterEach(()=>{vi.unstubAllEnvs();vi.useRealTimers();});
-describe('actual QR server entry handlers are closed before legacy RPCs or paid work',()=>{
+describe('actual QR server entry handlers check verified identity before legacy RPCs or paid work',()=>{
   it.each([
-    ['showroom start',qrChatStart,{}],['showroom inventory',qrChatInventory,{}],['showroom turn',qrChatTurn,{}],['showroom submit',qrChatSubmit,{}],['showroom photo',qrChatPhoto,{}],
+    ['showroom inventory',qrChatInventory,{secret:'a'.repeat(64)}],['showroom turn',qrChatTurn,{secret:'a'.repeat(64)}],['showroom submit',qrChatSubmit,{secret:'a'.repeat(64)}],['showroom photo',qrChatPhoto,{secret:'a'.repeat(64)}],
     ['shared website inventory',shoppingSearch,{entry:{kind:'sign',access:'b'.repeat(64)}}],
-  ])('%s cannot bypass pending verified binding, even with a valid identity',async(_name,fn,data)=>{
-    await expect((fn as unknown as Handler)({data,context})).rejects.toThrow('setup is pending');
-    expect(mock.getUser).toHaveBeenCalledOnce();expect(mock.rpc).not.toHaveBeenCalled();
+  ])('%s refuses a chat secret the database says is not this verified account\u2019s',async(_name,fn,data)=>{
+    mock.rpc.mockResolvedValue({data:false,error:null});
+    await expect((fn as unknown as Handler)({data,context})).rejects.toThrow('different or expired');
+    expect(mock.rpc).toHaveBeenCalledTimes(1);expect(mock.rpc.mock.calls[0]?.[0]).toBe('dave_qr_verified_access');
+  });
+  it.each([
+    ['showroom start',qrChatStart,{token:'a'.repeat(32),entry:'qr',vehicle:null}],['showroom turn',qrChatTurn,{secret:'a'.repeat(64)}],
+  ])('%s rejects a shopper without a verified email before any chat call',async(_name,fn,data)=>{
+    mock.getUser.mockResolvedValue({error:null,data:{user:{id:'fixture',email:'shopper@example.test'}}});
+    await expect((fn as unknown as Handler)({data,context})).rejects.toThrow('Verify your email');
+    expect(mock.rpc).not.toHaveBeenCalled();
   });
   it('rejects an unverified identity before a direct vehicle start',async()=>{
     mock.getUser.mockResolvedValue({error:null,data:{user:{id:'fixture',email:'shopper@example.test'}}});
@@ -40,11 +48,10 @@ describe('actual QR server entry handlers are closed before legacy RPCs or paid 
     await expect((vehicleChatStart as unknown as Handler)({data:{token:'478afec8180147ba',lang:'en'},context})).rejects.toThrow();
     expect(mock.getUser).toHaveBeenCalledOnce();expect(mock.rpc).toHaveBeenCalledWith('vehicle_chat_start',{_token:'478afec8180147ba',_lang:'en'});
   });
-  it('rejects a stolen session/token under every account rather than attaching anonymous history',async()=>{
-    for(const kind of ['sign']){
-      await expect((shoppingSearch as unknown as Handler)({data:{entry:{kind,access:'c'.repeat(64)},selected:'478afec8180147ba'},context})).rejects.toThrow('setup is pending');
-    }
-    expect(mock.rpc).not.toHaveBeenCalled();
+  it('rejects a stolen showroom session token under another account rather than attaching anonymous history',async()=>{
+    mock.rpc.mockResolvedValue({data:false,error:null});
+    await expect((shoppingSearch as unknown as Handler)({data:{entry:{kind:'sign',access:'c'.repeat(64)},selected:'478afec8180147ba'},context})).rejects.toThrow('different or expired');
+    expect(mock.rpc.mock.calls.every(c=>c[0]==='dave_qr_verified_access')).toBe(true);
   });
   it('rejects a direct voice handshake without configured credentials before any session read or gateway call',async()=>{
     vi.useFakeTimers();let receive:((data:unknown)=>void)|undefined;const sent:string[]=[];const tasks:Promise<unknown>[]=[];
