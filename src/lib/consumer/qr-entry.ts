@@ -15,8 +15,8 @@ export function verifiedShopper(user: { id: string; email?: string; email_confir
 }
 /** Owner-directed Nov 24: vehicle QR chat opens for server-verified email shoppers on the existing hashed-secret vehicle_chat RPCs. */
 export const QR_VERIFIED_CONTRACT_READY: boolean = true;
-/** Showroom sign chats bound to the verified account; binding SQL 10 is applied (migration 0089). */
-export const QR_SIGN_BINDING_READY: boolean = true;
+/** Showroom/website sign chats bound to the verified account (docs/remediation/10). Flip only after that SQL is applied and re-tested. */
+export const QR_SIGN_BINDING_READY: boolean = false;
 /** Website-only release gate: requires proposals 10 + 11 and the reviewed typed-code email template. */
 export const HILINE_WEBSITE_BINDING_READY: boolean = true;
 export const entryReady = (kind: QrEntry['kind'], signReady = QR_SIGN_BINDING_READY, website = false) => kind === 'sign' ? website ? HILINE_WEBSITE_BINDING_READY : signReady : QR_VERIFIED_CONTRACT_READY;
