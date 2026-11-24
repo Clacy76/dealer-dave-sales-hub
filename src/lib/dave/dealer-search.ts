@@ -4,14 +4,14 @@ export const emptyCriteria:DealerCriteria={text:'',condition:'',maxPrice:null,ma
 /** Extract explicit search constraints only; never invent a customer's budget or trade value. */
 export function criteriaFromMessage(message:string,previous:DealerCriteria=emptyCriteria):DealerCriteria{
  const p={...previous};const m=message.toLowerCase();
- const price=m.match(/(?:under|below|up to|budget(?: is| of)?)\s*\$?\s*(\d[\d,]*(?:\.\d+)?)\s*(k)?\b/);
- if(price?.[1]&&!/^\s*(miles|mi)\b/.test(m.slice((price.index??0)+price[0].length)))p.maxPrice=Math.round(Number(price[1].replace(/,/g,''))*(price[2]?1000:1));
- const miles=m.match(/(?:under|below|less than)\s*(\d[\d,]*)\s*(k)?\s*(?:miles|mi)/);
+ const price=m.match(/(?:under|below|up to|budget(?: is| of)?|menos de|por debajo de|hasta|m[aá]ximo(?: de)?|presupuesto(?: es)?(?: de)?)\s*\$?\s*(\d[\d,]*(?:\.\d+)?)\s*(k)?\b/);
+ if(price?.[1]&&!/^\s*(miles|mi)\b/.test(m.slice((price.index??0)+price[0].length).replace(/^\s*k?\s*millas/,' miles')))p.maxPrice=Math.round(Number(price[1].replace(/,/g,''))*(price[2]?1000:1));
+ const miles=m.match(/(?:under|below|less than|menos de|por debajo de)\s*(\d[\d,]*)\s*(k)?\s*(?:miles|mi|millas)/);
  if(miles?.[1])p.maxMileage=Number(miles[1].replace(/,/g,''))*(miles[2]?1000:1);
- if(/\bnew\b/.test(m))p.condition='new';else if(/\bused\b/.test(m))p.condition='used';else if(/\b(cpo|certified)\b/.test(m))p.condition='cpo';
+ if(/\b(?:new|nuevo|nueva)\b/.test(m))p.condition='new';else if(/\b(?:used|usado|usada|seminuevo|seminueva)\b/.test(m))p.condition='used';else if(/\b(cpo|certified)\b/.test(m))p.condition='cpo';
  if(/\b(aged|long.days|oldest stock)\b/.test(m))p.sort='aged';
- const words=message.match(/\b(?:toyota|honda|ford|chevrolet|nissan|hyundai|kia|jeep|ram|gmc|subaru|mazda|volkswagen|bmw|mercedes|audi|lexus|tesla|suv|sedan|truck|awd|4wd|hybrid|electric|accord|civic|camry|corolla|rav4|cr-v|f-150)\b/gi);
- if(words?.length)p.text=[...new Set(words.map(w=>w.toLowerCase()))].join(' ');
+ const words=message.match(/\b(?:toyota|honda|ford|chevrolet|nissan|hyundai|kia|jeep|ram|gmc|subaru|mazda|volkswagen|bmw|mercedes|audi|lexus|tesla|suv|sedan|sedán|truck|troca|pickup|awd|4wd|hybrid|electric|accord|civic|camry|corolla|rav4|cr-v|f-150)\b/gi);
+ if(words?.length)p.text=[...new Set(words.map(w=>({'sedán':'sedan',troca:'truck',pickup:'truck'} as Record<string,string>)[w.toLowerCase()]??w.toLowerCase()))].join(' ');
  if(/\b(clear filters|start over|any vehicle)\b/.test(m))return {...emptyCriteria};
  return p;
 }

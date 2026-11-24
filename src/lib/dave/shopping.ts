@@ -30,14 +30,14 @@ export function shoppingFiltersFromMessage(message: string, previous = emptyShop
   const seats = m.match(/(?:at least|minimum|need)?\s*(\d+)\s*(?:seats|passengers|people|riders)/);
   if (seats?.[1]) f.minSeats = Number(seats[1]);
   if (/three.row|3.row/.test(m)) f.minSeats = Math.max(6, f.minSeats ?? 0);
-  const body = m.match(/\b(suv|sedan|truck|pickup|minivan|coupe|convertible|wagon)s?\b/);
+  const body = m.match(/\b(suv|sedan|truck|pickup|minivan|coupe|convertible|wagon)s?\b/) ?? m.match(/\b(sed[aá]n|troca|camioneta pickup|miniv[aá]n|cup[eé]|convertible)(?:es|s)?\b/)?.map(x => ({ 'sedán': 'sedan', sedan: 'sedan', troca: 'truck', 'camioneta pickup': 'truck', 'minivan': 'minivan', 'miniván': 'minivan', 'cupe': 'coupe', 'cupé': 'coupe', convertible: 'convertible' } as Record<string, string>)[x] ?? x) as RegExpMatchArray | undefined ?? null;
   if (/\b(?:doesn'?t|does not|don'?t) (?:have|need) to be a (?:truck|pickup)\b|\bnot a truck\b|\bno truck\b/.test(m)) f.body = '';
   else if (body?.[1] && body[1] !== f.body) { f.body = body[1] === 'pickup' ? 'truck' : body[1]; f.text = ''; } // new body style drops the old model keyword (e.g. regal)
   if (/\btow/.test(m) && /\d/.test(m) && !/(?:don'?t|no longer|not) (?:need|have) to tow|no towing/.test(m) && !f.body) { f.body = 'truck'; f.text = ''; }
-  const miles = m.match(/(?:under|below|less than)\s*(\d[\d,]*)\s*(k)?\s*(?:miles|mi)\b/);
+  const miles = m.match(/(?:under|below|less than|menos de|por debajo de)\s*(\d[\d,]*)\s*(k)?\s*(?:miles|mi|millas)\b/);
   if (miles?.[1]) f.maxMileage = Number(miles[1].replace(/,/g, '')) * (miles[2] ? 1000 : 1);
-  const price = m.match(/(?:under|below|up to|budget(?: is| of)?)\s*\$?\s*(\d[\d,]*)\s*(k)?\b(?!\s*(?:miles|mi|a month|per month|monthly))/);
-  if (price?.[1] && !miles && !/monthly|per month|payment/.test(m)) f.maxPrice = Number(price[1].replace(/,/g, '')) * (price[2] ? 1000 : 1);
+  const price = m.match(/(?:under|below|up to|budget(?: is| of)?|menos de|por debajo de|hasta|m[aá]ximo(?: de)?|presupuesto(?: es)?(?: de)?)\s*\$?\s*(\d[\d,]*)\s*(k)?\b(?!\s*(?:miles|mi|millas|a month|per month|monthly|al mes|mensual))/);
+  if (price?.[1] && !miles && !/monthly|per month|payment|al mes|mensual|pago/.test(m)) f.maxPrice = Number(price[1].replace(/,/g, '')) * (price[2] ? 1000 : 1);
   const names = m.match(/\b(buick|regal|ford|expedition|dodge|durango|jeep|wrangler|bmw|x5|mercedes|c300|toyota|honda|chevrolet|volkswagen|hybrid|electric|awd|4wd)\b/g);
   if (names?.length) f.text = [...new Set(names)].join(' ');
   const color = m.match(/\b(red|blue|black|white|silver|gray|grey|green|yellow)\b/);

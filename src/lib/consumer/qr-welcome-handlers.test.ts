@@ -27,8 +27,13 @@ describe('actual startup handlers use authorized resolved context, no duplicate 
     m.rpc.mockResolvedValue({ error: null, data: { secret: 'fixture', context: { dealer: 'Hi Line Motors', assistant: 'Configured Guide' }, messages: [{role:'dave',body:'legacy'}] } });
     const result = await (qrChatStart as unknown as H)({ data: { token: sign, entry, vehicle: vehicle, ...(entry==='website'?{contact:{name:'Pat',phone:'+12145550123',consent:true}}:{}) }, context });
     expect(m.rpc).toHaveBeenCalledWith(entry==='website'?'dave_qr_hiline_start':'dave_qr_start_verified',entry==='website'?{_vehicle_token:vehicle,_contact:{name:'Pat',phone:'+12145550123',consent:true}}:{ _sign_token: sign, _entry: entry, _vehicle_token: vehicle }); expect(m.admit).toHaveBeenCalledWith(expect.anything(), null, true);
-    expect(m.greeting).toHaveBeenCalledExactlyOnceWith({ dealer: 'Hi Line Motors', assistant: 'Configured Guide', source: entry });
+    expect(m.greeting).toHaveBeenCalledExactlyOnceWith({ dealer: 'Hi Line Motors', assistant: 'Configured Guide', source: entry }, 'en');
     expect(result.messages).toEqual([{role:'dave',body:'fixture-opening'}]); expect(m.facts).not.toHaveBeenCalled();
+  });
+  it('Hi Line website startup greets in the chosen Spanish', async () => {
+    m.rpc.mockResolvedValue({ error: null, data: { secret: 'fixture', context: { dealer: 'Hi Line Motors' }, messages: [] } });
+    await (qrChatStart as unknown as H)({ data: { token: sign, entry: 'website', language: 'es', contact:{name:'Pat',phone:'+12145550123',consent:true} }, context });
+    expect(m.greeting).toHaveBeenCalledExactlyOnceWith({ dealer: 'Hi Line Motors', source: 'website' }, 'es');
   });
   it('rejects a non-token vehicle claim before the database', async () => {
     await expect(async () => (qrChatStart as unknown as H)({ data: { token: sign, entry: 'website', vehicle: 'invented' }, context })).rejects.toThrow(); expect(m.rpc).not.toHaveBeenCalled();
