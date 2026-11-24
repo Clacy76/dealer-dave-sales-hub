@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { WorkspaceShell, Denied } from "@/components/WorkspaceShell";
+import { RequireTwoStep } from "@/components/security/RequireTwoStep";
 
 export const SALES_NAV = [
   { to: "/sales", label: "Prospects" },
@@ -27,7 +28,11 @@ export function useSalesAccess() {
   });
 }
 
-export function SalesShell({ children }: { children: (ctx: SalesCtx) => ReactNode }) {
+/** Platform admins pass the same two-step check as Corporate Admin, then the database treats them as managers. */
+export function SalesShell(props: { children: (ctx: SalesCtx) => ReactNode }) {
+  return <RequireTwoStep><SalesGate {...props} /></RequireTwoStep>;
+}
+function SalesGate({ children }: { children: (ctx: SalesCtx) => ReactNode }) {
   const access = useSalesAccess();
   if (access.isPending) return <p className="p-10" role="status">Checking DealerIQ Sales access…</p>;
   if (access.isError || !access.data) return <Denied message="DealerIQ Sales is for DealerIQ's internal sales team. Ask a platform administrator for access." />;

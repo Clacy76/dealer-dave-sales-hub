@@ -1,4 +1,4 @@
-export const ADMIN_NAV=[{to:"/super-admin",label:"Corporate Admin"},{to:"/super-admin/admins",label:"Administrator Access"},{to:"/super-admin/sales-team",label:"DealerIQ Sales Team"},{to:"/sales",label:"DealerIQ Sales CRM"},{to:"/super-admin/website-chat",label:"Website Chat Analytics"},{to:"/super-admin/renquest",label:"Command Center"},{to:"/policies",label:"Policy review"}];
+export const ADMIN_NAV=[{to:"/super-admin",label:"Corporate Admin"},{to:"/super-admin/admins",label:"Administrator Access"},{to:"/super-admin/sales-team",label:"DealerIQ Sales Team"},{to:"/sales",label:"Sales CRM"},{to:"/super-admin/website-chat",label:"Website Chat Analytics"},{to:"/super-admin/renquest",label:"Command Center"},{to:"/policies",label:"Policy review"}];
 export function grantMessage(status:string){
   switch(status){case "granted":return "Administrator access granted.";case "already_admin":return "That person is already an administrator.";case "no_verified_account":return "No verified account uses that email. Create an invite link instead.";default:return "Unexpected result.";}
 }

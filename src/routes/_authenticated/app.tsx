@@ -154,9 +154,9 @@ function WorkspacePicker() {
           </div>
         )}
 
-        {salesAccess.data && (
-          <Button asChild variant="outline" className="mt-6 mr-2">
-            <Link to="/sales">DealerIQ Sales</Link>
+        {(salesAccess.data || admin.data) && (
+          <Button asChild className="mt-6 mr-2">
+            <Link to="/sales">Sales CRM</Link>
           </Button>
         )}
         {admin.data && (
