@@ -31,19 +31,34 @@ export const PITCH_POINTS = [
   "Gives aged inventory attention so older units are presented, not forgotten.",
 ] as const;
 
+/** Internal-only call playbook (DealerIQ Calling Bible — Used Cars). Never shown to prospects or put in drafts verbatim. */
+export const CALL_PLAYBOOK = [
+  "Get the right person: the owner at an independent store; the used-car director or manager at a franchise store.",
+  "Give one hook only: a salesperson at every used car, helping shoppers choose based on their needs, available after hours.",
+  "Ask one discovery question, then tie the QR addendum / interactive guided virtual walkaround to the problem they named.",
+  "If off-brand product knowledge or aged units come up, ask for 2–3 stock numbers so Curtis can demonstrate on their own cars.",
+  "Objections: answer once, briefly, then return to the next step.",
+  "Default next step: book Curtis for a 15-minute visit — capture exact branch/rooftop, contact, pain point and stock numbers.",
+  "Direct signup only for a single independent store when the person has authority AND offer terms are approved; otherwise do not discuss signup terms.",
+  "Franchise or group pricing always goes to Curtis.",
+  "Never assume a promotion, price, guaranteed results, an integration, or that an email has an attachment.",
+] as const;
+export const SAMPLE_SHOWROOM_URL = "https://newlook.dealeriq.co/try";
+
 export type ProspectLite = { store_name: string; contact_name: string | null; group_name?: string | null; city?: string | null; state?: string | null };
 const first = (n: string | null) => (n ?? "").trim().split(/\s+/)[0] || "there";
+const sampleLine = `If it helps, here is a sample showroom (demo data, not your inventory): ${SAMPLE_SHOWROOM_URL}`;
 
 export function templateDraft(purpose: Purpose, p: ProspectLite, sender = "[Your name]"): { subject: string; body: string } {
   const hi = `Hi ${first(p.contact_name)},`;
   const sig = `\n\nThanks,\n${sender}\nDealerIQ`;
   switch (purpose) {
     case "first_outreach":
-      return { subject: `A salesperson on every car at ${p.store_name}`, body: `${hi}\n\nI work with used-car managers on getting every unit on the lot in front of shoppers, even when nobody is free to walk the lot. DealerIQ puts a salesperson on every car: shoppers scan a QR code or open the car online and get answers about that exact vehicle, 24/7. They can shop by needs and features, take a virtual walkaround, and your aged units get attention instead of sitting.\n\nWould you be open to a short call this week to see if it fits ${p.store_name}?${sig}` };
+      return { subject: `A salesperson at every used car — ${p.store_name}`, body: `${hi}\n\nDealerIQ puts a salesperson at every used car on your lot: shoppers scan the QR addendum or open the car online and get help choosing based on their needs, including after hours, with an interactive guided virtual walkaround of that exact vehicle.\n\nWould a 15-minute visit with Curtis work? If you send 2–3 stock numbers (older units or off-brand trades are ideal), he'll show it on your own cars.\n\n${sampleLine}\n[Optional, only if you have it to share: I can send our one-page flyer.]${sig}` };
     case "post_call":
-      return { subject: `Following up — DealerIQ for ${p.store_name}`, body: `${hi}\n\nThanks for taking the time to talk today. As a quick recap, DealerIQ gives every car on your lot its own salesperson that answers shoppers 24/7, lets them shop by needs and features, offers virtual walkarounds and helps aged inventory get seen.\n\n[Add what you discussed and the agreed next step.]${sig}` };
+      return { subject: `Following up — DealerIQ for ${p.store_name}`, body: `${hi}\n\nThanks for your time today. You mentioned [pain point]. That is where the QR addendum and guided virtual walkaround help: every used car gets a salesperson that helps shoppers choose based on their needs, even after hours.\n\nNext step: a 15-minute visit with Curtis at [branch] on [date/time]. If you can send 2–3 stock numbers, he'll demonstrate on those units.\n\n${sampleLine}${sig}` };
     case "demo_confirmation":
-      return { subject: `Confirming your DealerIQ demo`, body: `${hi}\n\nConfirming our DealerIQ demo on [date] at [time, timezone]. We'll walk through how a shopper talks to a specific car on your lot, searches by needs and features, and sees a virtual walkaround.\n\nIf the time no longer works, just reply and we'll find another.${sig}` };
+      return { subject: `Confirming your 15-minute DealerIQ visit`, body: `${hi}\n\nConfirming your 15-minute visit with Curtis on [date] at [time, timezone] at [branch/address]. He'll show the QR addendum and guided virtual walkaround on the stock numbers you shared: [stock numbers].\n\nIf the time no longer works, just reply and we'll find another.${sig}` };
     default:
       return { subject: "", body: `${hi}\n\n${sig.trim()}` };
   }

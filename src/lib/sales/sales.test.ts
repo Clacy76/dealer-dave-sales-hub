@@ -30,3 +30,12 @@ describe("DealerIQ Sales rules", () => {
   });
   it("builds dialable phone links", () => { expect(telHref("(214) 555-0100")).toBe("tel:2145550100"); });
 });
+import { CALL_PLAYBOOK, SAMPLE_SHOWROOM_URL } from "./sales";
+describe("Calling Bible guidance", () => {
+  const drafts = (["first_outreach", "post_call", "demo_confirmation"] as const).map((p) => templateDraft(p, { store_name: "Test Motors", contact_name: "Pat Lee" }));
+  it("defaults to a 15-minute visit with Curtis", () => { for (const d of drafts) expect(d.body).toMatch(/15-minute visit with Curtis/); });
+  it("labels the sample showroom link as demo", () => { expect(drafts[0]!.body).toContain(`${SAMPLE_SHOWROOM_URL}`); expect(drafts[0]!.body).toMatch(/sample showroom \(demo data/); });
+  it("never claims an attachment, promotion or guaranteed results", () => { for (const d of drafts) expect(d.body).not.toMatch(/attached|attachment|% off|guarantee/i); });
+  it("keeps the internal playbook out of customer drafts", () => { for (const d of drafts) for (const rule of CALL_PLAYBOOK) expect(d.body).not.toContain(rule); });
+  it("routes franchise/group pricing to Curtis", () => { expect(CALL_PLAYBOOK.some((r) => /group pricing.*Curtis/.test(r))).toBe(true); });
+});

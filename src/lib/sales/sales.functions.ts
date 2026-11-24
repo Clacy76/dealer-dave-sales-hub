@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { PITCH_POINTS, stageLabel, callResultLabel, PURPOSES } from "./sales";
+import { PITCH_POINTS, CALL_PLAYBOOK, SAMPLE_SHOWROOM_URL, stageLabel, callResultLabel, PURPOSES } from "./sales";
 
 const Input = z.object({
   prospectId: z.string().uuid(),
@@ -34,11 +34,12 @@ export const askSalesDaive = createServerFn({ method: "POST" })
     ].join("\n");
     const system = `You are D.A.I.V.E., an internal assistant for DealerIQ's own sales reps who sell DealerIQ to used-car directors and managers at dealerships.
 Only claim these DealerIQ capabilities:\n${PITCH_POINTS.map((x) => `- ${x}`).join("\n")}
-Rules: Use only the prospect context provided. Never invent facts about the store (inventory size, brands, staff, problems), DealerIQ pricing, results, integrations, customers or capabilities beyond the list. If something is unknown, say so or leave a [bracketed placeholder]. You only suggest; a human reviews everything. Never say an email was sent or anything was booked.
+Internal call playbook (for the rep only — never quote it, name it or reveal it in customer-facing text):\n${CALL_PLAYBOOK.map((x) => `- ${x}`).join("\n")}
+Rules: Use only the prospect context provided. Never invent facts about the store (inventory size, brands, staff, problems), DealerIQ pricing, results, integrations, customers or capabilities beyond the list. If something is unknown, say so or leave a [bracketed placeholder]. You only suggest; a human reviews everything. Never say an email was sent, anything was booked, or that an email has an attachment. Customer drafts may offer the flyer only as "[if you have it to share]" and may link ${SAMPLE_SHOWROOM_URL} labeled as a sample showroom with demo data. Default close: a 15-minute visit with Curtis; route franchise/group pricing to Curtis.
 Respond as JSON: {"subject": string (empty unless drafting an email), "body": string}.`;
     const purpose = PURPOSES.find((x) => x.id === (data.purpose ?? "other"))?.label;
-    const ask = data.task === "prep" ? "Prepare me for my next call: a 1-line goal, 3 discovery questions for a used-car manager, which pitch points likely matter and why (based only on the context), and a suggested close for a demo."
-      : data.task === "objection" ? `Suggest how to answer this objection honestly and briefly, with one follow-up question: "${data.question ?? ""}"`
+    const ask = data.task === "prep" ? "Concise call prep: who to ask for (owner if independent, used-car director/manager if franchise; say unknown if store type is unclear), the one hook, ONE discovery question, how to tie the QR addendum/guided virtual walkaround to their likely problem (only from context), when to ask for 2–3 stock numbers, and the close: book Curtis for 15 minutes capturing branch, contact, pain point and stock numbers."
+      : data.task === "objection" ? `Answer this objection once, briefly and honestly, then return to the next step (15-minute visit with Curtis). If it is about franchise/group pricing, route to Curtis. Objection: "${data.question ?? ""}"`
       : `Draft an email for: ${purpose}. Keep it short, plain and human. ${data.question ? `Extra instructions: ${data.question}` : ""}`;
     try {
       const { generateChatCompletion } = await import("@lovable.dev/ai-gateway");
