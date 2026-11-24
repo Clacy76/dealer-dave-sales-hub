@@ -41,6 +41,7 @@ export const ENTRY_COPY = {
     errCodeFormat: 'Enter the numeric code from your email', errCode: 'That code is incorrect or expired. Check the newest email, or send a new code.', errVerify: 'Verification failed. Please try again.',
     aiNote: (d: string) => `D.A.I.V.E. is AI. Your name, verified email, contact phone and saved messages can be reviewed by authorized ${d} staff, including during chat. No microphone recordings are stored.`,
     inquiryNote: (d: string) => `After verification and your agreement, a ${d} inquiry is created with this conversation. D.A.I.V.E. opens here automatically when secure chat is active.`,
+    aiNoteBasic: (d: string) => `D.A.I.V.E. is AI. Your name, verified email and saved messages can be reviewed by authorized ${d} staff, including during chat. No microphone recordings are stored.`, leadNote: 'Verification is not a marketing opt-in or a CRM lead.',
     details: 'Privacy & conversation details',
     details1: 'Contact requests and follow-up need separate consent. Test-drive requests require dealership confirmation. Account-linked chats are in My Chats; download or share a transcript, or request a private email link where supported. Older anonymous chats are not attached automatically.',
     details2: 'Install on supported phones below. On iPhone, use Safari → Share → Add to Home Screen, then sign in with the same email.', draft: 'Disclosures are drafts requiring legal review.',
@@ -60,6 +61,7 @@ export const ENTRY_COPY = {
     errCodeFormat: 'Escriba el código numérico de su correo', errCode: 'El código es incorrecto o venció. Revise el correo más reciente o pida un código nuevo.', errVerify: 'La verificación falló. Inténtelo de nuevo.',
     aiNote: (d: string) => `D.A.I.V.E. es una IA. Su nombre, correo verificado, teléfono de contacto y mensajes guardados pueden ser revisados por personal autorizado de ${d}, incluso durante el chat. No se guardan grabaciones del micrófono.`,
     inquiryNote: (d: string) => `Después de verificar y con su autorización, se crea una consulta en ${d} con esta conversación. D.A.I.V.E. se abre aquí automáticamente cuando el chat seguro está activo.`,
+    aiNoteBasic: (d: string) => `D.A.I.V.E. es una IA. Su nombre, correo verificado y mensajes guardados pueden ser revisados por personal autorizado de ${d}, incluso durante el chat. No se guardan grabaciones del micrófono.`, leadNote: 'Verificar su correo no es una suscripción de mercadeo ni crea un cliente potencial.',
     details: 'Privacidad y detalles de la conversación',
     details1: 'Las solicitudes de contacto y seguimiento requieren un consentimiento aparte. Las pruebas de manejo requieren confirmación del concesionario. Los chats vinculados a su cuenta están en My Chats; puede descargar o compartir la transcripción. Los chats anónimos anteriores no se vinculan automáticamente.',
     details2: 'Puede instalar la app en teléfonos compatibles abajo. En iPhone, use Safari → Compartir → Agregar a inicio y entre con el mismo correo.', draft: 'Las divulgaciones son borradores pendientes de revisión legal. Los enlaces legales están en inglés.',
@@ -68,6 +70,10 @@ export const ENTRY_COPY = {
 
 export const CHAT_COPY = {
   en: {
+    languageLabel: 'Chat language', meet: (a: string) => `Meet ${a}`, findNext: 'Find your next vehicle', intro: 'I can help you explore this dealership’s inventory, compare vehicles and answer questions about features. Tell me what you’re looking for and we’ll start there.', websiteVehicle: 'Website vehicle', starting: 'Starting chat…', start: 'Start chat',
+    preNote: (a: string) => `${a} is an AI inventory assistant, not a person. A scan does not create a lead.`, optionalContact: 'Contact details are optional until you choose to request team follow-up.', noPrivate: 'Do not share private service, credit or payment records.', optionalShare: 'Sharing contact details and requesting follow-up require separate consent.',
+    vwWelcome: (d: string) => `Welcome to ${d}!`, vwIntro: (a: string) => `I’m ${a}, your Volkswagen shopping assistant. Have a vehicle in mind? Tell me what caught your eye, or tell me what you need and I’ll help you explore what’s here.`,
+    cardTitle: (s: string) => `Shop with D.A.I.V.E. · ${s}`, cardStart: 'Text chat with D.A.I.V.E.', cardNote: (s: string) => `Chat stays on this page until you choose to share it using ${s}'s contact form. No scan-triggered lead or automatic follow-up.`, cardNoVoice: '', cardErr: 'D.A.I.V.E. could not answer',
     chat: 'Chat', browse: 'Browse inventory', tabs: 'Chat or browse', conversation: 'Conversation',
     saved: 'Messages are saved for authorized staff at this dealership to review, including while you chat. DealerIQ does not store microphone recordings.',
     linked: (d: string) => `Your ${d} inquiry is linked to this chat under your agreement. No marketing or automated-text consent was given.`,
@@ -85,6 +91,10 @@ export const CHAT_COPY = {
     consent: 'I consent to share this conversation and submitted details with this dealership’s BDC/sales team and request a response about this inquiry.', submit: 'Submit follow-up request', consentErr: 'Please explicitly consent before submitting.', requestErr: 'Request unavailable',
   },
   es: {
+    languageLabel: 'Idioma del chat', meet: (a: string) => `Conozca a ${a}`, findNext: 'Encuentre su próximo vehículo', intro: 'Puedo ayudarle a explorar el inventario de este concesionario, comparar vehículos y responder preguntas sobre características. Dígame qué busca y empezamos.', websiteVehicle: 'Vehículo del sitio web', starting: 'Iniciando chat…', start: 'Iniciar chat',
+    preNote: (a: string) => `${a} es un asistente de inventario con IA, no una persona. Escanear no crea un cliente potencial.`, optionalContact: 'Sus datos de contacto son opcionales hasta que pida seguimiento del equipo.', noPrivate: 'No comparta datos privados de servicio, crédito o pagos.', optionalShare: 'Compartir datos de contacto y pedir seguimiento requieren un consentimiento aparte.',
+    vwWelcome: (d: string) => `¡Bienvenido a ${d}!`, vwIntro: (a: string) => `Soy ${a}, su asistente de compras Volkswagen. ¿Tiene un vehículo en mente? Dígame qué le llamó la atención o qué necesita, y le ayudo a explorar lo que tenemos.`,
+    cardTitle: (s: string) => `Compre con D.A.I.V.E. · ${s}`, cardStart: 'Chatear por texto con D.A.I.V.E.', cardNote: (s: string) => `El chat se queda en esta página hasta que decida compartirlo con el formulario de contacto de ${s}. Escanear no crea un cliente potencial ni seguimiento automático.`, cardNoVoice: 'Este chat es solo por texto; no tiene voz.', cardErr: 'D.A.I.V.E. no pudo responder',
     chat: 'Chat', browse: 'Ver inventario', tabs: 'Chat o inventario', conversation: 'Conversación',
     saved: 'Los mensajes se guardan para que el personal autorizado de este concesionario los revise, incluso mientras chatea. DealerIQ no guarda grabaciones del micrófono.',
     linked: (d: string) => `Su consulta con ${d} está vinculada a este chat según su autorización. No se dio consentimiento de mercadeo ni de mensajes de texto automáticos.`,

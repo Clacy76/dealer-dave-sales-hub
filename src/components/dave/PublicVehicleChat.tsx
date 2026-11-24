@@ -16,6 +16,7 @@ import { useDaveSpeaker } from "@/components/dave/useDaveSpeaker";
 import { ShoppingPanel } from './ShoppingPanel';
 import type { ShoppingVehicle } from '@/lib/dave/shopping';
 import { vehicleStarters } from '@/lib/qr/vehicle-starters';
+import { WebsiteLanguageToggle } from './WebsiteLanguageToggle';
 import { initialPublicChatLanguage, PUBLIC_CHAT_LANGUAGE_KEY, type PublicChatLanguage } from '@/lib/dave/public-chat-language';
 import { downloadShopperTranscript, hasShopperExchange, shopperTranscript } from '@/lib/dave/shopper-transcript';
 import { readWalkaround, type WalkaroundState } from '@/lib/dave/walkaround';
@@ -179,7 +180,7 @@ export function PublicVehicleChat({ token, vehicleTitle, hasPrice = false, appro
 
   return <div className="mt-5 space-y-3" lang={lang}>
     <div className="flex flex-wrap items-center gap-2">
-      <label className="text-sm">{lang === "es" ? "Idioma" : "Language"} <select aria-label="Conversation language" className="ml-1 rounded-md border border-input bg-background px-2 py-1 text-sm" value={lang} disabled={liveOn || busy} onChange={(e) => changeLanguage(e.target.value === 'es' ? 'es' : 'en')}><option value="en">English</option><option value="es">Español</option></select></label>
+      <WebsiteLanguageToggle lang={lang} label={lang === "es" ? "Idioma del chat" : "Chat language"} disabled={liveOn || busy} onChange={changeLanguage} />
       {mode === "text" && <Button type="button" variant="outline" size="sm" aria-pressed={speak} onClick={() => { setSpeak((v) => !v); speaker.stop(); }}>{speak ? <Volume2 className="size-4" /> : <VolumeX className="size-4" />}{speak ? (lang === "es" ? "Leer respuestas" : "Read replies aloud") : (lang === "es" ? "Sin voz" : "Replies muted")}</Button>}
     </div>
     <audio ref={live.audioRef} autoPlay playsInline hidden />

@@ -22,7 +22,7 @@ import { WebsiteLanguageToggle } from '@/components/dave/WebsiteLanguageToggle';
 export function QrShopperEntry({ entry, dealer, vehicle, photo, returnSite, children, websiteChat }: { entry: QrEntry; dealer: string; vehicle: string; photo?: string; returnSite?: { label: string; url: string }; children?: ReactNode; websiteChat?: (contact: HiLineContact) => ReactNode }) {
   const { user, loading } = useAuth();
   const website = isHiLineWebsite(entry);
-  const [lang, setLang] = useWebsiteChatLanguage(website);
+  const [lang, setLang] = useWebsiteChatLanguage(true);
   const T = ENTRY_COPY[lang];
   const [phone, setPhone] = useState(''), [consent, setConsent] = useState(false), [accepted, setAccepted] = useState<HiLineContact | null>(null);
   const check = useServerFn(qrShopperIdentity);
@@ -65,8 +65,8 @@ export function QrShopperEntry({ entry, dealer, vehicle, photo, returnSite, chil
   const contact = identity.data?.websiteContact ?? accepted;
   if (user && identity.data?.id === user.id && identity.data.ready && name.trim() && (!website || contact)) return <div key={`${user.id}:${entry.kind}:${entry.token}`}><div className="mx-auto max-w-xl px-4"><ChatDeliveryChoice scope={`${user.id}:${entry.kind}:${entry.token}`} draftScope={`${entry.kind}:${entry.token}`} /></div>{website && contact && websiteChat ? websiteChat(contact) : children}</div>;
   const isVehicle = entry.kind === 'vehicle' || !!entry.selected;
-  return <main lang={website ? lang : undefined} className="qr-welcome min-h-screen text-foreground">
-    {website && <div className="mx-auto flex max-w-6xl justify-end px-5 pt-3 sm:px-8"><WebsiteLanguageToggle lang={lang} onChange={setLang} label={T.languageLabel} /></div>}
+  return <main lang={lang} className="qr-welcome min-h-screen text-foreground">
+    {<div className="mx-auto flex max-w-6xl justify-end px-5 pt-3 sm:px-8"><WebsiteLanguageToggle lang={lang} onChange={setLang} label={T.languageLabel} /></div>}
     <header className="border-b border-border">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-4 sm:px-8 sm:py-6">
         <p className="min-w-0 font-display text-lg font-bold leading-tight break-words sm:text-2xl">{dealer}</p>
@@ -121,8 +121,8 @@ export function QrShopperEntry({ entry, dealer, vehicle, photo, returnSite, chil
           </form>}
         </div>}
         <div className="mt-5 border-t border-border pt-4">
-          <p className="text-xs leading-relaxed text-muted-foreground">{website ? T.aiNote(dealer) : `D.A.I.V.E. is AI. Your name, verified email and saved messages can be reviewed by authorized ${dealer} staff, including during chat. No microphone recordings are stored.`}</p>
-          <p className="mt-2 flex items-start gap-2 text-xs leading-relaxed text-muted-foreground"><Check className="mt-0.5 size-3.5 shrink-0" />{website ? T.inquiryNote(dealer) : 'Verification is not a marketing opt-in or a CRM lead.'}</p>
+          <p className="text-xs leading-relaxed text-muted-foreground">{website ? T.aiNote(dealer) : T.aiNoteBasic(dealer)}</p>
+          <p className="mt-2 flex items-start gap-2 text-xs leading-relaxed text-muted-foreground"><Check className="mt-0.5 size-3.5 shrink-0" />{website ? T.inquiryNote(dealer) : T.leadNote}</p>
           <details className="mt-3 text-xs leading-relaxed text-muted-foreground">
             <summary className="flex cursor-pointer list-none items-center gap-2 py-1 font-semibold text-foreground focus-visible:outline-2 focus-visible:outline-ring"><ChevronDown className="size-3.5" />{T.details}</summary>
             <p className="mt-2">{T.details1}</p>
