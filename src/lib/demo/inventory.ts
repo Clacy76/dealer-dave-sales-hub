@@ -37,4 +37,17 @@ export function demoAnswer(vehicle: DemoVehicle, question: string): string {
   if (/feature|option/i.test(question)) return `DEMO features: ${vehicle.features.join("; ")}. These are fixture values, not verified inventory.`;
   if (/vin|stock/i.test(question)) return `DEMO stock ${vehicle.stock}; ${vehicle.vin} is deliberately not a valid VIN.`;
   return `DEMO: ${vehicle.year} ${vehicle.make} ${vehicle.model} ${vehicle.trim}. This is simulated inventory; no real availability or booking is confirmed.`;
+}/** Synthetic sample leads for the public trial; names are fictional and every message is simulated. */
+export function seededJourneys(): DemoJourney[] {
+  return [
+    { vehicleId:"demo-3", consent:true, lead:true, handoff:"requested", appointment:false, messages:[{speaker:"Guest",text:"SAMPLE: Does this F-150 have a rear camera?"},{speaker:"Dave",text:"DEMO features: Sample: rear camera; Sample: touchscreen. These are fixture values, not verified inventory."},{speaker:"Guest",text:"SAMPLE: Can someone call me about it?"}] },
+    { vehicleId:"demo-6", consent:true, lead:true, handoff:"claimed", appointment:true, messages:[{speaker:"Guest",text:"SAMPLE: What does the Telluride cost?"},{speaker:"Dave",text:"DEMO sample price: $32,900; not a real offer."}] },
+  ];
+}
+export const TRIAL_TTL_MS = 24 * 60 * 60 * 1000;
+export type TrialSession = { id: string; expires: number };
+/** Returns the current browser trial, or a fresh one when missing or expired. */
+export function trialSession(stored: TrialSession | null, now: number, newId: () => string): { session: TrialSession; expired: boolean } {
+  if (stored && typeof stored.id === "string" && stored.expires > now) return { session: stored, expired: false };
+  return { session: { id: newId(), expires: now + TRIAL_TTL_MS }, expired: !!stored };
 }

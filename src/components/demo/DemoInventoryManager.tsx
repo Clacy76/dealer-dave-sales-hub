@@ -6,14 +6,14 @@ import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DemoVehiclePhoto } from "./DemoVehiclePhoto";
 import { CustomerVehicleScreen } from '@/components/dave/CustomerVehicleScreen';
-import { demoKey, demoVehicles, demoQrUrl, startJourney, consentedDemoLead, demoHandoff, demoAppointment, demoAnswer, type DemoState, type DemoJourney } from "@/lib/demo/inventory";
+import { demoKey, demoVehicles, demoQrUrl, startJourney, consentedDemoLead, demoHandoff, demoAppointment, demoAnswer, seededJourneys, type DemoState, type DemoJourney } from "@/lib/demo/inventory";
 
-export function DemoInventoryManager({ userId, dealershipId }: {userId:string;dealershipId:string}) {
+export function DemoInventoryManager({ userId, dealershipId, trial=false }: {userId:string;dealershipId:string;trial?:boolean}) {
   const [state,setState]=useState<DemoState>({vehicles:[],journeys:[]});
   const [ready,setReady]=useState(false);const [selected,setSelected]=useState("demo-1");const [tab,setTab]=useState("inventory");
   const [question,setQuestion]=useState("");const [qr,setQr]=useState<string | null>(null);
   const key=demoKey(userId,dealershipId);
-  useEffect(()=>{try {const stored=sessionStorage.getItem(key);if(stored){const parsed=JSON.parse(stored);if(Array.isArray(parsed.vehicles)&&Array.isArray(parsed.journeys))setState({vehicles:parsed.vehicles.length ? demoVehicles() : [],journeys:parsed.journeys});}}catch{/* discard unavailable session */}setReady(true);},[key]);
+  useEffect(()=>{try {const stored=sessionStorage.getItem(key);if(stored){const parsed=JSON.parse(stored);if(Array.isArray(parsed.vehicles)&&Array.isArray(parsed.journeys))setState({vehicles:parsed.vehicles.length ? demoVehicles() : [],journeys:parsed.journeys});}else if(trial)setState({vehicles:demoVehicles(),journeys:seededJourneys()});}catch{/* discard unavailable session */}setReady(true);},[key]);
   useEffect(()=>{if(ready)try{sessionStorage.setItem(key,JSON.stringify(state));}catch{/* memory-only fallback */}},[state,key,ready]);
   const vehicle=state.vehicles.find(v=>v.id===selected)??state.vehicles[0];
   const journey=state.journeys.find(j=>j.vehicleId===vehicle?.id);
@@ -23,8 +23,8 @@ export function DemoInventoryManager({ userId, dealershipId }: {userId:string;de
   function ask(){if(!vehicle||!journey||!question.trim())return;update({...journey,messages:[...journey.messages,{speaker:"Guest",text:question.slice(0,300)},{speaker:"Dave",text:demoAnswer(vehicle,question)}]});setQuestion("");}
   return <div className="space-y-6">
     <div className="flex flex-wrap items-center justify-between gap-3 border-y border-warning bg-warning/10 p-4">
-      <div><h1 className="text-2xl font-semibold">Demo Inventory Manager</h1><p className="mt-1 text-sm font-semibold text-foreground">DEMO · Browser-only · No live inventory or customer writes</p></div>
-      <div className="flex flex-wrap gap-2"><Button disabled={!ready||state.vehicles.length>0} onClick={()=>setState({vehicles:demoVehicles(),journeys:[]})}><Download className="size-4"/>Load Demo Inventory</Button><Button variant="outline" disabled={!state.vehicles.length} onClick={()=>{if(window.confirm("Reset only this browser's demo vehicles and simulated journeys?")){setState({vehicles:[],journeys:[]});setSelected("demo-1");setTab("inventory");}}}><RotateCcw className="size-4"/>Reset Demo</Button></div>
+      <div><h1 className="text-2xl font-semibold">{trial?"Try DealerIQ":"Demo Inventory Manager"}</h1><p className="mt-1 text-sm font-semibold text-foreground">DEMO · Browser-only · No live inventory or customer writes</p></div>
+      <div className="flex flex-wrap gap-2"><Button disabled={!ready||state.vehicles.length>0} onClick={()=>setState({vehicles:demoVehicles(),journeys:trial?seededJourneys():[]})}><Download className="size-4"/>Load Demo Inventory</Button><Button variant="outline" disabled={!state.vehicles.length} onClick={()=>{if(window.confirm("Reset only this browser's demo vehicles and simulated journeys?")){setState({vehicles:[],journeys:[]});setSelected("demo-1");setTab("inventory");}}}><RotateCcw className="size-4"/>Reset Demo</Button></div>
     </div>
     <p className="text-sm text-muted-foreground">Shared-backend activation blocked until isolated staging is approved. QR scans, D.A.I.V.E. replies, leads, handoffs and appointments below are local simulations. No SMS, email, credit, e-sign or live capture.</p>
     {!state.vehicles.length ? <div className="py-16 text-center"><ShieldCheck className="mx-auto mb-4 size-12 text-primary"/><h2 className="text-xl font-semibold">Isolated demo showroom</h2><p className="mt-2 text-muted-foreground">No demo inventory loaded in this browser session.</p></div> : <>

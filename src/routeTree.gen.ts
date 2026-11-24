@@ -19,6 +19,7 @@ import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as TakeDaveRouteImport } from './routes/take-dave'
 import { Route as TermsRouteImport } from './routes/terms'
+import { Route as TryRouteImport } from './routes/try'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedAppRouteImport } from './routes/_authenticated/app'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
@@ -152,6 +153,11 @@ const TakeDaveRoute = TakeDaveRouteImport.update({
 const TermsRoute = TermsRouteImport.update({
   id: '/terms',
   path: '/terms',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TryRoute = TryRouteImport.update({
+  id: '/try',
+  path: '/try',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
@@ -654,6 +660,7 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/take-dave': typeof TakeDaveRoute
   '/terms': typeof TermsRoute
+  '/try': typeof TryRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/app': typeof AuthenticatedAppRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
@@ -750,6 +757,7 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/take-dave': typeof TakeDaveRoute
   '/terms': typeof TermsRoute
+  '/try': typeof TryRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/app': typeof AuthenticatedAppRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
@@ -846,6 +854,7 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/take-dave': typeof TakeDaveRoute
   '/terms': typeof TermsRoute
+  '/try': typeof TryRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/app': typeof AuthenticatedAppRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
@@ -944,6 +953,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/take-dave'
     | '/terms'
+    | '/try'
     | '/admin'
     | '/app'
     | '/dashboard'
@@ -1040,6 +1050,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/take-dave'
     | '/terms'
+    | '/try'
     | '/admin'
     | '/app'
     | '/dashboard'
@@ -1135,6 +1146,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/take-dave'
     | '/terms'
+    | '/try'
     | '/_authenticated/admin'
     | '/_authenticated/app'
     | '/_authenticated/dashboard'
@@ -1233,6 +1245,7 @@ export interface RootRouteChildren {
   ResetPasswordRoute: typeof ResetPasswordRoute
   TakeDaveRoute: typeof TakeDaveRoute
   TermsRoute: typeof TermsRoute
+  TryRoute: typeof TryRoute
   CardTokenRoute: typeof CardTokenRoute
   EmbedHilineRoute: typeof EmbedHilineRoute
   GTokenRoute: typeof GTokenRoute
@@ -1330,6 +1343,13 @@ declare module '@tanstack/react-router' {
       path: '/terms'
       fullPath: '/terms'
       preLoaderRoute: typeof TermsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/try': {
+      id: '/try'
+      path: '/try'
+      fullPath: '/try'
+      preLoaderRoute: typeof TryRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/admin': {
@@ -2136,6 +2156,7 @@ const rootRouteChildren: RootRouteChildren = {
   ResetPasswordRoute: ResetPasswordRoute,
   TakeDaveRoute: TakeDaveRoute,
   TermsRoute: TermsRoute,
+  TryRoute: TryRoute,
   CardTokenRoute: CardTokenRoute,
   EmbedHilineRoute: EmbedHilineRoute,
   GTokenRoute: GTokenRoute,

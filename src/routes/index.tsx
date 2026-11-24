@@ -43,6 +43,9 @@ function Index() {
               Get started <ArrowRight />
             </Link>
           </Button>
+          <Button asChild size="lg" variant="outline">
+            <Link to="/try">Try DealerIQ</Link>
+          </Button>
         </div>
         <p className="mt-8 text-xs">Illustrative showroom image · not live dealership inventory</p>
         </div></div>
