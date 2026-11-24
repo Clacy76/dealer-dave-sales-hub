@@ -1,0 +1,30 @@
+/* DealerIQ D.A.I.V.E. website launcher for any reviewed store.
+   <script src="https://newlook.dealeriq.co/dealeriq-dave.js" data-embed="<slug>" data-dealer="<dealership id>" data-sign="<sign token>" data-name="<store name>" defer></script>
+   Public configuration only. DealerIQ refuses to load unless this site's origin is approved for that store (frame-ancestors + message origin checks). */
+(()=>{
+ 'use strict';
+ const cfg=(document.currentScript&&document.currentScript.dataset)||{};const slug=cfg.embed||'',dealer=cfg.dealer||'',sign=cfg.sign||'',name=(cfg.name||'Dealership').slice(0,60);
+ const chatOrigin='https://newlook.dealeriq.co',fallback=chatOrigin+'/talk/'+sign+'?src=website';
+ if(!/^[a-z0-9-]{2,40}$/.test(slug)||!/^[0-9a-f-]{36}$/.test(dealer)||!/^[a-f0-9]{32}$/.test(sign)||location.protocol!=='https:'||document.getElementById('dealeriq-dave-'+slug))return;
+ const host=document.createElement('div');host.id='dealeriq-dave-'+slug;const root=host.attachShadow({mode:'open'});
+ const style=document.createElement('style');style.textContent=`:host{--chat-bg:#fff;--chat-ink:#17212b;--chat-primary:#0067c5;--chat-line:#b7c1ca;--chat-shadow:0 6px 28px #17212b33;font:16px Arial,sans-serif;color:var(--chat-ink)}*{box-sizing:border-box}.launcher{position:fixed;right:18px;bottom:20px;z-index:2147483000;min-height:48px;border:0;border-radius:6px;background:var(--chat-primary);color:var(--chat-bg);padding:12px 18px;font:inherit;cursor:pointer}.panel{position:fixed;right:18px;bottom:80px;z-index:2147483000;width:min(430px,calc(100vw - 24px));height:min(740px,calc(100dvh - 100px));background:var(--chat-bg);border:1px solid var(--chat-line);border-radius:6px;box-shadow:var(--chat-shadow);display:flex;flex-direction:column}.panel[hidden]{display:none}header{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border-bottom:1px solid var(--chat-line)}a{color:var(--chat-primary);font-size:14px}button:focus-visible,a:focus-visible{outline:3px solid var(--chat-primary);outline-offset:3px}.close{border:0;background:transparent;color:var(--chat-ink);font-size:24px;min-width:44px;min-height:44px;cursor:pointer}iframe{border:0;width:100%;flex:1;min-height:0}footer{padding:8px 12px;font-size:14px}@media(max-width:480px){.panel{right:12px;bottom:78px;height:calc(100dvh - 100px)}}`;
+ const launcher=document.createElement('button');launcher.className='launcher';launcher.textContent='Talk to D.A.I.V.E.';launcher.setAttribute('aria-expanded','false');
+ const panel=document.createElement('section');panel.className='panel';panel.hidden=true;panel.setAttribute('aria-label',name+' chat');
+ const header=document.createElement('header');const title=document.createElement('strong');title.textContent=name+' - D.A.I.V.E.';const close=document.createElement('button');close.className='close';close.textContent='\u00d7';close.setAttribute('aria-label','Close '+name+' chat');header.append(title,close);
+ const frame=document.createElement('iframe');frame.title=name+' DealerIQ D.A.I.V.E. chat';frame.referrerPolicy='no-referrer';frame.setAttribute('allow','microphone; autoplay');
+ const footer=document.createElement('footer');const link=document.createElement('a');link.href=fallback;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Open chat in a new window';footer.append(link);panel.append(header,frame,footer);root.append(style,launcher,panel);document.body.append(host);
+ function vin(){
+  // Prefer explicit website-provider VIN binding. Never scrape arbitrary visible text or infer from URL stock/IDs.
+  const explicit=document.querySelector('[data-dealeriq-vin]');let candidate=explicit?.getAttribute('data-dealeriq-vin')||null;
+  if(!candidate){const meta=[...document.querySelectorAll('[itemprop="vehicleIdentificationNumber"]')].map(n=>n.getAttribute('content')||n.textContent||'').map(v=>v.trim()).filter(Boolean);const unique=[...new Set(meta)];if(unique.length===1)candidate=unique[0];}
+  if(!candidate){const found=[];function walk(x){if(!x||typeof x!=='object')return;if(Array.isArray(x)){x.forEach(walk);return;}if(typeof x.vehicleIdentificationNumber==='string')found.push(x.vehicleIdentificationNumber);if(x['@graph'])walk(x['@graph']);if(x.itemOffered)walk(x.itemOffered);}
+   document.querySelectorAll('script[type="application/ld+json"]').forEach(s=>{try{walk(JSON.parse(s.textContent||''));}catch{}});const unique=[...new Set(found)];if(unique.length===1)candidate=unique[0];}
+  return typeof candidate==='string'&&/^[A-HJ-NPR-Z0-9]{17}$/.test(candidate.trim().toUpperCase())?candidate.trim().toUpperCase():null;
+ }
+ window.addEventListener('message',event=>{if(event.origin!==chatOrigin||event.source!==frame.contentWindow||event.data?.type!=='dealeriq:ready')return;frame.contentWindow.postMessage({type:'dealeriq:website-context',dealer,vin:vin()},chatOrigin);});
+ function hide(){panel.hidden=true;launcher.setAttribute('aria-expanded','false');launcher.focus();}
+ // Website chat opens: first open per page visit, before any email step. Random per-load id only; retries reuse it so the server counts once.
+ const visit=(crypto.randomUUID&&crypto.randomUUID())||null;let opened=false;
+ function reportOpen(attempt){if(!visit)return;fetch(chatOrigin+'/api/public/website-chat/open',{method:'POST',mode:'cors',credentials:'omit',keepalive:true,headers:{'Content-Type':'text/plain'},body:JSON.stringify({dealer,visit,vehicle:!!vin()})}).then(r=>{if(r.status>=500&&r.status!==503&&attempt<3)setTimeout(()=>reportOpen(attempt+1),1000*2**attempt);}).catch(()=>{if(attempt<3)setTimeout(()=>reportOpen(attempt+1),1000*2**attempt);});}
+ launcher.addEventListener('click',()=>{if(!panel.hidden){hide();return;}if(!opened){opened=true;reportOpen(0);}panel.hidden=false;launcher.setAttribute('aria-expanded','true');if(!frame.getAttribute('src'))frame.src=chatOrigin+'/embed/'+slug;close.focus();});close.addEventListener('click',hide);host.addEventListener('keydown',event=>{if(event.key==='Escape')hide();});
+})();

@@ -1,13 +1,18 @@
-import { useCallback, useEffect, useState } from 'react';
+import { createContext, createElement, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { initialPublicChatLanguage, PUBLIC_CHAT_LANGUAGE_KEY, type PublicChatLanguage } from './public-chat-language';
 
 /** Website-chat EN/ES copy. Dealer, vehicle and assistant names are inserted unchanged. */
 export const SPEECH_LOCALE: Record<PublicChatLanguage, string> = { en: 'en-US', es: 'es-US' };
 const EVENT = 'dealeriq:website-chat-language';
+/** Languages a store's configuration supports; defaults to both. One language hides the picker. */
+const LanguagesContext = createContext<readonly PublicChatLanguage[]>(['en', 'es']);
+export function ChatLanguagesProvider({ languages, children }: { languages: readonly PublicChatLanguage[]; children: ReactNode }) { return createElement(LanguagesContext.Provider, { value: languages }, children); }
+export const useChatLanguages = () => useContext(LanguagesContext);
 
 /** Device-only preference shared by the verification screen and the chat; survives the verification step. */
 export function useWebsiteChatLanguage(enabled: boolean): [PublicChatLanguage, (next: PublicChatLanguage) => void] {
   const [lang, setLang] = useState<PublicChatLanguage>('en');
+  const allowed = useChatLanguages();
   useEffect(() => {
     if (!enabled) return;
     let saved: string | null = null;
@@ -22,7 +27,7 @@ export function useWebsiteChatLanguage(enabled: boolean): [PublicChatLanguage, (
     try { localStorage.setItem(PUBLIC_CHAT_LANGUAGE_KEY, next); } catch { /* storage optional */ }
     window.dispatchEvent(new CustomEvent(EVENT, { detail: next }));
   }, []);
-  return [enabled ? lang : 'en', choose];
+  return [enabled && allowed.includes(lang) ? lang : 'en', choose];
 }
 
 export const ENTRY_COPY = {

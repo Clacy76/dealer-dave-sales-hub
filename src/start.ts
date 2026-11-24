@@ -1,6 +1,6 @@
 import { createStart, createCsrfMiddleware, createMiddleware } from "@tanstack/react-start";
 
-import {HILINE_WEBSITE_ORIGIN} from "./lib/dave/website-embed";
+import {websiteEmbed} from "./lib/dave/website-embed";
 
 import { renderErrorPage } from "./lib/error-page";
 import { attachSupabaseAuth } from "@/integrations/supabase/auth-attacher";
@@ -29,8 +29,11 @@ const csrfMiddleware = createCsrfMiddleware({
 
 const websiteEmbedHeaders = createMiddleware().server(async ({ next, request }) => {
   const result = await next();
-  if (new URL(request.url).pathname === '/embed/hiline') {
-    result.response.headers.set('Content-Security-Policy', `frame-ancestors ${HILINE_WEBSITE_ORIGIN}`);
+  const embedPath = /^\/embed\/([a-z0-9-]{2,40})\/?$/.exec(new URL(request.url).pathname);
+  if (embedPath?.[1]) {
+    const embed = websiteEmbed(embedPath[1]);
+    // Unknown or unconfigured stores can never be framed.
+    result.response.headers.set('Content-Security-Policy', `frame-ancestors ${embed ? embed.origins.join(' ') : "'none'"}`);
     result.response.headers.set('Referrer-Policy', 'no-referrer');
     result.response.headers.set('Cache-Control', 'no-store');
     result.response.headers.set('X-Robots-Tag', 'noindex, nofollow');

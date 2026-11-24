@@ -1,5 +1,5 @@
 import {z} from 'zod';
-import {embedForOrigin} from '@/lib/dave/website-embed';
+import {embedForOrigin,embedForOriginDealer} from '@/lib/dave/website-embed';
 /** Launcher "Website chat opens": counted before the email gate, separate from chat sessions. No personal data accepted. */
 export const OPEN_BODY_MAX_BYTES=256;
 const body=z.object({dealer:z.string().uuid(),visit:z.string().uuid(),vehicle:z.boolean()}).strict();
@@ -14,13 +14,13 @@ export function corsHeaders(origin:string|null):Record<string,string>{
 export async function handleOpen(request:Request,deps:OpenDeps):Promise<Response>{
   const origin=request.headers.get('Origin');const h=corsHeaders(origin);
   const json=(status:number,result:string)=>Response.json({result},{status,headers:h});
-  const embed=origin?embedForOrigin(origin):null;
-  if(!embed)return json(403,'rejected');
+  if(!origin||!embedForOrigin(origin))return json(403,'rejected');
   if(!deps.enabled)return json(503,'not_active');
   const reader=request.body?.getReader();let size=0;const parts:Uint8Array[]=[];
   if(reader)for(;;){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>OPEN_BODY_MAX_BYTES){await reader.cancel();return json(413,'rejected');}parts.push(value);}
   let parsed;try{parsed=body.safeParse(JSON.parse(new TextDecoder().decode(join(parts,size))));}catch{return json(400,'rejected');}
-  if(!parsed.success||parsed.data.dealer!==embed.dealer)return json(400,'rejected');
+  const embed=parsed.success?embedForOriginDealer(origin,parsed.data.dealer):null;
+  if(!parsed.success||!embed)return json(400,'rejected');
   try{
     const r=await deps.record({dealer:embed.dealer,sign:embed.sign,visit:parsed.data.visit,vehicle:parsed.data.vehicle});
     return json(r==='limited'?429:r==='rejected'?403:200,r);
