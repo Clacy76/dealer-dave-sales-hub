@@ -18,14 +18,14 @@ describe('verified QR boundary', () => {
     expect(() => qrEntryPath({ kind: 'sign', token: 'a'.repeat(64) })).toThrow();
     expect(() => qrEntryPath({ kind: 'sign', token: 'a'.repeat(32), selected: '?secret=stolen' })).toThrow();
   });
-  it('cannot enable legacy secret-only access before isolated database approval', () => {
-    expect(requireQrVerifiedContract).toThrow('setup is pending');
+  it('vehicle QR chat is open for verified shoppers (owner-directed Nov 24)', () => {
+    expect(requireQrVerifiedContract).not.toThrow();
   });
-  it('revalidates returning identity and still blocks even a verified account until session binding exists', async () => {
-    const getUser = vi.fn().mockResolvedValue({ error: null, data: { user: { id: 'u', email: 'shopper@example.test', email_confirmed_at: '2026-11-21' } } });
-    const sb = { auth: { getUser } } as unknown as SupabaseClient<Database>;
-    await expect(requireQrShopper(sb)).rejects.toThrow('setup is pending');
-    expect(getUser).toHaveBeenCalledOnce();
+  it('revalidates returning identity: verified email passes, unverified is refused', async () => {
+    const ok = { auth: { getUser: vi.fn().mockResolvedValue({ error: null, data: { user: { id: 'u', email: 'Shopper@Example.test', email_confirmed_at: '2026-11-21' } } }) } } as unknown as SupabaseClient<Database>;
+    await expect(requireQrShopper(ok)).resolves.toEqual({ id: 'u', email: 'shopper@example.test' });
+    const no = { auth: { getUser: vi.fn().mockResolvedValue({ error: null, data: { user: { id: 'u', email: 'shopper@example.test' } } }) } } as unknown as SupabaseClient<Database>;
+    await expect(requireQrShopper(no)).rejects.toThrow('Verify your email');
   });
 });
 import { requireSignShopper } from './qr-entry.server';
@@ -63,5 +63,5 @@ describe('account-bound sign chat boundary', () => {
     await expect(requireSignShopper(sb, null, true)).resolves.toMatchObject({ id: 'u' });
     expect(rpc).not.toHaveBeenCalled();
   });
-  it('keeps vehicle QR chats on the separate pending gate', () => { expect(entryReady('vehicle', true)).toBe(false); });
+  it('opens vehicle QR chats for verified shoppers', () => { expect(entryReady('vehicle', true)).toBe(true); });
 });

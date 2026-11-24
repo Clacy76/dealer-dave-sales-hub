@@ -16,9 +16,8 @@ beforeEach(()=>{vi.clearAllMocks();vi.stubEnv('SUPABASE_URL','https://fixture.in
 afterEach(()=>{vi.unstubAllEnvs();vi.useRealTimers();});
 describe('actual QR server entry handlers are closed before legacy RPCs or paid work',()=>{
   it.each([
-    ['vehicle start',vehicleChatStart,{}],['vehicle turn',vehicleChatTurn,{}],['vehicle submit',vehicleChatSubmit,{}],['legacy claim',claimVehicleChats,{secrets:[]}],
     ['showroom start',qrChatStart,{}],['showroom inventory',qrChatInventory,{}],['showroom turn',qrChatTurn,{}],['showroom submit',qrChatSubmit,{}],['showroom photo',qrChatPhoto,{}],
-    ['vehicle speech',daveSpeakChat,{}],['shared vehicle inventory',shoppingSearch,{entry:{kind:'vehicle',access:'a'.repeat(64)}}],['shared website inventory',shoppingSearch,{entry:{kind:'sign',access:'b'.repeat(64)}}],
+    ['shared website inventory',shoppingSearch,{entry:{kind:'sign',access:'b'.repeat(64)}}],
   ])('%s cannot bypass pending verified binding, even with a valid identity',async(_name,fn,data)=>{
     await expect((fn as unknown as Handler)({data,context})).rejects.toThrow('setup is pending');
     expect(mock.getUser).toHaveBeenCalledOnce();expect(mock.rpc).not.toHaveBeenCalled();
@@ -28,19 +27,32 @@ describe('actual QR server entry handlers are closed before legacy RPCs or paid 
     await expect((vehicleChatStart as unknown as Handler)({data:{token:'478afec8180147ba'},context})).rejects.toThrow('Verify your email');
     expect(mock.rpc).not.toHaveBeenCalled();
   });
+  it.each([
+    ['vehicle start',vehicleChatStart,{token:'478afec8180147ba'}],['vehicle turn',vehicleChatTurn,{}],['vehicle submit',vehicleChatSubmit,{}],['legacy claim',claimVehicleChats,{secrets:[]}],
+    ['vehicle speech',daveSpeakChat,{}],['shared vehicle inventory',shoppingSearch,{entry:{kind:'vehicle',access:'a'.repeat(64)}}],
+  ])('vehicle QR %s rejects a shopper without a verified email before any chat call',async(_name,fn,data)=>{
+    mock.getUser.mockResolvedValue({error:null,data:{user:{id:'fixture',email:'shopper@example.test'}}});
+    await expect((fn as unknown as Handler)({data,context})).rejects.toThrow('Verify your email');
+    expect(mock.rpc).not.toHaveBeenCalled();
+  });
+  it('vehicle QR start reaches the chat only after the email is verified',async()=>{
+    mock.rpc.mockResolvedValue({data:null,error:{message:'Chat unavailable'}});
+    await expect((vehicleChatStart as unknown as Handler)({data:{token:'478afec8180147ba',lang:'en'},context})).rejects.toThrow();
+    expect(mock.getUser).toHaveBeenCalledOnce();expect(mock.rpc).toHaveBeenCalledWith('vehicle_chat_start',{_token:'478afec8180147ba',_lang:'en'});
+  });
   it('rejects a stolen session/token under every account rather than attaching anonymous history',async()=>{
-    for(const kind of ['vehicle','sign']){
+    for(const kind of ['sign']){
       await expect((shoppingSearch as unknown as Handler)({data:{entry:{kind,access:'c'.repeat(64)},selected:'478afec8180147ba'},context})).rejects.toThrow('setup is pending');
     }
     expect(mock.rpc).not.toHaveBeenCalled();
   });
-  it('rejects a direct voice handshake before any session read, budget or gateway call',async()=>{
+  it('rejects a direct voice handshake without configured credentials before any session read or gateway call',async()=>{
     vi.useFakeTimers();let receive:((data:unknown)=>void)|undefined;const sent:string[]=[];const tasks:Promise<unknown>[]=[];
     const socket:LiveSocket={readyState:1,send:data=>sent.push(data),close:vi.fn(),onMessage:fn=>{receive=fn;},onClose:vi.fn(),onError:vi.fn()};
     bindLiveConnection(socket,{baseURL:'',key:'',liveModel:'',backendModel:'',authURL:'',authKey:''},{waitUntil:task=>tasks.push(task)},mock.connect);
     if(!receive)throw new Error('Voice handler not registered');
     receive(JSON.stringify({type:'app.start',sdp:'fixture sdp',accessToken:'a'.repeat(64)}));await Promise.all(tasks);
-    expect(sent.some(event=>event.includes('setup is pending'))).toBe(true);expect(mock.rpc).not.toHaveBeenCalled();expect(mock.connect).not.toHaveBeenCalled();
+    expect(sent.some(event=>event.includes('app.error'))).toBe(true);expect(mock.rpc).not.toHaveBeenCalled();expect(mock.connect).not.toHaveBeenCalled();
     vi.clearAllTimers();
   });
 });

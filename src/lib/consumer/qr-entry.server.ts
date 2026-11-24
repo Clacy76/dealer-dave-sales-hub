@@ -12,12 +12,11 @@ export async function requireVerifiedShopper(sb: SupabaseClient<Database>) {
   return { id: user.id, email: user.email.toLowerCase() };
 }
 
-/** Fails before legacy secret-only RPCs, reads or AI; the shared database is not yet safe to enable. */
+/** Server-verified email required before every vehicle QR start/turn/voice/inventory call; chat rows stay on hashed per-chat secrets. */
 export async function requireQrShopper(sb: SupabaseClient<Database>) {
-  await requireVerifiedShopper(sb);
+  const user = await requireVerifiedShopper(sb);
   requireQrVerifiedContract();
-  // Enabling requires replacing this lock with the reviewed atomic DB binding contract.
-  throw new Error(`Verified session binding is not installed for this account`);
+  return user;
 }
 
 /** Conditional boundary for the shared inventory endpoint; unrelated public card shopping stays unchanged. */
