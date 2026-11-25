@@ -34,9 +34,10 @@ export function SalesShell(props: { children: (ctx: SalesCtx) => ReactNode }) {
 }
 function SalesGate({ children }: { children: (ctx: SalesCtx) => ReactNode }) {
   const access = useSalesAccess();
+  const admin = useQuery({ queryKey: ["is-platform-admin", access.data?.userId], enabled: !!access.data, queryFn: async () => { const r = await supabase.rpc("has_role", { _user_id: access.data!.userId, _role: "platform_admin" }); if (r.error) throw r.error; return !!r.data; } });
   if (access.isPending) return <p className="p-10" role="status">Checking DealerIQ Sales access…</p>;
   if (access.isError || !access.data) return <Denied message="DealerIQ Sales is for DealerIQ's internal sales team. Ask a platform administrator for access." />;
-  const nav = SALES_NAV.map((item) => item.to === "/sales" && access.data!.role === "manager" ? { ...item, label: "Team Leads" } : item);
+  const nav = SALES_NAV.map((item) => item.to === "/sales" && access.data!.role === "manager" ? { ...item, label: "Team Leads" } : item).concat(admin.data ? [{ to: "/super-admin/sales-team", label: "Team Access" }] : []);
   return <WorkspaceShell title="DealerIQ Sales" subtitle={access.data.role === "manager" ? "Sales manager" : "Sales rep"} nav={nav}>{children(access.data)}</WorkspaceShell>;
 }
 
