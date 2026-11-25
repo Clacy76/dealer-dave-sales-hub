@@ -6,7 +6,7 @@ import { WorkspaceShell, Denied } from "@/components/WorkspaceShell";
 import { RequireTwoStep } from "@/components/security/RequireTwoStep";
 
 export const SALES_NAV = [
-  { to: "/sales", label: "Prospects" },
+  { to: "/sales", label: "My Leads" },
   { to: "/sales/calendar", label: "Calendar" },
 ];
 export type SalesStaff = { user_id: string; email: string; role: string; active: boolean };
@@ -36,7 +36,8 @@ function SalesGate({ children }: { children: (ctx: SalesCtx) => ReactNode }) {
   const access = useSalesAccess();
   if (access.isPending) return <p className="p-10" role="status">Checking DealerIQ Sales access…</p>;
   if (access.isError || !access.data) return <Denied message="DealerIQ Sales is for DealerIQ's internal sales team. Ask a platform administrator for access." />;
-  return <WorkspaceShell title="DealerIQ Sales" subtitle={access.data.role === "manager" ? "Sales manager" : "Sales rep"} nav={SALES_NAV}>{children(access.data)}</WorkspaceShell>;
+  const nav = SALES_NAV.map((item) => item.to === "/sales" && access.data!.role === "manager" ? { ...item, label: "Team Leads" } : item);
+  return <WorkspaceShell title="DealerIQ Sales" subtitle={access.data.role === "manager" ? "Sales manager" : "Sales rep"} nav={nav}>{children(access.data)}</WorkspaceShell>;
 }
 
 export const staffName = (staff: SalesStaff[], id: string | null) => (id ? staff.find((s) => s.user_id === id)?.email ?? "Former rep" : "Unassigned");

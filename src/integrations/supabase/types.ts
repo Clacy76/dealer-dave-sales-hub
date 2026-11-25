@@ -1985,55 +1985,70 @@ export type Database = {
       }
       diq_sales_prospects: {
         Row: {
+          address_line: string | null
           assigned_rep: string | null
           city: string | null
           contact_name: string | null
           contact_title: string | null
           created_at: string
           created_by: string
+          dealership_kind: string
           email: string | null
           group_name: string | null
           id: string
           next_follow_up_at: string | null
           phone: string | null
+          source_provider: string | null
+          source_reference: string | null
           stage: string
           state: string | null
           store_name: string
           updated_at: string
+          website: string | null
         }
         Insert: {
+          address_line?: string | null
           assigned_rep?: string | null
           city?: string | null
           contact_name?: string | null
           contact_title?: string | null
           created_at?: string
           created_by: string
+          dealership_kind?: string
           email?: string | null
           group_name?: string | null
           id?: string
           next_follow_up_at?: string | null
           phone?: string | null
+          source_provider?: string | null
+          source_reference?: string | null
           stage?: string
           state?: string | null
           store_name: string
           updated_at?: string
+          website?: string | null
         }
         Update: {
+          address_line?: string | null
           assigned_rep?: string | null
           city?: string | null
           contact_name?: string | null
           contact_title?: string | null
           created_at?: string
           created_by?: string
+          dealership_kind?: string
           email?: string | null
           group_name?: string | null
           id?: string
           next_follow_up_at?: string | null
           phone?: string | null
+          source_provider?: string | null
+          source_reference?: string | null
           stage?: string
           state?: string | null
           store_name?: string
           updated_at?: string
+          website?: string | null
         }
         Relationships: []
       }
@@ -6207,6 +6222,22 @@ export type Database = {
         Returns: Json
       }
       diq_sales_is_manager: { Args: { _uid: string }; Returns: boolean }
+      diq_sales_open_directory_lead: {
+        Args: {
+          _address_line: string
+          _city: string
+          _phone: string
+          _source_provider: string
+          _source_reference: string
+          _state: string
+          _store_name: string
+          _website: string
+        }
+        Returns: {
+          already_exists: boolean
+          prospect_id: string
+        }[]
+      }
       diq_sales_revoke: {
         Args: { _confirm: string; _user_id: string }
         Returns: Json

@@ -652,6 +652,13 @@
       "when": 1795548664264,
       "tag": "0092_sales_crm_platform_admin_manager",
       "breakpoints": true
+    },
+    {
+      "idx": 93,
+      "version": "7",
+      "when": 1795621790054,
+      "tag": "0093_sales_directory_prospect_sources",
+      "breakpoints": true
     }
   ]
 }

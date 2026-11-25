@@ -1,9 +1,9 @@
-import { useState } from "react";
-import { Link } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { Link, useLocation } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { Phone, Copy, Sparkles } from "lucide-react";
+import { Phone, Copy, Sparkles, ExternalLink, MapPin } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { PageHeader } from "@/components/WorkspaceShell";
 import { Button } from "@/components/ui/button";
@@ -19,6 +19,7 @@ import { AppointmentDialog, setApptStatus, type Appt } from "./AppointmentDialog
 const toLocalInput = (iso: string | null) => { if (!iso) return ""; const d = new Date(iso); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
 
 export function ProspectDetail({ ctx, id }: { ctx: SalesCtx; id: string }) {
+  const location = useLocation();
   const qc = useQueryClient();
   const refresh = () => qc.invalidateQueries({ predicate: (q) => String(q.queryKey[0]).startsWith("diq-sales") });
   const p = useQuery({ queryKey: ["diq-sales-prospect", id], queryFn: async () => { const r = await supabase.from("diq_sales_prospects").select("*").eq("id", id).maybeSingle(); if (r.error) throw r.error; return r.data; } });
@@ -26,6 +27,14 @@ export function ProspectDetail({ ctx, id }: { ctx: SalesCtx; id: string }) {
   const appts = useQuery({ queryKey: ["diq-sales-appts", id], queryFn: async () => { const r = await supabase.from("diq_sales_appointments").select("*").eq("prospect_id", id).order("starts_at", { ascending: false }); if (r.error) throw r.error; return r.data as Appt[]; } });
   const [editAppt, setEditAppt] = useState<Appt | null | undefined>(undefined);
   const [busy, setBusy] = useState(false);
+  const focusCallLog = new URLSearchParams(location.searchStr).get("log") === "call";
+  useEffect(() => {
+    if (p.data && focusCallLog) {
+      const panel = document.getElementById("log-call");
+      panel?.scrollIntoView({ behavior: "smooth", block: "start" });
+      panel?.focus();
+    }
+  }, [p.data, focusCallLog]);
 
   if (p.isPending) return <p role="status">Loading…</p>;
   if (!p.data) return <div><p className="mb-3">This prospect doesn't exist or isn't assigned to you.</p><Link to="/sales" className="text-primary underline">Back to prospects</Link></div>;
@@ -33,7 +42,7 @@ export function ProspectDetail({ ctx, id }: { ctx: SalesCtx; id: string }) {
 
   const saveInfo = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault(); const f = new FormData(e.currentTarget); const v = (k: string) => (String(f.get(k) ?? "").trim() || null);
-    const patch: { assigned_rep?: string | null; [k: string]: string | null | undefined } = { store_name: v("store_name") ?? pr.store_name, group_name: v("group_name"), city: v("city"), state: v("state"), contact_name: v("contact_name"), contact_title: v("contact_title"), phone: v("phone"), email: v("email"), stage: v("stage") ?? pr.stage, next_follow_up_at: v("next") ? new Date(v("next")!).toISOString() : null };
+    const patch: { assigned_rep?: string | null; [k: string]: string | null | undefined } = { store_name: v("store_name") ?? pr.store_name, group_name: v("group_name"), address_line: v("address_line"), city: v("city"), state: v("state"), contact_name: v("contact_name"), contact_title: v("contact_title"), phone: v("phone"), email: v("email"), website: v("website"), dealership_kind: v("dealership_kind") ?? pr.dealership_kind, stage: v("stage") ?? pr.stage, next_follow_up_at: v("next") ? new Date(v("next")!).toISOString() : null };
     if (ctx.role === "manager") patch.assigned_rep = v("rep");
     setBusy(true); const r = await supabase.from("diq_sales_prospects").update(patch as never).eq("id", id); setBusy(false);
     if (r.error) toast.error(r.error.message); else { toast.success("Saved"); refresh(); }
@@ -48,7 +57,12 @@ export function ProspectDetail({ ctx, id }: { ctx: SalesCtx; id: string }) {
 
   return <>
     <PageHeader eyebrow={pr.group_name ?? "Dealership prospect"} title={pr.store_name} description={[pr.city, pr.state].filter(Boolean).join(", ") || undefined}
-      action={pr.phone ? <Button asChild><a href={telHref(pr.phone)}><Phone className="mr-1 h-4 w-4" />Call {pr.phone}</a></Button> : undefined} />
+      action={pr.phone ? <Button asChild size="lg"><a href={telHref(pr.phone)}><Phone className="mr-1 h-5 w-5" />Call {pr.phone}</a></Button> : undefined} />
+    {(pr.address_line || pr.website || pr.source_provider) && <section className="mb-6 flex flex-wrap items-center gap-x-5 gap-y-2 rounded-lg border bg-card p-4 text-sm">
+      {pr.address_line && <p className="flex items-start gap-1.5"><MapPin className="mt-0.5 size-4 shrink-0 text-muted-foreground" />{pr.address_line}</p>}
+      {pr.website && <a href={pr.website} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-primary hover:underline">Business website <ExternalLink className="size-3" /></a>}
+      {pr.source_provider === "google_maps" && <p className="text-xs text-muted-foreground">Source: Google Maps · Place ID {pr.source_reference}</p>}
+    </section>}
     <div className="grid gap-6 lg:grid-cols-[1fr_1fr]">
       <div className="space-y-6">
         <QuickLog busy={busy} onLog={logActivity} />
@@ -74,9 +88,12 @@ export function ProspectDetail({ ctx, id }: { ctx: SalesCtx; id: string }) {
         <form onSubmit={saveInfo} className="grid gap-3 rounded-lg border bg-card p-4 sm:grid-cols-2" key={pr.updated_at}>
           <h2 className="font-semibold sm:col-span-2">Details</h2>
           <F name="store_name" label="Store name" required defaultValue={pr.store_name} /><F name="group_name" label="Group" defaultValue={pr.group_name ?? ""} />
+          <div className="sm:col-span-2"><F name="address_line" label="Business address" defaultValue={pr.address_line ?? ""} /></div>
           <F name="city" label="City" defaultValue={pr.city ?? ""} /><F name="state" label="State" defaultValue={pr.state ?? ""} />
           <F name="contact_name" label="Contact name" defaultValue={pr.contact_name ?? ""} /><F name="contact_title" label="Title" defaultValue={pr.contact_title ?? ""} />
-          <F name="phone" label="Phone" type="tel" defaultValue={pr.phone ?? ""} /><F name="email" label="Email" type="email" defaultValue={pr.email ?? ""} />
+          <F name="phone" label="Business phone" type="tel" defaultValue={pr.phone ?? ""} /><F name="email" label="Email" type="email" defaultValue={pr.email ?? ""} />
+          <F name="website" label="Business website" type="url" defaultValue={pr.website ?? ""} />
+          <div className="grid gap-1"><Label htmlFor="dealership_kind">Dealership type</Label><select id="dealership_kind" name="dealership_kind" defaultValue={pr.dealership_kind} className={selectCls}><option value="unknown">Not confirmed</option><option value="independent">Independent</option><option value="franchise">Franchise</option></select></div>
           <div className="grid gap-1"><Label htmlFor="stage">Stage</Label><select id="stage" name="stage" defaultValue={pr.stage} className={selectCls}>{STAGES.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</select></div>
           <F name="next" label="Next follow-up" type="datetime-local" defaultValue={toLocalInput(pr.next_follow_up_at)} />
           <div className="grid gap-1 sm:col-span-2"><Label htmlFor="rep">Assigned rep</Label>{ctx.role === "manager" ?
@@ -95,7 +112,7 @@ export function ProspectDetail({ ctx, id }: { ctx: SalesCtx; id: string }) {
 function QuickLog({ busy, onLog }: { busy: boolean; onLog: (k: "note" | "call", r: string | null, body: string, follow: string) => Promise<boolean> }) {
   const [result, setResult] = useState<string | null>(null); const [body, setBody] = useState(""); const [follow, setFollow] = useState("");
   const submit = async (kind: "note" | "call") => { if (kind === "note" && !body.trim()) { toast.error("Write a note first"); return; } if (await onLog(kind, kind === "call" ? result : null, body, follow)) { setBody(""); setFollow(""); setResult(null); } };
-  return <section className="rounded-lg border bg-card p-4"><h2 className="mb-2 font-semibold">Log a call or note</h2>
+  return <section id="log-call" tabIndex={-1} className="scroll-mt-24 rounded-lg border bg-card p-4 outline-none focus-visible:ring-2 focus-visible:ring-ring"><h2 className="mb-2 font-semibold">Log a call or note</h2>
     <div className="mb-3 flex flex-wrap gap-1.5" role="group" aria-label="Call result">{CALL_RESULTS.map((c) => <Button key={c.id} type="button" size="sm" variant={result === c.id ? "default" : "outline"} aria-pressed={result === c.id} onClick={() => setResult(result === c.id ? null : c.id)}>{c.label}</Button>)}</div>
     <Textarea placeholder="Note (optional for calls)" value={body} onChange={(e) => setBody(e.target.value)} maxLength={5000} aria-label="Note" />
     <div className="mt-2 flex flex-wrap items-end gap-2">

@@ -1,0 +1,75 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { describe, expect, it, vi, beforeEach } from "vitest";
+import { DealershipFinder } from "./DealershipFinder";
+import type { DirectoryResult } from "@/lib/sales/directory";
+
+const mocks = vi.hoisted(() => ({ search: vi.fn(), open: vi.fn(), navigate: vi.fn() }));
+vi.mock("@tanstack/react-start", () => ({ useServerFn: (fn: unknown) => fn }));
+vi.mock("@tanstack/react-router", () => ({ useNavigate: () => mocks.navigate }));
+vi.mock("@/lib/sales/directory.functions", () => ({ searchSalesDealerships: mocks.search, openSalesDirectoryLead: mocks.open }));
+
+const result: DirectoryResult = {
+  placeId: "real-place-id",
+  name: "Autos of Plano",
+  address: "1601 Capital Ave, Plano, TX 75074",
+  city: "Plano",
+  state: "TX",
+  phone: "(972) 422-2244",
+  website: "https://www.autosofplano.com/",
+  mapsUrl: "https://maps.google.com/?cid=1",
+};
+
+describe("DealershipFinder", () => {
+  beforeEach(() => { mocks.search.mockReset(); mocks.open.mockReset(); mocks.navigate.mockReset(); });
+
+  it("searches Plano, shows attributed real fields, and opens a caller-owned lead once on repeat clicks", async () => {
+    let resolveOpen: ((value: { ok: true; prospectId: string; alreadyExists: boolean }) => void) | undefined;
+    mocks.search.mockResolvedValue({ ok: true, results: [result], attribution: "Business data: Google Maps" });
+    mocks.open.mockReturnValue(new Promise((resolve) => { resolveOpen = resolve; }));
+    render(<DealershipFinder />);
+    fireEvent.change(screen.getByLabelText("Name or keyword"), { target: { value: "Autos" } });
+    fireEvent.change(screen.getByLabelText(/City\/state or ZIP/), { target: { value: "Plano, TX" } });
+    fireEvent.change(screen.getByLabelText("Dealership search"), { target: { value: "independent" } });
+    fireEvent.click(screen.getByRole("button", { name: "Find Dealerships" }));
+    expect(await screen.findByText("Autos of Plano")).toBeInTheDocument();
+    expect(mocks.search).toHaveBeenCalledWith({ data: { keyword: "Autos", location: "Plano, TX", kind: "independent" } });
+    expect(screen.getByRole("link", { name: "Call Autos of Plano" })).toHaveAttribute("href", "tel:9724222244");
+    expect(screen.getByText("Source: Google Maps")).toBeInTheDocument();
+    const add = screen.getByRole("button", { name: "Add & Open Lead" });
+    fireEvent.click(add); fireEvent.click(add);
+    expect(mocks.open).toHaveBeenCalledTimes(1);
+    resolveOpen?.({ ok: true, prospectId: "11111111-1111-1111-1111-111111111111", alreadyExists: false });
+    await waitFor(() => expect(mocks.navigate).toHaveBeenCalledWith({ to: "/sales/prospects/$prospectId", params: { prospectId: "11111111-1111-1111-1111-111111111111" } }));
+  });
+
+  it("labels an existing visible match Open Lead", async () => {
+    mocks.search.mockResolvedValue({ ok: true, results: [{ ...result, existingProspectId: "lead-1" }] });
+    render(<DealershipFinder />);
+    fireEvent.change(screen.getByLabelText(/City\/state or ZIP/), { target: { value: "75074" } });
+    fireEvent.click(screen.getByRole("button", { name: "Find Dealerships" }));
+    expect(await screen.findByText("Already in your leads")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Open Lead" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Add & Open Lead" })).not.toBeInTheDocument();
+  });
+
+  it("shows empty and unauthorized/error states without fabricating results", async () => {
+    mocks.search.mockResolvedValueOnce({ ok: true, results: [] });
+    const { unmount } = render(<DealershipFinder />);
+    fireEvent.change(screen.getByLabelText(/City\/state or ZIP/), { target: { value: "Plano, TX" } });
+    fireEvent.click(screen.getByRole("button", { name: "Find Dealerships" }));
+    expect(await screen.findByText("No dealerships found")).toBeInTheDocument();
+    unmount();
+    mocks.search.mockResolvedValueOnce({ ok: false, error: "DealerIQ Sales access is required." });
+    render(<DealershipFinder />);
+    fireEvent.change(screen.getByLabelText(/City\/state or ZIP/), { target: { value: "Plano, TX" } });
+    fireEvent.click(screen.getByRole("button", { name: "Find Dealerships" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("DealerIQ Sales access is required.");
+    expect(screen.queryByText("Autos of Plano")).not.toBeInTheDocument();
+  });
+
+  it("requires a location before spending a directory lookup", () => {
+    render(<DealershipFinder />);
+    fireEvent.click(screen.getByRole("button", { name: "Find Dealerships" }));
+    expect(mocks.search).not.toHaveBeenCalled();
+  });
+});
