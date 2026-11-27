@@ -4,7 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { Phone, Mail, Contact, Keyboard, Send, CheckCircle2, Globe, ScanLine, X } from "lucide-react";
 import { SalesCardVoice } from "@/components/sales/SalesCardVoice";
 import { VinStep, type VinVehicle } from "@/components/consumer/VinStep";
-import { getSalesPublicCard, salesCardChat, submitSalesCardLead } from "@/lib/sales/card.functions";
+import { getSalesPublicCard, salesCardChat, salesCardReadVin, submitSalesCardLead } from "@/lib/sales/card.functions";
 import { buildVCard, cardInitials, DEALERIQ_WEBSITE, salesCardGreeting, salesCardUrl, SALES_CARD_TOKEN } from "@/lib/sales/card";
 import { SAMPLE_SHOWROOM_URL } from "@/lib/sales/sales";
 import { BrandLogo } from "@/components/BrandLogo";
@@ -38,6 +38,7 @@ function MeetPage() {
   const { token } = Route.useParams();
   const chat = useServerFn(salesCardChat);
   const lead = useServerFn(submitSalesCardLead);
+  const readVin = useServerFn(salesCardReadVin);
   const [lang, setLang] = useState<Lang>("en");
   const [chatOpen, setChatOpen] = useState(false);
   const [formOpen, setFormOpen] = useState(false);
@@ -142,7 +143,7 @@ function MeetPage() {
             <div className="space-y-3">
               <div className="flex items-center justify-between gap-2"><h2 className="font-semibold">{T.tryCar}</h2><Button type="button" size="sm" variant="ghost" onClick={() => setVinOpen(false)} aria-label="Close"><X className="size-4" /></Button></div>
               <p className="text-sm text-muted-foreground">{T.tryCarSub}</p>
-              <VinStep signedIn={false} startLabel={T.useCar} onDone={pickDemoCar} />
+              <VinStep signedIn={false} startLabel={T.useCar} onDone={pickDemoCar} readPlate={(image) => readVin({ data: { token, visitor: visitor.current, language: lang, image } }).catch(() => ({ vin: null, error: lang === "es" ? "No se pudo leer la foto. Escriba el VIN." : "Could not read the photo. Type the VIN instead." }))} />
             </div>
           )}
         </section>

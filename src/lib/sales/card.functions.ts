@@ -74,3 +74,19 @@ export const submitSalesCardLead = createServerFn({ method: "POST" })
     if (error) return { ok: false as const, error: /consent|Enter|Check|Too many|not found/i.test(error.message) ? error.message : "Could not send. Please try again." };
     return { ok: true as const };
   });
+
+/** Public card VIN-plate photo demo: active card + per-visitor/card budget, JPEG only (≤ ~1 MB), read once and discarded. Stores no photo, vehicle or lead. */
+export const salesCardReadVin = createServerFn({ method: "POST" })
+  .inputValidator((d) => z.object({ token: Token, visitor: Visitor, language: z.enum(["en", "es"]), image: z.string().min(100).max(1_400_000).regex(/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/) }).parse(d))
+  .handler(async ({ data }) => {
+    const es = data.language === "es";
+    const card = await readCard(data.token);
+    if (!card) return { vin: null, error: es ? "Esta tarjeta no está disponible." : "This card isn't available." };
+    const sb = await publicClient();
+    const { data: allowed } = await sb.rpc("diq_sales_card_chat_tick", { _token: data.token, _visitor: await visitorKey(data.visitor) });
+    if (!allowed) return { vin: null, error: es ? "Demasiados intentos ahora. Escriba el VIN." : "Too many tries right now. Type the VIN instead." };
+    const { readVinPlate } = await import("@/lib/consumer/vin-ocr.server");
+    const r = await readVinPlate(data.image);
+    return r.vin ? r : { vin: null, error: es ? "No se pudo leer un VIN claro. Tome la foto más cerca y sin reflejos, o escriba el VIN." : "No clear VIN was readable. Retake closer with no glare, or type the VIN." };
+  });
+

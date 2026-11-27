@@ -42,7 +42,7 @@ export function SalesCardVoice({ token, visitor, lang, vin, onMessages, onFallba
             <span className="grid size-14 shrink-0 place-items-center rounded-full bg-primary-foreground/15"><Mic className="size-7" /></span>
             <span className="min-w-0"><span className="block text-lg font-bold">{T.start}</span><span className="block text-sm opacity-90">{T.hint}</span></span>
           </button>
-          {failed && <p role="alert" className="text-sm text-destructive">{T.denied}</p>}
+          {failed && <p role="alert" className="text-sm text-destructive">{T.denied} <span className="block text-xs opacity-80">{live.error}</span></p>}
         </>
       ) : (
         <div className="space-y-3 rounded-xl border p-4">

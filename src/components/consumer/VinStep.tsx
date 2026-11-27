@@ -31,7 +31,7 @@ async function toJpeg(file: File, max = 1600) {
  * First step of every walkaround/inspection: scan the door-jamb VIN barcode, read the dash VIN plate (OCR), or type it.
  * Dealer captures look up automatically; shopper confirmation remains. Final vehicle review stays editable.
  */
-export function VinStep({ initial, signedIn, startLabel, onDone, autoLookup = false }: { initial?: Partial<VinVehicle> | undefined; signedIn: boolean; startLabel: string; onDone: (v: VinVehicle) => void; autoLookup?: boolean }) {
+export function VinStep({ initial, signedIn, startLabel, onDone, autoLookup = false, readPlate }: { initial?: Partial<VinVehicle> | undefined; signedIn: boolean; startLabel: string; onDone: (v: VinVehicle) => void; autoLookup?: boolean; /** Scoped public reader (e.g. sales card demo) used instead of the signed-in OCR. */ readPlate?: (image: string) => Promise<{ vin: string | null; error: string | null }> }) {
   const [stage, setStage] = useState<Stage>(initial?.vin ? 'confirm' : 'choose');
   const [vin, setVin] = useState(initial?.vin ?? ''), [source, setSource] = useState<VinVehicle['vinSource']>(initial?.vinSource ?? 'manual'), [checked, setChecked] = useState(initial?.vinSource === 'manual' || !!initial?.decoded);
   const [busy, setBusy] = useState(''), [err, setErr] = useState(''), [decodeErr, setDecodeErr] = useState<VinDecodeResult['error']>(null), [warnings, setWarnings] = useState<string[]>([]);
@@ -61,10 +61,10 @@ export function VinStep({ initial, signedIn, startLabel, onDone, autoLookup = fa
     finally { if (request === generation.current) setBusy(''); }
   }
   async function fromPlatePhoto(file: File | undefined) {
-    if (!file) return; if (!signedIn) { setErr('Sign in to read the VIN plate from a photo, or type the VIN.'); return; }
+    if (!file) return; if (!signedIn && !readPlate) { setErr('Sign in to read the VIN plate from a photo, or type the VIN.'); return; }
     if (!navigator.onLine) { setErr('Reading a VIN plate needs a connection. Type the VIN instead.'); return; }
     invalidate(); const request = generation.current; setBusy('ocr'); setErr('');
-    try { const r = await ocr({ data: { image: await toJpeg(file) } }); if (request !== generation.current) return; if (r.vin) found(r.vin, 'ocr'); else setErr(r.error ?? 'No VIN was clearly readable. Retake closer with no glare, or type it.'); }
+    try { const image = await toJpeg(file); const r = readPlate ? await readPlate(image) : await ocr({ data: { image } }); if (request !== generation.current) return; if (r.vin) found(r.vin, 'ocr'); else setErr(r.error ?? 'No VIN was clearly readable. Retake closer with no glare, or type it.'); }
     catch (e) { if (request === generation.current) setErr(e instanceof Error ? e.message : 'The VIN plate could not be read.'); } finally { if (request === generation.current) setBusy(''); }
   }
   async function runDecode(raw = vin) {
