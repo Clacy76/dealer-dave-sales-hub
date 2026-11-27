@@ -93,15 +93,18 @@ export function fitWithin(w: number, h: number, max: number): { w: number; h: nu
 }
 
 /** Black Friday offer approved by Curtis on Nov 27 2026 for internal-sales cards only. Single source for page, terms and D.A.I.V.E. */
-export const BLACK_FRIDAY_OFFER = { regularMonthly: 1499, monthly: 999, signupFee: 0 } as const;
+// Mirrors Curtis's existing live Stripe code DLR-BLK (read Nov 27 2026): $500 off Independent $1,499 for 6 billing months. Never edit here without re-reading the code.
+export const BLACK_FRIDAY_OFFER = { regularMonthly: 1499, monthly: 999, signupFee: 0, code: "DLR-BLK", discountMonths: 6, plan: "DealerIQ Independent", endsAt: "2026-12-01T05:59:59Z" } as const;
+/** Offer redeemable through Mon Nov 30 2026 11:59:59 PM America/Chicago (CST = UTC-6). */
+export const blackFridayActive = (now: Date = new Date()) => now.getTime() <= Date.parse(BLACK_FRIDAY_OFFER.endsAt);
 /** No payment provider is connected in DealerIQ Platform, so online checkout stays off; signups go to the rep, who confirms billing. */
 export const BLACK_FRIDAY_CHECKOUT_READY = false;
 export type CardCampaign = "black-friday";
 
 /** Campaign facts D.A.I.V.E. may state, only on the Black Friday page. Pure, tested. */
-export function campaignContext(c: CardCampaign | null | undefined): string {
-  if (c !== "black-friday") return "";
+export function campaignContext(c: CardCampaign | null | undefined, now: Date = new Date()): string {
+  if (c !== "black-friday" || !blackFridayActive(now)) return "";
   const o = BLACK_FRIDAY_OFFER;
   return `
-BLACK FRIDAY OFFER (this page only; the only prices you may state): DealerIQ is $${o.monthly.toLocaleString("en-US")} per month (regular price $${o.regularMonthly.toLocaleString("en-US")} per month), and the sign-up fee is waived ($0). Say amounts as dollars per month (e.g. "nine hundred ninety-nine dollars a month"), never as cents. Do not mention or invent an end date, contract term, trial, lifetime price lock, free website, taxes, inventory limits, guarantees or other discounts; for any of those say the rep will confirm. Online checkout isn't open yet: to sign up, the owner taps "Sign Up for $999/month" and the rep confirms billing before anything is charged.`;
+BLACK FRIDAY OFFER (this page only; the only prices you may state): with code ${o.code}, ${o.plan} is $${o.monthly.toLocaleString("en-US")} per month for the first ${o.discountMonths} monthly bills, then the regular $${o.regularMonthly.toLocaleString("en-US")} per month; the sign-up fee is waived ($0). Sign up by Monday, November 30, 2026 at 11:59 PM Central. Say amounts as dollars per month (e.g. "nine hundred ninety-nine dollars a month"), never as cents. Never say the $999 price lasts forever. Do not invent a contract term, trial, free website, taxes, inventory limits, guarantees or other discounts; for those say the rep will confirm in the written agreement. Online checkout isn't open yet: to sign up, the owner taps "Sign Up for $999/month" and the rep confirms billing before anything is charged.`;
 }

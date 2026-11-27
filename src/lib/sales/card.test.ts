@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { buildVCard, salesCardUrl, publicSalesPrompt, LANYARD_SIZES , salesLiveOpening, demoVehicleContext, campaignContext, BLACK_FRIDAY_OFFER } from "./card";
+import { buildVCard, salesCardUrl, publicSalesPrompt, LANYARD_SIZES , salesLiveOpening, demoVehicleContext, campaignContext, BLACK_FRIDAY_OFFER, blackFridayActive } from "./card";
 
 describe("sales digital card", () => {
   it("printed QR always targets the production host", () => {
@@ -69,10 +69,15 @@ describe("card voice + VIN demo", () => {
 });
 describe("Black Friday card offer", () => {
   it("is $999/month, regular $1,499/month, sign-up fee $0", () => {
-    expect(BLACK_FRIDAY_OFFER).toEqual({ regularMonthly: 1499, monthly: 999, signupFee: 0 });
-    const c = campaignContext("black-friday");
-    expect(c).toContain("$999 per month"); expect(c).toContain("$1,499 per month"); expect(c).toContain("waived ($0)");
+    expect(BLACK_FRIDAY_OFFER).toMatchObject({ regularMonthly: 1499, monthly: 999, signupFee: 0, code: "DLR-BLK", discountMonths: 6 });
+    const c = campaignContext("black-friday", new Date("2026-11-28T12:00:00Z"));
+    expect(c).toContain("$999 per month for the first 6 monthly bills"); expect(c).toContain("regular $1,499 per month"); expect(c).toContain("waived ($0)");
     expect(c).not.toMatch(/\$9\.99|\$14\.99/);
+  });
+  it("ends Nov 30 2026 11:59:59 PM Chicago", () => {
+    expect(blackFridayActive(new Date("2026-12-01T05:59:59Z"))).toBe(true);
+    expect(blackFridayActive(new Date("2026-12-01T06:00:00Z"))).toBe(false);
+    expect(campaignContext("black-friday", new Date("2026-12-01T06:00:00Z"))).toBe("");
   });
   it("is absent outside the campaign page", () => { expect(campaignContext(null)).toBe(""); });
 });

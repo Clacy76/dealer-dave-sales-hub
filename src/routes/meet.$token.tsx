@@ -5,7 +5,7 @@ import { Tag, Phone, Mail, Contact, Keyboard, Send, CheckCircle2, Globe, ScanLin
 import { SalesCardVoice } from "@/components/sales/SalesCardVoice";
 import { VinStep, type VinVehicle } from "@/components/consumer/VinStep";
 import { getSalesPublicCard, salesCardChat, salesCardReadVin, submitSalesCardLead } from "@/lib/sales/card.functions";
-import { BLACK_FRIDAY_OFFER, buildVCard, cardInitials, DEALERIQ_WEBSITE, salesCardGreeting, salesCardUrl, SALES_CARD_TOKEN } from "@/lib/sales/card";
+import { BLACK_FRIDAY_OFFER, blackFridayActive, buildVCard, cardInitials, DEALERIQ_WEBSITE, salesCardGreeting, salesCardUrl, SALES_CARD_TOKEN } from "@/lib/sales/card";
 import { SAMPLE_SHOWROOM_URL } from "@/lib/sales/sales";
 import { BrandLogo } from "@/components/BrandLogo";
 import { Button } from "@/components/ui/button";
@@ -112,11 +112,11 @@ function MeetPage() {
           </div>
         </section>
 
-        <Link to="/meet/$token/black-friday" params={{ token }} className="flex items-center gap-3 rounded-2xl bg-primary p-4 text-primary-foreground shadow-lg">
+        {blackFridayActive() && <Link to="/meet/$token/black-friday" params={{ token }} className="flex items-center gap-3 rounded-2xl bg-primary p-4 text-primary-foreground shadow-lg">
           <Tag className="size-8 shrink-0" />
-          <span className="min-w-0 flex-1"><span className="block text-lg font-extrabold uppercase tracking-wide">{lang === "es" ? "Venta de Black Friday" : "Black Friday Sale"}</span><span className="block text-sm opacity-90">${BLACK_FRIDAY_OFFER.monthly}{lang === "es" ? "/mes · cargo de inscripción exonerado" : "/month · sign-up fee waived"}</span></span>
+          <span className="min-w-0 flex-1"><span className="block text-lg font-extrabold uppercase tracking-wide">{lang === "es" ? "Venta de Black Friday" : "Black Friday Sale"}</span><span className="block text-sm opacity-90">${BLACK_FRIDAY_OFFER.monthly}{lang === "es" ? `/mes por ${BLACK_FRIDAY_OFFER.discountMonths} meses · sin cargo de inscripción` : `/month for ${BLACK_FRIDAY_OFFER.discountMonths} months · sign-up fee waived`}</span></span>
           <span className="shrink-0 rounded-md bg-primary-foreground px-3 py-2 text-sm font-bold text-primary">{lang === "es" ? "Ver oferta" : "See offer"}</span>
-        </Link>
+        </Link>}
 
         <section className="rounded-2xl bg-card p-5 text-card-foreground shadow-lg">
           <h2 className="mb-3 font-semibold">{T.talk}</h2>

@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
-import { BLACK_FRIDAY_OFFER, campaignContext } from "./card";
+import { BLACK_FRIDAY_OFFER, blackFridayActive, campaignContext } from "./card";
 const publicClient = async () => (await import("./card.server")).cardPublicClient();
 const Token = z.string().regex(/^[a-z0-9]{8,32}$/);
 const Visitor = z.string().regex(/^[a-z0-9-]{8,64}$/);
@@ -75,8 +75,9 @@ export const submitSalesCardLead = createServerFn({ method: "POST" })
     const sb = await publicClient();
     // Offer text is written by the server, never taken from the browser.
     if (data.campaign === "black-friday") {
+      if (!blackFridayActive()) return { ok: false as const, error: "The Black Friday offer ended November 30, 2026 at 11:59 PM Central." };
       const o = BLACK_FRIDAY_OFFER;
-      data.message = `BLACK FRIDAY SIGN-UP REQUEST: $${o.monthly}/month (regular $${o.regularMonthly.toLocaleString("en-US")}/month), sign-up fee waived ($0). Online checkout not connected; confirm billing with the owner before any charge.\n\n${data.message}`.slice(0, 3000);
+      data.message = `BLACK FRIDAY SIGN-UP REQUEST — code ${o.code}: ${o.plan} $${o.monthly}/month for the first ${o.discountMonths} monthly bills, then $${o.regularMonthly.toLocaleString("en-US")}/month; sign-up fee waived ($0), which must be set in the dealer agreement (the code does not waive setup). Submitted ${new Date().toISOString()}, before the Nov 30 11:59 PM Central deadline. No online checkout redeems this code yet; confirm billing with the owner before any charge.\n\n${data.message}`.slice(0, 3000);
     }
     const { error } = await sb.rpc("diq_sales_card_lead", { _token: data.token, _visitor: await visitorKey(data.visitor), _name: data.name, _store: data.store, _phone: data.phone, _email: data.email, _message: data.message, _consent: data.consent });
     if (error) return { ok: false as const, error: /consent|Enter|Check|Too many|not found/i.test(error.message) ? error.message : "Could not send. Please try again." };
