@@ -113,6 +113,12 @@ export function SalesCardEditor({ ownerId, self, fallbackName, fallbackEmail }: 
             </div>
           </div>
         )}
+        {!c && (
+          <div className="space-y-1 border-t pt-3">
+            <h3 className="text-sm font-semibold">Profile photo</h3>
+            <p className="text-sm text-muted-foreground">Click <strong>Create card</strong> above first. The Add photo button appears here right after your card is saved.</p>
+          </div>
+        )}
         {c && !self && c.avatar_path && <Button type="button" variant="ghost" size="sm" onClick={removePhoto}>Remove photo</Button>}
       </form>
       {c ? (
