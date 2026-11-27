@@ -112,7 +112,7 @@ export function SalesCardEditor({ ownerId, self, fallbackName, fallbackEmail, cr
     toast.success("Photo removed."); (qc.invalidateQueries({ queryKey: ["diq-sales-card", ownerId] }), qc.invalidateQueries({ queryKey: ["diq-sales-card-all"] }));
   }
 
-  if (card.isPending) return <p role="status" className="text-muted-foreground">Loading card…</p>;
+  if (!create && card.isPending) return <p role="status" className="text-muted-foreground">Loading card…</p>;
   if (card.isError) return <p role="alert" className="text-destructive">This card could not be loaded.</p>;
   return (
     <div className="grid gap-6 lg:grid-cols-2">
