@@ -6,3 +6,4 @@
 - Card voice reuses the shared `/api/live` relay in card mode (`salesCard` start message): card re-read via `diq_sales_public_card`, every start/turn budgeted by `diq_sales_card_chat_tick`, answers from `salesCardReply` (PITCH_POINTS only), no writes beyond rate-limit events.
 - "Try it on one of your cars" reuses public `VinStep`; the server re-decodes the VIN (`decodeVinServer`) before D.A.I.V.E. sees it, so only NHTSA facts are claimed and nothing is stored.
 - Public card VIN-plate photos use `salesCardReadVin` (active card, chat-tick budget, JPEG ≤1.4 MB, shared stateless `readVinPlate`); staff `readVinPhoto` keeps its auth middleware.
+- Black Friday card offer: constants in `card.ts` (`BLACK_FRIDAY_OFFER`) feed page, terms, server-written lead note and D.A.I.V.E. prompt only on `/meet/$token/black-friday`; `BLACK_FRIDAY_CHECKOUT_READY` stays false until a real payment provider exists, so signups go to the rep with no charge.

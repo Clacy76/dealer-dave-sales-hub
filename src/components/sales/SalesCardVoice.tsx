@@ -11,13 +11,13 @@ const COPY = {
 } as const;
 
 /** Two-way GPT Live voice for the public sales card, through the shared /api/live relay (card mode). */
-export function SalesCardVoice({ token, visitor, lang, vin, onMessages, onFallback }: { token: string; visitor: () => string; lang: "en" | "es"; vin: string | null; onMessages: (f: (m: Msg[]) => Msg[]) => void; onFallback: () => void }) {
+export function SalesCardVoice({ token, visitor, lang, vin, campaign, onMessages, onFallback }: { campaign?: "black-friday"; token: string; visitor: () => string; lang: "en" | "es"; vin: string | null; onMessages: (f: (m: Msg[]) => Msg[]) => void; onFallback: () => void }) {
   const T = COPY[lang];
   const [phase, setPhase] = useState<VoicePhase>("idle");
   const langRef = useRef(lang); langRef.current = lang;
   const vinRef = useRef(vin); vinRef.current = vin;
   const live = useLiveVoice({
-    prepareStart: async () => ({ accessToken: "", language: langRef.current, salesCard: { token, visitor: visitor(), ...(vinRef.current ? { vin: vinRef.current } : {}) } }),
+    prepareStart: async () => ({ accessToken: "", language: langRef.current, salesCard: { token, visitor: visitor(), ...(vinRef.current ? { vin: vinRef.current } : {}), ...(campaign ? { campaign } : {}) } }),
     onEvent: (e) => {
       setPhase((p) => nextVoicePhase(p, e.type));
       const d = e["delta"];

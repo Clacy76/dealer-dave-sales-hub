@@ -91,3 +91,17 @@ export function fitWithin(w: number, h: number, max: number): { w: number; h: nu
   const s = Math.min(1, max / Math.max(w, h));
   return { w: Math.max(1, Math.round(w * s)), h: Math.max(1, Math.round(h * s)) };
 }
+
+/** Black Friday offer approved by Curtis on Nov 27 2026 for internal-sales cards only. Single source for page, terms and D.A.I.V.E. */
+export const BLACK_FRIDAY_OFFER = { regularMonthly: 1499, monthly: 999, signupFee: 0 } as const;
+/** No payment provider is connected in DealerIQ Platform, so online checkout stays off; signups go to the rep, who confirms billing. */
+export const BLACK_FRIDAY_CHECKOUT_READY = false;
+export type CardCampaign = "black-friday";
+
+/** Campaign facts D.A.I.V.E. may state, only on the Black Friday page. Pure, tested. */
+export function campaignContext(c: CardCampaign | null | undefined): string {
+  if (c !== "black-friday") return "";
+  const o = BLACK_FRIDAY_OFFER;
+  return `
+BLACK FRIDAY OFFER (this page only; the only prices you may state): DealerIQ is $${o.monthly.toLocaleString("en-US")} per month (regular price $${o.regularMonthly.toLocaleString("en-US")} per month), and the sign-up fee is waived ($0). Say amounts as dollars per month (e.g. "nine hundred ninety-nine dollars a month"), never as cents. Do not mention or invent an end date, contract term, trial, lifetime price lock, free website, taxes, inventory limits, guarantees or other discounts; for any of those say the rep will confirm. Online checkout isn't open yet: to sign up, the owner taps "Sign Up for $999/month" and the rep confirms billing before anything is charged.`;
+}

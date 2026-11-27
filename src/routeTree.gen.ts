@@ -46,6 +46,7 @@ import { Route as AuthenticatedSuperAdminAdminsRouteImport } from './routes/_aut
 import { Route as AuthenticatedSuperAdminRenquestRouteImport } from './routes/_authenticated/super-admin_.renquest'
 import { Route as AuthenticatedSuperAdminSalesTeamRouteImport } from './routes/_authenticated/super-admin_.sales-team'
 import { Route as AuthenticatedSuperAdminWebsiteChatRouteImport } from './routes/_authenticated/super-admin_.website-chat'
+import { Route as MeetTokenBlackFridayRouteImport } from './routes/meet_.$token.black-friday'
 import { Route as AuthenticatedCDealershipIdIndexRouteImport } from './routes/_authenticated/c.$dealershipId.index'
 import { Route as AuthenticatedCDealershipIdAiTeamRouteImport } from './routes/_authenticated/c.$dealershipId.ai-team'
 import { Route as AuthenticatedCDealershipIdCalendarRouteImport } from './routes/_authenticated/c.$dealershipId.calendar'
@@ -305,6 +306,11 @@ const AuthenticatedSuperAdminWebsiteChatRoute =
     path: '/super-admin/website-chat',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
+const MeetTokenBlackFridayRoute = MeetTokenBlackFridayRouteImport.update({
+  id: '/meet_/$token/black-friday',
+  path: '/meet/$token/black-friday',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedCDealershipIdIndexRoute =
   AuthenticatedCDealershipIdIndexRouteImport.update({
     id: '/',
@@ -732,6 +738,7 @@ export interface FileRoutesByFullPath {
   '/super-admin/renquest': typeof AuthenticatedSuperAdminRenquestRoute
   '/super-admin/sales-team': typeof AuthenticatedSuperAdminSalesTeamRoute
   '/super-admin/website-chat': typeof AuthenticatedSuperAdminWebsiteChatRoute
+  '/meet/$token/black-friday': typeof MeetTokenBlackFridayRoute
   '/c/$dealershipId/ai-team': typeof AuthenticatedCDealershipIdAiTeamRoute
   '/c/$dealershipId/calendar': typeof AuthenticatedCDealershipIdCalendarRoute
   '/c/$dealershipId/handoffs': typeof AuthenticatedCDealershipIdHandoffsRoute
@@ -834,6 +841,7 @@ export interface FileRoutesByTo {
   '/super-admin/renquest': typeof AuthenticatedSuperAdminRenquestRoute
   '/super-admin/sales-team': typeof AuthenticatedSuperAdminSalesTeamRoute
   '/super-admin/website-chat': typeof AuthenticatedSuperAdminWebsiteChatRoute
+  '/meet/$token/black-friday': typeof MeetTokenBlackFridayRoute
   '/c/$dealershipId/ai-team': typeof AuthenticatedCDealershipIdAiTeamRoute
   '/c/$dealershipId/calendar': typeof AuthenticatedCDealershipIdCalendarRoute
   '/c/$dealershipId/handoffs': typeof AuthenticatedCDealershipIdHandoffsRoute
@@ -940,6 +948,7 @@ export interface FileRoutesById {
   '/_authenticated/super-admin_/renquest': typeof AuthenticatedSuperAdminRenquestRoute
   '/_authenticated/super-admin_/sales-team': typeof AuthenticatedSuperAdminSalesTeamRoute
   '/_authenticated/super-admin_/website-chat': typeof AuthenticatedSuperAdminWebsiteChatRoute
+  '/meet_/$token/black-friday': typeof MeetTokenBlackFridayRoute
   '/_authenticated/c/$dealershipId/ai-team': typeof AuthenticatedCDealershipIdAiTeamRoute
   '/_authenticated/c/$dealershipId/calendar': typeof AuthenticatedCDealershipIdCalendarRoute
   '/_authenticated/c/$dealershipId/handoffs': typeof AuthenticatedCDealershipIdHandoffsRoute
@@ -1046,6 +1055,7 @@ export interface FileRouteTypes {
     | '/super-admin/renquest'
     | '/super-admin/sales-team'
     | '/super-admin/website-chat'
+    | '/meet/$token/black-friday'
     | '/c/$dealershipId/ai-team'
     | '/c/$dealershipId/calendar'
     | '/c/$dealershipId/handoffs'
@@ -1148,6 +1158,7 @@ export interface FileRouteTypes {
     | '/super-admin/renquest'
     | '/super-admin/sales-team'
     | '/super-admin/website-chat'
+    | '/meet/$token/black-friday'
     | '/c/$dealershipId/ai-team'
     | '/c/$dealershipId/calendar'
     | '/c/$dealershipId/handoffs'
@@ -1253,6 +1264,7 @@ export interface FileRouteTypes {
     | '/_authenticated/super-admin_/renquest'
     | '/_authenticated/super-admin_/sales-team'
     | '/_authenticated/super-admin_/website-chat'
+    | '/meet_/$token/black-friday'
     | '/_authenticated/c/$dealershipId/ai-team'
     | '/_authenticated/c/$dealershipId/calendar'
     | '/_authenticated/c/$dealershipId/handoffs'
@@ -1344,6 +1356,7 @@ export interface RootRouteChildren {
   StipsTokenRoute: typeof StipsTokenRoute
   TalkTokenRoute: typeof TalkTokenRoute
   VTokenRoute: typeof VTokenRoute
+  MeetTokenBlackFridayRoute: typeof MeetTokenBlackFridayRoute
   ApiPublicFeedsSourceIdRoute: typeof ApiPublicFeedsSourceIdRoute
   ApiPublicJobsFeedSyncRoute: typeof ApiPublicJobsFeedSyncRoute
   ApiPublicJobsStipRetentionRoute: typeof ApiPublicJobsStipRetentionRoute
@@ -1622,6 +1635,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/super-admin/website-chat'
       preLoaderRoute: typeof AuthenticatedSuperAdminWebsiteChatRouteImport
       parentRoute: typeof AuthenticatedRoute
+    }
+    '/meet_/$token/black-friday': {
+      id: '/meet_/$token/black-friday'
+      path: '/meet/$token/black-friday'
+      fullPath: '/meet/$token/black-friday'
+      preLoaderRoute: typeof MeetTokenBlackFridayRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/_authenticated/c/$dealershipId/': {
       id: '/_authenticated/c/$dealershipId/'
@@ -2317,6 +2337,7 @@ const rootRouteChildren: RootRouteChildren = {
   StipsTokenRoute: StipsTokenRoute,
   TalkTokenRoute: TalkTokenRoute,
   VTokenRoute: VTokenRoute,
+  MeetTokenBlackFridayRoute: MeetTokenBlackFridayRoute,
   ApiPublicFeedsSourceIdRoute: ApiPublicFeedsSourceIdRoute,
   ApiPublicJobsFeedSyncRoute: ApiPublicJobsFeedSyncRoute,
   ApiPublicJobsStipRetentionRoute: ApiPublicJobsStipRetentionRoute,

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { buildVCard, salesCardUrl, publicSalesPrompt, LANYARD_SIZES , salesLiveOpening, demoVehicleContext } from "./card";
+import { buildVCard, salesCardUrl, publicSalesPrompt, LANYARD_SIZES , salesLiveOpening, demoVehicleContext, campaignContext, BLACK_FRIDAY_OFFER } from "./card";
 
 describe("sales digital card", () => {
   it("printed QR always targets the production host", () => {
@@ -66,4 +66,13 @@ describe("card voice + VIN demo", () => {
     expect(c).toMatch(/do NOT know.*options.*price.*towing/);
     expect(demoVehicleContext(null)).toBe("");
   });
+});
+describe("Black Friday card offer", () => {
+  it("is $999/month, regular $1,499/month, sign-up fee $0", () => {
+    expect(BLACK_FRIDAY_OFFER).toEqual({ regularMonthly: 1499, monthly: 999, signupFee: 0 });
+    const c = campaignContext("black-friday");
+    expect(c).toContain("$999 per month"); expect(c).toContain("$1,499 per month"); expect(c).toContain("waived ($0)");
+    expect(c).not.toMatch(/\$9\.99|\$14\.99/);
+  });
+  it("is absent outside the campaign page", () => { expect(campaignContext(null)).toBe(""); });
 });

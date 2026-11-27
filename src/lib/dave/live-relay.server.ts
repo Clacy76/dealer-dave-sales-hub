@@ -252,7 +252,7 @@ export function bindLiveConnection(
   let vehicle: { facts: VehicleFacts; dealer: string; language: PublicChatLanguage } | undefined;
   let vehicleSheet: VehicleIntel | null = null;
   // Public DealerIQ sales-card voice (corporate product talk, never a dealership car assistant).
-  let sales: { token: string; visitorKey: string; card: { display_name: string; title: string | null }; language: "en" | "es"; vehicle: import("@/lib/sales/card").DemoVehicle | null } | undefined;
+  let sales: { token: string; visitorKey: string; card: { display_name: string; title: string | null }; language: "en" | "es"; vehicle: import("@/lib/sales/card").DemoVehicle | null; promo: string } | undefined;
   let accessTimer: ReturnType<typeof setInterval> | undefined;
   let starting = false;
   let closing = false;
@@ -424,7 +424,7 @@ export function bindLiveConnection(
         backendMessages.push(...updates.map(({ role, text }) => ({ role, content: text })));
         transcriptCursor = transcripts.length;
         taskRevision = revision;
-        const answer = await salesCardReply(s.card, s.language, backendMessages.slice(-24), s.vehicle, " You are speaking out loud on a live call: plain spoken sentences, no lists, links or markdown; pronounce D.A.I.V.E. as Dave.", controller.signal);
+        const answer = await salesCardReply(s.card, s.language, backendMessages.slice(-24), s.vehicle, s.promo + " You are speaking out loud on a live call: plain spoken sentences, no lists, links or markdown; pronounce D.A.I.V.E. as Dave.", controller.signal);
         if (closing || controller.signal.aborted || taskRevision !== revision) return;
         deliverResult(id, answer.trim());
         return;
@@ -631,23 +631,24 @@ export function bindLiveConnection(
   }
 
 
-  async function startSalesSession(sdp: string, token: string, visitor: string, requestedLanguage: unknown, vin: unknown) {
+  async function startSalesSession(sdp: string, token: string, visitor: string, requestedLanguage: unknown, vin: unknown, campaign: unknown) {
     if (closing || browser.readyState !== 1) return;
     clearTimeout(startTimer);
     startupTimer = setTimeout(() => { emit({ type: "app.error", error: { message: "Voice startup timed out" } }); stop(); }, 40_000);
     const language = requestedLanguage === "es" ? "es" : "en";
     const cs = await import("@/lib/sales/card.server");
-    const { publicSalesPrompt, demoVehicleContext, salesLiveOpening } = await import("@/lib/sales/card");
+    const { publicSalesPrompt, demoVehicleContext, salesLiveOpening, campaignContext } = await import("@/lib/sales/card");
+    const promo = campaignContext(campaign === "black-friday" ? "black-friday" : null);
     const card = await cs.readPublicCard(token);
     if (!card) throw new Error(language === "es" ? "Esta tarjeta no está disponible." : "This card isn't available.");
     const visitorKey = await cs.cardVisitorKey(config.clientIp ?? "unknown", visitor);
     if (!(await cs.cardChatTick(token, visitorKey))) throw new Error(language === "es" ? "Demasiadas llamadas ahora. Use el chat de texto o llame." : "Too many calls right now. Use text chat or call.");
     const vehicle = typeof vin === "string" && /^[A-HJ-NPR-Z0-9]{17}$/i.test(vin) ? await cs.demoVehicleFor(vin) : null;
-    sales = { token, visitorKey, card: { display_name: card.display_name, title: card.title }, language, vehicle };
+    sales = { token, visitorKey, card: { display_name: card.display_name, title: card.title }, language, vehicle, promo };
     config.openingInstructions = salesLiveOpening(language);
     accessTimer = setInterval(() => { emit({ type: "app.error", error: { message: "Voice calls are limited to 10 minutes. Start a new call to continue." } }); stop(); }, 10 * 60_000);
     if (closing || setupAbort.signal.aborted) return;
-    await openGateway(sdp, `${publicSalesPrompt(sales.card, language)}${demoVehicleContext(vehicle)}
+    await openGateway(sdp, `${publicSalesPrompt(sales.card, language)}${demoVehicleContext(vehicle)}${promo}
 You are on a live voice call. Pronounce D.A.I.V.E. as the name Dave. For every answer about DealerIQ, the demo car or pricing, delegate to the client backend and speak its answer naturally; keep small talk very short.`);
   }
 
@@ -665,7 +666,7 @@ You are on a live voice call. Pronounce D.A.I.V.E. as the name Dave. For every a
         if (sc && typeof sc === "object") {
           if (typeof sc.token !== "string" || !/^[a-z0-9]{8,32}$/.test(sc.token) || typeof sc.visitor !== "string" || !/^[a-z0-9-]{8,64}$/.test(sc.visitor)) throw new Error("Invalid card");
           starting = true;
-          execution.waitUntil(startSalesSession(event.sdp, sc.token, sc.visitor, event.language, sc.vin).catch((error) => {
+          execution.waitUntil(startSalesSession(event.sdp, sc.token, sc.visitor, event.language, sc.vin, sc.campaign).catch((error) => {
             if (!closing) emit({ type: "app.error", error: { message: error instanceof Error ? error.message : "Voice startup failed" } });
             stop();
           }));

@@ -1,11 +1,11 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { Phone, Mail, Contact, Keyboard, Send, CheckCircle2, Globe, ScanLine, X } from "lucide-react";
+import { Tag, Phone, Mail, Contact, Keyboard, Send, CheckCircle2, Globe, ScanLine, X } from "lucide-react";
 import { SalesCardVoice } from "@/components/sales/SalesCardVoice";
 import { VinStep, type VinVehicle } from "@/components/consumer/VinStep";
 import { getSalesPublicCard, salesCardChat, salesCardReadVin, submitSalesCardLead } from "@/lib/sales/card.functions";
-import { buildVCard, cardInitials, DEALERIQ_WEBSITE, salesCardGreeting, salesCardUrl, SALES_CARD_TOKEN } from "@/lib/sales/card";
+import { BLACK_FRIDAY_OFFER, buildVCard, cardInitials, DEALERIQ_WEBSITE, salesCardGreeting, salesCardUrl, SALES_CARD_TOKEN } from "@/lib/sales/card";
 import { SAMPLE_SHOWROOM_URL } from "@/lib/sales/sales";
 import { BrandLogo } from "@/components/BrandLogo";
 import { Button } from "@/components/ui/button";
@@ -111,6 +111,12 @@ function MeetPage() {
             <Button asChild className="mt-3 h-12 w-full text-base"><a href={DEALERIQ_WEBSITE} target="_blank" rel="noopener noreferrer"><Globe className="mr-2 size-5" />{T.site}</a></Button>
           </div>
         </section>
+
+        <Link to="/meet/$token/black-friday" params={{ token }} className="flex items-center gap-3 rounded-2xl bg-primary p-4 text-primary-foreground shadow-lg">
+          <Tag className="size-8 shrink-0" />
+          <span className="min-w-0 flex-1"><span className="block text-lg font-extrabold uppercase tracking-wide">{lang === "es" ? "Venta de Black Friday" : "Black Friday Sale"}</span><span className="block text-sm opacity-90">${BLACK_FRIDAY_OFFER.monthly}{lang === "es" ? "/mes · cargo de inscripción exonerado" : "/month · sign-up fee waived"}</span></span>
+          <span className="shrink-0 rounded-md bg-primary-foreground px-3 py-2 text-sm font-bold text-primary">{lang === "es" ? "Ver oferta" : "See offer"}</span>
+        </Link>
 
         <section className="rounded-2xl bg-card p-5 text-card-foreground shadow-lg">
           <h2 className="mb-3 font-semibold">{T.talk}</h2>

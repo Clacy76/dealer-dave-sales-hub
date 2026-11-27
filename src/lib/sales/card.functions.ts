@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
+import { BLACK_FRIDAY_OFFER, campaignContext } from "./card";
 const publicClient = async () => (await import("./card.server")).cardPublicClient();
 const Token = z.string().regex(/^[a-z0-9]{8,32}$/);
 const Visitor = z.string().regex(/^[a-z0-9-]{8,64}$/);
@@ -42,6 +43,7 @@ export const salesCardChat = createServerFn({ method: "POST" })
     history: z.array(z.object({ role: z.enum(["dave", "customer"]), body: z.string().max(1500) })).max(16),
     message: z.string().trim().min(1).max(800),
     vin: z.string().regex(/^[A-HJ-NPR-Z0-9]{17}$/i).optional(),
+    campaign: z.enum(["black-friday"]).optional(),
   }).parse(d))
   .handler(async ({ data }) => {
     const card = await readCard(data.token);
@@ -54,7 +56,7 @@ export const salesCardChat = createServerFn({ method: "POST" })
       const reply = await salesCardReply(card, data.language, [
         ...data.history.map((m) => ({ role: m.role === "dave" ? ("assistant" as const) : ("user" as const), content: m.body })),
         { role: "user" as const, content: data.message },
-      ], await demoVehicleFor(data.vin));
+      ], await demoVehicleFor(data.vin), campaignContext(data.campaign));
       return { ok: true as const, reply };
     } catch (e) {
       console.error("sales card chat failed", e instanceof Error ? e.message : String(e));
@@ -67,9 +69,15 @@ export const submitSalesCardLead = createServerFn({ method: "POST" })
   .inputValidator((d) => z.object({
     token: Token, visitor: Visitor, name: z.string().trim().min(1).max(120), store: z.string().trim().min(1).max(200),
     phone: z.string().trim().max(40), email: z.string().trim().max(200), message: z.string().trim().max(3000), consent: z.literal(true),
+    campaign: z.enum(["black-friday"]).optional(),
   }).parse(d))
   .handler(async ({ data }) => {
     const sb = await publicClient();
+    // Offer text is written by the server, never taken from the browser.
+    if (data.campaign === "black-friday") {
+      const o = BLACK_FRIDAY_OFFER;
+      data.message = `BLACK FRIDAY SIGN-UP REQUEST: $${o.monthly}/month (regular $${o.regularMonthly.toLocaleString("en-US")}/month), sign-up fee waived ($0). Online checkout not connected; confirm billing with the owner before any charge.\n\n${data.message}`.slice(0, 3000);
+    }
     const { error } = await sb.rpc("diq_sales_card_lead", { _token: data.token, _visitor: await visitorKey(data.visitor), _name: data.name, _store: data.store, _phone: data.phone, _email: data.email, _message: data.message, _consent: data.consent });
     if (error) return { ok: false as const, error: /consent|Enter|Check|Too many|not found/i.test(error.message) ? error.message : "Could not send. Please try again." };
     return { ok: true as const };
