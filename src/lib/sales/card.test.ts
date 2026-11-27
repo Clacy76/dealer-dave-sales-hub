@@ -44,3 +44,13 @@ describe("card photo helpers", () => {
     expect(await badgeHtml([{ ...c, photo: null }], "badge4x3", "/l.png")).not.toContain('class="photo"');
   });
 });
+describe("website link", () => {
+  it("vCard includes dealeriq.co and the card link", () => {
+    const v = buildVCard({ display_name: "A B", title: null, phone: null, email: null }, "https://newlook.dealeriq.co/meet/abcd1234");
+    expect(v).toContain("URL;TYPE=WORK:https://dealeriq.co\r\n"); expect(v).toContain("URL:https://newlook.dealeriq.co/meet/abcd1234");
+  });
+  it("both badge sizes show dealeriq.co", async () => {
+    const c = { token: "abcd1234", display_name: "A B", title: null, phone: null, email: null };
+    for (const s of ["badge4x3", "cr80"] as const) expect(await badgeHtml([c], s, "/l.png")).toContain("<footer>dealeriq.co</footer>");
+  });
+});

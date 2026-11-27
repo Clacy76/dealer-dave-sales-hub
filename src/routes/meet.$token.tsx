@@ -1,9 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { Phone, Mail, Contact, MessageCircle, Send, CheckCircle2 } from "lucide-react";
+import { Phone, Mail, Contact, MessageCircle, Send, CheckCircle2, Globe } from "lucide-react";
 import { getSalesPublicCard, salesCardChat, submitSalesCardLead } from "@/lib/sales/card.functions";
-import { buildVCard, cardInitials, salesCardGreeting, salesCardUrl, SALES_CARD_TOKEN } from "@/lib/sales/card";
+import { buildVCard, cardInitials, DEALERIQ_WEBSITE, salesCardGreeting, salesCardUrl, SALES_CARD_TOKEN } from "@/lib/sales/card";
 import { SAMPLE_SHOWROOM_URL } from "@/lib/sales/sales";
 import { BrandLogo } from "@/components/BrandLogo";
 import { Button } from "@/components/ui/button";
@@ -23,8 +23,8 @@ export const Route = createFileRoute("/meet/$token")({
 
 type Lang = "en" | "es";
 const COPY = {
-  en: { save: "Save contact", call: "Call", email: "Email", talk: "Talk to D.A.I.V.E. about DealerIQ", talkSub: "Ask how DealerIQ puts a salesperson on every car, 24/7.", contact: (n: string) => `Have ${n} contact me`, you: "You", send: "Send", msg: "Message D.A.I.V.E.", name: "Your name", store: "Dealership", phone: "Phone", mail: "Email", note: "Anything to add?", consent: (n: string) => `I agree to share this request${""} and my D.A.I.V.E. conversation with ${n} at DealerIQ so they can contact me about DealerIQ. No unrelated marketing or automatic texts.`, submit: "Send request", thanks: (n: string) => `Thanks! ${n} will reach out soon.`, ai: "D.A.I.V.E. is an AI assistant and can make mistakes. Pricing comes from your DealerIQ rep.", sample: "See a sample showroom (demo data)", unavailable: "This card isn't available." },
-  es: { save: "Guardar contacto", call: "Llamar", email: "Correo", talk: "Hable con D.A.I.V.E. sobre DealerIQ", talkSub: "Pregunte cómo DealerIQ pone un vendedor en cada auto, 24/7.", contact: (n: string) => `Que ${n} me contacte`, you: "Usted", send: "Enviar", msg: "Mensaje para D.A.I.V.E.", name: "Su nombre", store: "Concesionario", phone: "Teléfono", mail: "Correo", note: "¿Algo más?", consent: (n: string) => `Acepto compartir esta solicitud y mi conversación con D.A.I.V.E. con ${n} de DealerIQ para que me contacte sobre DealerIQ. Sin publicidad ajena ni mensajes automáticos.`, submit: "Enviar solicitud", thanks: (n: string) => `¡Gracias! ${n} le contactará pronto.`, ai: "D.A.I.V.E. es un asistente de IA y puede equivocarse. Los precios los da su representante de DealerIQ.", sample: "Ver un showroom de muestra (datos de demostración)", unavailable: "Esta tarjeta no está disponible." },
+  en: { site: "Visit DealerIQ Website", save: "Save contact", call: "Call", email: "Email", talk: "Talk to D.A.I.V.E. about DealerIQ", talkSub: "Ask how DealerIQ puts a salesperson on every car, 24/7.", contact: (n: string) => `Have ${n} contact me`, you: "You", send: "Send", msg: "Message D.A.I.V.E.", name: "Your name", store: "Dealership", phone: "Phone", mail: "Email", note: "Anything to add?", consent: (n: string) => `I agree to share this request${""} and my D.A.I.V.E. conversation with ${n} at DealerIQ so they can contact me about DealerIQ. No unrelated marketing or automatic texts.`, submit: "Send request", thanks: (n: string) => `Thanks! ${n} will reach out soon.`, ai: "D.A.I.V.E. is an AI assistant and can make mistakes. Pricing comes from your DealerIQ rep.", sample: "See a sample showroom (demo data)", unavailable: "This card isn't available." },
+  es: { site: "Visitar el sitio web de DealerIQ", save: "Guardar contacto", call: "Llamar", email: "Correo", talk: "Hable con D.A.I.V.E. sobre DealerIQ", talkSub: "Pregunte cómo DealerIQ pone un vendedor en cada auto, 24/7.", contact: (n: string) => `Que ${n} me contacte`, you: "Usted", send: "Enviar", msg: "Mensaje para D.A.I.V.E.", name: "Su nombre", store: "Concesionario", phone: "Teléfono", mail: "Correo", note: "¿Algo más?", consent: (n: string) => `Acepto compartir esta solicitud y mi conversación con D.A.I.V.E. con ${n} de DealerIQ para que me contacte sobre DealerIQ. Sin publicidad ajena ni mensajes automáticos.`, submit: "Enviar solicitud", thanks: (n: string) => `¡Gracias! ${n} le contactará pronto.`, ai: "D.A.I.V.E. es un asistente de IA y puede equivocarse. Los precios los da su representante de DealerIQ.", sample: "Ver un showroom de muestra (datos de demostración)", unavailable: "Esta tarjeta no está disponible." },
 } as const;
 
 function visitorId() {
@@ -94,6 +94,7 @@ function MeetPage() {
               {card.phone ? <Button asChild variant="outline" className="flex-col gap-1 py-6"><a href={`tel:${card.phone.replace(/[^\d+]/g, "")}`}><Phone className="size-5" /><span className="text-xs">{T.call}</span></a></Button> : <span />}
               {card.email ? <Button asChild variant="outline" className="flex-col gap-1 py-6"><a href={`mailto:${card.email}`}><Mail className="size-5" /><span className="text-xs">{T.email}</span></a></Button> : <span />}
             </div>
+            <Button asChild className="mt-3 h-12 w-full text-base"><a href={DEALERIQ_WEBSITE} target="_blank" rel="noopener noreferrer"><Globe className="mr-2 size-5" />{T.site}</a></Button>
           </div>
         </section>
 

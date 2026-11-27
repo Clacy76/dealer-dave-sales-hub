@@ -4,6 +4,8 @@ import { PITCH_POINTS, SAMPLE_SHOWROOM_URL } from "./sales";
 /** Printed QR always points at the stable production host, never preview/localhost. */
 export const SALES_CARD_ORIGIN = "https://newlook.dealeriq.co";
 export const SALES_CARD_TOKEN = /^[a-z0-9]{8,32}$/;
+/** Public DealerIQ website shown on cards, badges and vCards. */
+export const DEALERIQ_WEBSITE = "https://dealeriq.co";
 export const salesCardPath = (token: string) => `/meet/${token}`;
 export const salesCardUrl = (token: string, origin = SALES_CARD_ORIGIN) => `${origin}${salesCardPath(token)}`;
 
@@ -22,7 +24,7 @@ export function buildVCard(c: Pick<PublicSalesCard, "display_name" | "title" | "
     c.title ? `TITLE:${esc(c.title)}` : null,
     c.phone ? `TEL;TYPE=WORK,VOICE:${esc(c.phone)}` : null,
     c.email ? `EMAIL;TYPE=WORK:${esc(c.email)}` : null,
-    `URL:${esc(url)}`, "END:VCARD",
+    `URL;TYPE=WORK:${esc(DEALERIQ_WEBSITE)}`, `URL:${esc(url)}`, "END:VCARD",
   ].filter(Boolean).join("\r\n") + "\r\n";
 }
 
