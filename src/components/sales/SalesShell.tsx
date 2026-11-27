@@ -1,5 +1,7 @@
-import type { ReactNode } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useState, type ReactNode } from "react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { WorkspaceShell, Denied } from "@/components/WorkspaceShell";
@@ -37,9 +39,30 @@ function SalesGate({ children }: { children: (ctx: SalesCtx) => ReactNode }) {
   const access = useSalesAccess();
   const admin = useQuery({ queryKey: ["is-platform-admin", access.data?.userId], enabled: !!access.data, queryFn: async () => { const r = await supabase.rpc("has_role", { _user_id: access.data!.userId, _role: "platform_admin" }); if (r.error) throw r.error; return !!r.data; } });
   if (access.isPending) return <p className="p-10" role="status">Checking DealerIQ Sales access…</p>;
-  if (access.isError || !access.data) return <Denied message="DealerIQ Sales is for DealerIQ's internal sales team. Ask a platform administrator for access." />;
+  if (access.isError) return <Denied message="DealerIQ Sales access couldn't be checked. Refresh to try again." />;
+  if (!access.data) return <RequestAccess />;
   const nav = SALES_NAV.map((item) => item.to === "/sales" && access.data!.role === "manager" ? { ...item, label: "Team Leads" } : item).concat(admin.data ? [{ to: "/super-admin/sales-team", label: "Team Access" }] : []);
   return <WorkspaceShell title="DealerIQ Sales" subtitle={access.data.role === "manager" ? "Sales manager" : "Sales rep"} nav={nav}>{children(access.data)}</WorkspaceShell>;
 }
 
 export const staffName = (staff: SalesStaff[], id: string | null) => (id ? staff.find((s) => s.user_id === id)?.email ?? "Former rep" : "Unassigned");
+
+/** Signed-in non-staff can ask to join; this only records a pending request that a platform admin must approve. */
+function RequestAccess() {
+  const { user } = useAuth(); const qc = useQueryClient(); const [busy, setBusy] = useState(false);
+  const req = useQuery({ queryKey: ["diq-sales-my-request", user?.id], enabled: !!user, queryFn: async () => { const r = await supabase.from("diq_sales_access_requests").select("status, updated_at").eq("user_id", user!.id).maybeSingle(); if (r.error) throw r.error; return r.data; } });
+  const ask = async () => {
+    setBusy(true); const r = await supabase.rpc("diq_sales_request_access", {}); setBusy(false);
+    if (r.error) { toast.error(r.error.message); return; }
+    if ((r.data as { status: string }).status === "already_active") { qc.invalidateQueries({ queryKey: ["diq-sales-access"] }); return; }
+    toast.success("Request sent to DealerIQ administrators."); qc.invalidateQueries({ queryKey: ["diq-sales-my-request"] });
+  };
+  const st = req.data?.status;
+  return <main className="mx-auto max-w-lg p-10 text-center">
+    <h1 className="mb-2 font-display text-2xl font-bold">DealerIQ Sales team</h1>
+    <p className="mb-4 text-muted-foreground">This area is for DealerIQ's internal sales team. Your account doesn't have access yet.</p>
+    {req.isPending ? <p role="status">Checking your request…</p>
+      : st === "pending" ? <p role="status" className="rounded-md border bg-card p-3 font-semibold">Access requested — pending approval by a DealerIQ administrator.</p>
+      : <>{st === "rejected" && <p className="mb-2 text-sm text-destructive">Your earlier request wasn't approved. You can ask again.</p>}<Button onClick={ask} disabled={busy}>{busy ? "Sending…" : "Request access"}</Button></>}
+  </main>;
+}

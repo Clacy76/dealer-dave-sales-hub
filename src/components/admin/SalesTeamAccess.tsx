@@ -17,7 +17,7 @@ export function SalesTeamAccess() {
   const audit = useQuery({ queryKey: ["diq-sales-admin-audit"], enabled: isAdmin.data === true, queryFn: async () => { const r = await supabase.from("diq_sales_staff_audit").select("*").order("created_at", { ascending: false }).limit(25); if (r.error) throw r.error; return r.data ?? []; } });
   if (isAdmin.isPending) return <p className="p-10" role="status">Verifying administrator access…</p>;
   if (!isAdmin.data) return <Denied message="Platform administrator access is required." />;
-  const refresh = () => { qc.invalidateQueries({ queryKey: ["diq-sales-admin-staff"] }); qc.invalidateQueries({ queryKey: ["diq-sales-admin-audit"] }); };
+  const refresh = () => { for (const k of ["diq-sales-admin-staff", "diq-sales-admin-audit", "diq-sales-pending", "diq-sales-find", "diq-sales-card-reps", "diq-sales-card-roster"]) qc.invalidateQueries({ queryKey: [k] }); };
   const grant = async (em: string, rl: string) => {
     setBusy(true); const r = await supabase.rpc("diq_sales_grant", { _email: em, _role: rl }); setBusy(false);
     if (r.error) { toast.error(r.error.message); return; }
@@ -32,6 +32,8 @@ export function SalesTeamAccess() {
   };
   return <WorkspaceShell title="DealerIQ Corporate" subtitle="Super administrator" nav={ADMIN_NAV}>
     <PageHeader eyebrow="Internal" title="DealerIQ Sales team" description="Who can use the internal DealerIQ Sales CRM. Reps see their own prospects; managers see and assign all. Dealership staff are never listed here." />
+    <FindAndApprove onChanged={refresh} />
+    <h2 className="mb-2 font-semibold">Grant by exact email</h2>
     <form className="mb-6 flex flex-wrap gap-2 rounded-lg border bg-card p-4" onSubmit={(e) => { e.preventDefault(); grant(email, role); }}>
       <Input type="email" required placeholder="name@dealeriq.co" value={email} onChange={(e) => setEmail(e.target.value)} aria-label="Verified account email" className="max-w-xs" />
       <select value={role} onChange={(e) => setRole(e.target.value as "rep" | "manager")} aria-label="Role" className="h-9 rounded-md border border-input bg-background px-2 text-sm"><option value="rep">Sales rep</option><option value="manager">Sales manager</option></select>
@@ -63,4 +65,54 @@ function NoticePanel({ notice, onClose }: { notice: { kind: "no_account" | "unve
       <Button type="button" variant="ghost" onClick={onClose}>Dismiss</Button></div>
     <p className="mt-2 text-xs text-muted-foreground">Signing up gives no DealerIQ Sales or dealership access by itself; only a grant on this page does.</p>
   </section>;
+}
+
+type Found = { user_id: string; email: string; full_name: string | null; email_confirmed: boolean; registered_at: string; staff_role: string | null; staff_active: boolean | null; request_status: string | null; is_platform_admin: boolean };
+
+/** Pending requests + server-side, admin-only paged search of registered accounts. Approval is always an explicit click per person. */
+function FindAndApprove({ onChanged }: { onChanged: () => void }) {
+  const [q, setQ] = useState(""); const [term, setTerm] = useState(""); const [page, setPage] = useState(0); const [busy, setBusy] = useState<string | null>(null);
+  const pending = useQuery({ queryKey: ["diq-sales-pending"], queryFn: async () => { const r = await supabase.rpc("diq_sales_pending_requests"); if (r.error) throw r.error; return r.data ?? []; } });
+  const found = useQuery({ queryKey: ["diq-sales-find", term, page], enabled: term.length >= 2, queryFn: async () => { const r = await supabase.rpc("diq_sales_find_users", { _q: term, _offset: page * 25 }); if (r.error) throw r.error; return (r.data ?? []) as Found[]; } });
+  const approve = async (id: string, label: string, role: "rep" | "manager") => {
+    if (!window.confirm(`Approve ${label} as a DealerIQ Sales ${role === "manager" ? "manager" : "rep"}? They'll get the internal Sales CRM and only their own leads${role === "manager" ? " plus team-wide management" : ""}.`)) return;
+    setBusy(id); const r = await supabase.rpc("diq_sales_approve", { _user_id: id, _role: role }); setBusy(null);
+    if (r.error) { toast.error(r.error.message); return; }
+    const st = (r.data as { status: string }).status;
+    if (st === "granted") toast.success(`${label} now has Sales access.`); else if (st === "already_active") toast.info(`${label} already has that access — nothing changed.`); else { toast.error(`${label} hasn't confirmed their email yet. No access was granted.`); return; }
+    onChanged();
+  };
+  const reject = async (id: string, label: string) => {
+    if (!window.confirm(`Reject ${label}'s request? They get no access.`)) return;
+    setBusy(id); const r = await supabase.rpc("diq_sales_reject_request", { _user_id: id }); setBusy(null);
+    if (r.error) toast.error(r.error.message); else { toast.success("Request rejected."); onChanged(); }
+  };
+  const Actions = ({ id, label }: { id: string; label: string }) => <span className="flex flex-wrap gap-1">
+    <Button size="sm" disabled={busy === id} onClick={() => approve(id, label, "rep")}>Approve Sales Rep</Button>
+    <Button size="sm" variant="outline" disabled={busy === id} onClick={() => approve(id, label, "manager")}>Approve as Manager</Button></span>;
+  return <>
+    <section className="mb-6 rounded-lg border bg-card p-4"><h2 className="mb-1 font-semibold">Pending access</h2>
+      <p className="mb-2 text-xs text-muted-foreground">People who signed in and asked to join. Signing up or asking never grants access by itself.</p>
+      {pending.isPending ? <p role="status" className="text-sm text-muted-foreground">Loading requests…</p> : pending.isError ? <p role="alert" className="text-sm text-destructive">{(pending.error as Error).message}</p>
+        : pending.data.length === 0 ? <p className="text-sm text-muted-foreground">No pending requests. Use Find registered user below for someone who already signed up.</p>
+        : <ul className="divide-y text-sm">{pending.data.map((p) => { const label = p.full_name || p.email; return <li key={p.user_id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+          <span className="min-w-0"><b>{label}</b> · {p.email}{p.note && <span className="block text-xs text-muted-foreground">“{p.note}”</span>}</span>
+          <span className="flex flex-wrap gap-1"><Actions id={p.user_id} label={label} /><Button size="sm" variant="ghost" disabled={busy === p.user_id} onClick={() => reject(p.user_id, label)}>Reject</Button></span></li>; })}</ul>}
+    </section>
+    <section className="mb-6 rounded-lg border bg-card p-4"><h2 className="mb-1 font-semibold">Find registered user</h2>
+      <form className="mb-3 flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); setPage(0); setTerm(q.trim()); }}>
+        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Name or email, e.g. Scott" aria-label="Search registered accounts by name or email" className="max-w-xs" />
+        <Button type="submit" variant="outline" disabled={q.trim().length < 2}>Search</Button>
+      </form>
+      {term.length >= 2 && (found.isPending ? <p role="status" className="text-sm text-muted-foreground">Searching…</p> : found.isError ? <p role="alert" className="text-sm text-destructive">{(found.error as Error).message}</p>
+        : found.data.length === 0 ? <p className="text-sm text-muted-foreground">No registered account matches “{term}”. They need to sign up first.</p>
+        : <>{found.data.length > 1 && <p className="mb-2 text-xs text-amber-600">More than one match — check the email before approving.</p>}
+          <ul className="divide-y text-sm">{found.data.map((u) => { const label = u.full_name || u.email; return <li key={u.user_id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+            <span className="min-w-0"><b>{label}</b> · {u.email}<span className="block text-xs text-muted-foreground">Registered {new Date(u.registered_at).toLocaleDateString()}{u.is_platform_admin ? " · platform admin (already manages Sales)" : ""}{u.request_status === "pending" ? " · requested access" : ""}</span></span>
+            {u.staff_active ? <span className="rounded bg-muted px-2 py-1 text-xs font-semibold">Active {u.staff_role === "manager" ? "manager" : "rep"}</span>
+              : !u.email_confirmed ? <span className="text-xs text-amber-600">Email not confirmed — can't approve yet</span>
+              : <Actions id={u.user_id} label={label} />}</li>; })}</ul>
+          <div className="mt-2 flex gap-2"><Button size="sm" variant="ghost" disabled={page === 0} onClick={() => setPage((x) => x - 1)}>Previous</Button><Button size="sm" variant="ghost" disabled={found.data.length < 25} onClick={() => setPage((x) => x + 1)}>Next</Button></div></>)}
+    </section>
+  </>;
 }

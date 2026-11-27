@@ -708,6 +708,13 @@
       "when": 1795798010222,
       "tag": "0100_sales_card_assigned_rep",
       "breakpoints": true
+    },
+    {
+      "idx": 101,
+      "version": "7",
+      "when": 1795798330099,
+      "tag": "0101_sales_access_requests_and_search",
+      "breakpoints": true
     }
   ]
 }

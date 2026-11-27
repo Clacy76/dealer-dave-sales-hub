@@ -1845,6 +1845,42 @@ export type Database = {
           },
         ]
       }
+      diq_sales_access_requests: {
+        Row: {
+          created_at: string
+          decided_at: string | null
+          decided_by: string | null
+          email: string
+          full_name: string | null
+          note: string | null
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          email: string
+          full_name?: string | null
+          note?: string | null
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          email?: string
+          full_name?: string | null
+          note?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       diq_sales_activities: {
         Row: {
           author_id: string
@@ -6315,6 +6351,10 @@ export type Database = {
         Args: { _dealership_id: string }
         Returns: boolean
       }
+      diq_sales_approve: {
+        Args: { _role: string; _user_id: string }
+        Returns: Json
+      }
       diq_sales_can_access: {
         Args: { _prospect: string; _uid: string }
         Returns: boolean
@@ -6374,6 +6414,20 @@ export type Database = {
           user_id: string
         }[]
       }
+      diq_sales_find_users: {
+        Args: { _offset?: number; _q: string }
+        Returns: {
+          email: string
+          email_confirmed: boolean
+          full_name: string
+          is_platform_admin: boolean
+          registered_at: string
+          request_status: string
+          staff_active: boolean
+          staff_role: string
+          user_id: string
+        }[]
+      }
       diq_sales_grant: {
         Args: { _email: string; _role: string }
         Returns: Json
@@ -6395,6 +6449,16 @@ export type Database = {
           prospect_id: string
         }[]
       }
+      diq_sales_pending_requests: {
+        Args: never
+        Returns: {
+          email: string
+          full_name: string
+          note: string
+          requested_at: string
+          user_id: string
+        }[]
+      }
       diq_sales_public_card: {
         Args: { _token: string }
         Returns: {
@@ -6407,6 +6471,8 @@ export type Database = {
           title: string
         }[]
       }
+      diq_sales_reject_request: { Args: { _user_id: string }; Returns: Json }
+      diq_sales_request_access: { Args: { _note?: string }; Returns: Json }
       diq_sales_revoke: {
         Args: { _confirm: string; _user_id: string }
         Returns: Json
