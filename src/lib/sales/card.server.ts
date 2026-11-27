@@ -11,7 +11,7 @@ export function cardPublicClient() {
   });
 }
 
-export type PublicCardRow = { display_name: string; title: string | null; phone: string | null; email: string | null; bio: string | null; avatar_path: string | null };
+export type PublicCardRow = { display_name: string; title: string | null; phone: string | null; email: string | null; bio: string | null; bio_es?: string | null; avatar_path: string | null };
 export async function readPublicCard(token: string): Promise<PublicCardRow | null> {
   const sb = await cardPublicClient();
   const { data, error } = await sb.rpc("diq_sales_public_card", { _token: token });

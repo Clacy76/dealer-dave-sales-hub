@@ -15,7 +15,7 @@ import { LANYARD_SIZES, likelyDuplicateCards, cardInitials, cardPhotoProblem, sa
 import { badgeQr, printBadges, reserveBadgeWindow, type BadgeData, type BadgePrintOptions } from "@/lib/sales/lanyard";
 import logo from "@/assets/dealeriq-platform-silver-logo.png.asset.json";
 
-export type SalesCardRow = { user_id: string; linked_user_id?: string | null; managed_by?: string | null; token: string; display_name: string; title: string | null; phone: string | null; email: string | null; bio: string | null; avatar_path: string | null; active: boolean };
+export type SalesCardRow = { user_id: string; linked_user_id?: string | null; managed_by?: string | null; token: string; display_name: string; title: string | null; phone: string | null; email: string | null; bio: string | null; bio_es?: string | null; avatar_path: string | null; active: boolean };
 export const logoAbs = () => new URL(logo.url, window.location.origin).href;
 
 export function LanyardSizePicker({ value, onChange }: { value: LanyardSizeId; onChange: (v: LanyardSizeId) => void }) {
@@ -70,7 +70,7 @@ export function SalesCardEditor({ ownerId, self, fallbackName, fallbackEmail, cr
   async function save(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault(); const f = new FormData(e.currentTarget);
     const t = (k: string, n: number) => String(f.get(k) ?? "").trim().slice(0, n) || null;
-    const fields = { display_name: t("display_name", 80) ?? "", title: t("title", 80), phone: t("phone", 40), email: t("email", 200), bio: t("bio", 400) };
+    const fields = { display_name: t("display_name", 80) ?? "", title: t("title", 80), phone: t("phone", 40), email: t("email", 200), bio: t("bio", 400), bio_es: t("bio_es", 400) };
     if (!fields.display_name) { toast.error("Name on card is required."); return; }
     const dupes = likelyDuplicateCards(fields.display_name, roster ?? [], c?.user_id ?? null);
     if (dupes.length && !window.confirm(`Another saved card is already named “${fields.display_name}”. Save this as a SEPARATE person anyway? (Choose Cancel and pick their card from the list to edit them instead.)`)) return;
@@ -126,6 +126,7 @@ export function SalesCardEditor({ ownerId, self, fallbackName, fallbackEmail, cr
           <div><Label htmlFor="email">Public email</Label><Input id="email" name="email" type="email" maxLength={200} defaultValue={c?.email ?? fallbackEmail ?? ""} /></div>
         </div>
         <div><Label htmlFor="bio">Short intro</Label><Textarea id="bio" name="bio" rows={2} maxLength={400} defaultValue={c?.bio ?? ""} /></div>
+        <div><Label htmlFor="bio_es">Short intro (Spanish)</Label><Textarea id="bio_es" name="bio_es" rows={2} maxLength={400} defaultValue={c?.bio_es ?? ""} placeholder="Shown when visitors pick Español" /></div>
         <Button type="submit">{c ? "Save card" : "Create card"}</Button>
         {c && photoOk && (
           <div className="space-y-2 border-t pt-3">

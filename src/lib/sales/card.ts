@@ -9,7 +9,7 @@ export const DEALERIQ_WEBSITE = "https://dealeriq.co";
 export const salesCardPath = (token: string) => `/meet/${token}`;
 export const salesCardUrl = (token: string, origin = SALES_CARD_ORIGIN) => `${origin}${salesCardPath(token)}`;
 
-export type PublicSalesCard = { display_name: string; title: string | null; phone: string | null; email: string | null; bio: string | null; photo: string | null };
+export type PublicSalesCard = { display_name: string; title: string | null; phone: string | null; email: string | null; bio: string | null; bio_es?: string | null; photo: string | null };
 
 const esc = (s: string) => s.replace(/\\/g, "\\\\").replace(/\n/g, "\\n").replace(/([,;])/g, "\\$1");
 /** vCard 3.0 with only the card's public fields. */

@@ -90,8 +90,8 @@ function MeetPage() {
       <div className="mx-auto max-w-md space-y-4">
         <div className="flex items-center justify-between gap-2">
           <BrandLogo />
-          <div role="group" aria-label="Language" className="inline-flex overflow-hidden rounded-md border border-sidebar-border text-sm font-semibold">
-            {(["en", "es"] as const).map((l) => <button key={l} type="button" lang={l} aria-pressed={lang === l} onClick={() => switchLang(l)} className={`min-h-10 px-3 ${lang === l ? "bg-primary text-primary-foreground" : "hover:bg-sidebar-accent"}`}>{l === "en" ? "English" : "Español"}</button>)}
+          <div role="group" aria-label="Language" className="mr-2 inline-flex shrink-0 overflow-hidden rounded-md border border-sidebar-border text-xs font-semibold sm:mr-0 sm:text-sm">
+            {(["en", "es"] as const).map((l) => <button key={l} type="button" lang={l} aria-pressed={lang === l} onClick={() => switchLang(l)} className={`min-h-10 px-2 sm:px-3 ${lang === l ? "bg-primary text-primary-foreground" : "hover:bg-sidebar-accent"}`}>{l === "en" ? "English" : "Español"}</button>)}
           </div>
         </div>
         <section className="overflow-hidden rounded-2xl bg-card text-card-foreground shadow-lg">
@@ -102,7 +102,7 @@ function MeetPage() {
             <h1 className="mt-3 font-display text-2xl font-bold">{card.display_name}</h1>
             {card.title && <p className="text-muted-foreground">{card.title}</p>}
             <p className="mt-1 font-semibold text-primary">DealerIQ</p>
-            {card.bio && <p className="mt-3 text-sm">{card.bio}</p>}
+            {(lang === "es" && card.bio_es ? card.bio_es : card.bio) && <p className="mt-3 text-sm">{lang === "es" && card.bio_es ? card.bio_es : card.bio}</p>}
             <div className="mt-4 grid grid-cols-3 gap-2">
               <Button variant="outline" onClick={saveContact} className="flex-col gap-1 py-6"><Contact className="size-5" /><span className="text-xs">{T.save}</span></Button>
               {card.phone ? <Button asChild variant="outline" className="flex-col gap-1 py-6"><a href={`tel:${card.phone.replace(/[^\d+]/g, "")}`}><Phone className="size-5" /><span className="text-xs">{T.call}</span></a></Button> : <span />}

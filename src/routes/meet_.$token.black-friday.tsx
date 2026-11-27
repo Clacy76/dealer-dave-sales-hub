@@ -77,8 +77,8 @@ function OfferPage() {
       <div className="mx-auto max-w-md space-y-4">
         <div className="flex items-center justify-between gap-2">
           <BrandLogo />
-          <div role="group" aria-label="Language" className="inline-flex overflow-hidden rounded-md border border-sidebar-border text-sm font-semibold">
-            {(["en", "es"] as const).map((l) => <button key={l} type="button" aria-pressed={lang === l} onClick={() => switchLang(l)} className={`min-h-10 px-3 ${lang === l ? "bg-primary text-primary-foreground" : "hover:bg-sidebar-accent"}`}>{l === "en" ? "English" : "Español"}</button>)}
+          <div role="group" aria-label="Language" className="mr-2 inline-flex shrink-0 overflow-hidden rounded-md border border-sidebar-border text-xs font-semibold sm:mr-0 sm:text-sm">
+            {(["en", "es"] as const).map((l) => <button key={l} type="button" aria-pressed={lang === l} onClick={() => switchLang(l)} className={`min-h-10 px-2 sm:px-3 ${lang === l ? "bg-primary text-primary-foreground" : "hover:bg-sidebar-accent"}`}>{l === "en" ? "English" : "Español"}</button>)}
           </div>
         </div>
         <Link to="/meet/$token" params={{ token }} className="inline-flex min-h-10 items-center gap-2 text-sm underline"><ArrowLeft className="size-4" />{T.back}</Link>

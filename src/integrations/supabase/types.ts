@@ -1968,6 +1968,7 @@ export type Database = {
           active: boolean
           avatar_path: string | null
           bio: string | null
+          bio_es: string | null
           created_at: string
           display_name: string
           email: string | null
@@ -1984,6 +1985,7 @@ export type Database = {
           active?: boolean
           avatar_path?: string | null
           bio?: string | null
+          bio_es?: string | null
           created_at?: string
           display_name: string
           email?: string | null
@@ -2000,6 +2002,7 @@ export type Database = {
           active?: boolean
           avatar_path?: string | null
           bio?: string | null
+          bio_es?: string | null
           created_at?: string
           display_name?: string
           email?: string | null
@@ -6350,6 +6353,7 @@ export type Database = {
         Returns: {
           avatar_path: string
           bio: string
+          bio_es: string
           display_name: string
           email: string
           phone: string

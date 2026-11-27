@@ -13,7 +13,7 @@ async function visitorKey(clientId: string) {
   return Array.from(bytes.slice(0, 20), (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-type Row = { display_name: string; title: string | null; phone: string | null; email: string | null; bio: string | null; avatar_path: string | null };
+type Row = { display_name: string; title: string | null; phone: string | null; email: string | null; bio: string | null; bio_es?: string | null; avatar_path: string | null };
 async function readCard(token: string): Promise<Row | null> {
   const sb = await publicClient();
   const { data, error } = await sb.rpc("diq_sales_public_card", { _token: token });
