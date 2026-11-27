@@ -1,0 +1,49 @@
+// DealerIQ Sales digital cards (internal team selling DealerIQ). Pure, client-safe helpers.
+import { PITCH_POINTS, SAMPLE_SHOWROOM_URL } from "./sales";
+
+/** Printed QR always points at the stable production host, never preview/localhost. */
+export const SALES_CARD_ORIGIN = "https://newlook.dealeriq.co";
+export const SALES_CARD_TOKEN = /^[a-z0-9]{8,32}$/;
+export const salesCardPath = (token: string) => `/meet/${token}`;
+export const salesCardUrl = (token: string, origin = SALES_CARD_ORIGIN) => `${origin}${salesCardPath(token)}`;
+
+export type PublicSalesCard = { display_name: string; title: string | null; phone: string | null; email: string | null; bio: string | null; photo: string | null };
+
+const esc = (s: string) => s.replace(/\\/g, "\\\\").replace(/\n/g, "\\n").replace(/([,;])/g, "\\$1");
+/** vCard 3.0 with only the card's public fields. */
+export function buildVCard(c: Pick<PublicSalesCard, "display_name" | "title" | "phone" | "email">, url: string): string {
+  const name = c.display_name.trim();
+  const parts = name.split(/\s+/);
+  const last = parts.length > 1 ? parts[parts.length - 1]! : "";
+  const first = parts.length > 1 ? parts.slice(0, -1).join(" ") : name;
+  return [
+    "BEGIN:VCARD", "VERSION:3.0",
+    `N:${esc(last)};${esc(first)};;;`, `FN:${esc(name)}`, "ORG:DealerIQ",
+    c.title ? `TITLE:${esc(c.title)}` : null,
+    c.phone ? `TEL;TYPE=WORK,VOICE:${esc(c.phone)}` : null,
+    c.email ? `EMAIL;TYPE=WORK:${esc(c.email)}` : null,
+    `URL:${esc(url)}`, "END:VCARD",
+  ].filter(Boolean).join("\r\n") + "\r\n";
+}
+
+/** Lanyard badge sizes (inches, portrait). */
+export const LANYARD_SIZES = [
+  { id: "badge4x3", label: "Lanyard badge 3 × 4 in", w: 3, h: 4 },
+  { id: "cr80", label: "ID card 2.125 × 3.375 in (CR80)", w: 2.125, h: 3.375 },
+] as const;
+export type LanyardSizeId = (typeof LANYARD_SIZES)[number]["id"];
+
+/** System prompt for the public "Talk to D.A.I.V.E. about DealerIQ" chat: same approved claims as internal Sales D.A.I.V.E. */
+export function publicSalesPrompt(rep: { display_name: string; title: string | null }, lang: "en" | "es"): string {
+  return `You are D.A.I.V.E. (Dealer AI Virtual Expert), DealerIQ's assistant, talking with a dealership owner or manager who scanned ${rep.display_name}'s badge${rep.title ? ` (${rep.title})` : ""}. You explain what DealerIQ does for dealerships.
+Only claim these DealerIQ capabilities:
+${PITCH_POINTS.map((p) => `- ${p}`).join("\n")}
+Rules: Be brief, friendly and plain (2–4 short sentences). Ask one question at a time about their store (independent or franchise, used-car volume, what bothers them about follow-up or aged units). Never invent pricing, discounts, promotions, results, customer names, integrations or features beyond the list; for pricing or anything unknown say ${rep.display_name} will answer it. You cannot book, send or schedule anything yourself; suggest tapping "Have ${rep.display_name} contact me" or calling. You may mention the sample showroom with demo data at ${SAMPLE_SHOWROOM_URL}. Never ask for passwords, payment or private customer data. You are not a car shopping assistant and have no vehicle inventory.
+Reply in ${lang === "es" ? "Spanish" : "English"}.`;
+}
+
+export function salesCardGreeting(rep: string, lang: "en" | "es") {
+  return lang === "es"
+    ? `¡Hola! Soy D.A.I.V.E., el asistente de DealerIQ. ${rep} me pidió ayudarle. ¿Su concesionario es independiente o de franquicia?`
+    : `Hi! I'm D.A.I.V.E., DealerIQ's assistant. ${rep} asked me to help. Is your dealership independent or franchise?`;
+}

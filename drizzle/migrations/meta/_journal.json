@@ -666,6 +666,27 @@
       "when": 1795624000083,
       "tag": "0094_sales_grant_account_status",
       "breakpoints": true
+    },
+    {
+      "idx": 95,
+      "version": "7",
+      "when": 1795789599146,
+      "tag": "0095_sales_digital_cards",
+      "breakpoints": true
+    },
+    {
+      "idx": 96,
+      "version": "7",
+      "when": 1795789877141,
+      "tag": "0096_sales_card_lead_admin_owner",
+      "breakpoints": true
+    },
+    {
+      "idx": 97,
+      "version": "7",
+      "when": 1795789906606,
+      "tag": "0097_sales_cards_revoke_anon",
+      "breakpoints": true
     }
   ]
 }

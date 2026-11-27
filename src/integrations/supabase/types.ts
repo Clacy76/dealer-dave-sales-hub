@@ -1939,6 +1939,75 @@ export type Database = {
           },
         ]
       }
+      diq_sales_card_events: {
+        Row: {
+          card_user: string
+          created_at: string
+          id: string
+          kind: string
+          visitor: string
+        }
+        Insert: {
+          card_user: string
+          created_at?: string
+          id?: string
+          kind: string
+          visitor: string
+        }
+        Update: {
+          card_user?: string
+          created_at?: string
+          id?: string
+          kind?: string
+          visitor?: string
+        }
+        Relationships: []
+      }
+      diq_sales_cards: {
+        Row: {
+          active: boolean
+          avatar_path: string | null
+          bio: string | null
+          created_at: string
+          display_name: string
+          email: string | null
+          phone: string | null
+          title: string | null
+          token: string
+          updated_at: string
+          updated_by: string | null
+          user_id: string
+        }
+        Insert: {
+          active?: boolean
+          avatar_path?: string | null
+          bio?: string | null
+          created_at?: string
+          display_name: string
+          email?: string | null
+          phone?: string | null
+          title?: string | null
+          token?: string
+          updated_at?: string
+          updated_by?: string | null
+          user_id: string
+        }
+        Update: {
+          active?: boolean
+          avatar_path?: string | null
+          bio?: string | null
+          created_at?: string
+          display_name?: string
+          email?: string | null
+          phone?: string | null
+          title?: string | null
+          token?: string
+          updated_at?: string
+          updated_by?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       diq_sales_drafts: {
         Row: {
           author_id: string
@@ -6208,6 +6277,34 @@ export type Database = {
         Args: { _prospect: string; _uid: string }
         Returns: boolean
       }
+      diq_sales_card_admin: { Args: { _uid: string }; Returns: boolean }
+      diq_sales_card_chat_tick: {
+        Args: { _token: string; _visitor: string }
+        Returns: boolean
+      }
+      diq_sales_card_lead: {
+        Args: {
+          _consent: boolean
+          _email: string
+          _message: string
+          _name: string
+          _phone: string
+          _store: string
+          _token: string
+          _visitor: string
+        }
+        Returns: boolean
+      }
+      diq_sales_card_roster: {
+        Args: never
+        Returns: {
+          email: string
+          has_card: boolean
+          role: string
+          staff_active: boolean
+          user_id: string
+        }[]
+      }
       diq_sales_directory: {
         Args: never
         Returns: {
@@ -6236,6 +6333,17 @@ export type Database = {
         Returns: {
           already_exists: boolean
           prospect_id: string
+        }[]
+      }
+      diq_sales_public_card: {
+        Args: { _token: string }
+        Returns: {
+          avatar_path: string
+          bio: string
+          display_name: string
+          email: string
+          phone: string
+          title: string
         }[]
       }
       diq_sales_revoke: {

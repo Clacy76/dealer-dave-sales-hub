@@ -1,0 +1,127 @@
+import { useEffect, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import QRCode from "qrcode";
+import { toast } from "sonner";
+import { Camera, Copy, Download, ExternalLink, Printer, UserRound } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Switch } from "@/components/ui/switch";
+import { avatarProblem, useAvatarUrl } from "@/lib/cards/avatar";
+import { LANYARD_SIZES, salesCardUrl, salesCardPath, type LanyardSizeId } from "@/lib/sales/card";
+import { badgeQr, printBadges, reserveBadgeWindow, type BadgeData } from "@/lib/sales/lanyard";
+import logo from "@/assets/dealeriq-platform-silver-logo.png.asset.json";
+
+export type SalesCardRow = { user_id: string; token: string; display_name: string; title: string | null; phone: string | null; email: string | null; bio: string | null; avatar_path: string | null; active: boolean };
+export const logoAbs = () => new URL(logo.url, window.location.origin).href;
+
+export function LanyardSizePicker({ value, onChange }: { value: LanyardSizeId; onChange: (v: LanyardSizeId) => void }) {
+  return <select aria-label="Badge size" value={value} onChange={(e) => onChange(e.target.value as LanyardSizeId)} className="h-9 rounded-md border bg-background px-2 text-sm">
+    {LANYARD_SIZES.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
+  </select>;
+}
+
+export async function runBadgePrint(cards: BadgeData[], size: LanyardSizeId) {
+  let w: Window;
+  try { w = reserveBadgeWindow(); } catch (e) { toast.error((e as Error).message); return; }
+  try { await printBadges(w, cards, size, logoAbs()); } catch { w.close(); toast.error("Badges could not be prepared."); }
+}
+
+/** Edit one internal-sales card. `ownerId` is the card owner; photo upload only for your own card (storage is per-user). */
+export function SalesCardEditor({ ownerId, self, fallbackName, fallbackEmail }: { ownerId: string; self: boolean; fallbackName?: string; fallbackEmail?: string }) {
+  const qc = useQueryClient();
+  const card = useQuery({ queryKey: ["diq-sales-card", ownerId], queryFn: async () => { const r = await supabase.from("diq_sales_cards").select("*").eq("user_id", ownerId).maybeSingle(); if (r.error) throw r.error; return r.data as SalesCardRow | null; } });
+  const c = card.data;
+  const avatar = useAvatarUrl(self ? c?.avatar_path : null);
+  const [qr, setQr] = useState<string | null>(null);
+  const [size, setSize] = useState<LanyardSizeId>("badge4x3");
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { if (c) void badgeQr(c.token).then(setQr); }, [c?.token]);
+  const live = c ? salesCardUrl(c.token) : "";
+  const previewUrl = c && typeof window !== "undefined" ? `${window.location.origin}${salesCardPath(c.token)}` : "";
+
+  async function save(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault(); const f = new FormData(e.currentTarget);
+    const t = (k: string, n: number) => String(f.get(k) ?? "").trim().slice(0, n) || null;
+    const fields = { display_name: t("display_name", 80) ?? "", title: t("title", 80), phone: t("phone", 40), email: t("email", 200), bio: t("bio", 400) };
+    if (!fields.display_name) { toast.error("Name on card is required."); return; }
+    const { error } = c ? await supabase.from("diq_sales_cards").update(fields).eq("user_id", ownerId) : await supabase.from("diq_sales_cards").insert({ ...fields, user_id: ownerId });
+    if (error) toast.error(/row-level|permission/i.test(error.message) ? "You don't have permission to edit this card." : error.message);
+    else { toast.success(c ? "Card saved." : "Card created — your QR is ready."); qc.invalidateQueries({ queryKey: ["diq-sales-card", ownerId] }); qc.invalidateQueries({ queryKey: ["diq-sales-card-roster"] }); }
+  }
+  async function toggle(active: boolean) {
+    const { error } = await supabase.from("diq_sales_cards").update({ active }).eq("user_id", ownerId);
+    if (error) toast.error(error.message); else qc.invalidateQueries({ queryKey: ["diq-sales-card", ownerId] });
+  }
+  async function upload(file: File | undefined) {
+    if (!file || !c) return;
+    const problem = avatarProblem(file); if (problem) { toast.error(problem); return; }
+    setBusy(true);
+    const ext = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
+    const path = `${ownerId}/sales-card-${Date.now()}.${ext}`;
+    const up = await supabase.storage.from("staff-photos").upload(path, file, { contentType: file.type });
+    if (up.error) { setBusy(false); toast.error(up.error.message); return; }
+    const old = c.avatar_path;
+    const { error } = await supabase.from("diq_sales_cards").update({ avatar_path: path }).eq("user_id", ownerId);
+    if (error) { await supabase.storage.from("staff-photos").remove([path]); toast.error(error.message); }
+    else { if (old) await supabase.storage.from("staff-photos").remove([old]); toast.success("Photo updated."); qc.invalidateQueries({ queryKey: ["diq-sales-card", ownerId] }); }
+    setBusy(false);
+  }
+  async function removePhoto() {
+    if (!c?.avatar_path) return;
+    const { error } = await supabase.from("diq_sales_cards").update({ avatar_path: null }).eq("user_id", ownerId);
+    if (error) toast.error(error.message); else qc.invalidateQueries({ queryKey: ["diq-sales-card", ownerId] });
+  }
+
+  if (card.isPending) return <p role="status" className="text-muted-foreground">Loading card…</p>;
+  if (card.isError) return <p role="alert" className="text-destructive">This card could not be loaded.</p>;
+  return (
+    <div className="grid gap-6 lg:grid-cols-2">
+      <form onSubmit={save} className="space-y-3 rounded-xl border bg-card p-5 shadow-card">
+        <h2 className="font-semibold">Card details</h2>
+        <p className="text-xs text-muted-foreground">Everything here is public on your card. Use only a phone and email you're approved to share.</p>
+        <div><Label htmlFor="display_name">Name on card</Label><Input id="display_name" name="display_name" required maxLength={80} defaultValue={c?.display_name ?? fallbackName ?? ""} /></div>
+        <div><Label htmlFor="title">Title</Label><Input id="title" name="title" maxLength={80} defaultValue={c?.title ?? ""} placeholder="DealerIQ Sales" /></div>
+        <div className="grid gap-2 sm:grid-cols-2">
+          <div><Label htmlFor="phone">Public phone</Label><Input id="phone" name="phone" type="tel" maxLength={40} defaultValue={c?.phone ?? ""} /></div>
+          <div><Label htmlFor="email">Public email</Label><Input id="email" name="email" type="email" maxLength={200} defaultValue={c?.email ?? fallbackEmail ?? ""} /></div>
+        </div>
+        <div><Label htmlFor="bio">Short intro</Label><Textarea id="bio" name="bio" rows={2} maxLength={400} defaultValue={c?.bio ?? ""} /></div>
+        <Button type="submit">{c ? "Save card" : "Create card"}</Button>
+        {c && self && (
+          <div className="flex items-center gap-3 border-t pt-3">
+            {avatar.data ? <img src={avatar.data} alt="Card photo" width={56} height={56} className="size-14 rounded-full object-cover" /> : <div className="grid size-14 place-items-center rounded-full bg-muted"><UserRound className="size-6 text-muted-foreground" /></div>}
+            <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm hover:bg-muted"><Camera className="size-4" />{busy ? "Uploading…" : "Upload photo"}
+              <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" aria-label="Upload card photo" disabled={busy} onChange={(e) => upload(e.target.files?.[0])} /></label>
+            {c.avatar_path && <Button type="button" variant="ghost" size="sm" onClick={removePhoto}>Remove</Button>}
+          </div>
+        )}
+        {c && !self && c.avatar_path && <Button type="button" variant="ghost" size="sm" onClick={removePhoto}>Remove photo</Button>}
+      </form>
+      {c ? (
+        <section className="space-y-3 rounded-xl border bg-card p-5 shadow-card">
+          <h2 className="font-semibold">QR & lanyard badge</h2>
+          <div className="flex flex-wrap items-start gap-4">
+            {qr && <img src={qr} alt="Card QR code" width={160} height={160} className="size-40 rounded bg-white" />}
+            <div className="min-w-0 flex-1 space-y-2 text-sm">
+              <p className="break-all font-mono text-xs">{live}</p>
+              <div className="flex flex-wrap gap-2">
+                <Button size="sm" variant="outline" onClick={() => { void navigator.clipboard.writeText(live); toast.success("Link copied."); }}><Copy className="mr-1 size-4" />Copy link</Button>
+                {qr && <Button size="sm" variant="outline" asChild><a href={qr} download="dealeriq-card-qr.png"><Download className="mr-1 size-4" />QR PNG</a></Button>}
+                <Button size="sm" variant="outline" asChild><a href={previewUrl} target="_blank" rel="noreferrer"><ExternalLink className="mr-1 size-4" />Open card</a></Button>
+              </div>
+              <label className="flex items-center gap-2 text-xs"><Switch checked={c.active} onCheckedChange={toggle} aria-label="Card active" />{c.active ? "Card is live" : "Card is off — the QR shows “not available”"}</label>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 border-t pt-3">
+            <LanyardSizePicker value={size} onChange={setSize} />
+            <Button onClick={() => void runBadgePrint([c], size)}><Printer className="mr-1 size-4" />Print lanyard badge</Button>
+          </div>
+          <p className="text-xs text-muted-foreground">Printed QR links to newlook.dealeriq.co, which never changes. Print at 100% / actual size. The link stays the same if you edit your card.</p>
+        </section>
+      ) : <section className="rounded-xl border border-dashed p-5 text-sm text-muted-foreground">Create the card to get a permanent QR code and lanyard badge.</section>}
+    </div>
+  );
+}

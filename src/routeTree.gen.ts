@@ -32,6 +32,7 @@ import { Route as EmbedHilineRouteImport } from './routes/embed.hiline'
 import { Route as GTokenRouteImport } from './routes/g.$token'
 import { Route as Hs36TokenRouteImport } from './routes/hs36.$token'
 import { Route as InviteTokenRouteImport } from './routes/invite.$token'
+import { Route as MeetTokenRouteImport } from './routes/meet.$token'
 import { Route as OnboardingVwRichardsonRouteImport } from './routes/onboarding.vw-richardson'
 import { Route as StipsTokenRouteImport } from './routes/stips.$token'
 import { Route as TalkTokenRouteImport } from './routes/talk.$token'
@@ -40,6 +41,7 @@ import { Route as AuthenticatedAdminInviteTokenRouteImport } from './routes/_aut
 import { Route as AuthenticatedCDealershipIdRouteImport } from './routes/_authenticated/c.$dealershipId'
 import { Route as AuthenticatedDDealershipIdRouteImport } from './routes/_authenticated/d.$dealershipId'
 import { Route as AuthenticatedSalesCalendarRouteImport } from './routes/_authenticated/sales_.calendar'
+import { Route as AuthenticatedSalesCardsRouteImport } from './routes/_authenticated/sales_.cards'
 import { Route as AuthenticatedSuperAdminAdminsRouteImport } from './routes/_authenticated/super-admin_.admins'
 import { Route as AuthenticatedSuperAdminRenquestRouteImport } from './routes/_authenticated/super-admin_.renquest'
 import { Route as AuthenticatedSuperAdminSalesTeamRouteImport } from './routes/_authenticated/super-admin_.sales-team'
@@ -225,6 +227,11 @@ const InviteTokenRoute = InviteTokenRouteImport.update({
   path: '/invite/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
+const MeetTokenRoute = MeetTokenRouteImport.update({
+  id: '/meet/$token',
+  path: '/meet/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const OnboardingVwRichardsonRoute = OnboardingVwRichardsonRouteImport.update({
   id: '/onboarding/vw-richardson',
   path: '/onboarding/vw-richardson',
@@ -269,6 +276,11 @@ const AuthenticatedSalesCalendarRoute =
     path: '/sales/calendar',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
+const AuthenticatedSalesCardsRoute = AuthenticatedSalesCardsRouteImport.update({
+  id: '/sales_/cards',
+  path: '/sales/cards',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
 const AuthenticatedSuperAdminAdminsRoute =
   AuthenticatedSuperAdminAdminsRouteImport.update({
     id: '/super-admin_/admins',
@@ -706,6 +718,7 @@ export interface FileRoutesByFullPath {
   '/g/$token': typeof GTokenRoute
   '/hs36/$token': typeof Hs36TokenRoute
   '/invite/$token': typeof InviteTokenRoute
+  '/meet/$token': typeof MeetTokenRoute
   '/onboarding/vw-richardson': typeof OnboardingVwRichardsonRoute
   '/stips/$token': typeof StipsTokenRoute
   '/talk/$token': typeof TalkTokenRoute
@@ -714,6 +727,7 @@ export interface FileRoutesByFullPath {
   '/c/$dealershipId': typeof AuthenticatedCDealershipIdRouteWithChildren
   '/d/$dealershipId': typeof AuthenticatedDDealershipIdRouteWithChildren
   '/sales/calendar': typeof AuthenticatedSalesCalendarRoute
+  '/sales/cards': typeof AuthenticatedSalesCardsRoute
   '/super-admin/admins': typeof AuthenticatedSuperAdminAdminsRoute
   '/super-admin/renquest': typeof AuthenticatedSuperAdminRenquestRoute
   '/super-admin/sales-team': typeof AuthenticatedSuperAdminSalesTeamRoute
@@ -808,12 +822,14 @@ export interface FileRoutesByTo {
   '/g/$token': typeof GTokenRoute
   '/hs36/$token': typeof Hs36TokenRoute
   '/invite/$token': typeof InviteTokenRoute
+  '/meet/$token': typeof MeetTokenRoute
   '/onboarding/vw-richardson': typeof OnboardingVwRichardsonRoute
   '/stips/$token': typeof StipsTokenRoute
   '/talk/$token': typeof TalkTokenRoute
   '/v/$token': typeof VTokenRoute
   '/admin-invite/$token': typeof AuthenticatedAdminInviteTokenRoute
   '/sales/calendar': typeof AuthenticatedSalesCalendarRoute
+  '/sales/cards': typeof AuthenticatedSalesCardsRoute
   '/super-admin/admins': typeof AuthenticatedSuperAdminAdminsRoute
   '/super-admin/renquest': typeof AuthenticatedSuperAdminRenquestRoute
   '/super-admin/sales-team': typeof AuthenticatedSuperAdminSalesTeamRoute
@@ -910,6 +926,7 @@ export interface FileRoutesById {
   '/g/$token': typeof GTokenRoute
   '/hs36/$token': typeof Hs36TokenRoute
   '/invite/$token': typeof InviteTokenRoute
+  '/meet/$token': typeof MeetTokenRoute
   '/onboarding/vw-richardson': typeof OnboardingVwRichardsonRoute
   '/stips/$token': typeof StipsTokenRoute
   '/talk/$token': typeof TalkTokenRoute
@@ -918,6 +935,7 @@ export interface FileRoutesById {
   '/_authenticated/c/$dealershipId': typeof AuthenticatedCDealershipIdRouteWithChildren
   '/_authenticated/d/$dealershipId': typeof AuthenticatedDDealershipIdRouteWithChildren
   '/_authenticated/sales_/calendar': typeof AuthenticatedSalesCalendarRoute
+  '/_authenticated/sales_/cards': typeof AuthenticatedSalesCardsRoute
   '/_authenticated/super-admin_/admins': typeof AuthenticatedSuperAdminAdminsRoute
   '/_authenticated/super-admin_/renquest': typeof AuthenticatedSuperAdminRenquestRoute
   '/_authenticated/super-admin_/sales-team': typeof AuthenticatedSuperAdminSalesTeamRoute
@@ -1014,6 +1032,7 @@ export interface FileRouteTypes {
     | '/g/$token'
     | '/hs36/$token'
     | '/invite/$token'
+    | '/meet/$token'
     | '/onboarding/vw-richardson'
     | '/stips/$token'
     | '/talk/$token'
@@ -1022,6 +1041,7 @@ export interface FileRouteTypes {
     | '/c/$dealershipId'
     | '/d/$dealershipId'
     | '/sales/calendar'
+    | '/sales/cards'
     | '/super-admin/admins'
     | '/super-admin/renquest'
     | '/super-admin/sales-team'
@@ -1116,12 +1136,14 @@ export interface FileRouteTypes {
     | '/g/$token'
     | '/hs36/$token'
     | '/invite/$token'
+    | '/meet/$token'
     | '/onboarding/vw-richardson'
     | '/stips/$token'
     | '/talk/$token'
     | '/v/$token'
     | '/admin-invite/$token'
     | '/sales/calendar'
+    | '/sales/cards'
     | '/super-admin/admins'
     | '/super-admin/renquest'
     | '/super-admin/sales-team'
@@ -1217,6 +1239,7 @@ export interface FileRouteTypes {
     | '/g/$token'
     | '/hs36/$token'
     | '/invite/$token'
+    | '/meet/$token'
     | '/onboarding/vw-richardson'
     | '/stips/$token'
     | '/talk/$token'
@@ -1225,6 +1248,7 @@ export interface FileRouteTypes {
     | '/_authenticated/c/$dealershipId'
     | '/_authenticated/d/$dealershipId'
     | '/_authenticated/sales_/calendar'
+    | '/_authenticated/sales_/cards'
     | '/_authenticated/super-admin_/admins'
     | '/_authenticated/super-admin_/renquest'
     | '/_authenticated/super-admin_/sales-team'
@@ -1315,6 +1339,7 @@ export interface RootRouteChildren {
   GTokenRoute: typeof GTokenRoute
   Hs36TokenRoute: typeof Hs36TokenRoute
   InviteTokenRoute: typeof InviteTokenRoute
+  MeetTokenRoute: typeof MeetTokenRoute
   OnboardingVwRichardsonRoute: typeof OnboardingVwRichardsonRoute
   StipsTokenRoute: typeof StipsTokenRoute
   TalkTokenRoute: typeof TalkTokenRoute
@@ -1500,6 +1525,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof InviteTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/meet/$token': {
+      id: '/meet/$token'
+      path: '/meet/$token'
+      fullPath: '/meet/$token'
+      preLoaderRoute: typeof MeetTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/onboarding/vw-richardson': {
       id: '/onboarding/vw-richardson'
       path: '/onboarding/vw-richardson'
@@ -1554,6 +1586,13 @@ declare module '@tanstack/react-router' {
       path: '/sales/calendar'
       fullPath: '/sales/calendar'
       preLoaderRoute: typeof AuthenticatedSalesCalendarRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/sales_/cards': {
+      id: '/_authenticated/sales_/cards'
+      path: '/sales/cards'
+      fullPath: '/sales/cards'
+      preLoaderRoute: typeof AuthenticatedSalesCardsRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/super-admin_/admins': {
@@ -2222,6 +2261,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedCDealershipIdRoute: typeof AuthenticatedCDealershipIdRouteWithChildren
   AuthenticatedDDealershipIdRoute: typeof AuthenticatedDDealershipIdRouteWithChildren
   AuthenticatedSalesCalendarRoute: typeof AuthenticatedSalesCalendarRoute
+  AuthenticatedSalesCardsRoute: typeof AuthenticatedSalesCardsRoute
   AuthenticatedSuperAdminAdminsRoute: typeof AuthenticatedSuperAdminAdminsRoute
   AuthenticatedSuperAdminRenquestRoute: typeof AuthenticatedSuperAdminRenquestRoute
   AuthenticatedSuperAdminSalesTeamRoute: typeof AuthenticatedSuperAdminSalesTeamRoute
@@ -2240,6 +2280,7 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedCDealershipIdRoute: AuthenticatedCDealershipIdRouteWithChildren,
   AuthenticatedDDealershipIdRoute: AuthenticatedDDealershipIdRouteWithChildren,
   AuthenticatedSalesCalendarRoute: AuthenticatedSalesCalendarRoute,
+  AuthenticatedSalesCardsRoute: AuthenticatedSalesCardsRoute,
   AuthenticatedSuperAdminAdminsRoute: AuthenticatedSuperAdminAdminsRoute,
   AuthenticatedSuperAdminRenquestRoute: AuthenticatedSuperAdminRenquestRoute,
   AuthenticatedSuperAdminSalesTeamRoute: AuthenticatedSuperAdminSalesTeamRoute,
@@ -2271,6 +2312,7 @@ const rootRouteChildren: RootRouteChildren = {
   GTokenRoute: GTokenRoute,
   Hs36TokenRoute: Hs36TokenRoute,
   InviteTokenRoute: InviteTokenRoute,
+  MeetTokenRoute: MeetTokenRoute,
   OnboardingVwRichardsonRoute: OnboardingVwRichardsonRoute,
   StipsTokenRoute: StipsTokenRoute,
   TalkTokenRoute: TalkTokenRoute,

@@ -8,6 +8,7 @@ import { RequireTwoStep } from "@/components/security/RequireTwoStep";
 export const SALES_NAV = [
   { to: "/sales", label: "My Leads" },
   { to: "/sales/calendar", label: "Calendar" },
+  { to: "/sales/cards", label: "Cards & Lanyards" },
 ];
 export type SalesStaff = { user_id: string; email: string; role: string; active: boolean };
 export type SalesCtx = { userId: string; role: "rep" | "manager"; staff: SalesStaff[] };
