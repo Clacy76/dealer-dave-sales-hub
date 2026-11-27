@@ -715,6 +715,13 @@
       "when": 1795798330099,
       "tag": "0101_sales_access_requests_and_search",
       "breakpoints": true
+    },
+    {
+      "idx": 102,
+      "version": "7",
+      "when": 1795798881571,
+      "tag": "0102_sales_onboarding_single_pending_flow",
+      "breakpoints": true
     }
   ]
 }

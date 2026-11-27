@@ -11,7 +11,7 @@ import { ADMIN_NAV } from "@/lib/admin/admin-access";
 /** Platform admins grant/change/revoke DealerIQ Sales (internal) access. RPCs re-check platform admin + two-step and audit. */
 export function SalesTeamAccess() {
   const { user } = useAuth(); const qc = useQueryClient();
-  const [email, setEmail] = useState(""); const [notice, setNotice] = useState<{ kind: "no_account" | "unverified_account"; email: string } | null>(null); const [role, setRole] = useState<"rep" | "manager">("rep"); const [busy, setBusy] = useState(false);
+  const [email, setEmail] = useState(""); const [notice, setNotice] = useState<{ kind: "no_account" | "unverified_account"; email: string } | null>(null); const [busy, setBusy] = useState(false);
   const isAdmin = useQuery({ queryKey: ["is-platform-admin", user?.id], enabled: !!user, queryFn: async () => { const r = await supabase.rpc("has_role", { _user_id: user!.id, _role: "platform_admin" }); if (r.error) throw r.error; return !!r.data; } });
   const staff = useQuery({ queryKey: ["diq-sales-admin-staff"], enabled: isAdmin.data === true, queryFn: async () => { const r = await supabase.rpc("diq_sales_directory"); if (r.error) throw r.error; return r.data ?? []; } });
   const audit = useQuery({ queryKey: ["diq-sales-admin-audit"], enabled: isAdmin.data === true, queryFn: async () => { const r = await supabase.from("diq_sales_staff_audit").select("*").order("created_at", { ascending: false }).limit(25); if (r.error) throw r.error; return r.data ?? []; } });
@@ -33,13 +33,7 @@ export function SalesTeamAccess() {
   return <WorkspaceShell title="DealerIQ Corporate" subtitle="Super administrator" nav={ADMIN_NAV}>
     <PageHeader eyebrow="Internal" title="DealerIQ Sales team" description="Who can use the internal DealerIQ Sales CRM. Reps see their own prospects; managers see and assign all. Dealership staff are never listed here." />
     <FindAndApprove onChanged={refresh} />
-    <h2 className="mb-2 font-semibold">Grant by exact email</h2>
-    <form className="mb-6 flex flex-wrap gap-2 rounded-lg border bg-card p-4" onSubmit={(e) => { e.preventDefault(); grant(email, role); }}>
-      <Input type="email" required placeholder="name@dealeriq.co" value={email} onChange={(e) => setEmail(e.target.value)} aria-label="Verified account email" className="max-w-xs" />
-      <select value={role} onChange={(e) => setRole(e.target.value as "rep" | "manager")} aria-label="Role" className="h-9 rounded-md border border-input bg-background px-2 text-sm"><option value="rep">Sales rep</option><option value="manager">Sales manager</option></select>
-      <Button disabled={busy}>Grant access</Button>
-      <p className="w-full text-xs text-muted-foreground">Works only for an existing account with a verified email. Requires two-step verification. Every change is recorded below.</p>
-    </form>
+    <AddPerson onChanged={refresh} />
     {notice && <NoticePanel notice={notice} onClose={() => setNotice(null)} />}
     <section className="mb-6 rounded-lg border bg-card p-4"><h2 className="mb-3 font-semibold">Team</h2>
       {staff.isError ? <p className="text-sm text-destructive">{(staff.error as Error).message}</p> : (staff.data ?? []).length === 0 ? <p className="text-sm text-muted-foreground">No one has DealerIQ Sales access yet.</p> :
@@ -82,9 +76,22 @@ function FindAndApprove({ onChanged }: { onChanged: () => void }) {
     if (st === "granted") toast.success(`${label} now has Sales access.`); else if (st === "already_active") toast.info(`${label} already has that access — nothing changed.`); else { toast.error(`${label} hasn't confirmed their email yet. No access was granted.`); return; }
     onChanged();
   };
+  const approveReq = async (id: string, label: string, role: "rep" | "manager") => {
+    if (!window.confirm(`Approve ${label} as a DealerIQ Sales ${role === "manager" ? "manager" : "rep"}? Their login gets Sales access and their card's inquiries go to their own leads.`)) return;
+    setBusy(id); const r = await supabase.rpc("diq_sales_approve_request", { _id: id, _role: role }); setBusy(null);
+    if (r.error) { toast.error(r.error.message); return; }
+    const st = (r.data as { status: string }).status;
+    if (st === "granted") toast.success(`${label} is now active; card connected.`); else if (st === "already_active") toast.info(`${label} was already active; card connected.`); else { toast.error(st === "unverified_account" ? `${label} hasn't confirmed that email yet. Nothing was granted.` : `No login uses that email yet. Nothing was granted.`); return; }
+    onChanged();
+  };
+  const fixEmail = async (card: string, label: string, current: string) => {
+    const em = window.prompt(`Login email ${label} signs in with (their card's public email can differ):`, current)?.trim(); if (!em || em === current) return;
+    setBusy(card); const r = await supabase.rpc("diq_sales_add_person", { _email: em, _name: label, _card: card }); setBusy(null);
+    if (r.error) toast.error(r.error.message); else { toast.success("Login email saved."); onChanged(); }
+  };
   const reject = async (id: string, label: string) => {
     if (!window.confirm(`Reject ${label}'s request? They get no access.`)) return;
-    setBusy(id); const r = await supabase.rpc("diq_sales_reject_request", { _user_id: id }); setBusy(null);
+    setBusy(id); const r = await supabase.rpc("diq_sales_reject_request", { _id: id }); setBusy(null);
     if (r.error) toast.error(r.error.message); else { toast.success("Request rejected."); onChanged(); }
   };
   const Actions = ({ id, label }: { id: string; label: string }) => <span className="flex flex-wrap gap-1">
@@ -92,12 +99,17 @@ function FindAndApprove({ onChanged }: { onChanged: () => void }) {
     <Button size="sm" variant="outline" disabled={busy === id} onClick={() => approve(id, label, "manager")}>Approve as Manager</Button></span>;
   return <>
     <section className="mb-6 rounded-lg border bg-card p-4"><h2 className="mb-1 font-semibold">Pending access</h2>
-      <p className="mb-2 text-xs text-muted-foreground">People who signed in and asked to join. Signing up or asking never grants access by itself.</p>
-      {pending.isPending ? <p role="status" className="text-sm text-muted-foreground">Loading requests…</p> : pending.isError ? <p role="alert" className="text-sm text-destructive">{(pending.error as Error).message}</p>
-        : pending.data.length === 0 ? <p className="text-sm text-muted-foreground">No pending requests. Use Find registered user below for someone who already signed up.</p>
-        : <ul className="divide-y text-sm">{pending.data.map((p) => { const label = p.full_name || p.email; return <li key={p.user_id} className="flex flex-wrap items-center justify-between gap-2 py-2">
-          <span className="min-w-0"><b>{label}</b> · {p.email}{p.note && <span className="block text-xs text-muted-foreground">“{p.note}”</span>}</span>
-          <span className="flex flex-wrap gap-1"><Actions id={p.user_id} label={label} /><Button size="sm" variant="ghost" disabled={busy === p.user_id} onClick={() => reject(p.user_id, label)}>Reject</Button></span></li>; })}</ul>}
+      <p className="mb-2 text-xs text-muted-foreground">Everyone added here or given a digital card shows up until approved. Approve connects their login, gives Sales access and attaches their card in one step. Nothing is granted until you click Approve.</p>
+      {pending.isPending ? <p role="status" className="text-sm text-muted-foreground">Loading…</p> : pending.isError ? <p role="alert" className="text-sm text-destructive">{(pending.error as Error).message}</p>
+        : pending.data.length === 0 ? <p className="text-sm text-muted-foreground">Nobody is pending.</p>
+        : <ul className="divide-y text-sm">{pending.data.map((p) => { const label = p.full_name || p.email; const ready = p.account === "confirmed"; return <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+          <span className="min-w-0"><b>{label}</b> · {p.email}{p.card_name && <span className="ml-1 rounded bg-muted px-1.5 text-xs">Card: {p.card_name}</span>}
+            <span className={`block text-xs ${ready ? "text-muted-foreground" : "text-amber-600"}`}>{ready ? "Login found and confirmed" : p.account === "unconfirmed" ? "Signed up but hasn't confirmed this email yet" : "No login with this email yet — approve after they sign up with it"}{p.note ? ` · “${p.note}”` : ""}</span></span>
+          <span className="flex flex-wrap gap-1">
+            <Button size="sm" disabled={!ready || busy === p.id} onClick={() => approveReq(p.id, label, "rep")}>Approve Sales Rep</Button>
+            <Button size="sm" variant="outline" disabled={!ready || busy === p.id} onClick={() => approveReq(p.id, label, "manager")}>Approve as Manager</Button>
+            {p.card_user && <Button size="sm" variant="ghost" disabled={busy === p.id} onClick={() => fixEmail(p.card_user!, label, p.email)}>Change login email</Button>}
+            <Button size="sm" variant="ghost" disabled={busy === p.id} onClick={() => reject(p.id, label)}>Reject</Button></span></li>; })}</ul>}
     </section>
     <section className="mb-6 rounded-lg border bg-card p-4"><h2 className="mb-1 font-semibold">Find registered user</h2>
       <form className="mb-3 flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); setPage(0); setTerm(q.trim()); }}>
@@ -115,4 +127,22 @@ function FindAndApprove({ onChanged }: { onChanged: () => void }) {
           <div className="mt-2 flex gap-2"><Button size="sm" variant="ghost" disabled={page === 0} onClick={() => setPage((x) => x - 1)}>Previous</Button><Button size="sm" variant="ghost" disabled={found.data.length < 25} onClick={() => setPage((x) => x + 1)}>Next</Button></div></>)}
     </section>
   </>;
+}
+
+/** Admin adds a person: creates (or merges into) their single Pending access entry. Never grants access by itself. */
+function AddPerson({ onChanged }: { onChanged: () => void }) {
+  const [name, setName] = useState(""); const [email, setEmail] = useState(""); const [busy, setBusy] = useState(false);
+  return <form className="mb-6 flex flex-wrap gap-2 rounded-lg border bg-card p-4" onSubmit={async (e) => {
+    e.preventDefault(); setBusy(true); const r = await supabase.rpc("diq_sales_add_person", { _email: email, _name: name }); setBusy(false);
+    if (r.error) { toast.error(r.error.message); return; }
+    const d = r.data as { status: string; has_login: boolean };
+    toast.success(d.status === "already_active" ? "Already an active team member." : d.has_login ? "Added to Pending access — login found, ready to approve." : "Added to Pending access. They can be approved once they sign up with this email.");
+    setName(""); setEmail(""); onChanged();
+  }}>
+    <h2 className="w-full font-semibold">Add person</h2>
+    <Input placeholder="Full name" value={name} onChange={(e) => setName(e.target.value)} aria-label="Full name" className="max-w-xs" />
+    <Input type="email" required placeholder="Login email" value={email} onChange={(e) => setEmail(e.target.value)} aria-label="Login email" className="max-w-xs" />
+    <Button disabled={busy}>{busy ? "Adding…" : "Add to Pending"}</Button>
+    <p className="w-full text-xs text-muted-foreground">Goes straight to Pending access below. No email is sent and nothing is granted until you approve.</p>
+  </form>;
 }

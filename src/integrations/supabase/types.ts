@@ -1847,37 +1847,49 @@ export type Database = {
       }
       diq_sales_access_requests: {
         Row: {
+          added_by: string | null
+          card_user: string | null
           created_at: string
           decided_at: string | null
           decided_by: string | null
           email: string
           full_name: string | null
+          id: string
           note: string | null
+          source: string
           status: string
           updated_at: string
-          user_id: string
+          user_id: string | null
         }
         Insert: {
+          added_by?: string | null
+          card_user?: string | null
           created_at?: string
           decided_at?: string | null
           decided_by?: string | null
           email: string
           full_name?: string | null
+          id?: string
           note?: string | null
+          source?: string
           status?: string
           updated_at?: string
-          user_id: string
+          user_id?: string | null
         }
         Update: {
+          added_by?: string | null
+          card_user?: string | null
           created_at?: string
           decided_at?: string | null
           decided_by?: string | null
           email?: string
           full_name?: string | null
+          id?: string
           note?: string | null
+          source?: string
           status?: string
           updated_at?: string
-          user_id?: string
+          user_id?: string | null
         }
         Relationships: []
       }
@@ -6351,8 +6363,20 @@ export type Database = {
         Args: { _dealership_id: string }
         Returns: boolean
       }
+      diq_sales_add_person: {
+        Args: { _card?: string; _email: string; _name?: string }
+        Returns: Json
+      }
       diq_sales_approve: {
         Args: { _role: string; _user_id: string }
+        Returns: Json
+      }
+      diq_sales_approve_email: {
+        Args: { _actor: string; _email: string; _role: string }
+        Returns: Json
+      }
+      diq_sales_approve_request: {
+        Args: { _id: string; _role: string }
         Returns: Json
       }
       diq_sales_can_access: {
@@ -6405,6 +6429,7 @@ export type Database = {
           user_id: string
         }[]
       }
+      diq_sales_confirmed_user: { Args: { _email: string }; Returns: string }
       diq_sales_directory: {
         Args: never
         Returns: {
@@ -6433,6 +6458,10 @@ export type Database = {
         Returns: Json
       }
       diq_sales_is_manager: { Args: { _uid: string }; Returns: boolean }
+      diq_sales_link_card: {
+        Args: { _actor: string; _card: string; _rep: string }
+        Returns: undefined
+      }
       diq_sales_open_directory_lead: {
         Args: {
           _address_line: string
@@ -6452,12 +6481,26 @@ export type Database = {
       diq_sales_pending_requests: {
         Args: never
         Returns: {
+          account: string
+          card_name: string
+          card_user: string
           email: string
           full_name: string
+          id: string
           note: string
           requested_at: string
-          user_id: string
+          source: string
         }[]
+      }
+      diq_sales_pending_upsert: {
+        Args: {
+          _actor: string
+          _card: string
+          _email: string
+          _name: string
+          _source: string
+        }
+        Returns: string
       }
       diq_sales_public_card: {
         Args: { _token: string }
@@ -6471,7 +6514,7 @@ export type Database = {
           title: string
         }[]
       }
-      diq_sales_reject_request: { Args: { _user_id: string }; Returns: Json }
+      diq_sales_reject_request: { Args: { _id: string }; Returns: Json }
       diq_sales_request_access: { Args: { _note?: string }; Returns: Json }
       diq_sales_revoke: {
         Args: { _confirm: string; _user_id: string }

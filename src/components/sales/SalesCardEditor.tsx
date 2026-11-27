@@ -80,7 +80,7 @@ export function SalesCardEditor({ ownerId, self, fallbackName, fallbackEmail, cr
     const dupes = likelyDuplicateCards(fields.display_name, roster ?? [], c?.user_id ?? null);
     if (dupes.length && !window.confirm(`Another saved card is already named “${fields.display_name}”. Save this as a SEPARATE person anyway? (Choose Cancel and pick their card from the list to edit them instead.)`)) return;
     if (create && !create.link && !actorId) { toast.error("Sign-in required."); return; }
-    if (create && !create.link && !repPick && !window.confirm("No sales rep is assigned. The card will be saved switched OFF (needs rep link) and its QR won't work until a rep is assigned. Continue?")) return;
+    if (create && !create.link && !repPick && !window.confirm("This person will be added to Pending access in Sales Team using the card's email as their login email. The card stays off until you approve them there, then it connects to their login automatically. Continue?")) return;
     const row = !create ? { ...fields, user_id: ownerId } : create.link ? { ...fields, user_id: create.link } : { ...fields, user_id: crypto.randomUUID(), managed_by: actorId!, assigned_rep: repPick || null };
     // Update only the selected card by its id, and confirm exactly that row was saved.
     const res = c ? await supabase.from("diq_sales_cards").update(fields).eq("user_id", c.user_id).select("user_id, display_name")
@@ -151,7 +151,7 @@ export function SalesCardEditor({ ownerId, self, fallbackName, fallbackEmail, cr
             </select>
             <p className="text-xs text-muted-foreground">Dealerships that contact this card or its QR go to this person's My Leads. Editing the name or contact never changes it.</p>
             {reps.isSuccess && reps.data.length <= 1 && <p role="alert" className="text-xs text-amber-600">No other Sales team member has an account with Sales access yet. The person must sign up and be granted access in Team Access before their card can be linked to them.</p>}
-            {!repPick && <p role="alert" className="text-xs font-semibold text-amber-600">Needs rep link: {c?.active ? "leads currently go to the managing admin." : "this card stays off until a rep is assigned."}</p>}
+            {!repPick && <p role="alert" className="text-xs font-semibold text-amber-600">Pending access: approve this person in Sales Team → Pending access and the card connects to them automatically.{c?.active ? " Until then, inquiries are marked NEEDS A REP LINK." : ""}{!c?.email && create == null ? " Add a public email or set their login email in Sales Team." : ""}</p>}
             {c && repPick && repPick !== (c.assigned_rep ?? "") && <Button type="button" size="sm" onClick={assignRep}>Save assigned rep</Button>}
           </div>
         )}
