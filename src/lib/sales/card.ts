@@ -44,6 +44,28 @@ Rules: Be brief, friendly and plain (2–4 short sentences). Ask one question at
 Reply in ${lang === "es" ? "Spanish" : "English"}.`;
 }
 
+/** Facts the server itself re-decoded from NHTSA for the "Try it on one of your cars" demo. */
+export type DemoVehicle = { vin: string; year: string; make: string; model: string; trim: string; body: string; engine: string };
+
+/** Adds the demo car to the card prompt: decoded basics only, explicit unknowns. Pure, tested. */
+export function demoVehicleContext(v: DemoVehicle | null): string {
+  if (!v) return "";
+  const facts = [["VIN", v.vin], ["Year", v.year], ["Make", v.make], ["Model", v.model], ["Trim/series", v.trim], ["Body", v.body], ["Engine", v.engine]].filter(([, x]) => x).map(([k, x]) => `${k}: ${x}`).join("; ");
+  return `
+DEMO CAR: The owner scanned one of their own cars to see how D.A.I.V.E. would talk about it on their lot. NHTSA VIN-decoded facts (the only verified facts): ${facts}.
+Demo rules: Show briefly how you would present this car to a shopper, then ask about the shopper's needs (who rides, daily use, towing, budget). Clearly label anything beyond the decoded facts as general model information, not this car. You do NOT know this car's installed options or packages, mileage, condition, history, price, availability or exact towing/payload rating; say so if asked and explain the dealer's real data would supply it once connected. This car is not in any inventory and nothing is saved.`;
+}
+
+export const SALES_LIVE_GREETING = {
+  en: "Welcome to DealerIQ. I'm D.A.I.V.E. How can I help you?",
+  es: "Bienvenido a DealerIQ. Soy D.A.I.V.E. ¿Cómo puedo ayudarle?",
+} as const;
+
+/** Exact spoken opening for card voice calls (D.A.I.V.E. said as "Dave"). Pure, tested. */
+export function salesLiveOpening(lang: "en" | "es"): string {
+  return `Say exactly: ${JSON.stringify(SALES_LIVE_GREETING[lang])} Pronounce D.A.I.V.E. as the name Dave. Then stop and listen. Do not add anything.`;
+}
+
 export function salesCardGreeting(rep: string, lang: "en" | "es") {
   return lang === "es"
     ? `¡Hola! Soy D.A.I.V.E., el asistente de DealerIQ. ${rep} me pidió ayudarle. ¿Su concesionario es independiente o de franquicia?`

@@ -28,6 +28,8 @@ export type LiveConfig = {
   openingInstructions?: string;
   authURL: string;
   authKey: string;
+  /** Caller IP from the edge, used only to key public card voice rate limits. */
+  clientIp?: string | undefined;
 };
 
 // Fill from co-loaded knowledge: the gateway URL, the Live model and the resolved chat model.
@@ -128,7 +130,7 @@ function workerSocket(socket: WorkerSocket): LiveSocket {
 export function handleLiveRequest(request: Request): Response {
   const waitUntil = (request as Request & Partial<LiveExecutionContext>).waitUntil;
   if (!waitUntil) return new Response("Live runtime unavailable", { status: 503 });
-  const config = getLiveConfig();
+  const config = { ...getLiveConfig(), clientIp: request.headers.get("cf-connecting-ip") ?? undefined };
   const rejected = validateLiveUpgrade(request);
   if (rejected) return rejected;
   const pair = new WebSocketPair();
@@ -249,6 +251,8 @@ export function bindLiveConnection(
   let chatClient: ReturnType<typeof createClient<Database>> | undefined;
   let vehicle: { facts: VehicleFacts; dealer: string; language: PublicChatLanguage } | undefined;
   let vehicleSheet: VehicleIntel | null = null;
+  // Public DealerIQ sales-card voice (corporate product talk, never a dealership car assistant).
+  let sales: { token: string; visitorKey: string; card: { display_name: string; title: string | null }; language: "en" | "es"; vehicle: import("@/lib/sales/card").DemoVehicle | null } | undefined;
   let accessTimer: ReturnType<typeof setInterval> | undefined;
   let starting = false;
   let closing = false;
@@ -385,7 +389,7 @@ export function bindLiveConnection(
     if (closing) return;
     if (gateway?.readyState !== 1) return stop();
     try {
-      for (const content of commentaryChunks(spokenMoney(answer, vehicle?.language ?? 'en'))) {
+      for (const content of commentaryChunks(sales ? answer : spokenMoney(answer, vehicle?.language ?? 'en'))) {
         gateway.send(
           JSON.stringify({
             type: "session.commentary.append",
@@ -412,6 +416,19 @@ export function bindLiveConnection(
     task = controller;
     let taskRevision = revision;
     try {
+      if (sales) {
+        const s = sales;
+        const { cardChatTick, salesCardReply } = await import("@/lib/sales/card.server");
+        if (!(await cardChatTick(s.token, s.visitorKey))) throw Object.assign(new Error(s.language === "es" ? `Demasiadas preguntas ahora. Llame o pida que ${s.card.display_name} le contacte.` : `Too many questions right now. Call or ask ${s.card.display_name} to contact you.`), { safe: true });
+        const updates = transcripts.slice(transcriptCursor);
+        backendMessages.push(...updates.map(({ role, text }) => ({ role, content: text })));
+        transcriptCursor = transcripts.length;
+        taskRevision = revision;
+        const answer = await salesCardReply(s.card, s.language, backendMessages.slice(-24), s.vehicle, " You are speaking out loud on a live call: plain spoken sentences, no lists, links or markdown; pronounce D.A.I.V.E. as Dave.", controller.signal);
+        if (closing || controller.signal.aborted || taskRevision !== revision) return;
+        deliverResult(id, answer.trim());
+        return;
+      }
       if (!vehicle || !chatClient || !chatSecret) throw new Error("Chat access not confirmed.");
       const answer = await answerQuestion(
         backendMessages,
@@ -575,6 +592,10 @@ export function bindLiveConnection(
     // Hard cap on paid call length.
     accessTimer = setInterval(() => { emit({ type: "app.error", error: { message: "Voice calls are limited to 10 minutes. Start a new call to continue." } }); stop(); }, 10 * 60_000);
     if (closing || setupAbort.signal.aborted) return;
+    await openGateway(sdp, daveInstructions(vehicle.facts, vehicle.dealer, [vehicle.facts.title, vehicle.facts.trim].filter(Boolean).join(" "), vehicle.language));
+  }
+
+  async function openGateway(sdp: string, instructions: string) {
     const accepted = await connect(
       new URL(`${gatewayAPIBase(config.baseURL)}/live/sessions`).href,
       {
@@ -600,13 +621,34 @@ export function bindLiveConnection(
         type: "session.start",
         session: {
           model: config.liveModel,
-          instructions: daveInstructions(vehicle.facts, vehicle.dealer, [vehicle.facts.title, vehicle.facts.trim].filter(Boolean).join(" "), vehicle.language),
+          instructions,
           audio: { output: { voice: "meridian" } },
           delegation: { type: "client" },
         },
         transport: { type: "webrtc", sdp },
       }),
     );
+  }
+
+
+  async function startSalesSession(sdp: string, token: string, visitor: string, requestedLanguage: unknown, vin: unknown) {
+    if (closing || browser.readyState !== 1) return;
+    clearTimeout(startTimer);
+    startupTimer = setTimeout(() => { emit({ type: "app.error", error: { message: "Voice startup timed out" } }); stop(); }, 40_000);
+    const language = requestedLanguage === "es" ? "es" : "en";
+    const cs = await import("@/lib/sales/card.server");
+    const { publicSalesPrompt, demoVehicleContext, salesLiveOpening } = await import("@/lib/sales/card");
+    const card = await cs.readPublicCard(token);
+    if (!card) throw new Error(language === "es" ? "Esta tarjeta no está disponible." : "This card isn't available.");
+    const visitorKey = await cs.cardVisitorKey(config.clientIp ?? "unknown", visitor);
+    if (!(await cs.cardChatTick(token, visitorKey))) throw new Error(language === "es" ? "Demasiadas llamadas ahora. Use el chat de texto o llame." : "Too many calls right now. Use text chat or call.");
+    const vehicle = typeof vin === "string" && /^[A-HJ-NPR-Z0-9]{17}$/i.test(vin) ? await cs.demoVehicleFor(vin) : null;
+    sales = { token, visitorKey, card: { display_name: card.display_name, title: card.title }, language, vehicle };
+    config.openingInstructions = salesLiveOpening(language);
+    accessTimer = setInterval(() => { emit({ type: "app.error", error: { message: "Voice calls are limited to 10 minutes. Start a new call to continue." } }); stop(); }, 10 * 60_000);
+    if (closing || setupAbort.signal.aborted) return;
+    await openGateway(sdp, `${publicSalesPrompt(sales.card, language)}${demoVehicleContext(vehicle)}
+You are on a live voice call. Pronounce D.A.I.V.E. as the name Dave. For every answer about DealerIQ, the demo car or pricing, delegate to the client backend and speak its answer naturally; keep small talk very short.`);
   }
 
   browser.onMessage((data) => {
@@ -618,6 +660,16 @@ export function bindLiveConnection(
       if (!gateway) {
         if (starting || event.type !== "app.start" || typeof event.sdp !== "string" || !event.sdp.trim()) {
           throw new Error("Voice startup message required");
+        }
+        const sc = event.salesCard;
+        if (sc && typeof sc === "object") {
+          if (typeof sc.token !== "string" || !/^[a-z0-9]{8,32}$/.test(sc.token) || typeof sc.visitor !== "string" || !/^[a-z0-9-]{8,64}$/.test(sc.visitor)) throw new Error("Invalid card");
+          starting = true;
+          execution.waitUntil(startSalesSession(event.sdp, sc.token, sc.visitor, event.language, sc.vin).catch((error) => {
+            if (!closing) emit({ type: "app.error", error: { message: error instanceof Error ? error.message : "Voice startup failed" } });
+            stop();
+          }));
+          return;
         }
         if (typeof event.accessToken !== "string" || !/^[a-f0-9]{64}$/.test(event.accessToken)) throw new Error("Start a Dave chat first.");
         starting = true;

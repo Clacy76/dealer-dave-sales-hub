@@ -1,7 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { Phone, Mail, Contact, MessageCircle, Send, CheckCircle2, Globe } from "lucide-react";
+import { Phone, Mail, Contact, Keyboard, Send, CheckCircle2, Globe, ScanLine, X } from "lucide-react";
+import { SalesCardVoice } from "@/components/sales/SalesCardVoice";
+import { VinStep, type VinVehicle } from "@/components/consumer/VinStep";
 import { getSalesPublicCard, salesCardChat, submitSalesCardLead } from "@/lib/sales/card.functions";
 import { buildVCard, cardInitials, DEALERIQ_WEBSITE, salesCardGreeting, salesCardUrl, SALES_CARD_TOKEN } from "@/lib/sales/card";
 import { SAMPLE_SHOWROOM_URL } from "@/lib/sales/sales";
@@ -23,8 +25,8 @@ export const Route = createFileRoute("/meet/$token")({
 
 type Lang = "en" | "es";
 const COPY = {
-  en: { site: "Visit DealerIQ Website", save: "Save contact", call: "Call", email: "Email", talk: "Talk to D.A.I.V.E. about DealerIQ", talkSub: "Ask how DealerIQ puts a salesperson on every car, 24/7.", contact: (n: string) => `Have ${n} contact me`, you: "You", send: "Send", msg: "Message D.A.I.V.E.", name: "Your name", store: "Dealership", phone: "Phone", mail: "Email", note: "Anything to add?", consent: (n: string) => `I agree to share this request${""} and my D.A.I.V.E. conversation with ${n} at DealerIQ so they can contact me about DealerIQ. No unrelated marketing or automatic texts.`, submit: "Send request", thanks: (n: string) => `Thanks! ${n} will reach out soon.`, ai: "D.A.I.V.E. is an AI assistant and can make mistakes. Pricing comes from your DealerIQ rep.", sample: "See a sample showroom (demo data)", unavailable: "This card isn't available." },
-  es: { site: "Visitar el sitio web de DealerIQ", save: "Guardar contacto", call: "Llamar", email: "Correo", talk: "Hable con D.A.I.V.E. sobre DealerIQ", talkSub: "Pregunte cómo DealerIQ pone un vendedor en cada auto, 24/7.", contact: (n: string) => `Que ${n} me contacte`, you: "Usted", send: "Enviar", msg: "Mensaje para D.A.I.V.E.", name: "Su nombre", store: "Concesionario", phone: "Teléfono", mail: "Correo", note: "¿Algo más?", consent: (n: string) => `Acepto compartir esta solicitud y mi conversación con D.A.I.V.E. con ${n} de DealerIQ para que me contacte sobre DealerIQ. Sin publicidad ajena ni mensajes automáticos.`, submit: "Enviar solicitud", thanks: (n: string) => `¡Gracias! ${n} le contactará pronto.`, ai: "D.A.I.V.E. es un asistente de IA y puede equivocarse. Los precios los da su representante de DealerIQ.", sample: "Ver un showroom de muestra (datos de demostración)", unavailable: "Esta tarjeta no está disponible." },
+  en: { site: "Visit DealerIQ Website", save: "Save contact", call: "Call", email: "Email", talk: "Talk to D.A.I.V.E. about DealerIQ", talkSub: "Ask how DealerIQ puts a salesperson on every car, 24/7.", contact: (n: string) => `Have ${n} contact me`, you: "You", send: "Send", msg: "Message D.A.I.V.E.", name: "Your name", store: "Dealership", phone: "Phone", mail: "Email", note: "Anything to add?", consent: (n: string) => `I agree to share this request${""} and my D.A.I.V.E. conversation with ${n} at DealerIQ so they can contact me about DealerIQ. No unrelated marketing or automatic texts.`, submit: "Send request", thanks: (n: string) => `Thanks! ${n} will reach out soon.`, ai: "D.A.I.V.E. is an AI assistant and can make mistakes. Pricing comes from your DealerIQ rep.", sample: "See a sample showroom (demo data)", unavailable: "This card isn't available.", type: "Type instead", tryCar: "Try it on one of your cars", tryCarSub: "Scan or type the VIN on one of your own cars and see how D.A.I.V.E. talks about it. Nothing is saved.", useCar: "Ask D.A.I.V.E. about this car", clearCar: "Remove car", demoFor: "Demo car" },
+  es: { site: "Visitar el sitio web de DealerIQ", save: "Guardar contacto", call: "Llamar", email: "Correo", talk: "Hable con D.A.I.V.E. sobre DealerIQ", talkSub: "Pregunte cómo DealerIQ pone un vendedor en cada auto, 24/7.", contact: (n: string) => `Que ${n} me contacte`, you: "Usted", send: "Enviar", msg: "Mensaje para D.A.I.V.E.", name: "Su nombre", store: "Concesionario", phone: "Teléfono", mail: "Correo", note: "¿Algo más?", consent: (n: string) => `Acepto compartir esta solicitud y mi conversación con D.A.I.V.E. con ${n} de DealerIQ para que me contacte sobre DealerIQ. Sin publicidad ajena ni mensajes automáticos.`, submit: "Enviar solicitud", thanks: (n: string) => `¡Gracias! ${n} le contactará pronto.`, ai: "D.A.I.V.E. es un asistente de IA y puede equivocarse. Los precios los da su representante de DealerIQ.", sample: "Ver un showroom de muestra (datos de demostración)", unavailable: "Esta tarjeta no está disponible.", type: "Escribir en su lugar", tryCar: "Pruébelo con uno de sus autos", tryCarSub: "Escanee o escriba el VIN de uno de sus autos y vea cómo D.A.I.V.E. habla de él. No se guarda nada.", useCar: "Preguntar a D.A.I.V.E. sobre este auto", clearCar: "Quitar auto", demoFor: "Auto de demostración" },
 } as const;
 
 function visitorId() {
@@ -45,6 +47,9 @@ function MeetPage() {
   const [err, setErr] = useState("");
   const [sent, setSent] = useState(false);
   const visitor = useRef("");
+  const [typing, setTyping] = useState(false);
+  const [vinOpen, setVinOpen] = useState(false);
+  const [demo, setDemo] = useState<VinVehicle | null>(null);
   useEffect(() => { visitor.current = visitorId(); try { const s = localStorage.getItem("diq-meet-lang"); if (s === "es" || s === "en") setLang(s); else if (navigator.language.toLowerCase().startsWith("es")) setLang("es"); } catch { /* optional */ } }, []);
   if (!card) return <main className="grid min-h-screen place-items-center bg-sidebar p-6 text-center text-sidebar-foreground"><div className="space-y-3"><BrandLogo className="mx-auto" /><p>{COPY.en.unavailable}</p></div></main>;
   const T = COPY[lang]; const first = card.display_name.split(" ")[0] ?? card.display_name;
@@ -54,11 +59,19 @@ function MeetPage() {
     const blob = new Blob([buildVCard(card!, salesCardUrl(token))], { type: "text/vcard;charset=utf-8" });
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `${card!.display_name.replace(/[^\w]+/g, "-")}-DealerIQ.vcf`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   }
+  function pickDemoCar(v: VinVehicle) {
+    setDemo(v); setVinOpen(false); setChatOpen(true);
+    const name = [v.year, v.make, v.model, v.trim].filter(Boolean).join(" ") || v.vin;
+    const body = lang === "es"
+      ? `Datos decodificados del VIN por NHTSA: ${name}${v.body ? `, ${v.body}` : ""}${v.engine ? `, motor ${v.engine}` : ""}. No conozco opciones instaladas, millaje, condición, historial, precio ni capacidad exacta de remolque de este auto. Pregúnteme lo que diría a un comprador, o cuénteme qué necesita su cliente.`
+      : `NHTSA VIN-decoded facts: ${name}${v.body ? `, ${v.body}` : ""}${v.engine ? `, ${v.engine} engine` : ""}. I don't know this car's installed options, mileage, condition, history, price or exact towing rating. Ask me how I'd present it to a shopper, or tell me what your customer needs.`;
+    setMsgs((x) => [...(x.length ? x : [{ role: "dave" as const, body: salesCardGreeting(first, lang) }]), { role: "dave" as const, body: v.decoded ? body : (lang === "es" ? `VIN ${v.vin} sin datos verificados de NHTSA; no hablaré de este auto como hechos.` : `VIN ${v.vin} has no verified NHTSA details, so I won't treat it as facts.`) }]);
+  }
   function openChat() { setChatOpen(true); if (!msgs.length) setMsgs([{ role: "dave", body: salesCardGreeting(first, lang) }]); }
   async function send() {
     const m = text.trim(); if (!m || busy) return;
     setBusy(true); setErr(""); const next = [...msgs, { role: "customer" as const, body: m }]; setMsgs(next); setText("");
-    const r = await chat({ data: { token, visitor: visitor.current, language: lang, history: msgs.slice(-16), message: m } }).catch(() => ({ ok: false as const, error: T.ai }));
+    const r = await chat({ data: { token, visitor: visitor.current, language: lang, history: msgs.slice(-16), message: m, ...(demo?.decoded ? { vin: demo.vin } : {}) } }).catch(() => ({ ok: false as const, error: T.ai }));
     if (r.ok) setMsgs([...next, { role: "dave", body: r.reply }]); else setErr(r.error);
     setBusy(false);
   }
@@ -99,23 +112,37 @@ function MeetPage() {
         </section>
 
         <section className="rounded-2xl bg-card p-5 text-card-foreground shadow-lg">
-          {!chatOpen ? (
-            <button type="button" onClick={openChat} className="flex w-full items-center gap-3 text-left">
-              <span className="grid size-12 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground"><MessageCircle className="size-6" /></span>
-              <span><span className="block font-semibold">{T.talk}</span><span className="block text-sm text-muted-foreground">{T.talkSub}</span></span>
+          <h2 className="mb-3 font-semibold">{T.talk}</h2>
+          <SalesCardVoice token={token} visitor={() => visitor.current} lang={lang} vin={demo?.decoded ? demo.vin : null} onMessages={(f) => { setChatOpen(true); setMsgs(f); }} onFallback={() => { setTyping(true); openChat(); }} />
+          {demo && <p className="mt-3 flex items-center justify-between gap-2 rounded-md bg-muted px-3 py-2 text-sm"><span className="min-w-0 truncate"><b>{T.demoFor}:</b> {[demo.year, demo.make, demo.model].filter(Boolean).join(" ") || demo.vin}</span><Button type="button" size="sm" variant="ghost" onClick={() => setDemo(null)}><X className="size-4" />{T.clearCar}</Button></p>}
+          {chatOpen && msgs.length > 0 && (
+            <div aria-live="polite" className="mt-3 max-h-80 space-y-2 overflow-y-auto">
+              {msgs.map((m, i) => <p key={i} className={`rounded-lg p-3 text-sm ${m.role === "dave" ? "bg-muted" : "ml-8 bg-primary/10"}`}><b>{m.role === "dave" ? "D.A.I.V.E." : T.you}: </b>{m.body}</p>)}
+              {busy && <p className="text-sm text-muted-foreground" role="status">D.A.I.V.E. …</p>}
+            </div>
+          )}
+          {!typing ? (
+            <Button type="button" variant="outline" className="mt-3 min-h-11 w-full" onClick={() => { setTyping(true); openChat(); }}><Keyboard className="size-4" />{T.type}</Button>
+          ) : (
+            <form className="mt-3 flex gap-2" onSubmit={(e) => { e.preventDefault(); void send(); }}>
+              <Input aria-label={T.msg} placeholder={T.msg} maxLength={800} value={text} onChange={(e) => setText(e.target.value)} />
+              <Button type="submit" size="icon" aria-label={T.send} disabled={busy || !text.trim()}><Send className="size-4" /></Button>
+            </form>
+          )}
+          <p className="mt-3 text-xs text-muted-foreground">{T.ai} <a className="underline" href={SAMPLE_SHOWROOM_URL} target="_blank" rel="noreferrer">{T.sample}</a></p>
+        </section>
+
+        <section className="rounded-2xl bg-card p-5 text-card-foreground shadow-lg">
+          {!vinOpen ? (
+            <button type="button" onClick={() => setVinOpen(true)} className="flex w-full items-center gap-3 text-left">
+              <span className="grid size-12 shrink-0 place-items-center rounded-full bg-accent text-accent-foreground"><ScanLine className="size-6" /></span>
+              <span><span className="block font-semibold">{T.tryCar}</span><span className="block text-sm text-muted-foreground">{T.tryCarSub}</span></span>
             </button>
           ) : (
             <div className="space-y-3">
-              <h2 className="font-semibold">{T.talk}</h2>
-              <div aria-live="polite" className="max-h-80 space-y-2 overflow-y-auto">
-                {msgs.map((m, i) => <p key={i} className={`rounded-lg p-3 text-sm ${m.role === "dave" ? "bg-muted" : "ml-8 bg-primary/10"}`}><b>{m.role === "dave" ? "D.A.I.V.E." : T.you}: </b>{m.body}</p>)}
-                {busy && <p className="text-sm text-muted-foreground" role="status">D.A.I.V.E. …</p>}
-              </div>
-              <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); void send(); }}>
-                <Input aria-label={T.msg} maxLength={800} value={text} onChange={(e) => setText(e.target.value)} />
-                <Button type="submit" size="icon" aria-label={T.send} disabled={busy || !text.trim()}><Send className="size-4" /></Button>
-              </form>
-              <p className="text-xs text-muted-foreground">{T.ai} <a className="underline" href={SAMPLE_SHOWROOM_URL} target="_blank" rel="noreferrer">{T.sample}</a></p>
+              <div className="flex items-center justify-between gap-2"><h2 className="font-semibold">{T.tryCar}</h2><Button type="button" size="sm" variant="ghost" onClick={() => setVinOpen(false)} aria-label="Close"><X className="size-4" /></Button></div>
+              <p className="text-sm text-muted-foreground">{T.tryCarSub}</p>
+              <VinStep signedIn={false} startLabel={T.useCar} onDone={pickDemoCar} />
             </div>
           )}
         </section>

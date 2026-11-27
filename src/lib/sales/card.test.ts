@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { buildVCard, salesCardUrl, publicSalesPrompt, LANYARD_SIZES } from "./card";
+import { buildVCard, salesCardUrl, publicSalesPrompt, LANYARD_SIZES , salesLiveOpening, demoVehicleContext } from "./card";
 
 describe("sales digital card", () => {
   it("printed QR always targets the production host", () => {
@@ -52,5 +52,18 @@ describe("website link", () => {
   it("both badge sizes show dealeriq.co", async () => {
     const c = { token: "abcd1234", display_name: "A B", title: null, phone: null, email: null };
     for (const s of ["badge4x3", "cr80"] as const) expect(await badgeHtml([c], s, "/l.png")).toContain("<footer>dealeriq.co</footer>");
+  });
+});
+describe("card voice + VIN demo", () => {
+  it("opening says the exact greeting and Dave pronunciation", () => {
+    expect(salesLiveOpening("en")).toContain("Welcome to DealerIQ. I'm D.A.I.V.E. How can I help you?");
+    expect(salesLiveOpening("en")).toContain("as the name Dave");
+    expect(salesLiveOpening("es")).toContain("Bienvenido a DealerIQ. Soy D.A.I.V.E.");
+  });
+  it("demo context lists only decoded facts and states unknowns", () => {
+    const c = demoVehicleContext({ vin: "3GCUYEED9KG199745", year: "2019", make: "Chevrolet", model: "Silverado 1500", trim: "RST", body: "Pickup", engine: "" });
+    expect(c).toContain("Year: 2019"); expect(c).not.toContain("Engine:");
+    expect(c).toMatch(/do NOT know.*options.*price.*towing/);
+    expect(demoVehicleContext(null)).toBe("");
   });
 });

@@ -3,3 +3,5 @@
 - Reps see own prospects; only managers assign (enforced by `diq_sales_prospect_guard`). Timeline is append-only.
 - Email drafts are never sent and appointments create no external events; Ask D.A.I.V.E. reads only RLS-visible prospect context and claims only `PITCH_POINTS`.
 - Internal sales cards: `diq_sales_cards` (one per user, permanent token, owner or aal2 platform admin edits; never grants access). Public `/meet/$token` reads only via `diq_sales_public_card`; public D.A.I.V.E. chat is DealerIQ-product-only (PITCH_POINTS), budgeted by `diq_sales_card_chat_tick`; consented leads only via `diq_sales_card_lead` into the card owner's leads. Printed QR always uses the production origin.
+- Card voice reuses the shared `/api/live` relay in card mode (`salesCard` start message): card re-read via `diq_sales_public_card`, every start/turn budgeted by `diq_sales_card_chat_tick`, answers from `salesCardReply` (PITCH_POINTS only), no writes beyond rate-limit events.
+- "Try it on one of your cars" reuses public `VinStep`; the server re-decodes the VIN (`decodeVinServer`) before D.A.I.V.E. sees it, so only NHTSA facts are claimed and nothing is stored.
