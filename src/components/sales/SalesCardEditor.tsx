@@ -2,15 +2,16 @@ import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import QRCode from "qrcode";
 import { toast } from "sonner";
-import { Camera, Copy, Download, ExternalLink, Printer, UserRound } from "lucide-react";
+import { Camera, Copy, Download, ExternalLink, Printer, } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
-import { avatarProblem, useAvatarUrl } from "@/lib/cards/avatar";
-import { LANYARD_SIZES, salesCardUrl, salesCardPath, type LanyardSizeId } from "@/lib/sales/card";
+import { useAvatarUrl } from "@/lib/cards/avatar";
+import { prepareCardPhoto } from "@/lib/sales/card-photo";
+import { LANYARD_SIZES, cardInitials, cardPhotoProblem, salesCardUrl, salesCardPath, type LanyardSizeId } from "@/lib/sales/card";
 import { badgeQr, printBadges, reserveBadgeWindow, type BadgeData } from "@/lib/sales/lanyard";
 import logo from "@/assets/dealeriq-platform-silver-logo.png.asset.json";
 
@@ -23,10 +24,16 @@ export function LanyardSizePicker({ value, onChange }: { value: LanyardSizeId; o
   </select>;
 }
 
-export async function runBadgePrint(cards: BadgeData[], size: LanyardSizeId) {
+export async function runBadgePrint(cards: (BadgeData & { avatar_path?: string | null })[], size: LanyardSizeId) {
   let w: Window;
   try { w = reserveBadgeWindow(); } catch (e) { toast.error((e as Error).message); return; }
-  try { await printBadges(w, cards, size, logoAbs()); } catch { w.close(); toast.error("Badges could not be prepared."); }
+  try {
+    // Same saved card photo; a photo the viewer isn't allowed to read simply prints without it.
+    const paths = cards.map((c) => c.avatar_path).filter((p): p is string => !!p);
+    const signed = paths.length ? (await supabase.storage.from("staff-photos").createSignedUrls(paths, 600)).data ?? [] : [];
+    const url = new Map(signed.filter((s) => s.signedUrl && !s.error).map((s) => [s.path, s.signedUrl]));
+    await printBadges(w, cards.map((c) => ({ ...c, photo: c.avatar_path ? url.get(c.avatar_path) ?? null : null })), size, logoAbs());
+  } catch { w.close(); toast.error("Badges could not be prepared."); }
 }
 
 /** Edit one internal-sales card. `ownerId` is the card owner; photo upload only for your own card (storage is per-user). */
@@ -57,11 +64,12 @@ export function SalesCardEditor({ ownerId, self, fallbackName, fallbackEmail }: 
   }
   async function upload(file: File | undefined) {
     if (!file || !c) return;
-    const problem = avatarProblem(file); if (problem) { toast.error(problem); return; }
+    const problem = cardPhotoProblem(file); if (problem) { toast.error(problem); return; }
     setBusy(true);
-    const ext = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
-    const path = `${ownerId}/sales-card-${Date.now()}.${ext}`;
-    const up = await supabase.storage.from("staff-photos").upload(path, file, { contentType: file.type });
+    let blob: Blob;
+    try { blob = await prepareCardPhoto(file); } catch (e) { setBusy(false); toast.error((e as Error).message); return; }
+    const path = `${ownerId}/sales-card-${Date.now()}.jpg`;
+    const up = await supabase.storage.from("staff-photos").upload(path, blob, { contentType: "image/jpeg" });
     if (up.error) { setBusy(false); toast.error(up.error.message); return; }
     const old = c.avatar_path;
     const { error } = await supabase.from("diq_sales_cards").update({ avatar_path: path }).eq("user_id", ownerId);
@@ -72,7 +80,9 @@ export function SalesCardEditor({ ownerId, self, fallbackName, fallbackEmail }: 
   async function removePhoto() {
     if (!c?.avatar_path) return;
     const { error } = await supabase.from("diq_sales_cards").update({ avatar_path: null }).eq("user_id", ownerId);
-    if (error) toast.error(error.message); else qc.invalidateQueries({ queryKey: ["diq-sales-card", ownerId] });
+    if (error) { toast.error(error.message); return; }
+    if (self) await supabase.storage.from("staff-photos").remove([c.avatar_path]);
+    toast.success("Photo removed."); qc.invalidateQueries({ queryKey: ["diq-sales-card", ownerId] });
   }
 
   if (card.isPending) return <p role="status" className="text-muted-foreground">Loading card…</p>;
@@ -91,11 +101,16 @@ export function SalesCardEditor({ ownerId, self, fallbackName, fallbackEmail }: 
         <div><Label htmlFor="bio">Short intro</Label><Textarea id="bio" name="bio" rows={2} maxLength={400} defaultValue={c?.bio ?? ""} /></div>
         <Button type="submit">{c ? "Save card" : "Create card"}</Button>
         {c && self && (
-          <div className="flex items-center gap-3 border-t pt-3">
-            {avatar.data ? <img src={avatar.data} alt="Card photo" width={56} height={56} className="size-14 rounded-full object-cover" /> : <div className="grid size-14 place-items-center rounded-full bg-muted"><UserRound className="size-6 text-muted-foreground" /></div>}
-            <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm hover:bg-muted"><Camera className="size-4" />{busy ? "Uploading…" : "Upload photo"}
-              <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" aria-label="Upload card photo" disabled={busy} onChange={(e) => upload(e.target.files?.[0])} /></label>
-            {c.avatar_path && <Button type="button" variant="ghost" size="sm" onClick={removePhoto}>Remove</Button>}
+          <div className="space-y-2 border-t pt-3">
+            <h3 className="text-sm font-semibold">Profile photo</h3>
+            <p className="text-xs text-muted-foreground">One photo for your card, its public page and your printed badge. Take one with your phone or pick a file; it's cropped square and resized automatically.</p>
+            <div className="flex flex-wrap items-center gap-3">
+              {avatar.data ? <img src={avatar.data} alt="Your card photo" width={72} height={72} className="size-18 shrink-0 rounded-full object-cover" />
+                : <div aria-label="No photo yet" className="grid size-18 shrink-0 place-items-center rounded-full bg-muted font-display text-xl font-bold text-muted-foreground">{cardInitials(c.display_name)}</div>}
+              <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm hover:bg-muted"><Camera className="size-4" />{busy ? "Uploading…" : c.avatar_path ? "Change photo" : "Add photo"}
+                <input type="file" accept="image/*" className="sr-only" aria-label="Choose card photo" disabled={busy} onChange={(e) => { void upload(e.target.files?.[0]); e.target.value = ""; }} /></label>
+              {c.avatar_path && <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={removePhoto}>Remove photo</Button>}
+            </div>
           </div>
         )}
         {c && !self && c.avatar_path && <Button type="button" variant="ghost" size="sm" onClick={removePhoto}>Remove photo</Button>}

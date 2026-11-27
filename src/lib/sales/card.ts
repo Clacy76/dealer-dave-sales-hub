@@ -47,3 +47,23 @@ export function salesCardGreeting(rep: string, lang: "en" | "es") {
     ? `¡Hola! Soy D.A.I.V.E., el asistente de DealerIQ. ${rep} me pidió ayudarle. ¿Su concesionario es independiente o de franquicia?`
     : `Hi! I'm D.A.I.V.E., DealerIQ's assistant. ${rep} asked me to help. Is your dealership independent or franchise?`;
 }
+
+/** Up to two initials for the photo fallback. Pure, tested. */
+export function cardInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return "?";
+  const pick = parts.length > 1 ? [parts[0]!, parts[parts.length - 1]!] : [parts[0]!];
+  return pick.map((p) => Array.from(p)[0]!.toUpperCase()).join("");
+}
+/** Raw photo pick limits before resizing (phone camera originals are large). Pure, tested. */
+export const CARD_PHOTO_RAW_MAX = 15 * 1024 * 1024;
+export function cardPhotoProblem(file: { type: string; size: number }): string | null {
+  if (!file.type.startsWith("image/")) return "Choose a photo (JPG, PNG, WebP or a phone camera picture).";
+  if (file.size > CARD_PHOTO_RAW_MAX) return "That photo is over 15 MB. Choose a smaller one.";
+  return null;
+}
+/** Fit inside a square box keeping aspect ratio; never upscale. Pure, tested. */
+export function fitWithin(w: number, h: number, max: number): { w: number; h: number } {
+  const s = Math.min(1, max / Math.max(w, h));
+  return { w: Math.max(1, Math.round(w * s)), h: Math.max(1, Math.round(h * s)) };
+}

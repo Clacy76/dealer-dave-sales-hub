@@ -1,9 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { Phone, Mail, Contact, MessageCircle, Send, CheckCircle2, UserRound } from "lucide-react";
+import { Phone, Mail, Contact, MessageCircle, Send, CheckCircle2 } from "lucide-react";
 import { getSalesPublicCard, salesCardChat, submitSalesCardLead } from "@/lib/sales/card.functions";
-import { buildVCard, salesCardGreeting, salesCardUrl, SALES_CARD_TOKEN } from "@/lib/sales/card";
+import { buildVCard, cardInitials, salesCardGreeting, salesCardUrl, SALES_CARD_TOKEN } from "@/lib/sales/card";
 import { SAMPLE_SHOWROOM_URL } from "@/lib/sales/sales";
 import { BrandLogo } from "@/components/BrandLogo";
 import { Button } from "@/components/ui/button";
@@ -84,7 +84,7 @@ function MeetPage() {
           <div className="h-2 bg-primary" />
           <div className="px-6 pb-6 pt-5 text-center">
             {card.photo ? <img src={card.photo} alt={card.display_name} width={104} height={104} className="mx-auto size-26 rounded-full object-cover ring-4 ring-primary/30" />
-              : <div className="mx-auto grid size-24 place-items-center rounded-full bg-muted"><UserRound className="size-10 text-muted-foreground" /></div>}
+              : <div aria-hidden="true" className="mx-auto grid size-26 place-items-center rounded-full bg-muted font-display text-3xl font-bold text-muted-foreground ring-4 ring-primary/30">{cardInitials(card.display_name)}</div>}
             <h1 className="mt-3 font-display text-2xl font-bold">{card.display_name}</h1>
             {card.title && <p className="text-muted-foreground">{card.title}</p>}
             <p className="mt-1 font-semibold text-primary">DealerIQ</p>

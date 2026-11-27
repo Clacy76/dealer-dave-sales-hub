@@ -27,3 +27,20 @@ describe("sales digital card", () => {
     expect(LANYARD_SIZES.map((s) => s.id)).toContain("badge4x3");
   });
 });
+
+import { cardInitials, cardPhotoProblem, fitWithin } from "./card";
+import { badgeHtml } from "./lanyard";
+describe("card photo helpers", () => {
+  it("initials fallback", () => { expect(cardInitials("curtis lacy")).toBe("CL"); expect(cardInitials("Ana María de la Cruz")).toBe("AC"); expect(cardInitials("  ")).toBe("?"); });
+  it("accepts phone photos, rejects non-images and huge files", () => {
+    expect(cardPhotoProblem({ type: "image/heic", size: 4e6 })).toBeNull();
+    expect(cardPhotoProblem({ type: "application/pdf", size: 1 })).not.toBeNull();
+    expect(cardPhotoProblem({ type: "image/jpeg", size: 16 * 1024 * 1024 })).not.toBeNull();
+  });
+  it("resizes down only", () => { expect(fitWithin(4000, 4000, 640)).toEqual({ w: 640, h: 640 }); expect(fitWithin(300, 300, 640)).toEqual({ w: 300, h: 300 }); });
+  it("badge shows photo on large size only, escaped", async () => {
+    const c = { token: "abcd1234", display_name: "A B", title: null, phone: null, email: null, photo: 'https://x/p.jpg?a="1"' };
+    expect(await badgeHtml([c], "badge4x3", "/l.png")).toContain('class="photo" src="https://x/p.jpg?a=&quot;1&quot;"');
+    expect(await badgeHtml([{ ...c, photo: null }], "badge4x3", "/l.png")).not.toContain('class="photo"');
+  });
+});
