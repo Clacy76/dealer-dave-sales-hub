@@ -701,6 +701,13 @@
       "when": 1795797870092,
       "tag": "0099_sales_card_spanish_intro",
       "breakpoints": true
+    },
+    {
+      "idx": 100,
+      "version": "7",
+      "when": 1795798010222,
+      "tag": "0100_sales_card_assigned_rep",
+      "breakpoints": true
     }
   ]
 }

@@ -74,7 +74,7 @@ function TeamCards({ actorId }: { actorId: string }) {
             <div className="flex min-w-0 flex-1 items-center gap-3">
               <Thumb c={c} />
               <div className="min-w-0"><p className="truncate font-medium">{c.display_name}{on && <span className="ml-2 rounded bg-primary px-1.5 py-0.5 text-[10px] font-semibold uppercase text-primary-foreground">Editing</span>}</p>
-                <p className="truncate text-xs text-muted-foreground">{c.title ?? "No title"} · {c.linked_user_id ? (c.linked_user_id === actorId ? "Your account" : `Account: ${email(c.linked_user_id) ?? "linked"}`) : c.managed_by === actorId ? "No app account · managed by you" : "No app account · admin-managed"} · {c.active ? "Live" : "Off"}</p></div>
+                <p className="truncate text-xs text-muted-foreground">{c.title ?? "No title"} · {c.linked_user_id ? (c.linked_user_id === actorId ? "Your account" : `Account: ${email(c.linked_user_id) ?? "linked"}`) : c.managed_by === actorId ? "No app account · managed by you" : "No app account · admin-managed"}{!c.linked_user_id && (c.assigned_rep ? ` · Rep: ${email(c.assigned_rep) ?? "assigned"}` : " · ⚠ Needs rep link")} · {c.active ? "Live" : "Off"}</p></div>
             </div>
             <div className="col-span-2 flex flex-wrap gap-2 sm:col-span-1">
               <Button size="sm" variant={on ? "default" : "outline"} onClick={() => setSel(on ? null : { kind: "card", id: c.user_id })}><Pencil className="mr-1 size-4" />{on ? "Close" : "Edit"}</Button>

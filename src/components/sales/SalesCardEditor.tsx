@@ -15,7 +15,7 @@ import { LANYARD_SIZES, likelyDuplicateCards, cardInitials, cardPhotoProblem, sa
 import { badgeQr, printBadges, reserveBadgeWindow, type BadgeData, type BadgePrintOptions } from "@/lib/sales/lanyard";
 import logo from "@/assets/dealeriq-platform-silver-logo.png.asset.json";
 
-export type SalesCardRow = { user_id: string; linked_user_id?: string | null; managed_by?: string | null; token: string; display_name: string; title: string | null; phone: string | null; email: string | null; bio: string | null; bio_es?: string | null; avatar_path: string | null; active: boolean };
+export type SalesCardRow = { user_id: string; linked_user_id?: string | null; managed_by?: string | null; token: string; display_name: string; title: string | null; phone: string | null; email: string | null; bio: string | null; bio_es?: string | null; avatar_path: string | null; active: boolean; assigned_rep?: string | null };
 export const logoAbs = () => new URL(logo.url, window.location.origin).href;
 
 export function LanyardSizePicker({ value, onChange }: { value: LanyardSizeId; onChange: (v: LanyardSizeId) => void }) {
@@ -58,6 +58,11 @@ export function SalesCardEditor({ ownerId, self, fallbackName, fallbackEmail, cr
   const photoOk = self || !!canPhoto;
   const card = useQuery({ queryKey: ["diq-sales-card", ownerId], enabled: !create, queryFn: async () => { const r = await supabase.from("diq_sales_cards").select("*").eq("user_id", ownerId).maybeSingle(); if (r.error) throw r.error; return r.data as SalesCardRow | null; } });
   const c = create ? null : card.data;
+  // Admin-managed cards (no own account) need an explicit assigned rep; linked cards always belong to their account.
+  const managed = create ? !create.link : !!c && !c.linked_user_id;
+  const reps = useQuery({ queryKey: ["diq-sales-card-reps"], enabled: managed, queryFn: async () => { const r = await supabase.rpc("diq_sales_card_reps"); if (r.error) throw r.error; return r.data ?? []; } });
+  const [repPick, setRepPick] = useState("");
+  useEffect(() => { setRepPick(c?.assigned_rep ?? ""); }, [c?.user_id, c?.assigned_rep]);
   const avatar = useAvatarUrl(photoOk ? c?.avatar_path : null);
   const [qr, setQr] = useState<string | null>(null);
   const [size, setSize] = useState<LanyardSizeId>("badge4x3");
@@ -75,7 +80,8 @@ export function SalesCardEditor({ ownerId, self, fallbackName, fallbackEmail, cr
     const dupes = likelyDuplicateCards(fields.display_name, roster ?? [], c?.user_id ?? null);
     if (dupes.length && !window.confirm(`Another saved card is already named “${fields.display_name}”. Save this as a SEPARATE person anyway? (Choose Cancel and pick their card from the list to edit them instead.)`)) return;
     if (create && !create.link && !actorId) { toast.error("Sign-in required."); return; }
-    const row = !create ? { ...fields, user_id: ownerId } : create.link ? { ...fields, user_id: create.link } : { ...fields, user_id: crypto.randomUUID(), managed_by: actorId! };
+    if (create && !create.link && !repPick && !window.confirm("No sales rep is assigned. The card will be saved switched OFF (needs rep link) and its QR won't work until a rep is assigned. Continue?")) return;
+    const row = !create ? { ...fields, user_id: ownerId } : create.link ? { ...fields, user_id: create.link } : { ...fields, user_id: crypto.randomUUID(), managed_by: actorId!, assigned_rep: repPick || null };
     // Update only the selected card by its id, and confirm exactly that row was saved.
     const res = c ? await supabase.from("diq_sales_cards").update(fields).eq("user_id", c.user_id).select("user_id, display_name")
       : await supabase.from("diq_sales_cards").insert(row).select("user_id, display_name");
@@ -84,6 +90,15 @@ export function SalesCardEditor({ ownerId, self, fallbackName, fallbackEmail, cr
     toast.success(c ? `Saved under ${saved.display_name}.` : `New card created for ${saved.display_name} — QR ready.`);
     qc.invalidateQueries({ queryKey: ["diq-sales-card", saved.user_id] }); qc.invalidateQueries({ queryKey: ["diq-sales-card-roster"] }); qc.invalidateQueries({ queryKey: ["diq-sales-card-all"] });
     onSaved?.(saved.user_id, saved.display_name);
+  }
+  async function assignRep() {
+    if (!c || !repPick || repPick === c.assigned_rep) return;
+    const rep = reps.data?.find((x) => x.user_id === repPick);
+    if (!window.confirm(`Assign this card and its printed QR to ${rep?.full_name || rep?.email || "this rep"}? New dealership contacts from it will go to their leads.`)) return;
+    const { error } = await supabase.rpc("diq_sales_card_assign", { _card: c.user_id, _rep: repPick });
+    if (error) { toast.error(error.message); return; }
+    toast.success("Assigned sales rep saved.");
+    qc.invalidateQueries({ queryKey: ["diq-sales-card", c.user_id] }); qc.invalidateQueries({ queryKey: ["diq-sales-card-all"] });
   }
   async function toggle(active: boolean) {
     const { error } = await supabase.from("diq_sales_cards").update({ active }).eq("user_id", ownerId);
@@ -127,6 +142,19 @@ export function SalesCardEditor({ ownerId, self, fallbackName, fallbackEmail, cr
         </div>
         <div><Label htmlFor="bio">Short intro</Label><Textarea id="bio" name="bio" rows={2} maxLength={400} defaultValue={c?.bio ?? ""} /></div>
         <div><Label htmlFor="bio_es">Short intro (Spanish)</Label><Textarea id="bio_es" name="bio_es" rows={2} maxLength={400} defaultValue={c?.bio_es ?? ""} placeholder="Shown when visitors pick Español" /></div>
+        {managed && (
+          <div className="space-y-1 rounded-md border p-3">
+            <Label htmlFor="assigned_rep">Assigned sales rep</Label>
+            <select id="assigned_rep" value={repPick} onChange={(e) => setRepPick(e.target.value)} className="h-10 w-full rounded-md border bg-background px-2 text-sm">
+              <option value="">— Needs rep link —</option>
+              {(reps.data ?? []).map((x) => <option key={x.user_id} value={x.user_id}>{(x.full_name || x.email) + (x.role === "platform_admin" ? " (platform admin)" : ` (${x.role})`)}</option>)}
+            </select>
+            <p className="text-xs text-muted-foreground">Dealerships that contact this card or its QR go to this person's My Leads. Editing the name or contact never changes it.</p>
+            {reps.isSuccess && reps.data.length <= 1 && <p role="alert" className="text-xs text-amber-600">No other Sales team member has an account with Sales access yet. The person must sign up and be granted access in Team Access before their card can be linked to them.</p>}
+            {!repPick && <p role="alert" className="text-xs font-semibold text-amber-600">Needs rep link: {c?.active ? "leads currently go to the managing admin." : "this card stays off until a rep is assigned."}</p>}
+            {c && repPick && repPick !== (c.assigned_rep ?? "") && <Button type="button" size="sm" onClick={assignRep}>Save assigned rep</Button>}
+          </div>
+        )}
         <Button type="submit">{c ? "Save card" : "Create card"}</Button>
         {c && photoOk && (
           <div className="space-y-2 border-t pt-3">

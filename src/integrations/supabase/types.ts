@@ -1939,6 +1939,36 @@ export type Database = {
           },
         ]
       }
+      diq_sales_card_assignments: {
+        Row: {
+          card_user: string
+          changed_by: string
+          created_at: string
+          from_rep: string | null
+          id: string
+          reason: string | null
+          to_rep: string
+        }
+        Insert: {
+          card_user: string
+          changed_by: string
+          created_at?: string
+          from_rep?: string | null
+          id?: string
+          reason?: string | null
+          to_rep: string
+        }
+        Update: {
+          card_user?: string
+          changed_by?: string
+          created_at?: string
+          from_rep?: string | null
+          id?: string
+          reason?: string | null
+          to_rep?: string
+        }
+        Relationships: []
+      }
       diq_sales_card_events: {
         Row: {
           card_user: string
@@ -1966,6 +1996,7 @@ export type Database = {
       diq_sales_cards: {
         Row: {
           active: boolean
+          assigned_rep: string | null
           avatar_path: string | null
           bio: string | null
           bio_es: string | null
@@ -1983,6 +2014,7 @@ export type Database = {
         }
         Insert: {
           active?: boolean
+          assigned_rep?: string | null
           avatar_path?: string | null
           bio?: string | null
           bio_es?: string | null
@@ -2000,6 +2032,7 @@ export type Database = {
         }
         Update: {
           active?: boolean
+          assigned_rep?: string | null
           avatar_path?: string | null
           bio?: string | null
           bio_es?: string | null
@@ -6287,6 +6320,10 @@ export type Database = {
         Returns: boolean
       }
       diq_sales_card_admin: { Args: { _uid: string }; Returns: boolean }
+      diq_sales_card_assign: {
+        Args: { _card: string; _reason?: string; _rep: string }
+        Returns: undefined
+      }
       diq_sales_card_chat_tick: {
         Args: { _token: string; _visitor: string }
         Returns: boolean
@@ -6307,6 +6344,16 @@ export type Database = {
       diq_sales_card_owner_live: {
         Args: { _linked: string; _mgr: string }
         Returns: boolean
+      }
+      diq_sales_card_rep_eligible: { Args: { _uid: string }; Returns: boolean }
+      diq_sales_card_reps: {
+        Args: never
+        Returns: {
+          email: string
+          full_name: string
+          role: string
+          user_id: string
+        }[]
       }
       diq_sales_card_roster: {
         Args: never
