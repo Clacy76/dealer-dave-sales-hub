@@ -43,6 +43,7 @@ import { Route as AuthenticatedDDealershipIdRouteImport } from './routes/_authen
 import { Route as AuthenticatedSalesCalendarRouteImport } from './routes/_authenticated/sales_.calendar'
 import { Route as AuthenticatedSalesCardsRouteImport } from './routes/_authenticated/sales_.cards'
 import { Route as AuthenticatedSuperAdminAdminsRouteImport } from './routes/_authenticated/super-admin_.admins'
+import { Route as AuthenticatedSuperAdminIndependentBaseRouteImport } from './routes/_authenticated/super-admin_.independent-base'
 import { Route as AuthenticatedSuperAdminRenquestRouteImport } from './routes/_authenticated/super-admin_.renquest'
 import { Route as AuthenticatedSuperAdminSalesTeamRouteImport } from './routes/_authenticated/super-admin_.sales-team'
 import { Route as AuthenticatedSuperAdminWebsiteChatRouteImport } from './routes/_authenticated/super-admin_.website-chat'
@@ -286,6 +287,12 @@ const AuthenticatedSuperAdminAdminsRoute =
   AuthenticatedSuperAdminAdminsRouteImport.update({
     id: '/super-admin_/admins',
     path: '/super-admin/admins',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedSuperAdminIndependentBaseRoute =
+  AuthenticatedSuperAdminIndependentBaseRouteImport.update({
+    id: '/super-admin_/independent-base',
+    path: '/super-admin/independent-base',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
 const AuthenticatedSuperAdminRenquestRoute =
@@ -735,6 +742,7 @@ export interface FileRoutesByFullPath {
   '/sales/calendar': typeof AuthenticatedSalesCalendarRoute
   '/sales/cards': typeof AuthenticatedSalesCardsRoute
   '/super-admin/admins': typeof AuthenticatedSuperAdminAdminsRoute
+  '/super-admin/independent-base': typeof AuthenticatedSuperAdminIndependentBaseRoute
   '/super-admin/renquest': typeof AuthenticatedSuperAdminRenquestRoute
   '/super-admin/sales-team': typeof AuthenticatedSuperAdminSalesTeamRoute
   '/super-admin/website-chat': typeof AuthenticatedSuperAdminWebsiteChatRoute
@@ -838,6 +846,7 @@ export interface FileRoutesByTo {
   '/sales/calendar': typeof AuthenticatedSalesCalendarRoute
   '/sales/cards': typeof AuthenticatedSalesCardsRoute
   '/super-admin/admins': typeof AuthenticatedSuperAdminAdminsRoute
+  '/super-admin/independent-base': typeof AuthenticatedSuperAdminIndependentBaseRoute
   '/super-admin/renquest': typeof AuthenticatedSuperAdminRenquestRoute
   '/super-admin/sales-team': typeof AuthenticatedSuperAdminSalesTeamRoute
   '/super-admin/website-chat': typeof AuthenticatedSuperAdminWebsiteChatRoute
@@ -945,6 +954,7 @@ export interface FileRoutesById {
   '/_authenticated/sales_/calendar': typeof AuthenticatedSalesCalendarRoute
   '/_authenticated/sales_/cards': typeof AuthenticatedSalesCardsRoute
   '/_authenticated/super-admin_/admins': typeof AuthenticatedSuperAdminAdminsRoute
+  '/_authenticated/super-admin_/independent-base': typeof AuthenticatedSuperAdminIndependentBaseRoute
   '/_authenticated/super-admin_/renquest': typeof AuthenticatedSuperAdminRenquestRoute
   '/_authenticated/super-admin_/sales-team': typeof AuthenticatedSuperAdminSalesTeamRoute
   '/_authenticated/super-admin_/website-chat': typeof AuthenticatedSuperAdminWebsiteChatRoute
@@ -1052,6 +1062,7 @@ export interface FileRouteTypes {
     | '/sales/calendar'
     | '/sales/cards'
     | '/super-admin/admins'
+    | '/super-admin/independent-base'
     | '/super-admin/renquest'
     | '/super-admin/sales-team'
     | '/super-admin/website-chat'
@@ -1155,6 +1166,7 @@ export interface FileRouteTypes {
     | '/sales/calendar'
     | '/sales/cards'
     | '/super-admin/admins'
+    | '/super-admin/independent-base'
     | '/super-admin/renquest'
     | '/super-admin/sales-team'
     | '/super-admin/website-chat'
@@ -1261,6 +1273,7 @@ export interface FileRouteTypes {
     | '/_authenticated/sales_/calendar'
     | '/_authenticated/sales_/cards'
     | '/_authenticated/super-admin_/admins'
+    | '/_authenticated/super-admin_/independent-base'
     | '/_authenticated/super-admin_/renquest'
     | '/_authenticated/super-admin_/sales-team'
     | '/_authenticated/super-admin_/website-chat'
@@ -1613,6 +1626,13 @@ declare module '@tanstack/react-router' {
       path: '/super-admin/admins'
       fullPath: '/super-admin/admins'
       preLoaderRoute: typeof AuthenticatedSuperAdminAdminsRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/super-admin_/independent-base': {
+      id: '/_authenticated/super-admin_/independent-base'
+      path: '/super-admin/independent-base'
+      fullPath: '/super-admin/independent-base'
+      preLoaderRoute: typeof AuthenticatedSuperAdminIndependentBaseRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/super-admin_/renquest': {
@@ -2283,6 +2303,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedSalesCalendarRoute: typeof AuthenticatedSalesCalendarRoute
   AuthenticatedSalesCardsRoute: typeof AuthenticatedSalesCardsRoute
   AuthenticatedSuperAdminAdminsRoute: typeof AuthenticatedSuperAdminAdminsRoute
+  AuthenticatedSuperAdminIndependentBaseRoute: typeof AuthenticatedSuperAdminIndependentBaseRoute
   AuthenticatedSuperAdminRenquestRoute: typeof AuthenticatedSuperAdminRenquestRoute
   AuthenticatedSuperAdminSalesTeamRoute: typeof AuthenticatedSuperAdminSalesTeamRoute
   AuthenticatedSuperAdminWebsiteChatRoute: typeof AuthenticatedSuperAdminWebsiteChatRoute
@@ -2302,6 +2323,8 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedSalesCalendarRoute: AuthenticatedSalesCalendarRoute,
   AuthenticatedSalesCardsRoute: AuthenticatedSalesCardsRoute,
   AuthenticatedSuperAdminAdminsRoute: AuthenticatedSuperAdminAdminsRoute,
+  AuthenticatedSuperAdminIndependentBaseRoute:
+    AuthenticatedSuperAdminIndependentBaseRoute,
   AuthenticatedSuperAdminRenquestRoute: AuthenticatedSuperAdminRenquestRoute,
   AuthenticatedSuperAdminSalesTeamRoute: AuthenticatedSuperAdminSalesTeamRoute,
   AuthenticatedSuperAdminWebsiteChatRoute:

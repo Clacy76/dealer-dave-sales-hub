@@ -61,3 +61,4 @@
 - Documentation hub content lives in `src/lib/docs/catalog.ts` (guides, topics, audience filter); PDFs/screenshots are lovable-assets pointers, so hub role-filtering is convenience only, not access control.
 - Onboarding rules live in `src/lib/onboarding/AGENTS.md`; prepared setup is not provider approval or activation. Drive review rules live in `src/lib/feeds/AGENTS.md`; audit evidence never authorizes ingestion.
 - DealerIQ Sales internal CRM rules: `src/lib/sales/AGENTS.md`.
+- Tenant package rules: `src/lib/packages/AGENTS.md`.

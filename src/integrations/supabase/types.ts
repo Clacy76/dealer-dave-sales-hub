@@ -1691,6 +1691,38 @@ export type Database = {
           },
         ]
       }
+      dealership_packages: {
+        Row: {
+          brand_key: string
+          dealership_id: string
+          package: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          brand_key?: string
+          dealership_id: string
+          package?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          brand_key?: string
+          dealership_id?: string
+          package?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dealership_packages_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: true
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       dealerships: {
         Row: {
           assistant_name: string | null
@@ -6363,6 +6395,7 @@ export type Database = {
         Args: { _dealership_id: string }
         Returns: boolean
       }
+      dealership_package: { Args: { _dealership_id: string }; Returns: string }
       diq_sales_add_person: {
         Args: { _card?: string; _email: string; _name?: string }
         Returns: Json

@@ -729,6 +729,13 @@
       "when": 1795799053765,
       "tag": "0103_sales_admin_entry_preapproves",
       "breakpoints": true
+    },
+    {
+      "idx": 104,
+      "version": "7",
+      "when": 1795811619529,
+      "tag": "0104_dealership_packages_foundation",
+      "breakpoints": true
     }
   ]
 }
