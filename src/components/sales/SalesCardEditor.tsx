@@ -11,11 +11,11 @@ import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { useAvatarUrl } from "@/lib/cards/avatar";
 import { prepareCardPhoto } from "@/lib/sales/card-photo";
-import { LANYARD_SIZES, cardInitials, cardPhotoProblem, salesCardUrl, salesCardPath, type LanyardSizeId } from "@/lib/sales/card";
+import { LANYARD_SIZES, likelyDuplicateCards, cardInitials, cardPhotoProblem, salesCardUrl, salesCardPath, type LanyardSizeId } from "@/lib/sales/card";
 import { badgeQr, printBadges, reserveBadgeWindow, type BadgeData, type BadgePrintOptions } from "@/lib/sales/lanyard";
 import logo from "@/assets/dealeriq-platform-silver-logo.png.asset.json";
 
-export type SalesCardRow = { user_id: string; token: string; display_name: string; title: string | null; phone: string | null; email: string | null; bio: string | null; avatar_path: string | null; active: boolean };
+export type SalesCardRow = { user_id: string; linked_user_id?: string | null; managed_by?: string | null; token: string; display_name: string; title: string | null; phone: string | null; email: string | null; bio: string | null; avatar_path: string | null; active: boolean };
 export const logoAbs = () => new URL(logo.url, window.location.origin).href;
 
 export function LanyardSizePicker({ value, onChange }: { value: LanyardSizeId; onChange: (v: LanyardSizeId) => void }) {
@@ -48,12 +48,17 @@ export async function runBadgePrint(cards: (BadgeData & { avatar_path?: string |
   } catch { w.close(); toast.error("Badges could not be prepared."); }
 }
 
-/** Edit one internal-sales card. `ownerId` is the card owner; photo upload only for your own card (storage is per-user). */
-export function SalesCardEditor({ ownerId, self, fallbackName, fallbackEmail }: { ownerId: string; self: boolean; fallbackName?: string; fallbackEmail?: string }) {
+/** Edit exactly one internal-sales card, identified by its permanent card id (`ownerId` = diq_sales_cards.user_id).
+ * `create` makes a NEW separate record: linked to an existing Sales account (`link`), or an admin-managed person with no account. */
+export function SalesCardEditor({ ownerId, self, fallbackName, fallbackEmail, create, actorId, roster, onSaved, canPhoto }: {
+  ownerId: string; self: boolean; fallbackName?: string; fallbackEmail?: string;
+  create?: { link: string | null }; actorId?: string; roster?: readonly SalesCardRow[]; onSaved?: (cardId: string, name: string) => void; canPhoto?: boolean;
+}) {
   const qc = useQueryClient();
-  const card = useQuery({ queryKey: ["diq-sales-card", ownerId], queryFn: async () => { const r = await supabase.from("diq_sales_cards").select("*").eq("user_id", ownerId).maybeSingle(); if (r.error) throw r.error; return r.data as SalesCardRow | null; } });
-  const c = card.data;
-  const avatar = useAvatarUrl(self ? c?.avatar_path : null);
+  const photoOk = self || !!canPhoto;
+  const card = useQuery({ queryKey: ["diq-sales-card", ownerId], enabled: !create, queryFn: async () => { const r = await supabase.from("diq_sales_cards").select("*").eq("user_id", ownerId).maybeSingle(); if (r.error) throw r.error; return r.data as SalesCardRow | null; } });
+  const c = create ? null : card.data;
+  const avatar = useAvatarUrl(photoOk ? c?.avatar_path : null);
   const [qr, setQr] = useState<string | null>(null);
   const [size, setSize] = useState<LanyardSizeId>("badge4x3");
   const [sheetOpts, setSheetOpts] = useState<BadgePrintOptions>({});
@@ -67,13 +72,22 @@ export function SalesCardEditor({ ownerId, self, fallbackName, fallbackEmail }: 
     const t = (k: string, n: number) => String(f.get(k) ?? "").trim().slice(0, n) || null;
     const fields = { display_name: t("display_name", 80) ?? "", title: t("title", 80), phone: t("phone", 40), email: t("email", 200), bio: t("bio", 400) };
     if (!fields.display_name) { toast.error("Name on card is required."); return; }
-    const { error } = c ? await supabase.from("diq_sales_cards").update(fields).eq("user_id", ownerId) : await supabase.from("diq_sales_cards").insert({ ...fields, user_id: ownerId });
-    if (error) toast.error(/row-level|permission/i.test(error.message) ? "You don't have permission to edit this card." : error.message);
-    else { toast.success(c ? "Card saved." : "Card created — your QR is ready."); qc.invalidateQueries({ queryKey: ["diq-sales-card", ownerId] }); qc.invalidateQueries({ queryKey: ["diq-sales-card-roster"] }); }
+    const dupes = likelyDuplicateCards(fields.display_name, roster ?? [], c?.user_id ?? null);
+    if (dupes.length && !window.confirm(`Another saved card is already named “${fields.display_name}”. Save this as a SEPARATE person anyway? (Choose Cancel and pick their card from the list to edit them instead.)`)) return;
+    if (create && !create.link && !actorId) { toast.error("Sign-in required."); return; }
+    const row = !create ? { ...fields, user_id: ownerId } : create.link ? { ...fields, user_id: create.link } : { ...fields, user_id: crypto.randomUUID(), managed_by: actorId! };
+    // Update only the selected card by its id, and confirm exactly that row was saved.
+    const res = c ? await supabase.from("diq_sales_cards").update(fields).eq("user_id", c.user_id).select("user_id, display_name")
+      : await supabase.from("diq_sales_cards").insert(row).select("user_id, display_name");
+    const saved = res.data?.[0];
+    if (res.error || !saved) { toast.error(res.error && !/row-level|permission/i.test(res.error.message) ? res.error.message : "You don't have permission to save this card — nothing was changed."); return; }
+    toast.success(c ? `Saved under ${saved.display_name}.` : `New card created for ${saved.display_name} — QR ready.`);
+    qc.invalidateQueries({ queryKey: ["diq-sales-card", saved.user_id] }); qc.invalidateQueries({ queryKey: ["diq-sales-card-roster"] }); qc.invalidateQueries({ queryKey: ["diq-sales-card-all"] });
+    onSaved?.(saved.user_id, saved.display_name);
   }
   async function toggle(active: boolean) {
     const { error } = await supabase.from("diq_sales_cards").update({ active }).eq("user_id", ownerId);
-    if (error) toast.error(error.message); else qc.invalidateQueries({ queryKey: ["diq-sales-card", ownerId] });
+    if (error) toast.error(error.message); else (qc.invalidateQueries({ queryKey: ["diq-sales-card", ownerId] }), qc.invalidateQueries({ queryKey: ["diq-sales-card-all"] }));
   }
   async function upload(file: File | undefined) {
     if (!file || !c) return;
@@ -87,15 +101,15 @@ export function SalesCardEditor({ ownerId, self, fallbackName, fallbackEmail }: 
     const old = c.avatar_path;
     const { error } = await supabase.from("diq_sales_cards").update({ avatar_path: path }).eq("user_id", ownerId);
     if (error) { await supabase.storage.from("staff-photos").remove([path]); toast.error(error.message); }
-    else { if (old) await supabase.storage.from("staff-photos").remove([old]); toast.success("Photo updated."); qc.invalidateQueries({ queryKey: ["diq-sales-card", ownerId] }); }
+    else { if (old) await supabase.storage.from("staff-photos").remove([old]); toast.success("Photo updated."); (qc.invalidateQueries({ queryKey: ["diq-sales-card", ownerId] }), qc.invalidateQueries({ queryKey: ["diq-sales-card-all"] })); }
     setBusy(false);
   }
   async function removePhoto() {
     if (!c?.avatar_path) return;
     const { error } = await supabase.from("diq_sales_cards").update({ avatar_path: null }).eq("user_id", ownerId);
     if (error) { toast.error(error.message); return; }
-    if (self) await supabase.storage.from("staff-photos").remove([c.avatar_path]);
-    toast.success("Photo removed."); qc.invalidateQueries({ queryKey: ["diq-sales-card", ownerId] });
+    if (photoOk) await supabase.storage.from("staff-photos").remove([c.avatar_path]);
+    toast.success("Photo removed."); (qc.invalidateQueries({ queryKey: ["diq-sales-card", ownerId] }), qc.invalidateQueries({ queryKey: ["diq-sales-card-all"] }));
   }
 
   if (card.isPending) return <p role="status" className="text-muted-foreground">Loading card…</p>;
@@ -103,7 +117,7 @@ export function SalesCardEditor({ ownerId, self, fallbackName, fallbackEmail }: 
   return (
     <div className="grid gap-6 lg:grid-cols-2">
       <form onSubmit={save} className="space-y-3 rounded-xl border bg-card p-5 shadow-card">
-        <h2 className="font-semibold">Card details</h2>
+        <h2 className="font-semibold">{create ? "New person’s card" : self ? "Your card (signed-in account)" : `Editing: ${c?.display_name ?? "card"}`}</h2>
         <p className="text-xs text-muted-foreground">Everything here is public on your card. Use only a phone and email you're approved to share.</p>
         <div><Label htmlFor="display_name">Name on card</Label><Input id="display_name" name="display_name" required maxLength={80} defaultValue={c?.display_name ?? fallbackName ?? ""} /></div>
         <div><Label htmlFor="title">Title</Label><Input id="title" name="title" maxLength={80} defaultValue={c?.title ?? ""} placeholder="DealerIQ Sales" /></div>
@@ -113,7 +127,7 @@ export function SalesCardEditor({ ownerId, self, fallbackName, fallbackEmail }: 
         </div>
         <div><Label htmlFor="bio">Short intro</Label><Textarea id="bio" name="bio" rows={2} maxLength={400} defaultValue={c?.bio ?? ""} /></div>
         <Button type="submit">{c ? "Save card" : "Create card"}</Button>
-        {c && self && (
+        {c && photoOk && (
           <div className="space-y-2 border-t pt-3">
             <h3 className="text-sm font-semibold">Profile photo</h3>
             <p className="text-xs text-muted-foreground">One photo for your card, its public page and your printed badge. Take one with your phone or pick a file; it's cropped square and resized automatically.</p>
@@ -132,7 +146,7 @@ export function SalesCardEditor({ ownerId, self, fallbackName, fallbackEmail }: 
             <p className="text-sm text-muted-foreground">Click <strong>Create card</strong> above first. The Add photo button appears here right after your card is saved.</p>
           </div>
         )}
-        {c && !self && c.avatar_path && <Button type="button" variant="ghost" size="sm" onClick={removePhoto}>Remove photo</Button>}
+        {c && !photoOk && c.avatar_path && <Button type="button" variant="ghost" size="sm" onClick={removePhoto}>Remove photo</Button>}
       </form>
       {c ? (
         <section className="space-y-3 rounded-xl border bg-card p-5 shadow-card">

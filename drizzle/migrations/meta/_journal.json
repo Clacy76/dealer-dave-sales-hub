@@ -687,6 +687,13 @@
       "when": 1795789906606,
       "tag": "0097_sales_cards_revoke_anon",
       "breakpoints": true
+    },
+    {
+      "idx": 98,
+      "version": "7",
+      "when": 1795796424100,
+      "tag": "0098_sales_cards_named_roster",
+      "breakpoints": true
     }
   ]
 }

@@ -1971,6 +1971,8 @@ export type Database = {
           created_at: string
           display_name: string
           email: string | null
+          linked_user_id: string | null
+          managed_by: string | null
           phone: string | null
           title: string | null
           token: string
@@ -1985,6 +1987,8 @@ export type Database = {
           created_at?: string
           display_name: string
           email?: string | null
+          linked_user_id?: string | null
+          managed_by?: string | null
           phone?: string | null
           title?: string | null
           token?: string
@@ -1999,6 +2003,8 @@ export type Database = {
           created_at?: string
           display_name?: string
           email?: string | null
+          linked_user_id?: string | null
+          managed_by?: string | null
           phone?: string | null
           title?: string | null
           token?: string
@@ -6293,6 +6299,10 @@ export type Database = {
           _token: string
           _visitor: string
         }
+        Returns: boolean
+      }
+      diq_sales_card_owner_live: {
+        Args: { _linked: string; _mgr: string }
         Returns: boolean
       }
       diq_sales_card_roster: {

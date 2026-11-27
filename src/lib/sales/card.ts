@@ -127,3 +127,10 @@ export function campaignContext(c: CardCampaign | null | undefined, now: Date = 
   return `
 BLACK FRIDAY OFFER (this page only; the only prices you may state): with code ${o.code}, ${o.plan} is $${o.monthly.toLocaleString("en-US")} per month for the first ${o.discountMonths} monthly bills, then the regular $${o.regularMonthly.toLocaleString("en-US")} per month; the sign-up fee is waived ($0). Sign up by Monday, November 30, 2026 at 11:59 PM Central. Say amounts as dollars per month (e.g. "nine hundred ninety-nine dollars a month"), never as cents. Never say the $999 price lasts forever. Do not invent a contract term, trial, free website, taxes, inventory limits, guarantees or other discounts; for those say the rep will confirm in the written agreement. Online checkout isn't open yet: to sign up, the owner taps "Sign Up for $999/month" and the rep confirms billing before anything is charged.`;
 }
+
+/** Display names are never identities; this only powers the "likely duplicate" warning before saving. */
+export const normCardName = (s: string) => s.trim().toLowerCase().replace(/\s+/g, " ");
+export function likelyDuplicateCards<T extends { user_id: string; display_name: string }>(name: string, cards: readonly T[], selfId?: string | null): T[] {
+  const n = normCardName(name);
+  return n ? cards.filter((c) => c.user_id !== selfId && normCardName(c.display_name) === n) : [];
+}

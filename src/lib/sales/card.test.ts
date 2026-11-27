@@ -98,3 +98,11 @@ describe("Avery 5390 sheet layout (official template U-0119-01)", () => {
     expect(avery5390Layout(1, 99)[0]!.slot).toBe(8);
   });
 });
+
+import { likelyDuplicateCards } from "./card";
+describe("likelyDuplicateCards", () => {
+  const cards = [{ user_id: "a", display_name: "Scott Davis" }, { user_id: "b", display_name: "Ann Lee" }];
+  it("flags same name regardless of case/spacing", () => expect(likelyDuplicateCards("  scott   DAVIS ", cards).map((c) => c.user_id)).toEqual(["a"]));
+  it("does not flag the card being edited", () => expect(likelyDuplicateCards("Scott Davis", cards, "a")).toEqual([]));
+  it("different names are not duplicates", () => expect(likelyDuplicateCards("Scott Davison", cards)).toEqual([]));
+});
