@@ -12,7 +12,7 @@ import { Switch } from "@/components/ui/switch";
 import { useAvatarUrl } from "@/lib/cards/avatar";
 import { prepareCardPhoto } from "@/lib/sales/card-photo";
 import { LANYARD_SIZES, cardInitials, cardPhotoProblem, salesCardUrl, salesCardPath, type LanyardSizeId } from "@/lib/sales/card";
-import { badgeQr, printBadges, reserveBadgeWindow, type BadgeData } from "@/lib/sales/lanyard";
+import { badgeQr, printBadges, reserveBadgeWindow, type BadgeData, type BadgePrintOptions } from "@/lib/sales/lanyard";
 import logo from "@/assets/dealeriq-platform-silver-logo.png.asset.json";
 
 export type SalesCardRow = { user_id: string; token: string; display_name: string; title: string | null; phone: string | null; email: string | null; bio: string | null; avatar_path: string | null; active: boolean };
@@ -24,7 +24,19 @@ export function LanyardSizePicker({ value, onChange }: { value: LanyardSizeId; o
   </select>;
 }
 
-export async function runBadgePrint(cards: (BadgeData & { avatar_path?: string | null })[], size: LanyardSizeId) {
+/** Copies + start slot + plain-paper alignment test, shown only for the Avery 5390 sheet format. */
+export function BadgeSheetOptions({ size, value, onChange }: { size: LanyardSizeId; value: BadgePrintOptions; onChange: (v: BadgePrintOptions) => void }) {
+  return <div className="w-full space-y-2 text-xs">
+    <div className="flex flex-wrap items-center gap-3">
+      <label className="flex items-center gap-1">Copies each <input type="number" min={1} max={80} value={value.copies ?? 1} onChange={(e) => onChange({ ...value, copies: Number(e.target.value) })} className="h-8 w-16 rounded-md border bg-background px-2" /></label>
+      {size === "avery5390" && <label className="flex items-center gap-1">Start at slot <select value={value.startSlot ?? 1} onChange={(e) => onChange({ ...value, startSlot: Number(e.target.value) })} className="h-8 rounded-md border bg-background px-2">{[1, 2, 3, 4, 5, 6, 7, 8].map((n) => <option key={n} value={n}>{n}</option>)}</select></label>}
+      {size === "avery5390" && <Button type="button" size="sm" variant="outline" onClick={() => void runBadgePrint([], "avery5390", { alignmentTest: true })}>Print alignment test (plain paper)</Button>}
+    </div>
+    {size === "avery5390" && <p className="text-muted-foreground">Avery 5390 sheet: slots run left→right, top→bottom (1–2 top row … 7–8 bottom). In the print dialog choose US Letter, Scale <b>Actual size / 100%</b> (not “Fit”), margins None and turn <b>headers and footers off</b>. Print the alignment test on plain paper first and hold it behind a 5390 sheet. Each badge prints sideways — turn the removed insert clockwise so it reads upright (2¼ × 3½ in portrait).</p>}
+  </div>;
+}
+
+export async function runBadgePrint(cards: (BadgeData & { avatar_path?: string | null })[], size: LanyardSizeId, opts: BadgePrintOptions = {}) {
   let w: Window;
   try { w = reserveBadgeWindow(); } catch (e) { toast.error((e as Error).message); return; }
   try {
@@ -32,7 +44,7 @@ export async function runBadgePrint(cards: (BadgeData & { avatar_path?: string |
     const paths = cards.map((c) => c.avatar_path).filter((p): p is string => !!p);
     const signed = paths.length ? (await supabase.storage.from("staff-photos").createSignedUrls(paths, 600)).data ?? [] : [];
     const url = new Map(signed.filter((s) => s.signedUrl && !s.error).map((s) => [s.path, s.signedUrl]));
-    await printBadges(w, cards.map((c) => ({ ...c, photo: c.avatar_path ? url.get(c.avatar_path) ?? null : null })), size, logoAbs());
+    await printBadges(w, cards.map((c) => ({ ...c, photo: c.avatar_path ? url.get(c.avatar_path) ?? null : null })), size, logoAbs(), opts);
   } catch { w.close(); toast.error("Badges could not be prepared."); }
 }
 
@@ -44,6 +56,7 @@ export function SalesCardEditor({ ownerId, self, fallbackName, fallbackEmail }: 
   const avatar = useAvatarUrl(self ? c?.avatar_path : null);
   const [qr, setQr] = useState<string | null>(null);
   const [size, setSize] = useState<LanyardSizeId>("badge4x3");
+  const [sheetOpts, setSheetOpts] = useState<BadgePrintOptions>({});
   const [busy, setBusy] = useState(false);
   useEffect(() => { if (c) void badgeQr(c.token).then(setQr); }, [c?.token]);
   const live = c ? salesCardUrl(c.token) : "";
@@ -138,7 +151,8 @@ export function SalesCardEditor({ ownerId, self, fallbackName, fallbackEmail }: 
           </div>
           <div className="flex flex-wrap items-center gap-2 border-t pt-3">
             <LanyardSizePicker value={size} onChange={setSize} />
-            <Button onClick={() => void runBadgePrint([c], size)}><Printer className="mr-1 size-4" />Print lanyard badge</Button>
+            <Button onClick={() => void runBadgePrint([c], size, sheetOpts)}><Printer className="mr-1 size-4" />Print lanyard badge</Button>
+            <BadgeSheetOptions size={size} value={sheetOpts} onChange={setSheetOpts} />
           </div>
           <p className="text-xs text-muted-foreground">Printed QR links to newlook.dealeriq.co, which never changes. Print at 100% / actual size. The link stays the same if you edit your card.</p>
         </section>

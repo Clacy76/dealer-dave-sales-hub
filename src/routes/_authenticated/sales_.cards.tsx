@@ -7,7 +7,8 @@ import { pageMeta } from "@/lib/route-meta";
 import { PageHeader } from "@/components/WorkspaceShell";
 import { Button } from "@/components/ui/button";
 import { SalesShell, type SalesCtx } from "@/components/sales/SalesShell";
-import { SalesCardEditor, LanyardSizePicker, runBadgePrint, type SalesCardRow } from "@/components/sales/SalesCardEditor";
+import type { BadgePrintOptions } from "@/lib/sales/lanyard";
+import { SalesCardEditor, LanyardSizePicker, BadgeSheetOptions, runBadgePrint, type SalesCardRow } from "@/components/sales/SalesCardEditor";
 import { useAuth } from "@/lib/auth";
 import type { LanyardSizeId } from "@/lib/sales/card";
 
@@ -34,13 +35,15 @@ function TeamCards() {
   const cards = useQuery({ queryKey: ["diq-sales-card-all"], queryFn: async () => { const r = await supabase.from("diq_sales_cards").select("*"); if (r.error) throw r.error; return (r.data ?? []) as SalesCardRow[]; } });
   const [open, setOpen] = useState<string | null>(null);
   const [size, setSize] = useState<LanyardSizeId>("badge4x3");
+  const [sheetOpts, setSheetOpts] = useState<BadgePrintOptions>({});
   const printable = (cards.data ?? []).filter((c) => c.active);
   return (
     <section className="mt-8 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-lg font-semibold">Team cards (admin)</h2>
         <div className="flex items-center gap-2"><LanyardSizePicker value={size} onChange={setSize} />
-          <Button variant="outline" disabled={!printable.length} onClick={() => void runBadgePrint(printable, size)}><Printer className="mr-1 size-4" />Print all live badges ({printable.length})</Button></div>
+          <Button variant="outline" disabled={!printable.length} onClick={() => void runBadgePrint(printable, size, sheetOpts)}><Printer className="mr-1 size-4" />Print all live badges ({printable.length})</Button></div>
+        <BadgeSheetOptions size={size} value={sheetOpts} onChange={setSheetOpts} />
       </div>
       <p className="text-xs text-muted-foreground">Shows people who already have DealerIQ Sales access. Managing cards never grants access — use Team Access for that.</p>
       {roster.isError && <p role="alert" className="text-destructive">Team list unavailable.</p>}

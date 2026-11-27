@@ -81,3 +81,20 @@ describe("Black Friday card offer", () => {
   });
   it("is absent outside the campaign page", () => { expect(campaignContext(null)).toBe(""); });
 });
+
+describe("Avery 5390 sheet layout (official template U-0119-01)", () => {
+  it("matches the official cell grid: 0.75in left, 1.0625in top, 3.5 × 2.21875in cells, no gutters", async () => {
+    const { avery5390Layout, AVERY_5390 } = await import("./card");
+    const p = avery5390Layout(8);
+    // Official PDF points / 72: x = 54, 306; top edges = 792 - (715.5, 555.75, 396, 236.25).
+    expect(p.map((s) => [s.x, s.y])).toEqual([[0.75, 1.0625], [4.25, 1.0625], [0.75, 3.28125], [4.25, 3.28125], [0.75, 5.5], [4.25, 5.5], [0.75, 7.71875], [4.25, 7.71875]]);
+    expect(AVERY_5390.left * 2 + AVERY_5390.cellW * 2).toBe(8.5);
+    expect(AVERY_5390.top * 2 + AVERY_5390.cellH * 4).toBe(11);
+  });
+  it("starts on a partly used sheet and spills to the next sheet", async () => {
+    const { avery5390Layout } = await import("./card");
+    const p = avery5390Layout(3, 7);
+    expect(p.map((s) => [s.sheet, s.slot])).toEqual([[0, 7], [0, 8], [1, 1]]);
+    expect(avery5390Layout(1, 99)[0]!.slot).toBe(8);
+  });
+});

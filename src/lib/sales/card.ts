@@ -32,8 +32,27 @@ export function buildVCard(c: Pick<PublicSalesCard, "display_name" | "title" | "
 export const LANYARD_SIZES = [
   { id: "badge4x3", label: "Lanyard badge 3 × 4 in", w: 3, h: 4 },
   { id: "cr80", label: "ID card 2.125 × 3.375 in (CR80)", w: 2.125, h: 3.375 },
+  // Portrait artwork as printed inside each landscape 5390 cell (cell 3.5 × 2.21875 in, rotated 90°).
+  { id: "avery5390", label: "Avery 5390 – 8 per sheet / Portrait lanyard", w: 2.21875, h: 3.5 },
 ] as const;
 export type LanyardSizeId = (typeof LANYARD_SIZES)[number]["id"];
+
+/**
+ * Avery 5390 geometry measured from Avery's official downloadable PDF template (U-0119-01, 612×792 pt):
+ * cells 252 × 159.75 pt at x = 54, 306 pt and top edges 76.5 pt below the page top, pitch = cell size (no gutters).
+ * Avery markets the insert as 2-1/4" × 3-1/2"; the template's printable cell is 2.21875 in tall, which we follow.
+ */
+export const AVERY_5390 = { pageW: 8.5, pageH: 11, cols: 2, rows: 4, cellW: 3.5, cellH: 2.21875, left: 0.75, top: 1.0625, pitchX: 3.5, pitchY: 2.21875 } as const;
+export const AVERY_5390_SLOTS = AVERY_5390.cols * AVERY_5390.rows;
+
+/** Places items on 5390 sheets, row by row, skipping the first `startSlot - 1` cells of sheet one (partly used sheet). */
+export function avery5390Layout(count: number, startSlot = 1) {
+  const skip = Math.min(Math.max(Math.trunc(startSlot) || 1, 1), AVERY_5390_SLOTS) - 1;
+  return Array.from({ length: Math.max(0, count) }, (_, i) => {
+    const n = i + skip, slot = n % AVERY_5390_SLOTS, col = slot % AVERY_5390.cols, row = Math.floor(slot / AVERY_5390.cols);
+    return { index: i, sheet: Math.floor(n / AVERY_5390_SLOTS), slot: slot + 1, x: AVERY_5390.left + col * AVERY_5390.pitchX, y: AVERY_5390.top + row * AVERY_5390.pitchY };
+  });
+}
 
 /** System prompt for the public "Talk to D.A.I.V.E. about DealerIQ" chat: same approved claims as internal Sales D.A.I.V.E. */
 export function publicSalesPrompt(rep: { display_name: string; title: string | null }, lang: "en" | "es"): string {
