@@ -6429,6 +6429,7 @@ export type Database = {
           user_id: string
         }[]
       }
+      diq_sales_claim_preapproval: { Args: never; Returns: Json }
       diq_sales_confirmed_user: { Args: { _email: string }; Returns: string }
       diq_sales_directory: {
         Args: never
@@ -6490,6 +6491,7 @@ export type Database = {
           note: string
           requested_at: string
           source: string
+          status: string
         }[]
       }
       diq_sales_pending_upsert: {
@@ -6501,6 +6503,10 @@ export type Database = {
           _source: string
         }
         Returns: string
+      }
+      diq_sales_preapprove: {
+        Args: { _actor: string; _id: string }
+        Returns: Json
       }
       diq_sales_public_card: {
         Args: { _token: string }

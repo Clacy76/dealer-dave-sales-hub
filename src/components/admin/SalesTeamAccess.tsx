@@ -98,12 +98,12 @@ function FindAndApprove({ onChanged }: { onChanged: () => void }) {
     <Button size="sm" disabled={busy === id} onClick={() => approve(id, label, "rep")}>Approve Sales Rep</Button>
     <Button size="sm" variant="outline" disabled={busy === id} onClick={() => approve(id, label, "manager")}>Approve as Manager</Button></span>;
   return <>
-    <section className="mb-6 rounded-lg border bg-card p-4"><h2 className="mb-1 font-semibold">Pending access</h2>
-      <p className="mb-2 text-xs text-muted-foreground">Everyone added here or given a digital card shows up until approved. Approve connects their login, gives Sales access and attaches their card in one step. Nothing is granted until you click Approve.</p>
+    <section className="mb-6 rounded-lg border bg-card p-4"><h2 className="mb-1 font-semibold">Pending &amp; pre-approved</h2>
+      <p className="mb-2 text-xs text-muted-foreground">People you add or give a card are approved as Sales reps right away. If they have no login yet they wait here as Pre-approved and connect automatically when they sign in with that exact email. Self-requests wait for your Approve.</p>
       {pending.isPending ? <p role="status" className="text-sm text-muted-foreground">Loading…</p> : pending.isError ? <p role="alert" className="text-sm text-destructive">{(pending.error as Error).message}</p>
         : pending.data.length === 0 ? <p className="text-sm text-muted-foreground">Nobody is pending.</p>
         : <ul className="divide-y text-sm">{pending.data.map((p) => { const label = p.full_name || p.email; const ready = p.account === "confirmed"; return <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
-          <span className="min-w-0"><b>{label}</b> · {p.email}{p.card_name && <span className="ml-1 rounded bg-muted px-1.5 text-xs">Card: {p.card_name}</span>}
+          <span className="min-w-0"><b>{label}</b> · {p.email}{p.status === "preapproved" && <span className="ml-1 rounded bg-primary/15 px-1.5 text-xs font-semibold text-primary">Pre-approved</span>}{p.card_name && <span className="ml-1 rounded bg-muted px-1.5 text-xs">Card: {p.card_name}</span>}
             <span className={`block text-xs ${ready ? "text-muted-foreground" : "text-amber-600"}`}>{ready ? "Login found and confirmed" : p.account === "unconfirmed" ? "Signed up but hasn't confirmed this email yet" : "No login with this email yet — approve after they sign up with it"}{p.note ? ` · “${p.note}”` : ""}</span></span>
           <span className="flex flex-wrap gap-1">
             <Button size="sm" disabled={!ready || busy === p.id} onClick={() => approveReq(p.id, label, "rep")}>Approve Sales Rep</Button>
@@ -135,14 +135,14 @@ function AddPerson({ onChanged }: { onChanged: () => void }) {
   return <form className="mb-6 flex flex-wrap gap-2 rounded-lg border bg-card p-4" onSubmit={async (e) => {
     e.preventDefault(); setBusy(true); const r = await supabase.rpc("diq_sales_add_person", { _email: email, _name: name }); setBusy(false);
     if (r.error) { toast.error(r.error.message); return; }
-    const d = r.data as { status: string; has_login: boolean };
-    toast.success(d.status === "already_active" ? "Already an active team member." : d.has_login ? "Added to Pending access — login found, ready to approve." : "Added to Pending access. They can be approved once they sign up with this email.");
+    const d = r.data as { status: string };
+    toast.success(d.status === "granted" ? "Added as a Sales rep — login connected." : d.status === "already_active" ? "Already an active team member — card connected." : "Pre-approved. They connect automatically when they sign in with this email.");
     setName(""); setEmail(""); onChanged();
   }}>
     <h2 className="w-full font-semibold">Add person</h2>
     <Input placeholder="Full name" value={name} onChange={(e) => setName(e.target.value)} aria-label="Full name" className="max-w-xs" />
     <Input type="email" required placeholder="Login email" value={email} onChange={(e) => setEmail(e.target.value)} aria-label="Login email" className="max-w-xs" />
-    <Button disabled={busy}>{busy ? "Adding…" : "Add to Pending"}</Button>
-    <p className="w-full text-xs text-muted-foreground">Goes straight to Pending access below. No email is sent and nothing is granted until you approve.</p>
+    <Button disabled={busy}>{busy ? "Adding…" : "Add Sales rep"}</Button>
+    <p className="w-full text-xs text-muted-foreground">Adding someone approves them as a Sales rep. No email is sent.</p>
   </form>;
 }

@@ -722,6 +722,13 @@
       "when": 1795798881571,
       "tag": "0102_sales_onboarding_single_pending_flow",
       "breakpoints": true
+    },
+    {
+      "idx": 103,
+      "version": "7",
+      "when": 1795799053765,
+      "tag": "0103_sales_admin_entry_preapproves",
+      "breakpoints": true
     }
   ]
 }

@@ -21,6 +21,7 @@ export function useSalesAccess() {
   return useQuery({
     queryKey: ["diq-sales-access", user?.id], enabled: !!user, staleTime: 60_000,
     queryFn: async (): Promise<SalesCtx | null> => {
+      await supabase.rpc("diq_sales_claim_preapproval"); // links an admin pre-approval by exact confirmed email; no-op otherwise
       const r = await supabase.rpc("diq_sales_role", { _uid: user!.id });
       if (r.error) throw r.error;
       if (r.data !== "rep" && r.data !== "manager") return null;
