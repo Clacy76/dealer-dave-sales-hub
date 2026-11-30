@@ -1,8 +1,16 @@
 import { syncQr, type Template, type DesignElement, type Layout } from './model';
+import { HILINE_STICKER_DEALER, stickerDealerName } from './vehicle-sticker';
 export const STICKER_STYLES = ['photo-background', 'photo-showcase', 'price-details'] as const;
 export type StickerStyle = typeof STICKER_STYLES[number];
 export const STYLE_NAMES: Record<StickerStyle, string> = { 'photo-background': 'Photo background', 'photo-showcase': 'Vehicle showcase', 'price-details': 'Photo + price details' };
 export const stickerSheet: Layout = { rows: 2, columns: 2, marginX: 3, marginY: 10, gapX: 6.7, gapY: 5, start: 1 };
+export const HILINE_PRICE_STICKER_NAME = 'HiLine Motors · Photo + price details';
+/** Branding is limited to the confirmed tenant; existing starter layouts remain unchanged. */
+export function hilinePriceSticker(dealer: string, logo?: string, poweredLogo?: string): Template | null {
+ if (dealer !== HILINE_STICKER_DEALER) return null;
+ const t = stickerPreset('price-details');
+ return { ...t, dealerDisplayName: stickerDealerName(dealer, ''), ...(logo ? { logo } : {}), ...(poweredLogo ? { poweredLogo } : {}), elements: t.elements?.filter(e => e.id !== 'logo').map(e => e.id === 'dealer' ? { ...e, y: 5, h: 21 } : e) ?? [] };
+}
 export function stickerPreset(style: StickerStyle): Template {
  const e=(id:string,type:DesignElement['type'],x:number,y:number,w:number,h:number,extra:Partial<DesignElement>={}):DesignElement=>({id,type,x,y,w,h,...extra});
  const elements:DesignElement[]=[e('top','bar',0,0,101.6,2),e('logo','logo',8,5,85.6,12),e('dealer','dealer',5,19,91.6,7,{fontSize:12,bold:true,align:'center'})];

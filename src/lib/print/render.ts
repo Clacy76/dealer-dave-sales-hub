@@ -56,6 +56,8 @@ export async function renderDesign(t:Template,item:PrintItem,test=false,bleed=0)
  const lines=(item.addendum as LineItem[]|undefined)??[];const totals=addendumTotals(lines,item.msrp,item.price);
  for(const e of els){
   const pt=(e.fontSize??t.fontSize)*25.4/72;const lh=pt*1.2;ctx.font=`${e.bold?700:400} ${pt}px "${t.font}", Arial`;ctx.fillStyle=e.ink==='accent'?accent:e.ink==='paper'?paper:ink;const align=e.align??'left';
+  if(!builtin&&t.dealerDisplayName&&e.type==='dealer'&&t.logo){try{await drawContain(ctx,t.logo,e);continue;}catch{/* Sticker-only dealer text fallback. */}}
+  if(!builtin&&e.id==='footer'&&t.poweredLogo){try{const label='Powered by';ctx.font='400 1.5px Arial';const lw=ctx.measureText(label).width;const logoW=12;const left=e.x+(e.w-lw-2-logoW)/2;ctx.fillText(label,left,e.y+0.5);await drawContain(ctx,t.poweredLogo,{...e,x:left+lw+2,w:logoW});continue;}catch{/* Text footer fallback. */}}
   if(builtin&&['dealer','title','text'].includes(e.type)){
    if(e.type==='dealer'&&t.logo&&t.height>=45){try{await drawContain(ctx,t.logo,e);continue;}catch{/* Dealer name fallback. */}}
    if(e.id==='footer'&&t.poweredLogo&&t.height>=45){try{if(!showcase){const h=Math.max(2,t.height*0.032);ctx.font='400 1.8px Arial';ctx.textAlign='center';ctx.fillText('Powered by DealerIQ',t.width/2,e.y);ctx.textAlign='left';await drawContain(ctx,t.poweredLogo,{...e,x:t.width/2+19,w:10,h});continue;}const h=Math.max(2,t.height*0.055);const label='Powered by';ctx.font=`400 ${h*0.6}px Arial`;const lw=ctx.measureText(label).width;const logoW=Math.min(t.width*0.38,h*5);const left=(t.width-lw-2-logoW)/2;ctx.fillText(label,left,e.y+(e.h-h*0.6)/2);await drawContain(ctx,t.poweredLogo,{...e,x:left+lw+2,y:e.y+(e.h-h)/2,w:logoW,h});continue;}catch{/* Text footer fallback. */}}
@@ -71,7 +73,7 @@ export async function renderDesign(t:Template,item:PrintItem,test=false,bleed=0)
    case 'logo':if(t.logo)await drawContain(ctx,t.logo,e);break;
    case 'photo':{if(typeof item.photo_data==='string')await drawContain(ctx,item.photo_data,e);else if(test){ctx.strokeStyle=ink;ctx.lineWidth=0.2;ctx.setLineDash([1,1]);ctx.strokeRect(e.x,e.y,e.w,e.h);ctx.setLineDash([]);ctx.font='400 2.5px Arial';fit(ctx,['Vehicle photo (none approved)'],e.x+1,e.y+1,e.w-2,e.h-2,3,'left','Photo');}break;}
    case 'title':fit(ctx,wrap(ctx,item.title||'Vehicle',e.w),e.x,e.y,e.w,e.h,lh,align,'Vehicle title');break;
-   case 'dealer':fit(ctx,wrap(ctx,String(item.dealer_name??''),e.w),e.x,e.y,e.w,e.h,lh,align,'Dealer name');break;
+   case 'dealer':fit(ctx,wrap(ctx,t.dealerDisplayName||String(item.dealer_name??''),e.w),e.x,e.y,e.w,e.h,lh,align,'Dealer name');break;
    case 'text':case 'disclosure':fit(ctx,wrap(ctx,e.text??'',e.w),e.x,e.y,e.w,e.h,lh,align,e.type==='text'?'Custom text':'Disclosure');break;
    case 'field':{const f=e.field??'';const v=fieldText(item,f);if(!v)break;const label=DESIGN_FIELDS[f]??f;const weight=e.bold?700:400;const startPt=e.fontSize??t.fontSize;
     const measure=(s:string,p:number)=>{ctx.font=`${weight} ${p*25.4/72}px "${t.font}", Arial`;return ctx.measureText(s).width;};

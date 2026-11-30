@@ -1,7 +1,10 @@
 import {describe,it,expect} from 'vitest';
-import {STICKER_STYLES,stickerPreset,stickerSheet} from './sticker-presets';
+import {STICKER_STYLES,stickerPreset,stickerSheet,hilinePriceSticker} from './sticker-presets';
+import {HILINE_STICKER_DEALER} from './vehicle-sticker';
 import {validateDesign,validateLayout} from './model';
 describe('reference-inspired sticker layouts',()=>{
+ it('limits HiLine branding to its confirmed tenant',()=>{expect(hilinePriceSticker('other-store')).toBeNull();const t=hilinePriceSticker(HILINE_STICKER_DEALER);expect(t?.dealerDisplayName).toBe('Highline Motors');expect(stickerPreset('price-details').dealerDisplayName).toBeUndefined();});
+ it('branded photo and price layout retains vehicle-bound QR and fits the existing sheet',()=>{const t=hilinePriceSticker(HILINE_STICKER_DEALER,'data:image/png;base64,bG9nbw==','data:image/png;base64,cG93ZXJlZA==');if(!t)throw Error('HiLine template missing');expect(t.logo).toBe('data:image/png;base64,bG9nbw==');expect(t.poweredLogo).toBe('data:image/png;base64,cG93ZXJlZA==');expect(t.elements?.filter(e=>e.field==='price')).toHaveLength(1);expect(t.elements?.filter(e=>e.type==='qr')).toHaveLength(1);expect(validateDesign(t)).toEqual([]);expect(validateLayout(stickerSheet,t)).toEqual([]);});
  it('all starter layouts preserve the QR quiet area and fit their sheet',()=>{for(const style of STICKER_STYLES){const t=stickerPreset(style);expect(validateDesign(t)).toEqual([]);expect(validateLayout(stickerSheet,t)).toEqual([]);}});
  it('price-free styles do not insert prices and price details bind current vehicle price',()=>{expect(stickerPreset('photo-showcase').elements?.some(e=>e.field==='price')).toBe(false);expect(stickerPreset('photo-background').elements?.some(e=>e.field==='price')).toBe(false);expect(stickerPreset('price-details').elements?.filter(e=>e.field==='price')).toHaveLength(1);});
 });
