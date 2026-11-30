@@ -11,10 +11,12 @@ export function hilinePriceSticker(dealer: string, logo?: string, poweredLogo?: 
  const t = stickerPreset('price-details');
  const elements = t.elements?.filter(e => e.id !== 'logo' && e.field !== 'price').map(e => {
   if(e.id === 'dealer')return { ...e, y: 5, h: 21 };
+  if(e.id === 'photo')return { ...e, y: 33, h: 30 };
   if(e.id === 'cta-band')return { ...e, id: 'hiline-cta-band', y: 113.5, h: 8.5 };
   if(e.id === 'cta')return { ...e, y: 114.75, h: 6, fontSize: 14 };
   return e;
  }) ?? [];
+ elements.push({ id: 'stock-number', type: 'field', x: 5, y: 27, w: 91.6, h: 5, field: 'stock_number', fontSize: 10, bold: true, align: 'center' });
  return { ...t, dealerDisplayName: stickerDealerName(dealer, ''), ...(logo ? { logo } : {}), ...(poweredLogo ? { poweredLogo } : {}), elements };
 }
 export function stickerPreset(style: StickerStyle): Template {
