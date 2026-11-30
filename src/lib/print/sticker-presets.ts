@@ -24,15 +24,10 @@ function hilineSticker(dealer: string, o: HilineOptions, logo?: string, poweredL
 export function hilinePriceSticker(dealer: string, logo?: string, poweredLogo?: string): Template | null {
  return hilineSticker(dealer, { price: false, bigScan: true, stock: true }, logo, poweredLogo);
 }
-/** Every HiLine version the owner has approved stays available; new versions are added, never swapped in. */
+/** One entry per distinct HiLine design; the owner does not want near-duplicate versions listed. */
 export function hilineStickerVariants(dealer: string, logo?: string, poweredLogo?: string): { id: string; name: string; note: string; template: Template }[] {
- const list: { id: string; name: string; note: string; o: HilineOptions }[] = [
-  { id: 'hiline-price', name: HILINE_PRICE_STICKER_NAME, note: 'Stock number · big scan message · no price', o: { price: false, bigScan: true, stock: true } },
-  { id: 'hiline-big-scan', name: 'HiLine Motors · Big scan message', note: 'Big scan message · no stock number · no price', o: { price: false, bigScan: true, stock: false } },
-  { id: 'hiline-no-price', name: 'HiLine Motors · Photo (small scan)', note: 'Small scan message · no price', o: { price: false, bigScan: false, stock: false } },
-  { id: 'hiline-with-price', name: 'HiLine Motors · Photo + price details', note: 'Original version with price', o: { price: true, bigScan: false, stock: false } },
- ];
- return list.flatMap(({ o, ...v }) => { const template = hilineSticker(dealer, o, logo, poweredLogo); return template ? [{ ...v, template }] : []; });
+ const template = hilinePriceSticker(dealer, logo, poweredLogo);
+ return template ? [{ id: 'hiline-price', name: HILINE_PRICE_STICKER_NAME, note: 'Stock number · big scan message · no price', template }] : [];
 }
 export function stickerPreset(style: StickerStyle): Template {
  const e=(id:string,type:DesignElement['type'],x:number,y:number,w:number,h:number,extra:Partial<DesignElement>={}):DesignElement=>({id,type,x,y,w,h,...extra});
