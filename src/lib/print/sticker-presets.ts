@@ -6,18 +6,33 @@ export const STYLE_NAMES: Record<StickerStyle, string> = { 'photo-background': '
 export const stickerSheet: Layout = { rows: 2, columns: 2, marginX: 3, marginY: 10, gapX: 6.7, gapY: 5, start: 1 };
 export const HILINE_PRICE_STICKER_NAME = 'HiLine Motors · Photo details';
 /** Branding is limited to the confirmed tenant; existing starter layouts remain unchanged. */
-export function hilinePriceSticker(dealer: string, logo?: string, poweredLogo?: string): Template | null {
+type HilineOptions = { price: boolean; bigScan: boolean; stock: boolean };
+function hilineSticker(dealer: string, o: HilineOptions, logo?: string, poweredLogo?: string): Template | null {
  if (dealer !== HILINE_STICKER_DEALER) return null;
  const t = stickerPreset('price-details');
- const elements = t.elements?.filter(e => e.id !== 'logo' && e.field !== 'price').map(e => {
+ const elements = t.elements?.filter(e => e.id !== 'logo' && (o.price || e.field !== 'price')).map(e => {
   if(e.id === 'dealer')return { ...e, y: 5, h: 21 };
-  if(e.id === 'photo')return { ...e, y: 33, h: 30 };
-  if(e.id === 'cta-band')return { ...e, id: 'hiline-cta-band', y: 113.5, h: 8.5 };
-  if(e.id === 'cta')return { ...e, y: 114.75, h: 6, fontSize: 14 };
+  if(o.stock && e.id === 'photo')return { ...e, y: 33, h: 30 };
+  if(o.bigScan && e.id === 'cta-band')return { ...e, id: 'hiline-cta-band', y: 113.5, h: 8.5 };
+  if(o.bigScan && e.id === 'cta')return { ...e, y: 114.75, h: 6, fontSize: 14 };
   return e;
  }) ?? [];
- elements.push({ id: 'stock-number', type: 'field', x: 5, y: 27, w: 91.6, h: 5, field: 'stock_number', fontSize: 10, bold: true, align: 'center' });
+ if(o.stock)elements.push({ id: 'stock-number', type: 'field', x: 5, y: 27, w: 91.6, h: 5, field: 'stock_number', fontSize: 10, bold: true, align: 'center' });
  return { ...t, dealerDisplayName: stickerDealerName(dealer, ''), ...(logo ? { logo } : {}), ...(poweredLogo ? { poweredLogo } : {}), elements };
+}
+/** Current HiLine default: stock number, big scan message, no price. */
+export function hilinePriceSticker(dealer: string, logo?: string, poweredLogo?: string): Template | null {
+ return hilineSticker(dealer, { price: false, bigScan: true, stock: true }, logo, poweredLogo);
+}
+/** Every HiLine version the owner has approved stays available; new versions are added, never swapped in. */
+export function hilineStickerVariants(dealer: string, logo?: string, poweredLogo?: string): { id: string; name: string; note: string; template: Template }[] {
+ const list: { id: string; name: string; note: string; o: HilineOptions }[] = [
+  { id: 'hiline-price', name: HILINE_PRICE_STICKER_NAME, note: 'Stock number · big scan message · no price', o: { price: false, bigScan: true, stock: true } },
+  { id: 'hiline-big-scan', name: 'HiLine Motors · Big scan message', note: 'Big scan message · no stock number · no price', o: { price: false, bigScan: true, stock: false } },
+  { id: 'hiline-no-price', name: 'HiLine Motors · Photo (small scan)', note: 'Small scan message · no price', o: { price: false, bigScan: false, stock: false } },
+  { id: 'hiline-with-price', name: 'HiLine Motors · Photo + price details', note: 'Original version with price', o: { price: true, bigScan: false, stock: false } },
+ ];
+ return list.flatMap(({ o, ...v }) => { const template = hilineSticker(dealer, o, logo, poweredLogo); return template ? [{ ...v, template }] : []; });
 }
 export function stickerPreset(style: StickerStyle): Template {
  const e=(id:string,type:DesignElement['type'],x:number,y:number,w:number,h:number,extra:Partial<DesignElement>={}):DesignElement=>({id,type,x,y,w,h,...extra});

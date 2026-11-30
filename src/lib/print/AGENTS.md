@@ -12,3 +12,4 @@
 - Built-in vehicle stickers use stock-sized pure presets and ordinary manager-authorized immutable template inserts on first output; all jobs still use create_print_job and verified mappings. Sticker display branding is snapshot configuration, never an account rename.
 
 - HiLine showcase art is an exact-tenant preset variant with an approved cropped logo; other stores and immutable past snapshots keep their original art and every output keeps verified vehicle destinations.
+- Sticker template versions are additive: each owner-requested variant becomes a new choice beside earlier ones, because the owner returns to past versions.
