@@ -68,7 +68,7 @@ export async function renderDesign(t:Template,item:PrintItem,test=false,bleed=0)
    const p=r.pt*25.4/72;ctx.font=`${e.bold?700:400} ${p}px "${t.font}", Arial`;fit(ctx,r.lines,e.x,e.y+(e.h-r.lines.length*p*1.2)/2,e.w,e.h,p*1.2,align,e.type);continue;
   }
   switch(e.type){
-   case 'bar':{ctx.fillStyle=accent;if(builtin&&e.id==='vehicle-cta-band'){ctx.beginPath();ctx.roundRect(e.x,e.y,e.w,e.h,e.h/2);ctx.fill();break;}const ex=(v:number,edge:number)=>Math.abs(v-edge)<0.01;const x0=ex(e.x,0)?-b:e.x,y0=ex(e.y,0)?-b:e.y,x1=ex(e.x+e.w,t.width)?t.width+b:e.x+e.w,y1=ex(e.y+e.h,t.height)?t.height+b:e.y+e.h;ctx.fillRect(x0,y0,x1-x0,y1-y0);break;}
+   case 'bar':{ctx.fillStyle=accent;if((builtin&&e.id==='vehicle-cta-band')||e.id==='hiline-cta-band'){ctx.beginPath();ctx.roundRect(e.x,e.y,e.w,e.h,e.h/2);ctx.fill();break;}const ex=(v:number,edge:number)=>Math.abs(v-edge)<0.01;const x0=ex(e.x,0)?-b:e.x,y0=ex(e.y,0)?-b:e.y,x1=ex(e.x+e.w,t.width)?t.width+b:e.x+e.w,y1=ex(e.y+e.h,t.height)?t.height+b:e.y+e.h;ctx.fillRect(x0,y0,x1-x0,y1-y0);break;}
    case 'qr':qrEl=e;break;
    case 'logo':if(t.logo)await drawContain(ctx,t.logo,e);break;
    case 'photo':{if(typeof item.photo_data==='string')await drawContain(ctx,item.photo_data,e);else if(test){ctx.strokeStyle=ink;ctx.lineWidth=0.2;ctx.setLineDash([1,1]);ctx.strokeRect(e.x,e.y,e.w,e.h);ctx.setLineDash([]);ctx.font='400 2.5px Arial';fit(ctx,['Vehicle photo (none approved)'],e.x+1,e.y+1,e.w-2,e.h-2,3,'left','Photo');}break;}

@@ -9,7 +9,13 @@ export const HILINE_PRICE_STICKER_NAME = 'HiLine Motors · Photo details';
 export function hilinePriceSticker(dealer: string, logo?: string, poweredLogo?: string): Template | null {
  if (dealer !== HILINE_STICKER_DEALER) return null;
  const t = stickerPreset('price-details');
- return { ...t, dealerDisplayName: stickerDealerName(dealer, ''), ...(logo ? { logo } : {}), ...(poweredLogo ? { poweredLogo } : {}), elements: t.elements?.filter(e => e.id !== 'logo' && e.field !== 'price').map(e => e.id === 'dealer' ? { ...e, y: 5, h: 21 } : e) ?? [] };
+ const elements = t.elements?.filter(e => e.id !== 'logo' && e.field !== 'price').map(e => {
+  if(e.id === 'dealer')return { ...e, y: 5, h: 21 };
+  if(e.id === 'cta-band')return { ...e, id: 'hiline-cta-band', y: 113.5, h: 8.5 };
+  if(e.id === 'cta')return { ...e, y: 114.75, h: 6, fontSize: 14 };
+  return e;
+ }) ?? [];
+ return { ...t, dealerDisplayName: stickerDealerName(dealer, ''), ...(logo ? { logo } : {}), ...(poweredLogo ? { poweredLogo } : {}), elements };
 }
 export function stickerPreset(style: StickerStyle): Template {
  const e=(id:string,type:DesignElement['type'],x:number,y:number,w:number,h:number,extra:Partial<DesignElement>={}):DesignElement=>({id,type,x,y,w,h,...extra});
