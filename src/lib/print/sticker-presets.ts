@@ -4,12 +4,12 @@ export const STICKER_STYLES = ['photo-background', 'photo-showcase', 'price-deta
 export type StickerStyle = typeof STICKER_STYLES[number];
 export const STYLE_NAMES: Record<StickerStyle, string> = { 'photo-background': 'Photo background', 'photo-showcase': 'Vehicle showcase', 'price-details': 'Photo + price details' };
 export const stickerSheet: Layout = { rows: 2, columns: 2, marginX: 3, marginY: 10, gapX: 6.7, gapY: 5, start: 1 };
-export const HILINE_PRICE_STICKER_NAME = 'HiLine Motors · Photo + price details';
+export const HILINE_PRICE_STICKER_NAME = 'HiLine Motors · Photo details';
 /** Branding is limited to the confirmed tenant; existing starter layouts remain unchanged. */
 export function hilinePriceSticker(dealer: string, logo?: string, poweredLogo?: string): Template | null {
  if (dealer !== HILINE_STICKER_DEALER) return null;
  const t = stickerPreset('price-details');
- return { ...t, dealerDisplayName: stickerDealerName(dealer, ''), ...(logo ? { logo } : {}), ...(poweredLogo ? { poweredLogo } : {}), elements: t.elements?.filter(e => e.id !== 'logo').map(e => e.id === 'dealer' ? { ...e, y: 5, h: 21 } : e) ?? [] };
+ return { ...t, dealerDisplayName: stickerDealerName(dealer, ''), ...(logo ? { logo } : {}), ...(poweredLogo ? { poweredLogo } : {}), elements: t.elements?.filter(e => e.id !== 'logo' && e.field !== 'price').map(e => e.id === 'dealer' ? { ...e, y: 5, h: 21 } : e) ?? [] };
 }
 export function stickerPreset(style: StickerStyle): Template {
  const e=(id:string,type:DesignElement['type'],x:number,y:number,w:number,h:number,extra:Partial<DesignElement>={}):DesignElement=>({id,type,x,y,w,h,...extra});
