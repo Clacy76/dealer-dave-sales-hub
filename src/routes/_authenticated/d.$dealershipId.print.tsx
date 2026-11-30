@@ -6,9 +6,11 @@ import { SampleGallery } from "@/components/print/SampleGallery";
 import {labelPdf} from '@/lib/print/label-output';
 import {makeOptions,modelOptions,filterBatch,constrainSelection} from '@/lib/print/batch-filter';
 import {stickerBlockers,samePublishedDesign} from '@/lib/print/readiness';
-import {vehicleSticker,isVehicleSticker,stickerDealerName,VEHICLE_STICKER_NAME} from '@/lib/print/vehicle-sticker';
+import {vehicleSticker,isVehicleSticker,stickerDealerName,HILINE_STICKER_DEALER,VEHICLE_STICKER_NAME} from '@/lib/print/vehicle-sticker';
 import {presetLayout} from '@/lib/print/avery';
 import poweredLogo from '@/assets/signage/logo.png.asset.json';
+import hilineLogo from '@/assets/signage/hiline-sticker-logo-full.png.asset.json';
+import hilinePoweredLogo from '@/assets/signage/hiline-powered-logo.png.asset.json';
 import {matchesStickerQueue,isPublicStickerVehicle,stickerStateLabel,type StickerFilter} from '@/lib/print/sticker-queue';
 import {reservePrintWindow,printSnapshot} from '@/lib/print/browser-print';
 export const Route=createFileRoute('/_authenticated/d/$dealershipId/print')({head:()=>({meta:[{title:'Inventory & Print Portal — DealerIQ Sales Hub'},{name:'description',content:'Customize dealership stickers, map existing DealerIQ destinations and export versioned QR print materials.'},{property:'og:title',content:'Inventory & Print Portal — DealerIQ Sales Hub'},{property:'og:description',content:'Dealer-specific templates, exact existing vehicle destinations and physical-size print materials.'},{property:'og:type',content:'website'},{name:'twitter:card',content:'summary'}]}),validateSearch:(s:Record<string,unknown>):{vehicle?:string}=>typeof s['vehicle']==='string'?{vehicle:s['vehicle']}:{},component:PrintPortal});
@@ -30,15 +32,15 @@ function PrintPortal(){
  const [stockId,setStockId]=useState('94215');const [stockNote,setStockNote]=useState('');const [calibrations,setCalibrations]=useState<Record<string,Calibration>>({});
  useEffect(()=>{try{setCalibrations(JSON.parse(localStorage.getItem(`diq-print-cal-${dealer}`)??'{}'));}catch{/* ignore */}},[dealer]);
  function saveCal(l:Layout){if(!l.productId)return;const n={...calibrations,[l.productId]:{offsetX:l.offsetX??0,offsetY:l.offsetY??0,scale:l.scale??1}};setCalibrations(n);try{localStorage.setItem(`diq-print-cal-${dealer}`,JSON.stringify(n));}catch{/* ignore */}}
- function useBuiltIn(id=stockId){const p=AVERY_PRESETS.find(x=>x.id===id);if(!p)return;setConfig(vehicleSticker(p.labelW,p.labelH,stickerDealerName(dealer,dealership?.name??''),branding?.logo,branding?.powered));setName(VEHICLE_STICKER_NAME);setSelectedVersion(null);setStockId(id);setLayout({...presetLayout(p),...(calibrations[id]??{})});setStockNote('');setProof(null);}
+ function useBuiltIn(id=stockId){const p=AVERY_PRESETS.find(x=>x.id===id);if(!p)return;setConfig(vehicleSticker(p.labelW,p.labelH,stickerDealerName(dealer,dealership?.name??''),branding?.logo,branding?.powered,dealer===HILINE_STICKER_DEALER?'hiline-showcase':undefined));setName(VEHICLE_STICKER_NAME);setSelectedVersion(null);setStockId(id);setLayout({...presetLayout(p),...(calibrations[id]??{})});setStockNote('');setProof(null);}
  function chooseStock(id:string){const p=AVERY_PRESETS.find(x=>x.id===id);if(!p)return;if(isVehicleSticker(config)){useBuiltIn(id);return;}const r=resolveStock(p,{versions,current:config,calibrations});setStockId(id);setConfig(r.config);setLayout(r.layout);const v=r.versionId?versions.find(x=>x.id===r.versionId)??null:null;setSelectedVersion(v);if(v)setName(v.name);else if(r.source==='preset')setName(`Avery ${p.product} sticker`);setStockNote(r.source==='saved'?`Using saved design “${v?.name}” v${v?.version} (${v?.state}).`:r.source==='current'?'Current design already fits this size.':'Built-in design for this size (TEST proofs only until a manager publishes it in Design Studio).');setProof(null);}
 
  const {vehicle:entryVehicle}=Route.useSearch();
  const {data:branding}=useQuery({queryKey:['sticker-branding',dealer,dealership?.logo_url],queryFn:async()=>{
   async function imageData(url:string|null|undefined){if(!url)return undefined;try{const response=await fetch(url);if(!response.ok)return undefined;const blob=await response.blob();if(!['image/png','image/jpeg'].includes(blob.type)||blob.size>1500000)return undefined;return await new Promise<string>((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result));r.onerror=reject;r.readAsDataURL(blob);});}catch{return undefined;}}
-  const [logo,powered]=await Promise.all([imageData(dealership?.logo_url),imageData(poweredLogo.url)]);return {logo,powered};
+  const [logo,powered]=await Promise.all([imageData(dealer===HILINE_STICKER_DEALER?hilineLogo.url:dealership?.logo_url),imageData(dealer===HILINE_STICKER_DEALER?hilinePoweredLogo.url:poweredLogo.url)]);return {logo,powered};
  }});
- useEffect(()=>{setConfig(c=>isVehicleSticker(c)?vehicleSticker(c.width,c.height,stickerDealerName(dealer,dealership?.name??''),branding?.logo,branding?.powered):c);setSelectedVersion(v=>v?.config&&(v.config as unknown as Template).builtIn==='vehicle-qr-v1'?null:v);},[dealer,dealership?.name,branding]);
+ useEffect(()=>{setConfig(c=>isVehicleSticker(c)?vehicleSticker(c.width,c.height,stickerDealerName(dealer,dealership?.name??''),branding?.logo,branding?.powered,dealer===HILINE_STICKER_DEALER?'hiline-showcase':undefined):c);setSelectedVersion(v=>v?.config&&(v.config as unknown as Template).builtIn==='vehicle-qr-v1'?null:v);},[dealer,dealership?.name,branding]);
  useEffect(()=>{if(entryVehicle&&vehicles.some(v=>v.id===entryVehicle&&isPublicStickerVehicle(v)))setSelected([entryVehicle]);},[entryVehicle,vehicles]);
  const [stickerFilter,setStickerFilter]=useState<StickerFilter>('all');
  const [fMake,setFMake]=useState('');const [fModel,setFModel]=useState('');

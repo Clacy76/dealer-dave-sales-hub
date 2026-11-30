@@ -11,6 +11,10 @@ describe('built-in vehicle stickers', () => {
   });
   it('keeps a square QR at least 20 mm and fits every existing sheet preset', () => {
     for (const stock of AVERY_PRESETS) {
+      const showcase = vehicleSticker(stock.labelW, stock.labelH, 'Highline Motors', undefined, undefined, 'hiline-showcase');
+      expect(validateDesign(showcase)).toEqual([]);
+      expect(validateLayout(presetLayout(stock), showcase)).toEqual([]);
+      expect(isVehicleSticker(showcase)).toBe(true);
       const t = vehicleSticker(stock.labelW, stock.labelH);
       expect(validateDesign(t)).toEqual([]);
       expect(validateLayout(presetLayout(stock), t)).toEqual([]);

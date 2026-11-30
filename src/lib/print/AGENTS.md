@@ -10,3 +10,5 @@
 
 - Incremental stickers use immutable post-rollout INSERT timestamps (not dealer stock age), tenant-authorized output events and all-history aggregation; only explicit team physical-print confirmation clears Needs stickers. HiLine native mapping inserts missing eligible destinations only, never replaces links or enables public visibility.
 - Built-in vehicle stickers use stock-sized pure presets and ordinary manager-authorized immutable template inserts on first output; all jobs still use create_print_job and verified mappings. Sticker display branding is snapshot configuration, never an account rename.
+
+- HiLine showcase art is an exact-tenant preset variant with an approved cropped logo; other stores and immutable past snapshots keep their original art and every output keeps verified vehicle destinations.
