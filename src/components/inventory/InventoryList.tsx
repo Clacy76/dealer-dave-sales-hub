@@ -75,6 +75,7 @@ export function InventoryList({ dealershipId, linkBase }: { dealershipId: string
           <Button size="sm" variant={view === "list" ? "default" : "outline"} onClick={() => setView("list")} aria-label="List view"><List className="size-4" /></Button>
         </div>
       </div>
+      <Button asChild variant="outline" className="mb-3"><Link to="/d/$dealershipId/print" params={{dealershipId}}>Vehicle QR stickers</Link></Button>
       <p className="mb-3 text-sm text-muted-foreground" aria-live="polite">{filtered.length} of {data.length} vehicles</p>
 
       {filtered.length === 0 ? (
@@ -107,7 +108,7 @@ export function InventoryList({ dealershipId, linkBase }: { dealershipId: string
             return (
               <li data-crm-surface="vehicle" key={v.id} className="overflow-hidden rounded-xl border bg-card shadow-card transition hover:-translate-y-0.5 hover:shadow-md">
                 {linkBase ? <Link to="/d/$dealershipId/inventory/$vehicleId" params={{ dealershipId, vehicleId: v.id }} className="block hover:bg-accent/40">{body}</Link> : body}
-                <div className="border-t px-4 py-2"><VehicleQrDialog vehicle={v} /></div>
+                <div className="border-t px-4 py-2"><VehicleQrDialog vehicle={v} displayLink={{dealershipId,vehicleId:v.id,canChange:false}} /></div>
               </li>
             );
           })}
@@ -126,7 +127,7 @@ export function InventoryList({ dealershipId, linkBase }: { dealershipId: string
                   <td className="px-3 py-2">{v.mileage?.toLocaleString() ?? "—"}</td>
                   <td className="px-3 py-2">{money(v.price)}</td>
                   <td className="px-3 py-2">{STATUS_LABELS[v.status]}{v.missing_since ? " · missing" : ""}</td>
-                  <td className="px-3 py-2"><VehicleQrDialog vehicle={v} /></td>
+                  <td className="px-3 py-2"><VehicleQrDialog vehicle={v} displayLink={{dealershipId,vehicleId:v.id,canChange:false}} /></td>
                 </tr>
               ))}
             </tbody>

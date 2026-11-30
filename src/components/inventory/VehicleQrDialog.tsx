@@ -76,7 +76,7 @@ export function VehicleQrDialog({ vehicle, dealerName, size = "sm", label = "Gen
             </fieldset>
             <div className="flex flex-wrap justify-center gap-2">
               <Button asChild size="sm" disabled={!img}><a href={img ?? undefined} download={file}><Download className="mr-1 size-4" />Download PNG</a></Button>
-              <Button size="sm" variant="outline" onClick={print} disabled={!img}><Printer className="mr-1 size-4" />Print sticker</Button>
+              <Button size="sm" variant="outline" asChild={Boolean(displayLink)} onClick={displayLink?undefined:print} disabled={!img}>{displayLink?<Link to="/d/$dealershipId/print" params={{dealershipId:displayLink.dealershipId}} search={{vehicle:displayLink.vehicleId}}><Printer className="mr-1 size-4" />Print sticker</Link>:<><Printer className="mr-1 size-4" />Quick print sticker</>}</Button>
               <Button size="sm" variant="outline" onClick={() => navigator.clipboard.writeText(state.url).then(() => toast.success("Link copied"))}><Copy className="mr-1 size-4" />Copy link</Button>
             </div>
           </>

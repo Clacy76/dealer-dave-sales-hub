@@ -50,13 +50,23 @@ export async function renderDesign(t:Template,item:PrintItem,test=false,bleed=0)
  const errs=validateDesign(t);if(errs.length)throw Error(errs.join(' '));await document.fonts.ready;
  const scale=300/25.4,b=bleed;const canvas=document.createElement('canvas');canvas.width=Math.round((t.width+2*b)*scale);canvas.height=Math.round((t.height+2*b)*scale);const ctx=canvas.getContext('2d');if(!ctx)throw Error('Canvas unavailable');
  ctx.scale(scale,scale);ctx.translate(b,b);ctx.fillStyle=paper;ctx.fillRect(-b,-b,t.width+2*b,t.height+2*b);ctx.textBaseline='top';
- const accent=printAccent(t.accent);const els=t.elements??[];let qrEl:DesignElement|undefined;
- if(t.backgroundPhoto&&typeof item.photo_data==='string'){await drawContain(ctx,item.photo_data,{id:'background',type:'photo',x:2,y:27,w:t.width-4,h:t.height-54});ctx.fillStyle=paper;ctx.globalAlpha=0.75;for(const e of els)if(['title','dealer','text','field'].includes(e.type))ctx.fillRect(e.x-0.5,e.y-0.5,e.w+1,e.h+1);ctx.globalAlpha=1;}
+ const accent=printAccent(t.accent);const els=t.elements??[];let qrEl:DesignElement|undefined;const builtin=t.builtIn==='vehicle-qr-v1';
+ if(builtin){ctx.strokeStyle=accent;ctx.lineWidth=Math.min(1.5,t.height/40);ctx.beginPath();ctx.roundRect(1,1,t.width-2,t.height-2,Math.min(5,t.height/8));ctx.stroke();}
+ if(t.backgroundPhoto&&typeof item.photo_data==='string'){if(builtin){try{await drawContain(ctx,item.photo_data,{id:'background',type:'photo',x:3,y:t.height*0.21,w:t.width-6,h:t.height*0.49});}catch{/* Honest white no-photo layout. */}}else{await drawContain(ctx,item.photo_data,{id:'background',type:'photo',x:2,y:27,w:t.width-4,h:t.height-54});ctx.fillStyle=paper;ctx.globalAlpha=0.75;for(const e of els)if(['title','dealer','text','field'].includes(e.type))ctx.fillRect(e.x-0.5,e.y-0.5,e.w+1,e.h+1);ctx.globalAlpha=1;}}
  const lines=(item.addendum as LineItem[]|undefined)??[];const totals=addendumTotals(lines,item.msrp,item.price);
  for(const e of els){
   const pt=(e.fontSize??t.fontSize)*25.4/72;const lh=pt*1.2;ctx.font=`${e.bold?700:400} ${pt}px "${t.font}", Arial`;ctx.fillStyle=e.ink==='accent'?accent:e.ink==='paper'?paper:ink;const align=e.align??'left';
+  if(builtin&&['dealer','title','text'].includes(e.type)){
+   if(e.type==='dealer'&&t.logo&&t.height>=45){try{await drawContain(ctx,t.logo,e);continue;}catch{/* Dealer name fallback. */}}
+   if(e.id==='footer'&&t.poweredLogo&&t.height>=45){try{const h=Math.max(2,t.height*0.032);ctx.font='400 1.8px Arial';ctx.textAlign='center';ctx.fillText('Powered by DealerIQ',t.width/2,e.y);ctx.textAlign='left';await drawContain(ctx,t.poweredLogo,{...e,x:t.width/2+19,w:10,h});continue;}catch{/* Text footer fallback. */}}
+   const text=e.type==='dealer'?(t.dealerDisplayName||String(item.dealer_name??'')):e.type==='title'?(item.title||'Vehicle'):(e.text??'');
+   const measure=(s:string,p:number)=>{ctx.font=`${e.bold?700:400} ${p*25.4/72}px "${t.font}", Arial`;return ctx.measureText(s).width;};
+   const r=fitText(measure,[text],e.fontSize??t.fontSize,e.w,e.h);
+   if(!r.ok)throw Error(`${e.type} does not fit this sticker size. Choose larger stock.`);
+   const p=r.pt*25.4/72;ctx.font=`${e.bold?700:400} ${p}px "${t.font}", Arial`;fit(ctx,r.lines,e.x,e.y+(e.h-r.lines.length*p*1.2)/2,e.w,e.h,p*1.2,align,e.type);continue;
+  }
   switch(e.type){
-   case 'bar':{ctx.fillStyle=accent;const ex=(v:number,edge:number)=>Math.abs(v-edge)<0.01;const x0=ex(e.x,0)?-b:e.x,y0=ex(e.y,0)?-b:e.y,x1=ex(e.x+e.w,t.width)?t.width+b:e.x+e.w,y1=ex(e.y+e.h,t.height)?t.height+b:e.y+e.h;ctx.fillRect(x0,y0,x1-x0,y1-y0);break;}
+   case 'bar':{ctx.fillStyle=accent;if(builtin&&e.id==='vehicle-cta-band'){ctx.beginPath();ctx.roundRect(e.x,e.y,e.w,e.h,e.h/2);ctx.fill();break;}const ex=(v:number,edge:number)=>Math.abs(v-edge)<0.01;const x0=ex(e.x,0)?-b:e.x,y0=ex(e.y,0)?-b:e.y,x1=ex(e.x+e.w,t.width)?t.width+b:e.x+e.w,y1=ex(e.y+e.h,t.height)?t.height+b:e.y+e.h;ctx.fillRect(x0,y0,x1-x0,y1-y0);break;}
    case 'qr':qrEl=e;break;
    case 'logo':if(t.logo)await drawContain(ctx,t.logo,e);break;
    case 'photo':{if(typeof item.photo_data==='string')await drawContain(ctx,item.photo_data,e);else if(test){ctx.strokeStyle=ink;ctx.lineWidth=0.2;ctx.setLineDash([1,1]);ctx.strokeRect(e.x,e.y,e.w,e.h);ctx.setLineDash([]);ctx.font='400 2.5px Arial';fit(ctx,['Vehicle photo (none approved)'],e.x+1,e.y+1,e.w-2,e.h-2,3,'left','Photo');}break;}
@@ -78,7 +88,7 @@ export async function renderDesign(t:Template,item:PrintItem,test=false,bleed=0)
   }
  }
  if(test){ctx.save();ctx.translate(t.width/2,t.height/2);ctx.rotate(-Math.atan2(t.height,t.width));ctx.globalAlpha=0.18;ctx.fillStyle=ink;const fs=Math.max(3,Math.min(t.width,t.height)/8);ctx.font=`700 ${fs}px Arial`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('TEST · NOT FOR PRODUCTION',0,0);ctx.restore();}
- if(qrEl){const qr=await loadImage(await QRCode.toDataURL(item.destination,{width:1500,margin:4,errorCorrectionLevel:'M',color:{dark:ink,light:paper}}));ctx.imageSmoothingEnabled=false;ctx.drawImage(qr,qrEl.x,qrEl.y,qrEl.w,qrEl.w);ctx.imageSmoothingEnabled=true;}
+ if(qrEl){const qr=await loadImage(await QRCode.toDataURL(item.destination,{width:1500,margin:4,errorCorrectionLevel:'M',color:{dark:ink,light:paper}}));ctx.imageSmoothingEnabled=false;ctx.drawImage(qr,qrEl.x,qrEl.y,qrEl.w,qrEl.w);ctx.imageSmoothingEnabled=true;if(builtin&&t.height>=45){ctx.strokeStyle=accent;ctx.lineWidth=0.9;const d=1.2,len=5;for(const [x,y,sx,sy] of [[qrEl.x-d,qrEl.y-d,1,1],[qrEl.x+qrEl.w+d,qrEl.y-d,-1,1],[qrEl.x-d,qrEl.y+qrEl.w+d,1,-1],[qrEl.x+qrEl.w+d,qrEl.y+qrEl.w+d,-1,-1]]){if(x===undefined||y===undefined||sx===undefined||sy===undefined)continue;ctx.beginPath();ctx.moveTo(x+sx*len,y);ctx.lineTo(x,y);ctx.lineTo(x,y+sy*len);ctx.stroke();}}}
  return canvas;
 }
 /** Physical placement for a label slot after printer calibration (mm, top-left origin). */

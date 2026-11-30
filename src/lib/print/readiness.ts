@@ -1,11 +1,12 @@
 import { productionReady, validateDesign, validateLayout, type Connection, type Layout, type Template } from './model';
+import { isVehicleSticker, stablePrintJson } from './vehicle-sticker';
 
 type Destination = Parameters<typeof productionReady>[1];
 export function samePublishedDesign(config: Template, version: { state: string; config: unknown } | null): boolean {
   if (!version || version.state !== 'published') return false;
   const { sheet: _sheet, ...saved } = version.config as Template & { sheet?: Layout };
   const { sheet: _currentSheet, ...current } = config as Template & { sheet?: Layout };
-  return JSON.stringify(saved) === JSON.stringify(current);
+  return stablePrintJson(saved) === stablePrintJson(current);
 }
 
 export function stickerBlockers(input: { dealer: string; config: Template; layout: Layout; version: { state: string; config: unknown } | null; connection: (Connection & { general_url?: string | null; general_verified_at?: string | null }) | null; selected: string[]; destinations: NonNullable<Destination & { vehicle_id: string }>[]; editable: boolean; loading?: boolean; readError?: boolean }): { message: string; setup: 'templates' | 'connection' | null }[] {
@@ -14,7 +15,7 @@ export function stickerBlockers(input: { dealer: string; config: Template; layou
   if (input.loading) blockers.push({ message: 'Loading saved designs and verified QR links…', setup: null });
   if (input.readError) blockers.push({ message: 'Saved print setup could not be read. Refresh this page or ask a manager to check access.', setup: null });
   if (!input.editable) blockers.push({ message: 'Inventory / Printing permission is required. Ask your dealership manager.', setup: null });
-  if (!samePublishedDesign(config, version)) blockers.push({ message: version?.state === 'draft' ? 'The selected design is a draft. Select a published design for this size, or ask a manager to publish it in Design studio.' : 'This size has no selected published design, or the design has unsaved changes. A manager must publish the matching design in Design studio.', setup: 'templates' });
+  if (!isVehicleSticker(config) && !samePublishedDesign(config, version)) blockers.push({ message: version?.state === 'draft' ? 'The selected design is a draft. Select a published design for this size, or ask a manager to publish it in Design studio.' : 'This size has no selected published design, or the design has unsaved changes. A manager must publish the matching design in Design studio.', setup: 'templates' });
   if (config.kind === 'sign') {
     if (!connection?.general_url || !connection.general_verified_at) blockers.push({ message: 'The general D.A.I.V.E. link is not verified. A manager must confirm it in DealerIQ connection.', setup: 'connection' });
   } else {

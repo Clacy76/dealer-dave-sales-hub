@@ -1,0 +1,34 @@
+import { syncQr, type Template, type DesignElement } from './model';
+export const VEHICLE_STICKER_NAME = 'Vehicle QR Sticker';
+export const HILINE_STICKER_DEALER = '18e41ad9-fe06-407b-9533-d02c7c1830b9';
+export const stickerDealerName = (dealer: string, name: string) => dealer === HILINE_STICKER_DEALER ? 'Highline Motors' : name;
+/** Database JSON objects may reorder keys; arrays retain their design order. */
+export function stablePrintJson(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(stablePrintJson).join(',')}]`;
+  if (value !== null && typeof value === 'object') return `{${Object.entries(value).sort(([a],[b])=>a.localeCompare(b)).map(([k,v])=>`${JSON.stringify(k)}:${stablePrintJson(v)}`).join(',')}}`;
+  return JSON.stringify(value) ?? 'null';
+}
+/** Stock-sized built-in art; snapshots keep the ordinary verified print pipeline. */
+export function vehicleSticker(width = 101.6, height = 84.666, dealerName = '', logo?: string, poweredLogo?: string): Template {
+  const small = height < 45;
+  const q = Math.floor(Math.max(20, Math.min(48, width * (small ? 0.35 : 0.48), height * (small ? 0.8 : 0.46))) * 10) / 10;
+  const x = small ? width - q - 2 : (width - q) / 2;
+  const y = small ? (height - q) / 2 : height * 0.23;
+  const tw = small ? x - 4 : width - 10;
+  const el = (id: string, type: DesignElement['type'], ex: number, ey: number, w: number, h: number, extra: Partial<DesignElement> = {}): DesignElement => ({ id, type, x: ex, y: ey, w, h, ...extra });
+  const elements = [
+    el('dealer', 'dealer', small ? 2 : 5, small ? 2 : 3, tw, small ? height * 0.23 : height * 0.14, { fontSize: small ? 8 : 22, bold: true, align: 'center' }),
+    el('qr', 'qr', x, y, q, q),
+    el('title', 'title', small ? 2 : 5, small ? height * 0.31 : height * 0.73, tw, small ? height * 0.26 : height * 0.10, { fontSize: small ? 7 : 16, bold: true, align: 'center' }),
+    el('vehicle-cta-band', 'bar', small ? 2 : 5, height * (small ? 0.62 : 0.85), tw, height * (small ? 0.15 : 0.075)),
+    el('cta', 'text', small ? 2 : 5, height * (small ? 0.62 : 0.85), tw, height * (small ? 0.15 : 0.075), { text: 'Scan to Talk to D.A.I.V.E.', fontSize: small ? 5 : 10, bold: true, align: 'center', ink: 'paper' }),
+    el('footer', 'text', small ? 2 : 5, height - 1.5 - Math.max(2, height * 0.03), tw, Math.max(2, height * 0.03), { text: 'Powered by DealerIQ', fontSize: 5, align: 'center' }),
+  ];
+  return syncQr({ kind: 'sticker', builtIn: 'vehicle-qr-v1', dealerDisplayName: dealerName, width, height, qrSize: q, qrX: x, qrY: y, textX: 2, textY: height * 0.73, textWidth: tw, font: 'Barlow', fontSize: 10, accent: 'blue', cta: 'Scan to Talk to D.A.I.V.E.', fields: [], elements, safeInset: 1, bleed: 0, backgroundPhoto: !small, ...(logo ? { logo } : {}), ...(poweredLogo ? { poweredLogo } : {}) });
+}
+/** Studio edits cease to be built-in. Saving/export remains subject to database authorization. */
+export function isVehicleSticker(t: Template): boolean {
+  if (t.builtIn !== 'vehicle-qr-v1') return false;
+  const {sheet:_sheet,...design}=t as Template & {sheet?:unknown};
+  return stablePrintJson(design) === stablePrintJson(vehicleSticker(t.width, t.height, t.dealerDisplayName, t.logo, t.poweredLogo));
+}
