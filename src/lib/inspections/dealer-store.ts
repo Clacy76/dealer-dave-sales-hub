@@ -37,8 +37,8 @@ export function dealerStore(dealershipId: string) {
       }
       const row = {
         id: i.id, dealership_id: dealershipId, mode: i.dealer.mode, vehicle_id: i.dealer.vehicleId, trade_in_id: i.dealer.tradeInId,
-        acquisition_candidate: i.dealer.candidate, vin: i.vehicle.vin, vehicle: i.vehicle as unknown as Json, photos: stored as unknown as Json,
-        assessment: i.assessment as unknown as Json, assessed_at: i.assessedAt, auction: i.dealer.auction as unknown as Json, notes: i.dealer.notes.slice(0, 4000),
+        acquisition_candidate: i.dealer.candidate, vin: i.vehicle.vin, vehicle: i.vehicle as unknown as NonNullable<Json>, photos: stored as unknown as NonNullable<Json>,
+        assessment: i.assessment as unknown as NonNullable<Json>, assessed_at: i.assessedAt, auction: i.dealer.auction as unknown as NonNullable<Json>, notes: i.dealer.notes.slice(0, 4000),
       };
       const { error } = await supabase.from('dealer_inspections').upsert(row);
       if (error) throw new Error(error.message.includes('not in this dealership') ? error.message : 'Inspection could not be saved for this dealership.');

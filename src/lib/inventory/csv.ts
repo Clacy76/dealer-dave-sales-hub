@@ -5,11 +5,12 @@
  * Header aliases follow the Academy feed parser's approach; Academy's
  * delete-missing behavior is intentionally NOT reused.
  */
+import { parseSourcePhotoUrls } from "./source-photos";
 
 export type ImportField =
   | "vin" | "stock_number" | "source_key" | "year" | "make" | "model" | "trim_level" | "body_style"
   | "exterior_color" | "interior_color" | "mileage" | "price" | "msrp" | "condition" | "status"
-  | "engine" | "transmission" | "drivetrain" | "fuel_type" | "description" | "source_updated_at" | "external_vehicle_id" | "external_dealer_id" | "original_vehicle_url";
+  | "engine" | "transmission" | "drivetrain" | "fuel_type" | "description" | "source_updated_at" | "external_vehicle_id" | "external_dealer_id" | "original_vehicle_url" | "source_photo_urls";
 
 export const IMPORT_FIELDS: { key: ImportField; label: string; aliases: string[] }[] = [
   { key: "external_vehicle_id", label: "Existing DealerIQ vehicle ID", aliases: ["external_vehicle_id", "dealeriq vehicle id", "original vehicle id"] },
@@ -35,13 +36,14 @@ export const IMPORT_FIELDS: { key: ImportField; label: string; aliases: string[]
   { key: "drivetrain", label: "Drivetrain", aliases: ["drivetrain", "drive train", "drive", "drive type"] },
   { key: "fuel_type", label: "Fuel", aliases: ["fuel", "fuel type", "fuel_type"] },
   { key: "description", label: "Description", aliases: ["description", "comments", "notes", "dealer comments", "autowriter description"] },
+  { key: "source_photo_urls", label: "Photo URLs (feed)", aliases: ["photo url list", "photo urls", "photo url", "image urls", "imagelist", "image list", "photos"] },
   { key: "source_updated_at", label: "Feed updated at", aliases: ["updated", "last updated", "updated at", "modified", "date modified"] },
 ];
 
 export type Mapping = Partial<Record<ImportField, number>>; // field -> column index
 
 export type RowError = { row: number; field: string; message: string };
-export type ValidRow = { row_number: number; data: Partial<Record<ImportField, string | number>> };
+export type ValidRow = { row_number: number; data: Partial<Record<Exclude<ImportField, "source_photo_urls">, string | number>> & { source_photo_urls?: string[] } };
 
 /** RFC 4180 CSV parser: quoted fields, escaped quotes, embedded commas/newlines, CRLF. */
 export function parseCSV(text: string): string[][] {
@@ -157,6 +159,9 @@ export function validateRows(rows: string[][], mapping: Mapping, startRow = 2) {
       const v = get(f);
       if (v) data[f] = v.slice(0, f === "description" ? 5000 : f === "original_vehicle_url" ? 2000 : 200);
     }
+
+    const photos = parseSourcePhotoUrls(get("source_photo_urls")).urls;
+    if (photos.length) data.source_photo_urls = photos;
 
     if (errs.length) { errors.push(...errs); return; }
 

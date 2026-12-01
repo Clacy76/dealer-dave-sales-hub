@@ -736,6 +736,13 @@
       "when": 1795811619529,
       "tag": "0104_dealership_packages_foundation",
       "breakpoints": true
+    },
+    {
+      "idx": 105,
+      "version": "7",
+      "when": 1796138159914,
+      "tag": "0105_vehicle_source_photo_urls",
+      "breakpoints": true
     }
   ]
 }
