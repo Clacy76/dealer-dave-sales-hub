@@ -26,15 +26,32 @@ function ProfilePage() {
   const qc = useQueryClient();
   const profile = useQuery({ queryKey: ["my-profile", user.id], queryFn: async () => (await supabase.from("profiles").select("full_name, email, title, phone, avatar_path").eq("id", user.id).single()).data });
   const card = useQuery({ queryKey: ["my-card", dealershipId, user.id], queryFn: async () => (await supabase.from("business_cards").select("*").eq("dealership_id", dealershipId).eq("user_id", user.id).maybeSingle()).data });
+  const savedCards = useQuery({
+    queryKey: ["dealership-cards", dealershipId, user.id],
+    queryFn: async () => {
+      const rows = [];
+      for (let offset = 0; ; offset += 500) {
+        const { data, error } = await supabase.from("business_cards")
+          .select("id,user_id,display_name,title,token,active")
+          .eq("dealership_id", dealershipId).order("display_name").order("id")
+          .range(offset, offset + 499);
+        if (error) throw error;
+        rows.push(...(data ?? []));
+        if (!data || data.length < 500) return rows;
+      }
+    },
+  });
   const stats = useQuery({
     queryKey: ["card-stats", card.data?.id], enabled: !!card.data,
     queryFn: async () => {
-      const { data } = await supabase.from("card_events").select("kind").eq("card_id", card.data!.id);
+      if (!card.data) return { views: 0, leads: 0 };
+      const { data } = await supabase.from("card_events").select("kind").eq("card_id", card.data.id);
       return { views: data?.filter((e) => e.kind === "view").length ?? 0, leads: data?.filter((e) => e.kind !== "view").length ?? 0 };
     },
   });
   const avatar = useAvatarUrl(profile.data?.avatar_path);
   const [busy, setBusy] = useState(false);
+  const [savingCard, setSavingCard] = useState(false);
   const [qr, setQr] = useState<string | null>(null);
   const url = card.data && typeof window !== "undefined" ? `${window.location.origin}/card/${card.data.token}` : "";
   useEffect(() => { if (url) QRCode.toDataURL(url, { margin: 4, width: 512, errorCorrectionLevel: "M" }).then(setQr); }, [url]);
@@ -63,14 +80,18 @@ function ProfilePage() {
     e.preventDefault(); const f = new FormData(e.currentTarget);
     const fields = { display_name: String(f.get("display_name")).trim().slice(0, 80), title: String(f.get("ctitle")).trim().slice(0, 80) || null, phone: String(f.get("cphone")).trim().slice(0, 40) || null, email: String(f.get("cemail")).trim().slice(0, 200) || null, bio: String(f.get("bio")).trim().slice(0, 400) || null };
     if (!fields.display_name) { toast.error("Card name is required."); return; }
+    if (savingCard) return;
+    setSavingCard(true);
     const { error } = card.data
-      ? await supabase.from("business_cards").update(fields).eq("id", card.data.id)
-      : await supabase.from("business_cards").insert({ ...fields, dealership_id: dealershipId, user_id: user.id });
-    if (error) toast.error(error.message); else { toast.success(card.data ? "Card saved." : "Your card is live."); qc.invalidateQueries({ queryKey: ["my-card"] }); }
+      ? await supabase.from("business_cards").update(fields).eq("id", card.data.id).select("id").single()
+      : await supabase.from("business_cards").insert({ ...fields, dealership_id: dealershipId, user_id: user.id }).select("id").single();
+    setSavingCard(false);
+    if (error) toast.error(error.message); else { toast.success("Card saved."); qc.invalidateQueries({ queryKey: ["my-card"] }); qc.invalidateQueries({ queryKey: ["dealership-cards", dealershipId] }); }
   }
   async function toggleActive(active: boolean) {
-    const { error } = await supabase.from("business_cards").update({ active }).eq("id", card.data!.id);
-    if (error) toast.error(error.message); else qc.invalidateQueries({ queryKey: ["my-card"] });
+    if (!card.data) return;
+    const { error } = await supabase.from("business_cards").update({ active }).eq("id", card.data.id).select("id").single();
+    if (error) toast.error(error.message); else { qc.invalidateQueries({ queryKey: ["my-card"] }); qc.invalidateQueries({ queryKey: ["dealership-cards", dealershipId] }); }
   }
   if (profile.isLoading || card.isLoading) return <p role="status" className="text-muted-foreground">Loading…</p>;
   const p = profile.data; const c = card.data;
@@ -124,10 +145,26 @@ function ProfilePage() {
               <div><Label htmlFor="cemail">Public email</Label><Input id="cemail" name="cemail" type="email" defaultValue={c?.email ?? ""} maxLength={200} /></div>
             </div>
             <div><Label htmlFor="bio">Short intro</Label><Textarea id="bio" name="bio" defaultValue={c?.bio ?? ""} maxLength={400} rows={2} /></div>
-            <Button type="submit">{c ? "Save card" : "Create my card"}</Button>
+            <Button type="submit" disabled={savingCard}>{savingCard ? "Saving…" : c ? "Save card" : "Create my card"}</Button>
           </form>
         </section>
       </div>
+      <section className="mt-8 min-w-0">
+        <h2 className="mb-4 flex items-center gap-2 font-semibold"><Users className="size-5" />Saved salesperson cards{savedCards.data ? ` (${savedCards.data.length})` : ""}</h2>
+        {savedCards.isLoading ? <p role="status" className="text-sm text-muted-foreground">Loading cards…</p>
+          : savedCards.isError ? <div role="alert" className="flex flex-wrap items-center gap-3 text-sm"><span>Unable to load saved cards.</span><Button variant="outline" size="sm" onClick={() => savedCards.refetch()}>Retry</Button></div>
+          : !savedCards.data?.length ? <p className="text-sm text-muted-foreground">No saved salesperson cards for this dealership yet.</p>
+          : <ul className="divide-y border-y">
+            {savedCards.data.map((saved) => <li key={saved.id} className="flex flex-wrap items-center justify-between gap-3 py-4">
+              <div className="min-w-0">
+                <p className="break-words font-medium">{saved.display_name}{saved.user_id === user.id && <span className="ml-2 text-xs text-muted-foreground">Your card</span>}</p>
+                {saved.title && <p className="break-words text-sm text-muted-foreground">{saved.title}</p>}
+                <p className="text-xs text-muted-foreground">{saved.active ? "Live" : "Off · saved"}</p>
+              </div>
+              {saved.active && <Button size="sm" variant="outline" asChild><a href={`/card/${saved.token}`} target="_blank" rel="noreferrer" aria-label={`Open ${saved.display_name}'s card`}><ExternalLink className="mr-1 size-4" />Open card</a></Button>}
+            </li>)}
+          </ul>}
+      </section>
     </>
   );
 }
