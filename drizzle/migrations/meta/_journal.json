@@ -757,6 +757,27 @@
       "when": 1796331320926,
       "tag": "0107_security_scope_tightening_dec3",
       "breakpoints": true
+    },
+    {
+      "idx": 108,
+      "version": "7",
+      "when": 1796334627243,
+      "tag": "0108_verified_dealership_card_shoppers",
+      "breakpoints": true
+    },
+    {
+      "idx": 109,
+      "version": "7",
+      "when": 1796334769129,
+      "tag": "0109_clarify_card_shopper_customer_match",
+      "breakpoints": true
+    },
+    {
+      "idx": 110,
+      "version": "7",
+      "when": 1796334900958,
+      "tag": "0110_fix_card_shopper_contact_variables",
+      "breakpoints": true
     }
   ]
 }

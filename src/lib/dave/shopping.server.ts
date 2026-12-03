@@ -17,7 +17,7 @@ async function hash(secret: string) {
 
 /** Public entry authorization must succeed before any privileged inventory query. */
 export async function authorizeShopping(entry: ShoppingEntry) {
-  const sb = publicClient(entry.kind === 'sign' ? getRequestHeader('Authorization') : undefined);
+  const sb = publicClient(entry.kind === 'vehicle' ? undefined : getRequestHeader('Authorization'));
   if (entry.kind === 'vehicle') {
     const r = await sb.rpc('vehicle_chat_get', { _secret: entry.access });
     if (r.error || !r.data) throw new Error('Chat expired. Please scan again');
@@ -38,6 +38,10 @@ export async function authorizeShopping(entry: ShoppingEntry) {
     const inv = r.data as unknown as { freshnessHours: number; test: boolean };
     return { dealerId: c.data.dealership_id, dealer: d.data?.name ?? '', originalToken: null, transcript: c.data.transcript as unknown as { role: string; body: string }[], salesperson: null, maxAge: inv.freshnessHours, test: inv.test, signChatId: c.data.id };
   }
+  const { requireVerifiedShopper } = await import('@/lib/consumer/qr-entry.server');
+  await requireVerifiedShopper(sb);
+  const verified = await sb.rpc('business_card_shopper_access', { _token: entry.access });
+  if (verified.error || verified.data !== true) throw new Error('Complete verified customer sign-up before chatting');
   const r = await sb.rpc('public_card', { _token: entry.access });
   if (r.error || !Array.isArray(r.data) || !r.data.length) throw new Error('This card is unavailable');
   const { supabaseAdmin: a } = await import('@/integrations/supabase/client.server');

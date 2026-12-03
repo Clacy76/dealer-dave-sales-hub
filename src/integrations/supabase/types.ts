@@ -286,6 +286,68 @@ export type Database = {
           },
         ]
       }
+      business_card_shoppers: {
+        Row: {
+          card_id: string
+          consent_at: string
+          created_at: string
+          customer_id: string | null
+          dealership_id: string
+          id: string
+          name: string
+          phone: string
+          shopper_user_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          card_id: string
+          consent_at?: string
+          created_at?: string
+          customer_id?: string | null
+          dealership_id: string
+          id?: string
+          name: string
+          phone: string
+          shopper_user_id: string
+          updated_at?: string
+        }
+        Update: {
+          card_id?: string
+          consent_at?: string
+          created_at?: string
+          customer_id?: string | null
+          dealership_id?: string
+          id?: string
+          name?: string
+          phone?: string
+          shopper_user_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "business_card_shoppers_card_id_fkey"
+            columns: ["card_id"]
+            isOneToOne: false
+            referencedRelation: "business_cards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "business_card_shoppers_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "business_card_shoppers_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       business_cards: {
         Row: {
           active: boolean
@@ -6363,6 +6425,20 @@ export type Database = {
       }
       alerts_sweep: { Args: { _d: string }; Returns: number }
       approve_feed_source: { Args: { _source_id: string }; Returns: undefined }
+      business_card_shopper_access: {
+        Args: { _token: string }
+        Returns: boolean
+      }
+      business_card_shopper_start: {
+        Args: {
+          _consent: boolean
+          _name: string
+          _phone: string
+          _token: string
+        }
+        Returns: Json
+      }
+      business_card_shopper_status: { Args: { _token: string }; Returns: Json }
       can_edit_inventory: {
         Args: { _dealership_id: string; _user_id: string }
         Returns: boolean
