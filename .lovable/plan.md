@@ -1,41 +1,50 @@
-# Hi Line website chat: analytics audit (read-only, no changes)
+# Repair Sales card readiness and preserve admin-owned leads
 
-## 1. Ownership: yes, this project owns the widget
-- The Hi Line website (https://www.hilinemotorsinc.com) loads `https://newlook.dealeriq.co/hiline-dave.js` (`public/hiline-dave.js`). The script only runs on that exact website.
-- The widget opens `https://newlook.dealeriq.co/embed/hiline` (`src/routes/embed.hiline.tsx`). Its "open in a new window" link goes to `https://newlook.dealeriq.co/talk/8024f169ea109987e14907f0eb65a5a2`.
-- Identifiers (`src/lib/dave/website-embed.ts`):
-  - Dealership: Hi Line Motors `18e41ad9-fe06-407b-9533-d02c7c1830b9`.
-  - Source: showroom sign token `8024f169ea109987e14907f0eb65a5a2` (sign "Showroom Dave", campaign `showroom`).
-  - The page passes the VIN of the car being viewed only through a message the embed checks against the Hi Line website address.
+## Verified review results
+- **Printing: repaired in preview.** Salespeople get the existing Quick print sticker instead of a link to the restricted Print portal. Managers retain the portal. No permissions were widened.
+- **Universal chat block: outdated finding.** Current vehicle QR and HiLine website readiness are enabled and the unconditional refusal is gone. Regular showroom QR readiness is still separately gated; no chat protections were changed. This is not a certification of published text or voice.
+- **Team cards: confirmed defect.** Creating an unassigned managed card turns it off; linking its approved, verified salesperson does not turn it back on. The creation message nevertheless promises a ready QR. The live read found zero currently linked managed cards switched off, so no bulk correction is justified.
+- **Admin-owned leads: confirmed defect.** A manager's rep list can omit the platform admin, causing the form to choose Unassigned. Current database checks also reject another caller's admin assignee. Eight existing admin-owned prospects lack an explicit active Sales staff row and are potentially affected; none were modified.
 
-## 2. What is recorded
-- **Chat boxes, per session (`dave_qr_chats`):** dealership, sign, transcript, captured facts, number of turns, time of the last turn, test flag, plus links to a customer and a conversation once a follow-up is sent.
-  - Live data checked read-only: 45 sessions, Nov 18 19:28 to Nov 20 19:28 UTC, none marked test.
-  - 2 sessions are linked to CRM conversations.
-- **Scans (`signage_scans`):** dealership, sign, campaign, placement and time. No IP address or GPS is stored. 2 rows exist for this sign.
-  - Website widget opens are probably not all counted as scans. I haven't checked this.
-- **Follow-ups:** `qrChatSubmit` writes an entry value (`website` or `qr`) and a presence value. Those feed the CRM Conversations handoff badges.
-- **Website voice:** nothing is recorded on the server. Voice runs entirely in the shopper's browser (browser listening and browser speech). Timing marks (`hiline.voice.*`) stay in the visitor's browser only. Spoken turns are stored the same way as typed turns. There is no voice/text flag and no count of voice sessions.
+## 1. Make newly approved cards ready without reviving disabled cards
+- Record whether a new unassigned card was waiting for its first verified salesperson link, separately from deliberate manual disabling.
+- Activate only such a waiting card when the existing approved onboarding flow links the exact confirmed email to an eligible Sales rep; keep permanent card identity, printed QR and routing unchanged.
+- Keep rejected, unverified, unassigned and deliberately disabled cards unavailable. Never link by name or grant additional roles.
+- Read back the final saved card after automatic linking; say QR ready only when it is actually active and assigned. Otherwise show its real pending/off state.
+- Do not bulk activate older cards. Review any legacy pending case individually because existing records do not distinguish intentional disabling from the insertion guard.
 
-## 3. Where staff can see it today
-- **Dealership owner/manager:**
-  - Scan totals per sign: `https://newlook.dealeriq.co/d/18e41ad9-fe06-407b-9533-d02c7c1830b9/signage`, then the "History & scans" tab. Requires owner or an inventory role, or being the sign's assignee.
-  - Chats that became leads: `https://newlook.dealeriq.co/d/18e41ad9-fe06-407b-9533-d02c7c1830b9/conversations`, with the Needs handoff filter. Shows transcript, vehicle and badges.
-  - Who can read raw chats: managers see all of them. Other staff see only chats tied to customers assigned to them.
-- **Not available:** there is no screen listing all 45 sessions, including ones that never became leads. There are no turn or voice counts and no website-vs-QR breakdown.
-- **DealerIQ Super Admin:** `https://newlook.dealeriq.co/super-admin` (directory, admins, Renquest) has no chat or voice analytics. Database access rules give platform admins no special read access to these records. They can only see them through a membership in that dealership.
+## 2. Preserve admin-owned leads when managers save
+- Include verified eligible platform-admin identities in the manager's narrow Sales rep directory, without giving the manager platform-admin authority or exposing unrelated accounts.
+- Distinguish an eligible assignment target from the calling user's access. Preserve the existing platform-admin MFA requirement for entering/managing Sales.
+- Apply the same target validation to prospects and appointments, while keeping manager-only reassignment and rep access restrictions.
+- Preserve the current assignment in forms even if its identity is absent from the loaded directory. Send an assignment update only when the manager deliberately changes it; require explicit confirmation before removing an assignee.
+- Keep existing lead ownership, card routing and audit history unchanged. No compensating grants or automatic reassignment.
 
-## 4. Other dealership websites
-- `/talk/{sign token}` works for any dealer's showroom sign. The records and dealership isolation are the same as Hi Line's.
-- The website launcher, the trusted-website check and VIN passing are hard-coded to Hi Line. Another dealer's website would need its own approved website address, dealership and token. There is no general setup screen for this yet.
+## Technical safeguards
+- Validate proposed additive database changes in an approved isolated environment first; shared production is not the validation environment. Obtain that environment before applying migrations here.
+- Use a pending-first-link state for cards with conservative defaults, not unconditional `active=true` in the linking function.
+- Keep `diq_sales_role`'s caller-bound `aal2` access rule. Use a separate narrow eligibility helper for assignment targets, with restricted execution and no access-grant side effects.
+- Update `diq_sales_directory`, prospect and appointment guards together; keep RLS, immutable identity rules, internal-only linking and audit writes authoritative.
+- Prepare restorable definitions/rollback before an approved shared-backend application. Do not edit historical migrations.
 
-## 5. What is verified and what isn't
-- **Verified:** the code paths, the table columns, the access rules, and the read-only counts above.
-- **Not verified:**
-  - The live published build matches this preview. Recent widget changes have not been published.
-  - Whether scans are counted for website opens.
-  - Any backfill of older chats (there is none; data starts Nov 18).
-  - How many chats came from the website versus the standalone link (the sign token is the same for both).
-- **Gaps that could be built later:** a sessions/turns/voice report for owners, a voice flag per turn, a cross-dealer Super Admin view, and a general website embed setup per dealer.
+## Acceptance checks before release
+- Card created for a confirmed approved login → exact rep link → active public card → consented inquiry in that rep's own leads.
+- Card created before signup → pending/off → exact verified approved signup → active; repeated linking is idempotent.
+- Deliberately disabled, rejected, wrong-email and unverified cases stay off; duplicate names never determine identity.
+- Explicit manager opens an admin-owned lead, changes only stage and saves → same assignee remains in read-back and admin's own list.
+- Manager appointment edits preserve eligible admin ownership; explicit reassignment/unassignment is confirmed and audited.
+- Reps cannot reassign; ordinary managers cannot promote themselves; platform admin without MFA remains denied.
+- Run focused tests and authenticated browser flows with isolated fixtures, including denied paths. Never send real leads, emails, external calendar events or paid AI calls during verification.
 
-No changes were made. Approving this does not build anything; tell me which gap, if any, to plan next.
+## Current status and links
+- **Owner access: ASSIGNED and preserved.** Existing owner session opened Richardson inventory; no grants, ownership or MFA settings changed.
+- **Passed now:** 49 tests across six files; automatic build OK; real signed-in owner inventory/QR dialog; authenticated consultant-capability fixture in grid/list → generated quick-print label with loaded QR; direct portal still denied; zero browser runtime errors.
+- **Not checked:** an actual separate salesperson session, physical printing, newly published chat/voice, or the proposed Sales write flows. Consultant permission behavior was simulated locally without changing grants.
+- **Missing:** card first-link activation and complete admin-assignee safeguards. These two findings remain open pending this plan and isolated validation.
+- **Deployment:** preview-only printing repair; no publication, database mutation, provider charge or customer message.
+- Richardson inventory preview: https://id-preview--5255f90f-be74-43ae-a104-bcbbed2984a9.lovable.app/c/9a8a1f4c-9214-4462-a0f4-74ce194f03f6/inventory
+- Sales cards preview: https://id-preview--5255f90f-be74-43ae-a104-bcbbed2984a9.lovable.app/sales/cards
+- Sales leads preview: https://id-preview--5255f90f-be74-43ae-a104-bcbbed2984a9.lovable.app/sales
+- Existing live site (unchanged): https://newlook.dealeriq.co
+
+Approval authorizes only these two Sales repairs and their isolated verification, not publication, blanket card activation, new admin grants or live customer test data.

@@ -12,7 +12,7 @@ import { customerSeesPriceAndPhotos } from "@/lib/inventory/customer-display";
 
 type V = { public_token: string | null; year: number | null; make: string | null; model: string | null; trim_level?: string | null; stock_number: string | null; vin: string | null; price?: number | null; public_visible?: boolean; status?: string; missing_since?: string | null };
 
-export function VehicleQrDialog({ vehicle, dealerName, size = "sm", label = "Generate QR", displayLink }: { vehicle: V; dealerName?: string | undefined; size?: "sm" | "default"; label?: string; displayLink?: { dealershipId: string; vehicleId: string; canChange: boolean } }) {
+export function VehicleQrDialog({ vehicle, dealerName, size = "sm", label = "Generate QR", displayLink }: { vehicle: V; dealerName?: string | undefined; size?: "sm" | "default"; label?: string; displayLink?: { dealershipId: string; vehicleId: string; canChange: boolean; canPrint?: boolean } }) {
   const [open, setOpen] = useState(false);
   const [img, setImg] = useState<string | null>(null);
   const [labelWidth, setLabelWidth] = useState(DEFAULT_STICKER.width);
@@ -22,6 +22,7 @@ export function VehicleQrDialog({ vehicle, dealerName, size = "sm", label = "Gen
   const title = [vehicle.year, vehicle.make, vehicle.model, vehicle.trim_level].filter(Boolean).join(" ") || "Vehicle";
   const hiddenFromCustomers = vehicle.public_visible !== undefined && vehicle.status !== undefined && !customerSeesPriceAndPhotos({ public_visible: vehicle.public_visible, status: vehicle.status, missing_since: vehicle.missing_since ?? null });
   const url = state.kind === "ready" ? state.url : null;
+  const printLink = displayLink?.canPrint === false ? undefined : displayLink;
 
   useEffect(() => {
     if (!open || !url) { setImg(null); return; }
@@ -76,7 +77,7 @@ export function VehicleQrDialog({ vehicle, dealerName, size = "sm", label = "Gen
             </fieldset>
             <div className="flex flex-wrap justify-center gap-2">
               <Button asChild size="sm" disabled={!img}><a href={img ?? undefined} download={file}><Download className="mr-1 size-4" />Download PNG</a></Button>
-              <Button size="sm" variant="outline" asChild={Boolean(displayLink)} onClick={displayLink?undefined:print} disabled={!img}>{displayLink?<Link to="/d/$dealershipId/print" params={{dealershipId:displayLink.dealershipId}} search={{vehicle:displayLink.vehicleId}}><Printer className="mr-1 size-4" />Print sticker</Link>:<><Printer className="mr-1 size-4" />Quick print sticker</>}</Button>
+              <Button size="sm" variant="outline" asChild={Boolean(printLink)} onClick={printLink?undefined:print} disabled={!img}>{printLink?<Link to="/d/$dealershipId/print" params={{dealershipId:printLink.dealershipId}} search={{vehicle:printLink.vehicleId}}><Printer className="mr-1 size-4" />Print sticker</Link>:<><Printer className="mr-1 size-4" />Quick print sticker</>}</Button>
               <Button size="sm" variant="outline" onClick={() => navigator.clipboard.writeText(state.url).then(() => toast.success("Link copied"))}><Copy className="mr-1 size-4" />Copy link</Button>
             </div>
           </>

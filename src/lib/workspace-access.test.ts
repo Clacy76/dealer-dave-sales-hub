@@ -27,6 +27,13 @@ describe("role-specific workspaces", () => {
     for (const suffix of ["/deals", "/deals/123", "/print", "/inventory-manager"]) expect(canOpenDealerPath(["consultant"], "/d/x"+suffix, "/d/x")).toBe(false);
     expect(canOpenDealerPath(["consultant"], "/d/x/leads", "/d/x")).toBe(true);
   });
+  it("inventory QR portal links follow print capability even in the consultant workspace", () => {
+    expect(canPrintInventory(["consultant"])).toBe(false);
+    expect(canPrintInventory(["consultant", "inventory_staff"])).toBe(true);
+    expect(canPrintInventory(["owner"])).toBe(true);
+    expect(canPrintInventory(["sales_manager"])).toBe(true);
+    expect(canPrintInventory([])).toBe(false);
+  });
   it("inventory managers have printing but no deal desk", () => {
     expect(canPrintInventory(["inventory_staff"])).toBe(true);
     expect(canDeskDeals(["inventory_staff"])).toBe(false);

@@ -1,2 +1,3 @@
 # Inventory photo display
 - SpotlightPhoto signs only scoped approved non-sample paths, refreshes before the five-minute signed-link expiry and retries a failed image once; no unrelated photo fallback. Known synthetic/test-data dealerships use placeholders rather than their fixture swatches.
+- Inventory QR dialogs retain local quick printing for members without portal capability; portal links follow verified workspace roles, so sharing the inventory view never grants manager printing access.
