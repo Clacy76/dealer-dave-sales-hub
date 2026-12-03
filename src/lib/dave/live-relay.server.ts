@@ -664,6 +664,8 @@ You are on a live voice call. Pronounce D.A.I.V.E. as the name Dave. For every a
         }
         const sc = event.salesCard;
         if (sc && typeof sc === "object") {
+          // Public (signed-out) card visitors cannot open paid live voice sessions; text chat stays available.
+          throw new Error("Voice isn't available on public cards. Please use text chat.");
           if (typeof sc.token !== "string" || !/^[a-z0-9]{8,32}$/.test(sc.token) || typeof sc.visitor !== "string" || !/^[a-z0-9-]{8,64}$/.test(sc.visitor)) throw new Error("Invalid card");
           starting = true;
           execution.waitUntil(startSalesSession(event.sdp, sc.token, sc.visitor, event.language, sc.vin, sc.campaign).catch((error) => {

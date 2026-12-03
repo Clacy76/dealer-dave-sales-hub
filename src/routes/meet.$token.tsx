@@ -120,7 +120,7 @@ function MeetPage() {
 
         <section className="rounded-2xl bg-card p-5 text-card-foreground shadow-lg">
           <h2 className="mb-3 font-semibold">{T.talk}</h2>
-          <SalesCardVoice token={token} visitor={() => visitor.current} lang={lang} vin={demo?.decoded ? demo.vin : null} onMessages={(f) => { setChatOpen(true); setMsgs(f); }} onFallback={() => { setTyping(true); openChat(); }} />
+          {false && <SalesCardVoice token={token} visitor={() => visitor.current} lang={lang} vin={demo?.decoded ? demo.vin : null} onMessages={(f) => { setChatOpen(true); setMsgs(f); }} onFallback={() => { setTyping(true); openChat(); }} />}
           {demo && <p className="mt-3 flex items-center justify-between gap-2 rounded-md bg-muted px-3 py-2 text-sm"><span className="min-w-0 truncate"><b>{T.demoFor}:</b> {[demo.year, demo.make, demo.model].filter(Boolean).join(" ") || demo.vin}</span><Button type="button" size="sm" variant="ghost" onClick={() => setDemo(null)}><X className="size-4" />{T.clearCar}</Button></p>}
           {chatOpen && msgs.length > 0 && (
             <div aria-live="polite" className="mt-3 max-h-80 space-y-2 overflow-y-auto">
