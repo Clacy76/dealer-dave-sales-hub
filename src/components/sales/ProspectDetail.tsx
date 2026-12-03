@@ -15,6 +15,7 @@ import { askSalesDaive } from "@/lib/sales/sales.functions";
 import { staffName, type SalesCtx } from "./SalesShell";
 import { F, selectCls } from "./ProspectList";
 import { AppointmentDialog, setApptStatus, type Appt } from "./AppointmentDialog";
+import { assignmentPatch } from "@/lib/sales/card-assignment";
 
 const toLocalInput = (iso: string | null) => { if (!iso) return ""; const d = new Date(iso); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
 
@@ -42,8 +43,13 @@ export function ProspectDetail({ ctx, id }: { ctx: SalesCtx; id: string }) {
 
   const saveInfo = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault(); const f = new FormData(e.currentTarget); const v = (k: string) => (String(f.get(k) ?? "").trim() || null);
-    const patch: { assigned_rep?: string | null; [k: string]: string | null | undefined } = { store_name: v("store_name") ?? pr.store_name, group_name: v("group_name"), address_line: v("address_line"), city: v("city"), state: v("state"), contact_name: v("contact_name"), contact_title: v("contact_title"), phone: v("phone"), email: v("email"), website: v("website"), dealership_kind: v("dealership_kind") ?? pr.dealership_kind, stage: v("stage") ?? pr.stage, next_follow_up_at: v("next") ? new Date(v("next")!).toISOString() : null };
-    if (ctx.role === "manager") patch.assigned_rep = v("rep");
+    const next = v("next");
+    const patch: { assigned_rep?: string | null; [k: string]: string | null | undefined } = { store_name: v("store_name") ?? pr.store_name, group_name: v("group_name"), address_line: v("address_line"), city: v("city"), state: v("state"), contact_name: v("contact_name"), contact_title: v("contact_title"), phone: v("phone"), email: v("email"), website: v("website"), dealership_kind: v("dealership_kind") ?? pr.dealership_kind, stage: v("stage") ?? pr.stage, next_follow_up_at: next ? new Date(next).toISOString() : null };
+    if (ctx.role === "manager") {
+      const change = assignmentPatch(pr.assigned_rep, v("rep"));
+      if ('assigned_rep' in change && !window.confirm(change.assigned_rep ? "Change this lead's assigned salesperson?" : "Remove the assigned salesperson from this lead?")) return;
+      Object.assign(patch, change);
+    }
     setBusy(true); const r = await supabase.from("diq_sales_prospects").update(patch as never).eq("id", id); setBusy(false);
     if (r.error) toast.error(r.error.message); else { toast.success("Saved"); refresh(); }
   };
@@ -68,7 +74,7 @@ export function ProspectDetail({ ctx, id }: { ctx: SalesCtx; id: string }) {
         <QuickLog busy={busy} onLog={logActivity} />
         <section className="rounded-lg border bg-card p-4"><h2 className="mb-3 font-semibold">Timeline</h2>
           {(acts.data ?? []).length === 0 ? <p className="text-sm text-muted-foreground">No notes or calls yet.</p> :
-          <ol className="space-y-3">{acts.data!.map((a) => <li key={a.id} className="border-l-2 border-primary/40 pl-3 text-sm">
+          <ol className="space-y-3">{(acts.data ?? []).map((a) => <li key={a.id} className="border-l-2 border-primary/40 pl-3 text-sm">
             <div className="text-xs text-muted-foreground">{new Date(a.created_at).toLocaleString()} · {staffName(ctx.staff, a.author_id)}</div>
             <div className="font-medium">{a.kind === "call" ? `Call — ${callResultLabel(a.call_result)}` : "Note"}</div>
             {a.body && <p className="whitespace-pre-wrap">{a.body}</p>}
@@ -78,7 +84,7 @@ export function ProspectDetail({ ctx, id }: { ctx: SalesCtx; id: string }) {
         <section className="rounded-lg border bg-card p-4">
           <div className="mb-3 flex items-center justify-between"><h2 className="font-semibold">Appointments</h2><Button size="sm" onClick={() => setEditAppt(null)}>Schedule</Button></div>
           {(appts.data ?? []).length === 0 ? <p className="text-sm text-muted-foreground">None yet.</p> :
-          <ul className="divide-y text-sm">{appts.data!.map((a) => <li key={a.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+          <ul className="divide-y text-sm">{(appts.data ?? []).map((a) => <li key={a.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
             <div><b className="capitalize">{a.kind}</b> · {fmtInTz(a.starts_at, a.timezone)} <span className={a.status === "cancelled" ? "text-destructive" : "text-muted-foreground"}>({a.status})</span><div className="text-xs text-muted-foreground">{staffName(ctx.staff, a.rep_id)}{a.notes ? ` · ${a.notes}` : ""}</div></div>
             {a.status === "scheduled" && <div className="flex gap-1"><Button size="sm" variant="outline" onClick={() => setEditAppt(a)}>Edit</Button><Button size="sm" variant="outline" onClick={async () => { if (await setApptStatus(a.id, "completed")) refresh(); }}>Done</Button><Button size="sm" variant="ghost" onClick={async () => { if (window.confirm("Cancel this appointment?") && await setApptStatus(a.id, "cancelled")) refresh(); }}>Cancel</Button></div>}
           </li>)}</ul>}
@@ -97,7 +103,7 @@ export function ProspectDetail({ ctx, id }: { ctx: SalesCtx; id: string }) {
           <div className="grid gap-1"><Label htmlFor="stage">Stage</Label><select id="stage" name="stage" defaultValue={pr.stage} className={selectCls}>{STAGES.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</select></div>
           <F name="next" label="Next follow-up" type="datetime-local" defaultValue={toLocalInput(pr.next_follow_up_at)} />
           <div className="grid gap-1 sm:col-span-2"><Label htmlFor="rep">Assigned rep</Label>{ctx.role === "manager" ?
-            <select id="rep" name="rep" defaultValue={pr.assigned_rep ?? ""} className={selectCls}><option value="">Unassigned</option>{ctx.staff.map((s) => <option key={s.user_id} value={s.user_id}>{s.email}</option>)}</select>
+            <select id="rep" name="rep" defaultValue={pr.assigned_rep ?? ""} className={selectCls}><option value="">Unassigned</option>{pr.assigned_rep && !ctx.staff.some(s => s.user_id === pr.assigned_rep) && <option value={pr.assigned_rep}>Current assigned rep (not in this directory)</option>}{ctx.staff.filter(s => s.active || s.user_id === pr.assigned_rep).map((s) => <option key={s.user_id} value={s.user_id}>{s.email}</option>)}</select>
             : <p className="text-sm">{staffName(ctx.staff, pr.assigned_rep)} <span className="text-xs text-muted-foreground">(managers reassign)</span></p>}</div>
           <div className="flex justify-end sm:col-span-2"><Button disabled={busy}>Save details</Button></div>
         </form>
@@ -172,7 +178,7 @@ function Drafts({ ctx, prospect }: { ctx: SalesCtx; prospect: { id: string; stor
     <Input placeholder="Subject" value={cur.subject} maxLength={300} onChange={(e) => setCur({ ...cur, subject: e.target.value })} aria-label="Subject" className="mb-2" />
     <Textarea rows={10} placeholder="Body" value={cur.body} maxLength={10000} onChange={(e) => setCur({ ...cur, body: e.target.value })} aria-label="Body" />
     <div className="mt-2 flex gap-2"><Button disabled={busy} onClick={save}>{cur.id ? "Save changes" : "Save draft"}</Button><Button variant="outline" onClick={copy}><Copy className="mr-1 h-4 w-4" />Copy</Button></div>
-    {(drafts.data ?? []).length > 0 && <ul className="mt-4 divide-y border-t text-sm">{drafts.data!.map((d) => <li key={d.id} className="flex items-center justify-between gap-2 py-2">
+    {(drafts.data ?? []).length > 0 && <ul className="mt-4 divide-y border-t text-sm">{(drafts.data ?? []).map((d) => <li key={d.id} className="flex items-center justify-between gap-2 py-2">
       <button className="truncate text-left hover:underline" onClick={() => setCur({ id: d.id, purpose: d.purpose as Purpose, source: d.source, subject: d.subject, body: d.body })}>{d.subject || "(no subject)"}<span className="block text-xs text-muted-foreground">{PURPOSES.find((x) => x.id === d.purpose)?.label} · {d.source} · {new Date(d.updated_at).toLocaleString()}</span></button>
       {cur.id === d.id && <span className="text-xs text-primary">Open</span>}</li>)}</ul>}
   </section>;

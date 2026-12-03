@@ -2116,6 +2116,7 @@ export type Database = {
           active: boolean
           assigned_rep: string | null
           avatar_path: string | null
+          awaiting_first_link: boolean
           bio: string | null
           bio_es: string | null
           created_at: string
@@ -2135,6 +2136,7 @@ export type Database = {
           active?: boolean
           assigned_rep?: string | null
           avatar_path?: string | null
+          awaiting_first_link?: boolean
           bio?: string | null
           bio_es?: string | null
           created_at?: string
@@ -2153,6 +2155,7 @@ export type Database = {
           active?: boolean
           assigned_rep?: string | null
           avatar_path?: string | null
+          awaiting_first_link?: boolean
           bio?: string | null
           bio_es?: string | null
           created_at?: string
@@ -6537,6 +6540,10 @@ export type Database = {
       diq_sales_approve_request: {
         Args: { _id: string; _role: string }
         Returns: Json
+      }
+      diq_sales_assignment_eligible: {
+        Args: { _uid: string }
+        Returns: boolean
       }
       diq_sales_can_access: {
         Args: { _prospect: string; _uid: string }

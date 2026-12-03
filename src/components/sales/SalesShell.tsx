@@ -46,7 +46,7 @@ function SalesGate({ children }: { children: (ctx: SalesCtx) => ReactNode }) {
   return <WorkspaceShell title="DealerIQ Sales" subtitle={access.data.role === "manager" ? "Sales manager" : "Sales rep"} nav={nav}>{children(access.data)}</WorkspaceShell>;
 }
 
-export const staffName = (staff: SalesStaff[], id: string | null) => (id ? staff.find((s) => s.user_id === id)?.email ?? "Former rep" : "Unassigned");
+export const staffName = (staff: SalesStaff[], id: string | null) => (id ? staff.find((s) => s.user_id === id)?.email ?? "Assigned rep (not in this directory)" : "Unassigned");
 
 /** Signed-in non-staff can ask to join; this only records a pending request that a platform admin must approve. */
 function RequestAccess() {

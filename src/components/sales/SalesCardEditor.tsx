@@ -11,11 +11,12 @@ import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { useAvatarUrl } from "@/lib/cards/avatar";
 import { prepareCardPhoto } from "@/lib/sales/card-photo";
+import { cardQrReady } from "@/lib/sales/card-assignment";
 import { LANYARD_SIZES, likelyDuplicateCards, cardInitials, cardPhotoProblem, salesCardUrl, salesCardPath, type LanyardSizeId } from "@/lib/sales/card";
 import { badgeQr, printBadges, reserveBadgeWindow, type BadgeData, type BadgePrintOptions } from "@/lib/sales/lanyard";
 import logo from "@/assets/dealeriq-platform-silver-logo.png.asset.json";
 
-export type SalesCardRow = { user_id: string; linked_user_id?: string | null; managed_by?: string | null; token: string; display_name: string; title: string | null; phone: string | null; email: string | null; bio: string | null; bio_es?: string | null; avatar_path: string | null; active: boolean; assigned_rep?: string | null };
+export type SalesCardRow = { user_id: string; linked_user_id?: string | null; managed_by?: string | null; token: string; display_name: string; title: string | null; phone: string | null; email: string | null; bio: string | null; bio_es?: string | null; avatar_path: string | null; active: boolean; assigned_rep?: string | null; awaiting_first_link?: boolean };
 export const logoAbs = () => new URL(logo.url, window.location.origin).href;
 
 export function LanyardSizePicker({ value, onChange }: { value: LanyardSizeId; onChange: (v: LanyardSizeId) => void }) {
@@ -81,13 +82,16 @@ export function SalesCardEditor({ ownerId, self, fallbackName, fallbackEmail, cr
     if (dupes.length && !window.confirm(`Another saved card is already named “${fields.display_name}”. Save this as a SEPARATE person anyway? (Choose Cancel and pick their card from the list to edit them instead.)`)) return;
     if (create && !create.link && !actorId) { toast.error("Sign-in required."); return; }
     if (create && !create.link && !repPick && !window.confirm("This person will be approved as a Sales rep using the card's email as their login email. If that login exists it connects now; otherwise when they sign in with it. Use Sales Team → Change login email if they sign in with a different email. Continue?")) return;
-    const row = !create ? { ...fields, user_id: ownerId } : create.link ? { ...fields, user_id: create.link } : { ...fields, user_id: crypto.randomUUID(), managed_by: actorId!, assigned_rep: repPick || null };
+    const row = !create ? { ...fields, user_id: ownerId } : create.link ? { ...fields, user_id: create.link } : { ...fields, user_id: crypto.randomUUID(), ...(actorId ? { managed_by: actorId } : {}), assigned_rep: repPick || null };
     // Update only the selected card by its id, and confirm exactly that row was saved.
     const res = c ? await supabase.from("diq_sales_cards").update(fields).eq("user_id", c.user_id).select("user_id, display_name")
       : await supabase.from("diq_sales_cards").insert(row).select("user_id, display_name");
     const saved = res.data?.[0];
     if (res.error || !saved) { toast.error(res.error && !/row-level|permission/i.test(res.error.message) ? res.error.message : "You don't have permission to save this card — nothing was changed."); return; }
-    toast.success(c ? `Saved under ${saved.display_name}.` : `New card created for ${saved.display_name} — QR ready.`);
+    // AFTER INSERT onboarding may link/activate a card after RETURNING is evaluated; read its final state independently.
+    const final = await supabase.from("diq_sales_cards").select("active, assigned_rep").eq("user_id", saved.user_id).single();
+    if (final.error) toast.warning(`Card saved for ${saved.display_name}; its QR status could not be checked. Refresh before printing.`);
+    else toast.success(c ? `Saved under ${saved.display_name}.` : `New card created for ${saved.display_name} — ${cardQrReady(final.data) ? "QR ready" : "card is off until its verified rep is linked and activation is allowed"}.`);
     qc.invalidateQueries({ queryKey: ["diq-sales-card", saved.user_id] }); qc.invalidateQueries({ queryKey: ["diq-sales-card-roster"] }); qc.invalidateQueries({ queryKey: ["diq-sales-card-all"] });
     onSaved?.(saved.user_id, saved.display_name);
   }
@@ -151,7 +155,7 @@ export function SalesCardEditor({ ownerId, self, fallbackName, fallbackEmail, cr
             </select>
             <p className="text-xs text-muted-foreground">Dealerships that contact this card or its QR go to this person's My Leads. Editing the name or contact never changes it.</p>
             {reps.isSuccess && reps.data.length <= 1 && <p role="alert" className="text-xs text-amber-600">No other Sales team member has an account with Sales access yet. The person must sign up and be granted access in Team Access before their card can be linked to them.</p>}
-            {!repPick && <p role="alert" className="text-xs font-semibold text-amber-600">Pre-approved: connects automatically when this person signs in with their login email (Sales Team → Change login email if it differs).{c?.active ? " Until then, inquiries are marked NEEDS A REP LINK." : ""}{!c?.email && create == null ? " Add a public email or set their login email in Sales Team." : ""}</p>}
+            {!repPick && <p role="alert" className="text-xs font-semibold text-amber-600">Pre-approved: connects automatically when this person signs in with their login email (Sales Team → Change login email if it differs). The QR remains unavailable until that verified link is complete.{!c?.email && create == null ? " Add a public email or set their login email in Sales Team." : ""}</p>}
             {c && repPick && repPick !== (c.assigned_rep ?? "") && <Button type="button" size="sm" onClick={assignRep}>Save assigned rep</Button>}
           </div>
         )}
@@ -190,6 +194,7 @@ export function SalesCardEditor({ ownerId, self, fallbackName, fallbackEmail, cr
                 <Button size="sm" variant="outline" asChild><a href={previewUrl} target="_blank" rel="noreferrer"><ExternalLink className="mr-1 size-4" />Open card</a></Button>
               </div>
               <label className="flex items-center gap-2 text-xs"><Switch checked={c.active} onCheckedChange={toggle} aria-label="Card active" />{c.active ? "Card is live" : "Card is off — the QR shows “not available”"}</label>
+              {c.awaiting_first_link && <div className="space-y-2"><p className="text-xs">This new card will turn on after its approved, verified salesperson is linked.</p><Button type="button" size="sm" variant="outline" onClick={() => void toggle(false)}>Keep card off after linking</Button></div>}
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2 border-t pt-3">

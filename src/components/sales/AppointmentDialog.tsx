@@ -20,6 +20,7 @@ export function AppointmentDialog({ ctx, prospectId, appt, open, onOpenChange, o
     e.preventDefault(); const f = new FormData(e.currentTarget); const g = (k: string) => String(f.get(k) ?? "");
     let starts: string; try { starts = zonedInputToIso(g("when"), g("tz")); } catch { toast.error("Choose a date and time"); return; }
     const row = { kind: g("kind"), starts_at: starts, timezone: g("tz"), duration_minutes: Number(g("duration")) || 30, notes: g("notes").trim() || null, rep_id: ctx.role === "manager" ? g("rep") || ctx.userId : appt?.rep_id ?? ctx.userId };
+    if (appt && row.rep_id !== appt.rep_id && !window.confirm("Change this appointment's assigned salesperson?")) return;
     setBusy(true);
     const r = appt ? await supabase.from("diq_sales_appointments").update({ ...row, status: "scheduled" }).eq("id", appt.id)
       : await supabase.from("diq_sales_appointments").insert({ ...row, prospect_id: prospectId, created_by: ctx.userId });
@@ -33,7 +34,7 @@ export function AppointmentDialog({ ctx, prospectId, appt, open, onOpenChange, o
       <F name="duration" label="Minutes" type="number" min={5} max={480} defaultValue={appt?.duration_minutes ?? 30} />
       <F name="when" label="Date & time" type="datetime-local" required defaultValue={appt ? isoToZonedInput(appt.starts_at, defTz) : ""} />
       <div className="grid gap-1"><Label htmlFor="tz">Timezone</Label><select id="tz" name="tz" defaultValue={defTz} className={selectCls}>{TIMEZONES.map((t) => <option key={t} value={t}>{t.replace("America/", "").replace("_", " ")}</option>)}</select></div>
-      {ctx.role === "manager" && <div className="grid gap-1 sm:col-span-2"><Label htmlFor="rep">Rep</Label><select id="rep" name="rep" defaultValue={appt?.rep_id ?? ctx.userId} className={selectCls}>{ctx.staff.map((s) => <option key={s.user_id} value={s.user_id}>{s.email}</option>)}</select></div>}
+      {ctx.role === "manager" && <div className="grid gap-1 sm:col-span-2"><Label htmlFor="rep">Rep</Label><select id="rep" name="rep" defaultValue={appt?.rep_id ?? ctx.userId} className={selectCls}>{!ctx.staff.some(s => s.user_id === (appt?.rep_id ?? ctx.userId)) && <option value={appt?.rep_id ?? ctx.userId}>Current assigned rep (not in this directory)</option>}{ctx.staff.filter(s => s.active || s.user_id === appt?.rep_id).map((s) => <option key={s.user_id} value={s.user_id}>{s.email}</option>)}</select></div>}
       <div className="grid gap-1 sm:col-span-2"><Label htmlFor="notes">Notes</Label><Textarea id="notes" name="notes" defaultValue={appt?.notes ?? ""} maxLength={2000} /></div>
       <p className="text-xs text-muted-foreground sm:col-span-2">Saved to the DealerIQ Sales calendar only. No invite or outside calendar event is sent.</p>
       <div className="flex justify-end gap-2 sm:col-span-2"><Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Close</Button><Button disabled={busy}>Save</Button></div>
