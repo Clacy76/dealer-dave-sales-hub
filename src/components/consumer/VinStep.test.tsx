@@ -7,7 +7,7 @@ vi.mock('@tanstack/react-start', () => ({useServerFn: (fn: unknown) => fn}));
 vi.mock('@/lib/consumer/vin.functions', () => ({decodeVehicleVin: mock.decode}));
 vi.mock('@/lib/consumer/trade-in.functions', () => ({readVinPhoto: mock.ocr}));
 vi.mock('@/components/assistant/useDictation', () => ({useDictation: () => ({supported: false})}));
-vi.mock('./CarScanner', () => ({CarScanner: ({onScan}: {onScan: (s:string)=>void}) => <button onClick={() => {onScan('1HGCM82633A004352');}}>Capture fixture</button>}));
+vi.mock('./CarScanner', () => ({CarScanner: ({onScan, onPhoto}: {onScan: (s:string, source?: 'barcode'|'ocr')=>void; onPhoto?: (image:string)=>Promise<string|null>}) => <><button onClick={() => {onScan('1HGCM82633A004352');}}>Capture fixture</button>{onPhoto && <button onClick={() => void onPhoto('data:image/jpeg;base64,Y2FwdHVyZWQ=').then(v => {if(v)onScan(v, 'ocr');})}>Read captured fixture</button>}</>}));
 const car = {vin:'1HGCM82633A004352',year:'2003',make:'Honda',model:'Accord',trim:'EX-V6',body:'Coupe',engine:'3.0L',warnings:[],complete:true};
 beforeEach(() => {localStorage.clear(); mock.decode.mockReset();}); afterEach(cleanup);
 it('dealer scan automatically looks up once and displays vehicle before final save', async () => {
@@ -29,6 +29,13 @@ it('lookup failure keeps VIN and editable fields with retry', async () => {
 });
 it('shopper flow still requires VIN confirmation before lookup', async()=>{
  render(<VinStep signedIn startLabel="Continue" onDone={vi.fn()}/>);fireEvent.click(screen.getByRole('button',{name:'Start Scan'}));fireEvent.click(screen.getByText('Capture fixture'));await screen.findByRole('heading',{name:'Check the VIN'});expect(mock.decode).not.toHaveBeenCalled();
+});
+it('shutter photo uses the existing OCR reader and dealer lookup without a second confirmation tap', async()=>{
+ mock.ocr.mockResolvedValue({vin:car.vin,error:null});mock.decode.mockResolvedValue({vehicle:car,error:null});
+ render(<VinStep autoLookup signedIn startLabel="Confirm final vehicle" onDone={vi.fn()}/>);
+ fireEvent.click(screen.getByRole('button',{name:'Start Scan'}));fireEvent.click(screen.getByRole('button',{name:'Read captured fixture'}));
+ await screen.findByRole('heading',{name:'2003 Honda Accord EX-V6'});
+ expect(mock.ocr).toHaveBeenCalledWith({data:{image:'data:image/jpeg;base64,Y2FwdHVyZWQ='}});expect(mock.decode).toHaveBeenCalledOnce();
 });
 
 it('preserves plate OCR capture and requires review before handing sourced specs to the next inspection screen',async()=>{

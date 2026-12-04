@@ -67,6 +67,11 @@ export function VinStep({ initial, signedIn, startLabel, onDone, autoLookup = fa
     try { const image = await toJpeg(file); const r = readPlate ? await readPlate(image) : await ocr({ data: { image } }); if (request !== generation.current) return; if (r.vin) found(r.vin, 'ocr'); else setErr(r.error ?? 'No VIN was clearly readable. Retake closer with no glare, or type it.'); }
     catch (e) { if (request === generation.current) setErr(e instanceof Error ? e.message : 'The VIN plate could not be read.'); } finally { if (request === generation.current) setBusy(''); }
   }
+  async function readCapturedPhoto(image: string) {
+    if ((!signedIn && !readPlate) || !navigator.onLine) return null;
+    const r = readPlate ? await readPlate(image) : await ocr({ data: { image } });
+    return r.vin;
+  }
   async function runDecode(raw = vin) {
     const valid = validateVin(raw); if (!valid.ok || pendingVin.current === valid.vin) return;
     const request = ++generation.current; pendingVin.current = valid.vin;
@@ -126,7 +131,7 @@ export function VinStep({ initial, signedIn, startLabel, onDone, autoLookup = fa
 
     {stage === 'speak' && <SpeakVin onResult={t => { const v = spokenToVin(t); setVin(v); setSource('voice'); setChecked(false); setStage('confirm'); if (!validateVin(v).ok) setErr(`We heard “${t.slice(0, 80)}”. Fix the VIN below by typing, or speak it again.`); }} onCancel={() => setStage('choose')} />}
 
-    {stage === 'live' && <CarScanner autoStart vinOnly onPlatePhoto={() => { invalidate(); setStage('choose'); platePhoto.current?.click(); }} onScan={t => found(t, 'barcode')} onCancel={() => { invalidate(); setSource('manual'); setChecked(true); setStage('confirm'); }} />}
+    {stage === 'live' && <CarScanner autoStart vinOnly onPhoto={readCapturedPhoto} onPlatePhoto={() => { invalidate(); setStage('choose'); platePhoto.current?.click(); }} onScan={(t, how = 'barcode') => found(t, how)} onCancel={() => { invalidate(); setSource('manual'); setChecked(true); setStage('confirm'); }} />}
 
     {stage === 'confirm' && <div className="diq-panel space-y-3 p-4">
       <h3 className="font-display text-lg font-bold">{source === 'manual' ? 'Type the VIN' : 'Check the VIN'}</h3>
