@@ -4,6 +4,7 @@ import type { Database } from "@/integrations/supabase/types";
 
 export type Vehicle = Database["public"]["Tables"]["vehicles"]["Row"];
 export type VehiclePhoto = Database["public"]["Tables"]["vehicle_photos"]["Row"];
+export type VehicleCarfaxReport = Database["public"]["Tables"]["vehicle_carfax_reports"]["Row"];
 
 export const STATUS_LABELS: Record<string, string> = {
   available: "Available", pending: "Pending", sold: "Sold", in_transit: "In transit", hidden: "Hidden",
@@ -45,6 +46,16 @@ export const vehiclePhotosQuery = (vehicleId: string) =>
     queryKey: ["vehicle-photos", vehicleId],
     queryFn: async () => {
       const { data, error } = await supabase.from("vehicle_photos").select("*").eq("vehicle_id", vehicleId).order("position");
+      if (error) throw error;
+      return data;
+    },
+  });
+
+export const carfaxReportsQuery = (vehicleId: string) =>
+  queryOptions({
+    queryKey: ["vehicle-carfax-reports", vehicleId],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("vehicle_carfax_reports").select("*").eq("vehicle_id", vehicleId).order("created_at", { ascending: false });
       if (error) throw error;
       return data;
     },

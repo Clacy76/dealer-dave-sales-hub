@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { VehicleForm, OVERRIDABLE } from "@/components/inventory/VehicleForm";
 import { VehiclePhotos } from "@/components/inventory/VehiclePhotos";
+import { VehicleCarfaxReports } from "@/components/inventory/VehicleCarfaxReports";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import { useWorkspace } from "@/lib/use-workspace";
@@ -97,6 +98,7 @@ function VehicleDetail() {
       )}
 
       <div className="space-y-10">
+        <VehicleCarfaxReports vehicle={v} canEdit={edit} />
         <VehiclePhotos vehicleId={v.id} dealershipId={dealershipId} canEdit={edit} />
         <section>
           <h2 className="mb-4 text-lg font-semibold">Details</h2>

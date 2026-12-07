@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { VehicleQrDialog } from "@/components/inventory/VehicleQrDialog";
+import { VehicleCarfaxDialog } from "@/components/inventory/VehicleCarfaxReports";
 import { useQuery } from "@tanstack/react-query";
 import { Car, LayoutGrid, List, AlertTriangle } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -9,13 +10,15 @@ import { Badge } from "@/components/ui/badge";
 import { primaryPhoto } from "@/lib/inventory/source-photos";
 import { useWorkspace } from "@/lib/use-workspace";
 import { canPrintInventory } from "@/lib/workspace-access";
-import { CONDITION_LABELS, STATUS_LABELS, money, signedPhotoUrls, vehicleTitle, vehiclesQuery } from "@/lib/inventory/queries";
+import { canAttachCarfax } from "@/lib/inventory/carfax";
+import { CONDITION_LABELS, STATUS_LABELS, canEditInventory, money, signedPhotoUrls, vehicleTitle, vehiclesQuery } from "@/lib/inventory/queries";
 
 const selectCls = "h-9 rounded-md border bg-background px-2 text-sm";
 
 export function InventoryList({ dealershipId, linkBase }: { dealershipId: string; linkBase?: string }) {
   const { roles } = useWorkspace(dealershipId);
   const canPrint = canPrintInventory(roles);
+  const canEdit = canEditInventory(roles);
   const { data = [], isLoading, error } = useQuery(vehiclesQuery(dealershipId));
   const [q, setQ] = useState("");
   const [status, setStatus] = useState("active");
@@ -113,7 +116,10 @@ export function InventoryList({ dealershipId, linkBase }: { dealershipId: string
             return (
               <li data-crm-surface="vehicle" key={v.id} className="overflow-hidden rounded-xl border bg-card shadow-card transition hover:-translate-y-0.5 hover:shadow-md">
                 {linkBase ? <Link to="/d/$dealershipId/inventory/$vehicleId" params={{ dealershipId, vehicleId: v.id }} className="block hover:bg-accent/40">{body}</Link> : body}
-                <div className="border-t px-4 py-2"><VehicleQrDialog vehicle={v} displayLink={{dealershipId,vehicleId:v.id,canChange:false,canPrint}} /></div>
+                <div className="flex flex-wrap items-center gap-2 border-t px-4 py-2">
+                  <VehicleQrDialog vehicle={v} displayLink={{dealershipId,vehicleId:v.id,canChange:false,canPrint}} />
+                  {canAttachCarfax(v.condition) && <VehicleCarfaxDialog vehicle={v} canEdit={canEdit} />}
+                </div>
               </li>
             );
           })}
@@ -121,7 +127,7 @@ export function InventoryList({ dealershipId, linkBase }: { dealershipId: string
       ) : (
         <div className="overflow-x-auto rounded-lg border bg-card">
           <table className="w-full text-sm">
-            <thead className="bg-muted text-left"><tr>{["", "Vehicle", "Stock", "VIN", "Mileage", "Price", "Status", "QR"].map((h) => <th key={h} className="px-3 py-2 font-semibold">{h}</th>)}</tr></thead>
+            <thead className="bg-muted text-left"><tr>{["", "Vehicle", "Stock", "VIN", "Mileage", "Price", "Status", "QR", "CARFAX"].map((h) => <th key={h} className="px-3 py-2 font-semibold">{h}</th>)}</tr></thead>
             <tbody>
               {filtered.map((v) => (
                 <tr key={v.id} className="border-t">
@@ -133,6 +139,7 @@ export function InventoryList({ dealershipId, linkBase }: { dealershipId: string
                   <td className="px-3 py-2">{money(v.price)}</td>
                   <td className="px-3 py-2">{STATUS_LABELS[v.status]}{v.missing_since ? " · missing" : ""}</td>
                   <td className="px-3 py-2"><VehicleQrDialog vehicle={v} displayLink={{dealershipId,vehicleId:v.id,canChange:false,canPrint}} /></td>
+                  <td className="px-3 py-2">{canAttachCarfax(v.condition) ? <VehicleCarfaxDialog vehicle={v} canEdit={canEdit} /> : "—"}</td>
                 </tr>
               ))}
             </tbody>

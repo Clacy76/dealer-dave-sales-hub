@@ -6032,6 +6032,58 @@ export type Database = {
           },
         ]
       }
+      vehicle_carfax_reports: {
+        Row: {
+          created_at: string
+          dealership_id: string
+          file_size: number
+          id: string
+          mime_type: string
+          original_file_name: string
+          storage_path: string
+          uploaded_by: string
+          vehicle_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          dealership_id: string
+          file_size: number
+          id?: string
+          mime_type?: string
+          original_file_name: string
+          storage_path: string
+          uploaded_by: string
+          vehicle_id: string
+        }
+        Update: {
+          created_at?: string
+          dealership_id?: string
+          file_size?: number
+          id?: string
+          mime_type?: string
+          original_file_name?: string
+          storage_path?: string
+          uploaded_by?: string
+          vehicle_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vehicle_carfax_reports_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vehicle_carfax_reports_vehicle_id_fkey"
+            columns: ["vehicle_id"]
+            isOneToOne: false
+            referencedRelation: "vehicles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       vehicle_chats: {
         Row: {
           consumer_user_id: string | null
