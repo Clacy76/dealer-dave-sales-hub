@@ -169,7 +169,7 @@ export function PageHeader({ title, description, action, eyebrow }: { title: str
   );
 }
 
-export function Denied({ message }: { message: string }) {
+export function Denied({ message }: { message: ReactNode }) {
   return (
     <div className="flex min-h-screen items-center justify-center p-6">
       <div className="max-w-md text-center">

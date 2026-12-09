@@ -1,16 +1,29 @@
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "./auth";
 import { dealershipQuery, myMembershipsQuery, rolesFor } from "./queries";
+import { platformWorkspaceAccess } from "@/lib/admin/workspace-access.functions";
 
 export function useWorkspace(dealershipId: string) {
   const { user } = useAuth();
   const memberships = useQuery(myMembershipsQuery(user!.id));
   const dealership = useQuery(dealershipQuery(dealershipId));
   const roles = rolesFor(memberships.data ?? [], dealershipId);
+  // A dealership workspace is normally opened through a verified membership. Only when
+  // this user has no membership in this dealership does the server re-check whether they
+  // are a platform administrator with a two-step session; staff never send that request.
+  const needsPlatformCheck = !memberships.isLoading && roles.length === 0;
+  const platform = useQuery({
+    queryKey: ["platform-workspace-access", user!.id],
+    queryFn: () => platformWorkspaceAccess(),
+    enabled: !!user && needsPlatformCheck,
+    staleTime: 5 * 60 * 1000,
+  });
   return {
     user: user!,
     roles,
     dealership: dealership.data,
-    loading: memberships.isLoading || dealership.isLoading,
+    loading: memberships.isLoading || dealership.isLoading || (needsPlatformCheck && platform.isPending),
+    platformAdmin: platform.data?.allowed === true,
+    platformReason: platform.data?.reason ?? null,
   };
 }

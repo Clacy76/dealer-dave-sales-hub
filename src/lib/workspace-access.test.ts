@@ -44,4 +44,15 @@ describe("role-specific workspaces", () => {
     for (const role of ["owner", "sales_manager"]) expect(canDeskDeals([role])).toBe(true);
     for (const role of ["general_manager", "general_sales_manager", "finance_manager", "platform_admin"]) expect(canDeskDeals([role])).toBe(false);
   });
+  it("a server-verified platform administrator opens every dealership page without a membership", () => {
+    for (const suffix of ["", "/leads", "/deals", "/print", "/inventory-manager", "/settings", "/team"]) {
+      expect(canOpenDealerPath([], "/d/x" + suffix, "/d/x", true)).toBe(true);
+    }
+  });
+  it("platform administrator entry never leaks into membership-role helpers", () => {
+    expect(canOpenDealerPath([], "/d/x/deals", "/d/x")).toBe(false);
+    expect(canOpenDealerPath(["consultant"], "/d/x/settings", "/d/x", false)).toBe(false);
+    expect(canDeskDeals([])).toBe(false);
+    expect(canPrintInventory([])).toBe(false);
+  });
 });

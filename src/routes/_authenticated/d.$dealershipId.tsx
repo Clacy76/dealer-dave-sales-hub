@@ -1,4 +1,4 @@
-import { createFileRoute, Outlet, useLocation } from "@tanstack/react-router";
+import { createFileRoute, Link, Outlet, useLocation } from "@tanstack/react-router";
 import { AssistantDock } from "@/components/assistant/AssistantDock";
 import { WorkspaceShell, Denied } from "@/components/WorkspaceShell";
 import { useWorkspace } from "@/lib/use-workspace";
@@ -21,12 +21,15 @@ export const Route = createFileRoute("/_authenticated/d/$dealershipId")({
 
 function DealershipLayout() {
   const { dealershipId } = Route.useParams();
-  const { roles, dealership, loading } = useWorkspace(dealershipId);
+  const { roles, dealership, loading, platformAdmin, platformReason } = useWorkspace(dealershipId);
   const { pathname } = useLocation();
   if (loading) return <div className="p-10 text-muted-foreground" role="status">Loading…</div>;
   const base = `/d/${dealershipId}`;
-  if (!canOpenDealerPath(roles, pathname, base)) return <Denied message="This tool is not available for your dealership role." />;
-  const staff = roles.some((r) => r !== "consultant");
+  if (!canOpenDealerPath(roles, pathname, base, platformAdmin)) {
+    if (platformReason === "mfa") return <Denied message={<>Two-step verification is required to open a dealership workspace as a platform administrator. <Link to="/super-admin" className="underline">Complete two-step verification</Link> and then return here.</>} />;
+    return <Denied message="This tool is not available for your dealership role." />;
+  }
+  const staff = roles.some((r) => r !== "consultant") || platformAdmin;
   // Shared customer/inspection pages retain database-enforced tenant and write permissions.
   const consultantPage = isConsultantDealerPath(pathname, base);
   if (dealership && !staff && roles.includes("consultant") && consultantPage) {
@@ -69,8 +72,10 @@ function DealershipLayout() {
     { to: `${base}/settings`, label: "Settings" },
     ...(roles.some(r=>r==="owner"||r==="sales_manager")?[{to:`${base}/admin`,label:roles.includes("owner")?"Owner administration":"Admin"},{to:`${base}/website-chat`,label:"Website Chat Analytics"}]:[]),
   ];
+  const platformView = platformAdmin && roles.length === 0;
   return (
-    <WorkspaceShell title={dealership.name} subtitle={inventoryOnly(roles) ? "Inventory manager workspace" : "Management workspace"} nav={inventoryOnly(roles) ? nav.filter(n => /\/(inventory|inventory-manager|print|signage)(\/|$)/.test(n.to)) : nav}>
+    <WorkspaceShell title={dealership.name} subtitle={platformView ? "Platform administrator view" : inventoryOnly(roles) ? "Inventory manager workspace" : "Management workspace"} nav={inventoryOnly(roles) ? nav.filter(n => /\/(inventory|inventory-manager|print|signage)(\/|$)/.test(n.to)) : nav}>
+      {platformView && <div role="status" className="mb-6 border-l-4 border-primary bg-primary/10 p-4 text-sm text-foreground"><strong>Platform administrator view.</strong> You are not a member of this dealership; two-step verification was required to open it. Every action stays database-enforced.</div>}
       {pathname === `${base}/demo` ? <Outlet /> : <AssistantDock dealershipId={dealershipId} roles={roles}><Outlet /></AssistantDock>}
     </WorkspaceShell>
   );

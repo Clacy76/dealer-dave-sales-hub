@@ -4,7 +4,11 @@ export const canPrintInventory = (roles: readonly string[]) => roles.some(r => r
 export const inventoryOnly = (roles: readonly string[]) => roles.includes("inventory_staff") && !canDeskDeals(roles) && !roles.includes("consultant");
 /** Shared dealer pages that retain the consultant shell; database permissions remain authoritative. */
 export const isConsultantDealerPath = (path: string, base: string) => path.startsWith(`${base}/`) && /^\/(leads|conversations|trade-ins|inspect|internal-chat)(?:\/|$)/.test(path.slice(base.length));
-export function canOpenDealerPath(roles: readonly string[], path: string, base: string) {
+export function canOpenDealerPath(roles: readonly string[], path: string, base: string, platformAdmin = false) {
+  // A server-verified platform administrator with a two-step session may open every
+  // dealership page; this is not a membership role, and in-page rules plus database
+  // policies still decide each individual action.
+  if (platformAdmin) return true;
   if (!roles.length) return false;
   const suffix = path.slice(base.length);
   if (/^\/internal-chat(?:\/|$)/.test(suffix)) return true;

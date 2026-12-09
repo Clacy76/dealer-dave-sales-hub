@@ -1,4 +1,4 @@
-import { createFileRoute, Outlet } from "@tanstack/react-router";
+import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
 import { WorkspaceShell, Denied } from "@/components/WorkspaceShell";
 import { useWorkspace } from "@/lib/use-workspace";
 import { CONSULTANT_MODULES } from "@/lib/modules";
@@ -21,9 +21,12 @@ export const Route = createFileRoute("/_authenticated/c/$dealershipId")({
 
 function ConsultantLayout() {
   const { dealershipId } = Route.useParams();
-  const { roles, dealership, loading } = useWorkspace(dealershipId);
+  const { roles, dealership, loading, platformAdmin, platformReason } = useWorkspace(dealershipId);
   if (loading) return <div className="p-10 text-muted-foreground" role="status">Loading…</div>;
-  if (!dealership || roles.length === 0) return <Denied message="You're not a member of this dealership." />;
+  if (!dealership || (roles.length === 0 && !platformAdmin)) {
+    if (platformReason === "mfa") return <Denied message={<>Two-step verification is required to open a dealership workspace as a platform administrator. <Link to="/super-admin" className="underline">Complete two-step verification</Link> and then return here.</>} />;
+    return <Denied message="You're not a member of this dealership." />;
+  }
   const base = `/c/${dealershipId}`;
   const nav = [
     { to: base, label: "Dashboard" },
