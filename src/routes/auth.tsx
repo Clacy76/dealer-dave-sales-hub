@@ -47,6 +47,7 @@ export function AuthPage() {
   const [mode, setMode] = useState<"signin" | "signup">(initialMode ?? "signin");
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
+  const [submittedEmail, setSubmittedEmail] = useState(invitedEmail ?? "");
   const [codeMode, setCodeMode] = useState(false);
   const [codeEmail, setCodeEmail] = useState(invitedEmail ?? "");
   const [code, setCode] = useState("");
@@ -88,6 +89,7 @@ export function AuthPage() {
     const f = new FormData(e.currentTarget);
     const email = String(f.get("email") ?? "").trim().toLowerCase();
     const password = String(f.get("password") ?? "");
+    setSubmittedEmail(email);
     setBusy(true);
     if (mode === "signup") {
       const { error } = await supabase.auth.signUp({
@@ -110,7 +112,7 @@ export function AuthPage() {
     setBusy(true);
     const { error } = await supabase.auth.signInWithOtp({
       email: parsed.data.toLowerCase(),
-      options: { shouldCreateUser: false, emailRedirectTo: window.location.origin + "/auth" },
+      options: { shouldCreateUser: false, emailRedirectTo: `${window.location.origin}/auth?next=${encodeURIComponent(safeNext(next))}` },
     });
     setBusy(false);
     if (error) toast.error(error.message);
@@ -145,9 +147,10 @@ export function AuthPage() {
   }
 
   async function resendConfirmation() {
-    if (!invitedEmail) { toast.error("Enter your email and create your account first, or use Forgot password for an existing account."); return; }
+    const email = submittedEmail || invitedEmail;
+    if (!email) { toast.error("Enter your email and create your account first, or use Forgot password for an existing account."); return; }
     setBusy(true);
-    const { error } = await supabase.auth.resend({ type: "signup", email: invitedEmail, options: { emailRedirectTo: `${window.location.origin}/auth?next=${encodeURIComponent(safeNext(next))}` } });
+    const { error } = await supabase.auth.resend({ type: "signup", email, options: { emailRedirectTo: `${window.location.origin}/auth?next=${encodeURIComponent(safeNext(next))}` } });
     setBusy(false);
     if (error) toast.error(error.message); else toast.success("If confirmation is pending, a new confirmation email is on its way.");
   }
@@ -163,8 +166,10 @@ export function AuthPage() {
           {sent ? (
             <div role="status">
               <h1 className="text-2xl font-bold">Check your email</h1>
-              <p className="mt-2 text-muted-foreground">Open the confirmation email, then return to this sign-in page. {salesLogin && "Use the exact email your DealerIQ administrator approved; creating an account alone does not grant Sales CRM access."}</p>
+              <p className="mt-2 text-muted-foreground">If confirmation is needed, open the newest confirmation email for {submittedEmail}, then return here. Already verified or already have an account? Sign in instead—creating an account again does not renew your invitation. {salesLogin && "Use the exact email your DealerIQ administrator approved; creating an account alone does not grant Sales CRM access."}</p>
               <Button variant="outline" className="mt-4" onClick={() => { setSent(false); setMode("signin"); }}>Back to sign in</Button>
+              <Button variant="link" className="mt-2 block px-0" disabled={busy} onClick={() => void resendConfirmation()}>Resend account confirmation</Button>
+              {!salesLogin && <Button variant="link" className="block px-0" onClick={() => { setSent(false); setMode("signin"); setCodeEmail(submittedEmail); setCodeMode(true); }}>Sign in with an email code</Button>}
             </div>
           ) : (
             <>
@@ -179,7 +184,7 @@ export function AuthPage() {
                 </>
               )}
               {codeMode ? (
-                <form onSubmit={verifyCode} className="mt-6 space-y-4">
+                <form key="email-code" onSubmit={verifyCode} className="mt-6 space-y-4">
                   <p className="text-sm text-muted-foreground">Use the code your manager sent, or request a new code for your existing account.</p>
                   <div className="space-y-1.5"><Label htmlFor="code-email">Work email</Label><Input id="code-email" type="email" required maxLength={254} autoComplete="email" value={codeEmail} onChange={event => setCodeEmail(event.target.value)} /></div>
                   <div className="space-y-1.5"><Label htmlFor="email-code">Six-digit code</Label><Input id="email-code" required inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} className="tracking-widest" value={code} onChange={event => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))} /></div>
@@ -187,9 +192,9 @@ export function AuthPage() {
                   <Button type="button" variant="outline" className="w-full" disabled={busy} onClick={() => void sendCode()}>Email me a new code</Button>
                 </form>
               ) : (
-                <form onSubmit={submit} className="mt-6 space-y-4">
+                <form key={mode} onSubmit={submit} className="mt-6 space-y-4">
                   {mode === "signup" && <div className="space-y-1.5"><Label htmlFor="name">Full name</Label><Input id="name" name="name" required maxLength={100} autoComplete="name" /></div>}
-                  <div className="space-y-1.5"><Label htmlFor="email">Email</Label><Input id="email" name="email" type="email" required autoComplete="email" defaultValue={invitedEmail} /></div>
+                  <div className="space-y-1.5"><Label htmlFor="email">Email</Label><Input id="email" name="email" type="email" required autoComplete="email" defaultValue={submittedEmail || invitedEmail} /></div>
                   <div className="space-y-1.5"><Label htmlFor="password">Password</Label><Input id="password" name="password" type="password" required minLength={8} autoComplete={mode === "signin" ? "current-password" : "new-password"} /></div>
                   <Button type="submit" className="w-full" disabled={busy}>{busy ? "Please wait…" : mode === "signin" ? "Sign in" : "Create account"}</Button>
                 </form>

@@ -77,9 +77,15 @@ function Invite() {
             ) : user ? (
               <Button className="mt-6 w-full" onClick={accept} disabled={busy}>{busy ? "Joining…" : "Accept invitation"}</Button>
             ) : (
-              <Button asChild className="mt-6 w-full">
-                <Link to="/auth" search={{ next: `/invite/${token}`, email: inv.email, mode: "signup" }}>Create account or sign in to accept</Link>
-              </Button>
+              <div className="mt-6 space-y-3">
+                <Button asChild className="w-full">
+                  <Link to="/auth" search={{ next: `/invite/${token}`, email: inv.email, mode: "signin" }}>Sign in to accept invitation</Link>
+                </Button>
+                <Button asChild variant="outline" className="w-full">
+                  <Link to="/auth" search={{ next: `/invite/${token}`, email: inv.email, mode: "signup" }}>First time? Create your account</Link>
+                </Button>
+                <p className="text-sm text-muted-foreground">Already verified your email? Sign in, then select Accept invitation. New accounts must confirm their email first; use only the newest confirmation email.</p>
+              </div>
             )}
           </>
         )}
