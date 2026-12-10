@@ -1,0 +1,16 @@
+{
+  "sources": [
+    {
+      "sourceId": "00000000-0000-0000-0000-000000000000",
+      "dealershipId": "00000000-0000-0000-0000-000000000000",
+      "host": "sftp.example.com",
+      "port": 22,
+      "username": "provider-issued-user",
+      "remoteDir": "/authorized-folder",
+      "filePattern": "*.csv",
+      "matchKeyword": "",
+      "allowedIps": [],
+      "hostKeySha256": ""
+    }
+  ]
+}

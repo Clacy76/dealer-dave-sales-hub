@@ -1,0 +1,53 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+vi.mock("@tanstack/react-start", () => ({ createServerFn: () => {
+  const b = { middleware: () => b, inputValidator: () => b, handler: (fn: unknown) => fn }; return b;
+} }));
+vi.mock("@/integrations/supabase/auth-middleware", () => ({ requireSupabaseAuth: {} }));
+const mocks = vi.hoisted(() => ({ admin: { from: vi.fn() }, fetch: vi.fn() }));
+vi.mock("@/integrations/supabase/client.server", () => ({ supabaseAdmin: mocks.admin }));
+vi.mock("./sftp-preview.server", () => ({ fetchSftpPreview: mocks.fetch }));
+import { testSftpConnection } from "./sftp-preview.functions";
+type Invoke = (args: { data: { sourceId: string; dealershipId: string }; context: unknown }) => Promise<{ ok: boolean; headers?: string[]; totalRows?: number }>;
+const invoke = testSftpConnection as unknown as Invoke;
+const data = { sourceId: "11111111-1111-4111-8111-111111111111", dealershipId: "22222222-2222-4222-8222-222222222222" };
+function context(manager: boolean, platform = false, aal = "aal1", found = true) {
+  const eq = vi.fn(); const chain = { select: () => chain, eq, maybeSingle: async () => ({ data: found ? { id: data.sourceId, dealership_id: data.dealershipId, transport: "sftp", sftp_config: {} } : null }) }; eq.mockReturnValue(chain);
+  return { userId: "fixture-user", claims: { aal }, supabase: { from: () => chain, rpc: async (name: string) => ({ data: name === "has_role" ? platform : manager }) }, eq };
+}
+afterEach(() => { vi.unstubAllEnvs(); vi.clearAllMocks(); });
+describe("SFTP test authorization", () => {
+  it("denies a staff user without dealership management before reading credentials", async () => {
+    await expect(invoke({ data, context: context(false) })).rejects.toThrow(/Only/);
+    expect(mocks.admin.from).not.toHaveBeenCalled();
+  });
+  it("requires MFA for platform administrator fallback", async () => {
+    await expect(invoke({ data, context: context(false, true) })).rejects.toThrow(/two-step/);
+    expect(mocks.admin.from).not.toHaveBeenCalled();
+  });
+  it("requires the source and dealership IDs together before authorization", async () => {
+    const ctx = context(true, false, "aal1", false);
+    await expect(invoke({ data, context: ctx })).rejects.toThrow(/not found/);
+    expect(ctx.eq).toHaveBeenCalledWith("id", data.sourceId);
+    expect(ctx.eq).toHaveBeenCalledWith("dealership_id", data.dealershipId);
+    expect(mocks.admin.from).not.toHaveBeenCalled();
+  });
+  it("reports missing hosting without reading credentials or fetching", async () => {
+    vi.stubEnv("SFTP_PREVIEW_URL", ""); vi.stubEnv("SFTP_PREVIEW_SECRET", "");
+    expect((await invoke({ data, context: context(true) })).ok).toBe(false);
+    expect(mocks.admin.from).not.toHaveBeenCalled(); expect(mocks.fetch).not.toHaveBeenCalled();
+  });
+  it("lets a manager preview a draft file without any inventory operation", async () => {
+    vi.stubEnv("SFTP_PREVIEW_URL", "https://preview.example.com/preview"); vi.stubEnv("SFTP_PREVIEW_SECRET", "fixture-service-secret");
+    const audit = { select: () => ({ single: async () => ({ data: { id: "audit-fixture" }, error: null }) }) };
+    mocks.admin.from.mockImplementation((table: string) => {
+      if (table === "feed_source_secrets") return { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { credential: "fixture-password" } }) }) }) };
+      if (table === "audit_events") return { insert: () => audit };
+      throw new Error("Unexpected database operation");
+    });
+    mocks.fetch.mockResolvedValue({ text: "VIN,Stock\n1HGCM82633A004352,A1", fileName: "sherman.csv", bytes: 35, modifiedAt: 1000 });
+    const result = await invoke({ data, context: context(true) });
+    expect(result.ok).toBe(true); expect(result.totalRows).toBe(1); expect(result.headers).toEqual(["VIN", "Stock"]);
+    expect(mocks.admin.from.mock.calls.map(call => call[0])).not.toContain("vehicles");
+    expect(mocks.admin.from.mock.calls.map(call => call[0])).not.toContain("inventory_imports");
+  });
+});

@@ -11,6 +11,7 @@ import { IMPORT_FIELDS } from "@/lib/inventory/csv";
 import { parseFeed, autoMapFeed, mappingToNames } from "@/lib/feeds/parse";
 import { sftpConfigSchema, fileMatches, type SftpConfig } from "@/lib/feeds/sftp";
 import { saveFeedSecret } from "@/lib/feeds/feeds.functions";
+import { testSftpConnection } from "@/lib/feeds/sftp-preview.functions";
 
 const EMPTY: SftpConfig = { host: "", port: 22, username: "", remote_dir: "/", file_pattern: "*.csv", match_keyword: "" };
 const SCHEDULES = [[60, "Every hour"], [360, "Every 6 hours"], [720, "Every 12 hours"], [1440, "Once a day"]] as const;
@@ -18,6 +19,7 @@ const SCHEDULES = [[60, "Every hour"], [360, "Every 6 hours"], [720, "Every 12 h
 export function SftpFeedSetup({ dealershipId }: { dealershipId: string }) {
   const qc = useQueryClient();
   const saveSecret = useServerFn(saveFeedSecret);
+  const testConnection = useServerFn(testSftpConnection);
   const { data: existing } = useQuery({
     queryKey: ["sftp-feed", dealershipId],
     queryFn: async () => {
@@ -38,6 +40,23 @@ export function SftpFeedSetup({ dealershipId }: { dealershipId: string }) {
   const [testName, setTestName] = useState("");
   const [busy, setBusy] = useState(false);
   const [relayKey, setRelayKey] = useState<string | null>(null);
+  const [testing, setTesting] = useState(false);
+  const [testMessage, setTestMessage] = useState("");
+  const [transformed, setTransformed] = useState<Extract<Awaited<ReturnType<typeof testSftpConnection>>, { ok: true }> | null>(null);
+
+  async function testRemote() {
+    if (!existing || testing) return;
+    setTesting(true); setTestMessage(""); setRowCount(null); setTransformed(null);
+    try {
+      const result = await testConnection({ data: { sourceId: existing.id, dealershipId, ...(Object.keys(mapping).length ? { mapping } : {}) } });
+      if (!result.ok) { setTestMessage(result.error); return; }
+      setHeaders(result.headers); setRowCount(result.totalRows); setTestName(result.fileName);
+      setTransformed(result);
+      if (!Object.keys(mapping).length) setMapping(result.suggested);
+      setTestMessage(`Connected. Fetched ${result.fileName} (${result.bytes.toLocaleString()} bytes), last modified ${new Date(result.modifiedAt).toLocaleString()}. No inventory was imported.`);
+    } catch { setTestMessage("Connection test could not run. Check your dealership access and try again."); }
+    finally { setTesting(false); }
+  }
 
   if (existing && loadedId !== existing.id) {
     setLoadedId(existing.id); setName(existing.name);
@@ -94,7 +113,7 @@ export function SftpFeedSetup({ dealershipId }: { dealershipId: string }) {
         </TabsList>
 
         <TabsContent value="connection" className="mt-4 grid gap-4">
-          <p className="rounded-md bg-muted p-3 text-sm">Fill in the connection details, then use the Test tab with a sample file to detect and map the columns automatically.</p>
+          <p className="rounded-md bg-muted p-3 text-sm">Save the connection details, then use Test connection & fetch on the Test tab.</p>
           <div className="grid gap-4 md:grid-cols-2">
             {field("Configuration Name", <Input value={name} onChange={e => setName(e.target.value)} placeholder="Dealersync" />)}
             {field("Connection Type", <Input value="SFTP" disabled />)}
@@ -113,20 +132,26 @@ export function SftpFeedSetup({ dealershipId }: { dealershipId: string }) {
         </TabsContent>
 
         <TabsContent value="test" className="mt-4 grid gap-3 text-sm">
-          <p className="rounded-md border border-amber-500/40 bg-amber-500/10 p-3">A live connection test isn't available yet: our servers can't open SFTP connections directly. Upload a sample file from that folder to check columns and mapping now.</p>
+          <Button className="justify-self-start" disabled={!existing || busy || testing} onClick={() => void testRemote()}>{testing ? "Connecting & fetching…" : "Test connection & fetch"}</Button>
+          {!existing && <p className="text-muted-foreground">Save this dealership's configuration before testing.</p>}
+          <p className="text-muted-foreground">Uses the saved connection, password, folder and filename rules. Read-only preview; no inventory changes or automatic imports.</p>
+          {testMessage && <p role="status" className="break-words">{testMessage}</p>}
+          <details><summary>Optional sample file review</summary>
           {field("Sample file (CSV, XML or JSON)", <Input type="file" accept=".csv,.xml,.json,.txt" onChange={e => { const f = e.target.files?.[0]; if (f) void onSample(f); }} />)}
+          </details>
           {rowCount !== null && <p>Read <b>{rowCount}</b> vehicles and <b>{headers.length}</b> columns from <b>{testName}</b>. {fileMatches(testName, cfg) ? "This file name matches your pattern and keyword." : "Warning: this file name does not match your pattern or keyword."}</p>}
         </TabsContent>
 
         <TabsContent value="mappings" className="mt-4">
-          {!headers.length && !Object.keys(mapping).length ? <p className="text-sm text-muted-foreground">Upload a sample file on the Test tab first.</p> : (
+          {existing && <Button variant="outline" className="mb-3" disabled={busy || testing} onClick={() => void testRemote()}>{testing ? "Fetching & transforming…" : "Fetch & preview mapping"}</Button>}
+          {!headers.length && !Object.keys(mapping).length ? <p className="text-sm text-muted-foreground">Run Test connection & fetch on the Test tab first.</p> : (
             <div className="grid gap-2 md:grid-cols-2">
               {IMPORT_FIELDS.map(f => (
                 <label key={f.key} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center gap-2 text-sm">
                   <span className="min-w-0 truncate">{f.label}</span>
                   <select className="h-9 rounded-md border bg-background px-2" value={mapping[f.key] ?? ""} onChange={e => setMapping(m => { const n = { ...m }; if (e.target.value) n[f.key] = e.target.value; else delete n[f.key]; return n; })}>
                     <option value="">— Not mapped —</option>
-                    {[...new Set([...headers, ...(mapping[f.key] ? [mapping[f.key]!] : [])])].map(h => <option key={h} value={h}>{h}</option>)}
+                    {[...new Set([...headers, ...[mapping[f.key]].filter((h): h is string => Boolean(h))])].map(h => <option key={h} value={h}>{h}</option>)}
                   </select>
                 </label>
               ))}
@@ -165,6 +190,14 @@ export function SftpFeedSetup({ dealershipId }: { dealershipId: string }) {
           )}
         </TabsContent>
       </Tabs>
+      {transformed && <div className="mt-4 space-y-2 border-t pt-4" aria-label="Transformed inventory preview">
+        <h3 className="font-semibold">Transformed inventory preview</h3>
+        <p className="text-sm" role="status">{transformed.totalRows} rows · {transformed.valid} valid · {transformed.errorCount} field errors · {transformed.duplicates} duplicates. Preview only; no inventory was imported.</p>
+        {transformed.missing?.length > 0 && <p className="text-sm text-destructive">Required mapping: {transformed.missing.join(", ")}</p>}
+        {!!transformed.transformedSample?.length && <div className="overflow-x-auto"><table className="w-full text-left text-xs"><thead><tr>{["VIN", "Stock", "Year", "Make", "Model", "Price"].map(label => <th key={label} className="border-b p-2">{label}</th>)}</tr></thead><tbody>{transformed.transformedSample.map(row => <tr key={row.row_number}>{[row.data.vin, row.data.stock_number, row.data.year, row.data.make, row.data.model, row.data.price].map((value, index) => <td key={index} className="border-b p-2">{value ?? "—"}</td>)}</tr>)}</tbody></table></div>}
+        {!!transformed.errors?.length && <ul className="text-xs text-destructive">{transformed.errors.slice(0, 10).map((error, index) => <li key={index}>Row {error.row}: {error.field} · {error.message}</li>)}</ul>}
+        <p className="text-xs text-muted-foreground">After changing a mapping, use Fetch & preview mapping to refresh these results. Save configuration to retain the mapping.</p>
+      </div>}
       <div className="mt-4 flex justify-end"><Button onClick={() => void save()} disabled={busy}>{busy ? "Saving…" : "Save configuration"}</Button></div>
     </section>
   );

@@ -1,0 +1,38 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+const mocks = vi.hoisted(() => ({ test: vi.fn(), secret: vi.fn() }));
+vi.mock("@tanstack/react-start", () => ({ useServerFn: (fn: unknown) => fn }));
+vi.mock("@/lib/feeds/sftp-preview.functions", () => ({ testSftpConnection: mocks.test }));
+vi.mock("@/lib/feeds/feeds.functions", () => ({ saveFeedSecret: mocks.secret }));
+vi.mock("@/integrations/supabase/client", () => ({ supabase: { from: () => {
+  const chain = { select: () => chain, eq: () => chain, order: () => chain, limit: () => chain, maybeSingle: async () => ({ data: {
+    id: "11111111-1111-4111-8111-111111111111", name: "Sherman", status: "draft", sftp_config: {}, mapping: {}, import_mode: "upsert", schedule_minutes: 1440,
+  } }) }; return chain;
+} } }));
+import { SftpFeedSetup } from "./SftpFeedSetup";
+const dealershipId = "22222222-2222-4222-8222-222222222222";
+async function openTest() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(<QueryClientProvider client={client}><SftpFeedSetup dealershipId={dealershipId} /></QueryClientProvider>);
+  await screen.findByDisplayValue("Sherman");
+  fireEvent.mouseDown(screen.getByRole("tab", { name: /^Test$/ }), { button: 0, ctrlKey: false });
+  return screen.findByRole("button", { name: "Test connection & fetch" });
+}
+afterEach(() => { cleanup(); vi.clearAllMocks(); });
+describe("saved SFTP test button", () => {
+  it("fetches through the server with the saved source and selected dealership without an upload", async () => {
+    mocks.test.mockResolvedValue({ ok: true, fileName: "sherman.csv", bytes: 35, modifiedAt: 1000, totalRows: 1, headers: ["VIN", "Stock"], suggested: { vin: "VIN", stock_number: "Stock" } });
+    fireEvent.click(await openTest());
+    await waitFor(() => expect(mocks.test).toHaveBeenCalledWith({ data: { sourceId: "11111111-1111-4111-8111-111111111111", dealershipId } }));
+    await screen.findByText(/Connected. Fetched sherman.csv/);
+    expect(mocks.secret).not.toHaveBeenCalled();
+  });
+  it("shows missing hosting without claiming it connected and allows a retry", async () => {
+    mocks.test.mockResolvedValue({ ok: false, error: "SFTP connection service is not configured." });
+    fireEvent.click(await openTest());
+    await screen.findByText("SFTP connection service is not configured.");
+    expect(screen.queryByText(/Connected. Fetched/)).toBeNull();
+    expect(screen.getByRole("button", { name: "Test connection & fetch" })).toBeEnabled();
+  });
+});
