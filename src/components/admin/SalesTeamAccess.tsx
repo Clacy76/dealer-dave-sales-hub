@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/lib/auth";
 import { ADMIN_NAV } from "@/lib/admin/admin-access";
+import { salesAccountLink, SALES_LOGIN_URL } from "@/lib/sales/login";
 
 /** Platform admins grant/change/revoke DealerIQ Sales (internal) access. RPCs re-check platform admin + two-step and audit. */
 export function SalesTeamAccess() {
@@ -49,10 +50,10 @@ export function SalesTeamAccess() {
 }
 
 function NoticePanel({ notice, onClose }: { notice: { kind: "no_account" | "unverified_account"; email: string }; onClose: () => void }) {
-  const link = `${window.location.origin}/auth?mode=signup&email=${encodeURIComponent(notice.email)}&next=${encodeURIComponent("/sales")}`;
+  const link = salesAccountLink(notice.email);
   return <section role="status" className="mb-6 rounded-lg border border-warning bg-warning/10 p-4 text-sm">
     <h2 className="mb-1 font-semibold">{notice.kind === "unverified_account" ? `${notice.email} has an account but hasn't verified the email yet` : `No account exists for ${notice.email} yet`}</h2>
-    <p className="mb-2">No access was granted. {notice.kind === "unverified_account" ? "Ask them to open the confirmation email DealerIQ already sent (check spam), or sign in at the link below to get a new one." : "Send them this sign-up link yourself. Nothing is emailed from this page."}</p>
+    <p className="mb-2">No access was granted. {notice.kind === "unverified_account" ? "Ask them to confirm their email or use Resend account confirmation at the link below. An expired confirmation can be replaced there." : "Share this account-creation link yourself. Nothing is emailed from this page."}</p>
     <ol className="mb-3 list-decimal pl-5"><li>They create an account with exactly this email and confirm it from their inbox.</li><li>Come back here and click Grant access again.</li><li>They open Sales CRM; they'll only see their own leads as a rep.</li></ol>
     <div className="flex flex-wrap gap-2"><Input readOnly value={link} aria-label="Sign-up link" className="max-w-md" onFocus={(e) => e.currentTarget.select()} />
       <Button type="button" variant="outline" onClick={() => { void navigator.clipboard.writeText(link).then(() => toast.success("Link copied")); }}>Copy sign-up link</Button>
@@ -99,6 +100,7 @@ function FindAndApprove({ onChanged }: { onChanged: () => void }) {
     <Button size="sm" variant="outline" disabled={busy === id} onClick={() => approve(id, label, "manager")}>Approve as Manager</Button></span>;
   return <>
     <section className="mb-6 rounded-lg border bg-card p-4"><h2 className="mb-1 font-semibold">Pending &amp; pre-approved</h2>
+      <p className="mb-2 text-sm">Sales Team Login: <a className="text-primary underline" href={SALES_LOGIN_URL}>{SALES_LOGIN_URL}</a>. No invitation email is sent by Add person; copy the first-time link below to share it.</p>
       <p className="mb-2 text-xs text-muted-foreground">People you add or give a card are approved as Sales reps right away. If they have no login yet they wait here as Pre-approved and connect automatically when they sign in with that exact email. Self-requests wait for your Approve.</p>
       {pending.isPending ? <p role="status" className="text-sm text-muted-foreground">Loading…</p> : pending.isError ? <p role="alert" className="text-sm text-destructive">{(pending.error as Error).message}</p>
         : pending.data.length === 0 ? <p className="text-sm text-muted-foreground">Nobody is pending.</p>
@@ -106,6 +108,7 @@ function FindAndApprove({ onChanged }: { onChanged: () => void }) {
           <span className="min-w-0"><b>{label}</b> · {p.email}{p.status === "preapproved" && <span className="ml-1 rounded bg-primary/15 px-1.5 text-xs font-semibold text-primary">Pre-approved</span>}{p.card_name && <span className="ml-1 rounded bg-muted px-1.5 text-xs">Card: {p.card_name}</span>}
             <span className={`block text-xs ${ready ? "text-muted-foreground" : "text-amber-600"}`}>{ready ? "Login found and confirmed" : p.account === "unconfirmed" ? "Signed up but hasn't confirmed this email yet" : "No login with this email yet — approve after they sign up with it"}{p.note ? ` · “${p.note}”` : ""}</span></span>
           <span className="flex flex-wrap gap-1">
+            <Button size="sm" variant="outline" onClick={() => { void navigator.clipboard.writeText(salesAccountLink(p.email, !ready)).then(() => toast.success("Sales login link copied — no email sent.")); }}>Copy {ready ? "Sales login" : "first-time login"} link</Button>
             <Button size="sm" disabled={!ready || busy === p.id} onClick={() => approveReq(p.id, label, "rep")}>Approve Sales Rep</Button>
             <Button size="sm" variant="outline" disabled={!ready || busy === p.id} onClick={() => approveReq(p.id, label, "manager")}>Approve as Manager</Button>
             {p.card_user && <Button size="sm" variant="ghost" disabled={busy === p.id} onClick={() => fixEmail(p.card_user!, label, p.email)}>Change login email</Button>}

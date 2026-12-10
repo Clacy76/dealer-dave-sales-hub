@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useDashboardPath } from "@/lib/use-dashboard-path";
 import { safeDashboardNext } from "@/lib/dashboard-navigation";
+import { isSalesNext, resetRedirect } from "@/lib/sales/login";
 
 const searchSchema = z.object({ next: z.string().optional(), email: z.string().max(255).optional(), mode: z.enum(["signin", "signup"]).optional() });
 
@@ -34,10 +35,11 @@ export const Route = createFileRoute("/auth")({
   component: AuthPage,
 });
 
-const safeNext = (n?: string) => (n && n.startsWith("/") && !n.startsWith("//") ? n : "/app");
+const safeNext = (n?: string) => safeDashboardNext(n) ?? "/app";
 
-function AuthPage() {
+export function AuthPage() {
   const { next, email: invitedEmail, mode: initialMode } = Route.useSearch();
+  const salesLogin = isSalesNext(next);
   const { user } = useAuth();
   const navigate = useNavigate();
   const qc = useQueryClient();
@@ -52,6 +54,8 @@ function AuthPage() {
 
   useEffect(() => {
     if (!user) { setClaimReady(false); return; }
+    // Sales provisioning belongs to SalesShell, not dealership onboarding.
+    if (salesLogin) { setClaimReady(true); return; }
     let current = true;
     setClaimReady(false);
     void (async () => {
@@ -68,13 +72,15 @@ function AuthPage() {
       } finally { if (current) setClaimReady(true); }
     })();
     return () => { current = false; };
-  }, [user, qc]);
+  }, [user, qc, salesLogin]);
 
   useEffect(() => {
-    if (!user || !claimReady || !dashboard.ready) return;
+    if (!user || !claimReady) return;
     const stored = sessionStorage.getItem("diq-next");
+    const target = safeDashboardNext(next) ?? safeDashboardNext(stored ?? undefined);
+    if (!target && !dashboard.ready) return;
     sessionStorage.removeItem("diq-next");
-    navigate({ to: safeDashboardNext(next) ?? safeDashboardNext(stored ?? undefined) ?? dashboard.path, replace: true });
+    navigate({ to: target ?? dashboard.path, replace: true });
   }, [user, claimReady, next, navigate, dashboard.ready, dashboard.path]);
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
@@ -87,7 +93,7 @@ function AuthPage() {
       const { error } = await supabase.auth.signUp({
         email,
         password,
-        options: { emailRedirectTo: window.location.origin + safeNext(next), data: { full_name: String(f.get("name") ?? "") } },
+        options: { emailRedirectTo: `${window.location.origin}/auth?next=${encodeURIComponent(safeNext(next))}`, data: { full_name: String(f.get("name") ?? "") } },
       });
       if (error) toast.error(/already registered/i.test(error.message) ? "That email already has an account. Sign in instead." : error.message);
       else setSent(true);
@@ -127,7 +133,7 @@ function AuthPage() {
     const input = document.getElementById("email") as HTMLInputElement | null;
     const email = input?.value.trim() ?? "";
     if (!email) { toast.error("Enter your email first."); return; }
-    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/reset-password` });
+    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: resetRedirect(window.location.origin, next) });
     if (error) toast.error(error.message);
     else toast.success("If that account exists, a reset link is on its way.");
   }
@@ -136,6 +142,14 @@ function AuthPage() {
     if (next) sessionStorage.setItem("diq-next", safeNext(next));
     const r = await lovable.auth.signInWithOAuth("google", { redirect_uri: window.location.origin + "/auth" });
     if (r.error) toast.error("Google sign-in failed. Please try again.");
+  }
+
+  async function resendConfirmation() {
+    if (!invitedEmail) { toast.error("Enter your email and create your account first, or use Forgot password for an existing account."); return; }
+    setBusy(true);
+    const { error } = await supabase.auth.resend({ type: "signup", email: invitedEmail, options: { emailRedirectTo: `${window.location.origin}/auth?next=${encodeURIComponent(safeNext(next))}` } });
+    setBusy(false);
+    if (error) toast.error(error.message); else toast.success("If confirmation is pending, a new confirmation email is on its way.");
   }
 
   return (
@@ -149,14 +163,16 @@ function AuthPage() {
           {sent ? (
             <div role="status">
               <h1 className="text-2xl font-bold">Check your email</h1>
-              <p className="mt-2 text-muted-foreground">We sent a confirmation link. Open it to finish creating your account.</p>
+              <p className="mt-2 text-muted-foreground">Open the confirmation email, then return to this sign-in page. {salesLogin && "Use the exact email your DealerIQ administrator approved; creating an account alone does not grant Sales CRM access."}</p>
+              <Button variant="outline" className="mt-4" onClick={() => { setSent(false); setMode("signin"); }}>Back to sign in</Button>
             </div>
           ) : (
             <>
               <BrandLogo plate className="mb-6 md:hidden" />
-              <h1 className="text-2xl font-bold">{codeMode ? "Sign in with an email code" : mode === "signin" ? "Sign in" : "Create your account"}</h1>
-              <p className="mt-1 text-sm text-muted-foreground">Dealership staff and consultants.</p>
-              {mode === "signin" && !codeMode && (
+              <h1 className="text-2xl font-bold">{salesLogin ? mode === "signin" ? "Sales Team Login" : "Create your Sales login" : codeMode ? "Sign in with an email code" : mode === "signin" ? "Sign in" : "Create your account"}</h1>
+              <p className="mt-1 text-sm text-muted-foreground">{salesLogin ? "DealerIQ’s internal sales team — no dealership setup required." : "Dealership staff and consultants."}</p>
+              {salesLogin && <p className="mt-3 text-sm text-muted-foreground">First time? Use the exact email your administrator invited or pre-approved. Create and confirm your account, then sign in here. Account creation alone never grants CRM access.</p>}
+              {mode === "signin" && !codeMode && !salesLogin && (
                 <>
                   <Button variant="outline" className="mt-6 w-full" onClick={google} type="button">Continue with Google</Button>
                   <div className="my-5 flex items-center gap-3 text-xs text-muted-foreground"><span className="h-px flex-1 bg-border" /> or <span className="h-px flex-1 bg-border" /></div>
@@ -178,10 +194,11 @@ function AuthPage() {
                   <Button type="submit" className="w-full" disabled={busy}>{busy ? "Please wait…" : mode === "signin" ? "Sign in" : "Create account"}</Button>
                 </form>
               )}
-              {mode === "signin" && <Button type="button" variant="ghost" className="mt-3 w-full" onClick={() => { setCodeMode(!codeMode); setCode(""); }}>{codeMode ? "Use password or Google instead" : "Use an email code"}</Button>}
+              {mode === "signin" && !salesLogin && <Button type="button" variant="ghost" className="mt-3 w-full" onClick={() => { setCodeMode(!codeMode); setCode(""); }}>{codeMode ? "Use password or Google instead" : "Use an email code"}</Button>}
               <details className="mt-6 border-t border-border pt-4 text-sm"><summary className="cursor-pointer font-semibold">Install the DealerIQ staff app</summary><div className="mt-3"><InstallAppButton label="Install DealerIQ" /></div></details>
-              {mode === "signin" && !codeMode && <button type="button" className="mt-4 block text-sm text-muted-foreground hover:underline" onClick={forgot}>Forgot password?</button>}
-              <button type="button" className="mt-4 text-sm text-primary hover:underline" onClick={() => { setMode(mode === "signin" ? "signup" : "signin"); setCodeMode(false); }}>{mode === "signin" ? "New to DealerIQ? Create an account" : "Already have an account? Sign in"}</button>
+              {mode === "signin" && !codeMode && <Button type="button" variant="link" className="mt-4 block px-0" onClick={forgot}>Forgot password?</Button>}
+              <Button type="button" variant="link" className="mt-2 block px-0" onClick={() => { setMode(mode === "signin" ? "signup" : "signin"); setCodeMode(false); }}>{mode === "signin" ? salesLogin ? "First time? Create your login" : "New to DealerIQ? Create an account" : "Already have an account? Sign in"}</Button>
+              {invitedEmail && <Button type="button" variant="link" disabled={busy} className="px-0" onClick={() => void resendConfirmation()}>Resend account confirmation</Button>}
             </>
           )}
         </div>

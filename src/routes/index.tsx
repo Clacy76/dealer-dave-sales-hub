@@ -25,7 +25,7 @@ function Index() {
     <div className="min-h-screen bg-background text-foreground">
       <header className="mx-auto flex max-w-6xl items-center justify-between px-6 py-6">
         <BrandLogo plate className="[&_img]:h-5 sm:[&_img]:h-8" />
-        <div className="flex gap-2"><Button asChild variant="outline"><Link to="/manuals" search={{}}>Tools &amp; Manuals</Link></Button><Button asChild variant="default">
+        <div className="flex flex-wrap justify-end gap-2"><Button asChild variant="outline"><Link to="/auth" search={{ next: "/sales" }}>Sales Team Login</Link></Button><Button asChild variant="outline"><Link to="/manuals" search={{}}>Tools &amp; Manuals</Link></Button><Button asChild variant="default">
           <Link to={user ? "/app" : "/auth"}>{user ? "Open workspace" : "Sign in"}</Link>
         </Button></div>
       </header>

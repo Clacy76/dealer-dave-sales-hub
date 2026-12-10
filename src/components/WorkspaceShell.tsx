@@ -11,6 +11,7 @@ import showroom from "@/assets/showroom-hero-blue.jpg";
 import canvasShowroom from "@/assets/dashboard-showroom-watermark.jpg";
 import { useAuth } from "@/lib/auth";
 import { workspaceKey } from "@/lib/dashboard-navigation";
+import { isSalesNext } from "@/lib/sales/login";
 import { ACADEMY_LAUNCH_URL } from "@/lib/academy/launch";
 
 const ICONS: Record<string, typeof Gauge> = { "AI Team": UsersRound, "My Day": Gauge, Overview: LayoutDashboard, Dashboard: LayoutDashboard, Leads: Users, Conversations: MessagesSquare, "Deal Desk": Calculator, "Trade-Ins": Camera, Deals: Calculator, Inventory: Car, "Inventory & Print": Printer, Print: Printer, "My Card & Profile": IdCard, Academy: GraduationCap, Settings, Team: UsersRound, Integrations: Plug, Lenders: Landmark, Marketing: Megaphone, "HarborShield 360": ShieldCheck, Finance: Landmark, "Alert Routing": BellRing };
@@ -35,7 +36,7 @@ export function WorkspaceShell({ title, subtitle, nav, children }: { title: stri
     await queryClient.cancelQueries();
     queryClient.clear();
     const { error } = await supabase.auth.signOut();
-    if (!error) await navigate({ to: "/auth", replace: true });
+    if (!error) await navigate({ to: "/auth", search: isSalesNext(pathname) ? { next: "/sales" } : {}, replace: true });
   }
   const home = nav.find((n) => n.label === "Dashboard")?.to ?? nav[0]?.to ?? "/dashboard";
   const photoCanvas = pathname.replace(/\/$/, "") === home.replace(/\/$/, "") && /^\/(?:c|d)\/[0-9a-f-]{36}\/?$/.test(pathname);
