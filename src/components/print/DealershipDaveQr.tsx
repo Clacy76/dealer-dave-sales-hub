@@ -1,7 +1,7 @@
 import {assistantDisplayName} from '@/lib/assistant-brand';
 import {useEffect,useState} from 'react';import {useQuery,useQueryClient} from '@tanstack/react-query';import {Copy,Download,Printer,QrCode,Save,ExternalLink} from 'lucide-react';import {toast} from 'sonner';
 import {supabase} from '@/integrations/supabase/client';import type {Database,Json} from '@/integrations/supabase/types';import {useWorkspace} from '@/lib/use-workspace';import {Button} from '@/components/ui/button';import {Input} from '@/components/ui/input';
-import {SIGN_SIZES,clayCooleyTabletopDesign,clayCooleyWelcomeDeskDesign,RICHARDSON_SIGNAGE_DEALER,signErrors,signPermissions,signPdf,type SignDesign,type SignSize} from '@/lib/print/signage';import {renderSign} from '@/lib/print/signage-render';import {downloadBlob,qrPng} from '@/lib/print/render';
+import {SIGN_SIZES,clayCooleyTabletopDesign,clayCooleyWelcomeDeskDesign,clayCooleySignText,RICHARDSON_SIGNAGE_DEALER,signErrors,signPermissions,signPdf,type SignDesign,type SignSize} from '@/lib/print/signage';import {renderSign} from '@/lib/print/signage-render';import {downloadBlob,qrPng} from '@/lib/print/render';
 import {DEALER_QR_KINDS,PRODUCTION_ORIGIN,dealerQrDesign,dealerQrUrl,printableOrigin,type DealerQrKind} from '@/lib/print/dealer-qr';import clayCooleyRoundel from '@/assets/signage/clay-cooley-volkswagen-roundel-clean.png.asset.json';
 type Sign=Database['public']['Tables']['signage_signs']['Row'];
 /** One-place generator for a dealership-wide (no vehicle, no salesperson) Dave QR, built on the existing signage tables/RPCs. */
@@ -14,7 +14,7 @@ export function DealershipDaveQr({dealer}:{dealer:string}){
  const d=q.data;const sign:Sign|undefined=d?.signs.find(s=>s.name===DEALER_QR_KINDS[kind].name);
  const confirmedOrigin=d?.settings?.origin_confirmed?printableOrigin(d.settings.stable_origin):null;
  const live=Boolean(sign?.active&&d?.dest&&sign.destination_id===d.dest.id&&d?.cfg?.enabled);const link=live&&confirmedOrigin&&sign?dealerQrUrl(confirmedOrigin,sign.token):'';
- useEffect(()=>{if(!d)return;setDesign(sign?(sign.config as unknown as SignDesign):dealer===RICHARDSON_SIGNAGE_DEALER?clayCooleyTabletopDesign('Clay Cooley Volkswagen of Richardson',clayCooleyRoundel.url):dealerQrDesign(kind,dealership?.name??'',d.assistant));},[d,sign?.id,sign?.version,kind,dealership?.name,dealer]);// eslint-disable-line react-hooks/exhaustive-deps
+ useEffect(()=>{if(!d)return;setDesign(sign?clayCooleySignText(sign.config as unknown as SignDesign):dealer===RICHARDSON_SIGNAGE_DEALER?clayCooleyTabletopDesign('Clay Cooley Volkswagen of Richardson',clayCooleyRoundel.url):dealerQrDesign(kind,dealership?.name??'',d.assistant));},[d,sign?.id,sign?.version,kind,dealership?.name,dealer]);// eslint-disable-line react-hooks/exhaustive-deps
  useEffect(()=>{if(d?.settings?.stable_origin)setOrigin(d.settings.stable_origin);},[d?.settings?.stable_origin]);
  useEffect(()=>{if(!design)return;let on=true;renderSign(design,link||'https://synthetic.invalid/TEST/general',!link).then(c=>{if(on)setPreview(c.toDataURL());}).catch(()=>{if(on)setPreview('');});return()=>{on=false;};},[design,link]);
  const errors=design?signErrors(design):[];const dirty=Boolean(sign&&design&&JSON.stringify(sign.config)!==JSON.stringify(design));

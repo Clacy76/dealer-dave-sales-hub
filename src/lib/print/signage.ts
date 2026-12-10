@@ -8,8 +8,20 @@ export const SIGN_SIZES = {
 export type SignSize = keyof typeof SIGN_SIZES;
 export type SignDesign = { size: SignSize; dealer: string; headline: string; cta: string; accent: 'blue'|'green'|'red'|'graphite'; background: string; logo: string; qrX: number; qrY: number; qrSize: number; layout?: 'clay-cooley-tabletop'|'clay-cooley-welcome-desk'; brandLogo?: string };
 export const RICHARDSON_SIGNAGE_DEALER = '9a8a1f4c-9214-4462-a0f4-74ce194f03f6';
-export const CLAY_COOLEY_TABLETOP_NAME = 'Clay Cooley D.A.I.V.E. tabletop';
+export const CLAY_COOLEY_TABLETOP_NAME = 'Clay Cooley D.A.V.E. tabletop';
 export const CLAY_COOLEY_WELCOME_DESK_NAME = 'Clay Cooley welcome desk';
+/** The owner's supplied Richardson artwork spells the assistant name without the "I"; reproduce it exactly. */
+export const CLAY_COOLEY_ASSISTANT_NAME = 'D.A.V.E.';
+export const CLAY_COOLEY_TABLETOP_PROMPT = 'Ask D.A.V.E. about vehicles,\nfeatures and test drives.';
+export const CLAY_COOLEY_TABLETOP_EXPLANATION = 'Dealership Automotive\nVirtual Expert';
+export const CLAY_COOLEY_TABLETOP_CTA_LINES = 'SCAN TO\nTALK TO\nD.A.V.E.';
+export const CLAY_COOLEY_WELCOME_HEADLINE = 'Meet D.A.V.E.';
+/** Keep the owner-supplied Richardson spelling in saved designs and the editor: these layouts never show the "I". */
+export function clayCooleySignText(s:SignDesign):SignDesign{
+ if(!s.layout?.startsWith('clay-cooley-'))return s;
+ const fix=(t:string)=>t.replace(/D\.A\.I\.V\.E\./g,CLAY_COOLEY_ASSISTANT_NAME);
+ return {...s,dealer:fix(s.dealer),headline:fix(s.headline),cta:fix(s.cta)};
+}
 export const SIGN_PRESETS = [
   { name: 'Showroom welcome', headline: 'Welcome to our showroom', cta: 'Scan to connect with our team', kind: 'dave' },
   { name: 'Window inventory', headline: 'Find your next vehicle', cta: 'Scan to explore our inventory', kind: 'inventory' },
@@ -24,7 +36,7 @@ export function signPreset(index=0, dealer='Your dealership'): SignDesign {
 }
 /** Owner-supplied Richardson reference, rendered with the sign's real QR instead of its pictured sample. */
 export function clayCooleyTabletopDesign(dealer='Clay Cooley Volkswagen of Richardson',brandLogo=''):SignDesign{
- return {size:'letter',dealer,headline:'Waiting on your car?',cta:'Scan to talk to D.A.I.V.E.',accent:'blue',background:'',logo:'',brandLogo,layout:'clay-cooley-tabletop',qrX:18,qrY:62,qrSize:21};
+ return {size:'letter',dealer,headline:'Waiting on your car?',cta:'Scan to talk to D.A.V.E.',accent:'blue',background:'',logo:'',brandLogo,layout:'clay-cooley-tabletop',qrX:18,qrY:62,qrSize:21};
 }
 /** Second owner-supplied Richardson reference: welcome message and centered live QR. */
 export function clayCooleyWelcomeDeskDesign(dealer='Clay Cooley Volkswagen of Richardson',brandLogo=''):SignDesign{
@@ -35,8 +47,8 @@ export function signTemplates(dealerId:string,dealer='Your dealership',tabletopL
  const standard=SIGN_PRESETS.map((p,index)=>({...p,design:signPreset(index,dealer)}));
  if(dealerId!==RICHARDSON_SIGNAGE_DEALER)return standard;
  return [
-  {name:CLAY_COOLEY_TABLETOP_NAME,headline:'Waiting on your car?',cta:'Letter · dealership-wide D.A.I.V.E. QR',kind:'dave',design:clayCooleyTabletopDesign('Clay Cooley Volkswagen of Richardson',tabletopLogo)},
-  {name:CLAY_COOLEY_WELCOME_DESK_NAME,headline:'Welcome to',cta:'Letter · centered QR · D.A.I.V.E. welcome',kind:'dave',design:clayCooleyWelcomeDeskDesign('Clay Cooley Volkswagen of Richardson',tabletopLogo)},
+  {name:CLAY_COOLEY_TABLETOP_NAME,headline:'Waiting on your car?',cta:'Letter · dealership-wide D.A.V.E. QR',kind:'dave',design:clayCooleyTabletopDesign('Clay Cooley Volkswagen of Richardson',tabletopLogo)},
+  {name:CLAY_COOLEY_WELCOME_DESK_NAME,headline:'Welcome to',cta:'Letter · centered QR · D.A.V.E. welcome',kind:'dave',design:clayCooleyWelcomeDeskDesign('Clay Cooley Volkswagen of Richardson',tabletopLogo)},
   ...standard,
  ];
 }
