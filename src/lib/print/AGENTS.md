@@ -14,3 +14,4 @@
 
 - HiLine showcase art is an exact-tenant preset variant with an approved cropped logo; other stores and immutable past snapshots keep their original art and every output keeps verified vehicle destinations.
 - Sticker template list shows each distinct design once (no near-duplicate versions); tweaks update that design, and past saved versions stay in Design studio, because the owner wants both nothing removed and no clutter.
+- Native /v/{token} printing is allowlisted per dealer in both `print_native_dealer` (DB) and `NATIVE_PRINT_DEALERS` (model.ts); Richardson (CSV-fed) prints all available cars, HiLine still requires customer display (`print_native_requires_public`).

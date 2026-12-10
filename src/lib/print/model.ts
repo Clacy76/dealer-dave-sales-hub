@@ -2,6 +2,8 @@ export type Template = { stickerStyle?:'hiline-showcase'; builtIn?:'vehicle-qr-v
 export type Layout = { rows:number; columns:number; marginX:number; marginY:number; gapX:number; gapY:number; start:number; productId?:string; offsetX?:number; offsetY?:number; scale?:number };
 export type PrintItem = { id:string; title:string; destination:string; msrp?:number|null|undefined; addendum?:unknown; photo_data?:string|undefined; photo_path?:string|null|undefined; photo_url?:string|undefined; dealer_name?:string|null|undefined; price?:number|null; stock_number?:string|null; vin?:string|null; mileage?:number|null; exterior_color?:string|null; updated_at?:string; [key:string]:unknown };
 export type Snapshot = { template:Template; template_name:string; template_version:number; items:PrintItem[]; layout:Layout };
+/** Dealers whose stickers use DealerIQ's permanent /v/{token} QR (mirrors print_native_dealer in the database). */
+export const NATIVE_PRINT_DEALERS:readonly string[]=['18e41ad9-fe06-407b-9533-d02c7c1830b9','9a8a1f4c-9214-4462-a0f4-74ce194f03f6'];
 export type Connection = { allowed_origin:string; path_pattern:string; external_dealer_id:string };
 export const defaultLayout:Layout={rows:3,columns:2,marginX:12.7,marginY:12.7,gapX:3,gapY:3,start:1};
 export function preset(kind:Template['kind']):Template {
@@ -14,7 +16,7 @@ export function safeOrigin(origin:string):boolean {
 }
 export function mappedTarget(c:Connection,id:string,url:string):boolean {
  if(!safeOrigin(c.allowed_origin)||!/^[a-zA-Z0-9_-]{1,120}$/.test(id)||!/^[a-zA-Z0-9_-]{1,120}$/.test(c.external_dealer_id))return false;
- const native=c.allowed_origin==='https://newlook.dealeriq.co'&&c.external_dealer_id==='18e41ad9-fe06-407b-9533-d02c7c1830b9'&&c.path_pattern==='/v/{vehicle_id}'&&/^[a-z0-9]{8,32}$/.test(id);
+ const native=c.allowed_origin==='https://newlook.dealeriq.co'&&NATIVE_PRINT_DEALERS.includes(c.external_dealer_id)&&c.path_pattern==='/v/{vehicle_id}'&&/^[a-z0-9]{8,32}$/.test(id);
  if(!native&&(!c.path_pattern.startsWith('/')||!c.path_pattern.includes('{dealer_id}')||!c.path_pattern.includes('{vehicle_id}')))return false;
  if(/[\s\\?#@]/.test(url)||/%(2f|5c|2e|00)/i.test(url)||/(^|\/)\.\.?($|\/)/.test(url))return false;
  const expected=c.allowed_origin+c.path_pattern.replaceAll('{dealer_id}',c.external_dealer_id).replaceAll('{vehicle_id}',id);

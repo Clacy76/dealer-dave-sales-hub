@@ -7156,6 +7156,8 @@ export type Database = {
         Args: { _dealer: string; _external_id: string; _url: string }
         Returns: boolean
       }
+      print_native_dealer: { Args: { _d: string }; Returns: boolean }
+      print_native_requires_public: { Args: { _d: string }; Returns: boolean }
       print_url_safe: {
         Args: { _origin: string; _url: string }
         Returns: boolean

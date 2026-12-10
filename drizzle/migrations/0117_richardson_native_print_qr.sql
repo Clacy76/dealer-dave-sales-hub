@@ -1,0 +1,30 @@
+CREATE OR REPLACE FUNCTION public.print_native_dealer(_d uuid) RETURNS boolean LANGUAGE sql IMMUTABLE SET search_path=public AS $$ SELECT _d IN ('18e41ad9-fe06-407b-9533-d02c7c1830b9'::uuid,'9a8a1f4c-9214-4462-a0f4-74ce194f03f6'::uuid) $$;
+CREATE OR REPLACE FUNCTION public.print_native_requires_public(_d uuid) RETURNS boolean LANGUAGE sql IMMUTABLE SET search_path=public AS $$ SELECT _d='18e41ad9-fe06-407b-9533-d02c7c1830b9'::uuid $$;
+
+CREATE OR REPLACE FUNCTION public.print_connection_guard() RETURNS trigger LANGUAGE plpgsql SET search_path TO 'public' AS $function$ BEGIN
+ IF public.print_native_dealer(NEW.dealership_id) AND NEW.external_dealer_id=NEW.dealership_id::text AND NEW.allowed_origin='https://newlook.dealeriq.co' AND NEW.path_pattern='/v/{vehicle_id}' AND trim(NEW.provenance)<>'' AND NEW.general_url IS NULL THEN
+  NEW.updated_by=coalesce(auth.uid(),NEW.updated_by); NEW.updated_at=now(); RETURN NEW;
+ END IF;
+ IF NOT public.print_url_safe(NEW.allowed_origin || '/check',NEW.allowed_origin) OR NEW.external_dealer_id !~ '^[a-zA-Z0-9_-]{1,120}$' OR NEW.path_pattern !~ '^/[^?#[:space:]\\]*$' OR position('{dealer_id}' in NEW.path_pattern)=0 OR position('{vehicle_id}' in NEW.path_pattern)=0 OR NEW.provenance='' THEN RAISE EXCEPTION 'HTTPS origin, exact dealer/vehicle path pattern and provenance required'; END IF;
+ IF NEW.general_url IS NOT NULL AND (NOT public.print_url_safe(NEW.general_url,NEW.allowed_origin) OR position('/' || NEW.external_dealer_id || '/' in NEW.general_url)=0) THEN RAISE EXCEPTION 'General Dave link must have configured dealer path segment'; END IF;
+ NEW.updated_by=auth.uid(); NEW.updated_at=now(); RETURN NEW; END $function$;
+
+CREATE OR REPLACE FUNCTION public.print_mapping_safe(_dealer uuid, _external_id text, _url text) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $function$
+ SELECT EXISTS(SELECT 1 FROM public.print_connections c WHERE c.dealership_id=_dealer AND _external_id ~ '^[a-zA-Z0-9_-]{1,120}$' AND public.print_url_safe(_url,c.allowed_origin) AND _url=c.allowed_origin || replace(replace(c.path_pattern,'{dealer_id}',c.external_dealer_id),'{vehicle_id}',_external_id)
+ AND CASE WHEN c.path_pattern='/v/{vehicle_id}' THEN public.print_native_dealer(c.dealership_id) AND c.external_dealer_id=c.dealership_id::text AND c.allowed_origin='https://newlook.dealeriq.co' AND EXISTS(SELECT 1 FROM public.vehicles v JOIN public.dealerships de ON de.id=v.dealership_id WHERE v.dealership_id=_dealer AND v.public_token=_external_id AND v.public_token ~ '^[a-z0-9]{8,32}$' AND (v.public_visible OR NOT public.print_native_requires_public(_dealer)) AND v.status='available' AND de.deleted_at IS NULL) ELSE position('{dealer_id}' in c.path_pattern)>0 AND position('{vehicle_id}' in c.path_pattern)>0 END); $function$;
+
+CREATE OR REPLACE FUNCTION public.print_native_destination_guard() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $function$ BEGIN
+ IF EXISTS(SELECT 1 FROM public.print_connections c WHERE c.dealership_id=NEW.dealership_id AND c.path_pattern='/v/{vehicle_id}') THEN
+  IF NOT EXISTS(SELECT 1 FROM public.vehicles v JOIN public.dealerships de ON de.id=v.dealership_id WHERE v.id=NEW.vehicle_id AND v.dealership_id=NEW.dealership_id AND v.public_token=NEW.external_vehicle_id AND (v.public_visible OR NOT public.print_native_requires_public(NEW.dealership_id)) AND v.status='available' AND de.deleted_at IS NULL AND NEW.external_dealer_id=NEW.dealership_id::text AND NEW.destination_url='https://newlook.dealeriq.co/v/' || v.public_token AND public.print_mapping_safe(NEW.dealership_id,NEW.external_vehicle_id,NEW.destination_url)) THEN RAISE EXCEPTION 'Native destination requires this exact active vehicle and canonical host'; END IF;
+ END IF; RETURN NEW; END $function$;
+
+CREATE OR REPLACE FUNCTION public.hiline_auto_native_qr() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $function$ BEGIN IF public.print_native_dealer(NEW.dealership_id) AND NEW.status='available' AND (NEW.public_visible OR NOT public.print_native_requires_public(NEW.dealership_id)) AND NEW.public_token ~ '^[a-z0-9]{8,32}$' AND public.print_mapping_safe(NEW.dealership_id,NEW.public_token,'https://newlook.dealeriq.co/v/' || NEW.public_token) THEN INSERT INTO public.vehicle_destinations(vehicle_id,dealership_id,external_dealer_id,external_vehicle_id,original_url,destination_url,status,verified_at,provenance,verified_by) VALUES(NEW.id,NEW.dealership_id,NEW.dealership_id::text,NEW.public_token,'https://newlook.dealeriq.co/v/' || NEW.public_token,'https://newlook.dealeriq.co/v/' || NEW.public_token,'verified',now(),'Owner-authorized automatic native DealerIQ QR; exact stored permanent token and canonical tenant contract',auth.uid()) ON CONFLICT DO NOTHING; END IF; RETURN NEW; END $function$;
+
+INSERT INTO public.print_connections(dealership_id,external_dealer_id,allowed_origin,path_pattern,provenance,updated_by)
+VALUES('9a8a1f4c-9214-4462-a0f4-74ce194f03f6','9a8a1f4c-9214-4462-a0f4-74ce194f03f6','https://newlook.dealeriq.co','/v/{vehicle_id}','Curtis authorized Richardson native permanent-token sticker printing Dec 10 2026 while inventory arrives by CSV','4a508e6d-3ed0-4925-aeb5-a5e884668d4f')
+ON CONFLICT DO NOTHING;
+
+INSERT INTO public.vehicle_destinations(vehicle_id,dealership_id,external_dealer_id,external_vehicle_id,original_url,destination_url,status,verified_at,provenance)
+SELECT v.id,v.dealership_id,v.dealership_id::text,v.public_token,'https://newlook.dealeriq.co/v/'||v.public_token,'https://newlook.dealeriq.co/v/'||v.public_token,'verified',now(),'Owner-authorized native DealerIQ QR backfill; exact stored permanent token'
+FROM public.vehicles v WHERE v.dealership_id='9a8a1f4c-9214-4462-a0f4-74ce194f03f6' AND v.status='available' AND v.public_token ~ '^[a-z0-9]{8,32}$'
+ON CONFLICT DO NOTHING;
