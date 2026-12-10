@@ -1,4 +1,5 @@
 # General signage architecture
+- The All saved vehicles picker includes nonpublic inventory for selection only; public queue filters and database-verified production destinations stay separate so selecting never enables customer display or approves a QR.
 - Native print links are scoped to the owner-authorized tenant and canonical host; database validation binds active public tokens to exact vehicles and the resolver suppresses self-redirects, preserving external mappings and snapshot guards.
 - General signs use separate dealer-scoped signs, destinations, scans and immutable jobs, preserving the vehicle QR and print pipeline.
 - Manager-approved exact dealer URLs and owner-confirmed stable public origins gate production; anonymous resolver returns only public labels and an approved destination, never customer records.
