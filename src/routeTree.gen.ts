@@ -26,6 +26,7 @@ import { Route as AuthenticatedDashboardRouteImport } from './routes/_authentica
 import { Route as AuthenticatedManualsRouteImport } from './routes/_authenticated/manuals'
 import { Route as AuthenticatedSalesRouteImport } from './routes/_authenticated/sales'
 import { Route as AuthenticatedSuperAdminRouteImport } from './routes/_authenticated/super-admin'
+import { Route as AdminInviteTokenRouteImport } from './routes/admin-invite.$token'
 import { Route as CardTokenRouteImport } from './routes/card.$token'
 import { Route as EmbedSlugRouteImport } from './routes/embed.$slug'
 import { Route as EmbedHilineRouteImport } from './routes/embed.hiline'
@@ -37,7 +38,6 @@ import { Route as OnboardingVwRichardsonRouteImport } from './routes/onboarding.
 import { Route as StipsTokenRouteImport } from './routes/stips.$token'
 import { Route as TalkTokenRouteImport } from './routes/talk.$token'
 import { Route as VTokenRouteImport } from './routes/v.$token'
-import { Route as AuthenticatedAdminInviteTokenRouteImport } from './routes/_authenticated/admin-invite.$token'
 import { Route as AuthenticatedCDealershipIdRouteImport } from './routes/_authenticated/c.$dealershipId'
 import { Route as AuthenticatedDDealershipIdRouteImport } from './routes/_authenticated/d.$dealershipId'
 import { Route as AuthenticatedSalesCalendarRouteImport } from './routes/_authenticated/sales_.calendar'
@@ -199,6 +199,11 @@ const AuthenticatedSuperAdminRoute = AuthenticatedSuperAdminRouteImport.update({
   path: '/super-admin',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AdminInviteTokenRoute = AdminInviteTokenRouteImport.update({
+  id: '/admin-invite/$token',
+  path: '/admin-invite/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CardTokenRoute = CardTokenRouteImport.update({
   id: '/card/$token',
   path: '/card/$token',
@@ -254,12 +259,6 @@ const VTokenRoute = VTokenRouteImport.update({
   path: '/v/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AuthenticatedAdminInviteTokenRoute =
-  AuthenticatedAdminInviteTokenRouteImport.update({
-    id: '/admin-invite/$token',
-    path: '/admin-invite/$token',
-    getParentRoute: () => AuthenticatedRoute,
-  } as any)
 const AuthenticatedCDealershipIdRoute =
   AuthenticatedCDealershipIdRouteImport.update({
     id: '/c/$dealershipId',
@@ -725,6 +724,7 @@ export interface FileRoutesByFullPath {
   '/manuals': typeof AuthenticatedManualsRoute
   '/sales': typeof AuthenticatedSalesRoute
   '/super-admin': typeof AuthenticatedSuperAdminRoute
+  '/admin-invite/$token': typeof AdminInviteTokenRoute
   '/card/$token': typeof CardTokenRoute
   '/embed/$slug': typeof EmbedSlugRoute
   '/embed/hiline': typeof EmbedHilineRoute
@@ -736,7 +736,6 @@ export interface FileRoutesByFullPath {
   '/stips/$token': typeof StipsTokenRoute
   '/talk/$token': typeof TalkTokenRoute
   '/v/$token': typeof VTokenRoute
-  '/admin-invite/$token': typeof AuthenticatedAdminInviteTokenRoute
   '/c/$dealershipId': typeof AuthenticatedCDealershipIdRouteWithChildren
   '/d/$dealershipId': typeof AuthenticatedDDealershipIdRouteWithChildren
   '/sales/calendar': typeof AuthenticatedSalesCalendarRoute
@@ -831,6 +830,7 @@ export interface FileRoutesByTo {
   '/manuals': typeof AuthenticatedManualsRoute
   '/sales': typeof AuthenticatedSalesRoute
   '/super-admin': typeof AuthenticatedSuperAdminRoute
+  '/admin-invite/$token': typeof AdminInviteTokenRoute
   '/card/$token': typeof CardTokenRoute
   '/embed/$slug': typeof EmbedSlugRoute
   '/embed/hiline': typeof EmbedHilineRoute
@@ -842,7 +842,6 @@ export interface FileRoutesByTo {
   '/stips/$token': typeof StipsTokenRoute
   '/talk/$token': typeof TalkTokenRoute
   '/v/$token': typeof VTokenRoute
-  '/admin-invite/$token': typeof AuthenticatedAdminInviteTokenRoute
   '/sales/calendar': typeof AuthenticatedSalesCalendarRoute
   '/sales/cards': typeof AuthenticatedSalesCardsRoute
   '/super-admin/admins': typeof AuthenticatedSuperAdminAdminsRoute
@@ -937,6 +936,7 @@ export interface FileRoutesById {
   '/_authenticated/manuals': typeof AuthenticatedManualsRoute
   '/_authenticated/sales': typeof AuthenticatedSalesRoute
   '/_authenticated/super-admin': typeof AuthenticatedSuperAdminRoute
+  '/admin-invite/$token': typeof AdminInviteTokenRoute
   '/card/$token': typeof CardTokenRoute
   '/embed/$slug': typeof EmbedSlugRoute
   '/embed/hiline': typeof EmbedHilineRoute
@@ -948,7 +948,6 @@ export interface FileRoutesById {
   '/stips/$token': typeof StipsTokenRoute
   '/talk/$token': typeof TalkTokenRoute
   '/v/$token': typeof VTokenRoute
-  '/_authenticated/admin-invite/$token': typeof AuthenticatedAdminInviteTokenRoute
   '/_authenticated/c/$dealershipId': typeof AuthenticatedCDealershipIdRouteWithChildren
   '/_authenticated/d/$dealershipId': typeof AuthenticatedDDealershipIdRouteWithChildren
   '/_authenticated/sales_/calendar': typeof AuthenticatedSalesCalendarRoute
@@ -1045,6 +1044,7 @@ export interface FileRouteTypes {
     | '/manuals'
     | '/sales'
     | '/super-admin'
+    | '/admin-invite/$token'
     | '/card/$token'
     | '/embed/$slug'
     | '/embed/hiline'
@@ -1056,7 +1056,6 @@ export interface FileRouteTypes {
     | '/stips/$token'
     | '/talk/$token'
     | '/v/$token'
-    | '/admin-invite/$token'
     | '/c/$dealershipId'
     | '/d/$dealershipId'
     | '/sales/calendar'
@@ -1151,6 +1150,7 @@ export interface FileRouteTypes {
     | '/manuals'
     | '/sales'
     | '/super-admin'
+    | '/admin-invite/$token'
     | '/card/$token'
     | '/embed/$slug'
     | '/embed/hiline'
@@ -1162,7 +1162,6 @@ export interface FileRouteTypes {
     | '/stips/$token'
     | '/talk/$token'
     | '/v/$token'
-    | '/admin-invite/$token'
     | '/sales/calendar'
     | '/sales/cards'
     | '/super-admin/admins'
@@ -1256,6 +1255,7 @@ export interface FileRouteTypes {
     | '/_authenticated/manuals'
     | '/_authenticated/sales'
     | '/_authenticated/super-admin'
+    | '/admin-invite/$token'
     | '/card/$token'
     | '/embed/$slug'
     | '/embed/hiline'
@@ -1267,7 +1267,6 @@ export interface FileRouteTypes {
     | '/stips/$token'
     | '/talk/$token'
     | '/v/$token'
-    | '/_authenticated/admin-invite/$token'
     | '/_authenticated/c/$dealershipId'
     | '/_authenticated/d/$dealershipId'
     | '/_authenticated/sales_/calendar'
@@ -1358,6 +1357,7 @@ export interface RootRouteChildren {
   TakeDaveRoute: typeof TakeDaveRoute
   TermsRoute: typeof TermsRoute
   TryRoute: typeof TryRoute
+  AdminInviteTokenRoute: typeof AdminInviteTokenRoute
   CardTokenRoute: typeof CardTokenRoute
   EmbedSlugRoute: typeof EmbedSlugRoute
   EmbedHilineRoute: typeof EmbedHilineRoute
@@ -1509,6 +1509,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSuperAdminRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/admin-invite/$token': {
+      id: '/admin-invite/$token'
+      path: '/admin-invite/$token'
+      fullPath: '/admin-invite/$token'
+      preLoaderRoute: typeof AdminInviteTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/card/$token': {
       id: '/card/$token'
       path: '/card/$token'
@@ -1585,13 +1592,6 @@ declare module '@tanstack/react-router' {
       fullPath: '/v/$token'
       preLoaderRoute: typeof VTokenRouteImport
       parentRoute: typeof rootRouteImport
-    }
-    '/_authenticated/admin-invite/$token': {
-      id: '/_authenticated/admin-invite/$token'
-      path: '/admin-invite/$token'
-      fullPath: '/admin-invite/$token'
-      preLoaderRoute: typeof AuthenticatedAdminInviteTokenRouteImport
-      parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/c/$dealershipId': {
       id: '/_authenticated/c/$dealershipId'
@@ -2297,7 +2297,6 @@ interface AuthenticatedRouteChildren {
   AuthenticatedManualsRoute: typeof AuthenticatedManualsRoute
   AuthenticatedSalesRoute: typeof AuthenticatedSalesRoute
   AuthenticatedSuperAdminRoute: typeof AuthenticatedSuperAdminRoute
-  AuthenticatedAdminInviteTokenRoute: typeof AuthenticatedAdminInviteTokenRoute
   AuthenticatedCDealershipIdRoute: typeof AuthenticatedCDealershipIdRouteWithChildren
   AuthenticatedDDealershipIdRoute: typeof AuthenticatedDDealershipIdRouteWithChildren
   AuthenticatedSalesCalendarRoute: typeof AuthenticatedSalesCalendarRoute
@@ -2317,7 +2316,6 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedManualsRoute: AuthenticatedManualsRoute,
   AuthenticatedSalesRoute: AuthenticatedSalesRoute,
   AuthenticatedSuperAdminRoute: AuthenticatedSuperAdminRoute,
-  AuthenticatedAdminInviteTokenRoute: AuthenticatedAdminInviteTokenRoute,
   AuthenticatedCDealershipIdRoute: AuthenticatedCDealershipIdRouteWithChildren,
   AuthenticatedDDealershipIdRoute: AuthenticatedDDealershipIdRouteWithChildren,
   AuthenticatedSalesCalendarRoute: AuthenticatedSalesCalendarRoute,
@@ -2349,6 +2347,7 @@ const rootRouteChildren: RootRouteChildren = {
   TakeDaveRoute: TakeDaveRoute,
   TermsRoute: TermsRoute,
   TryRoute: TryRoute,
+  AdminInviteTokenRoute: AdminInviteTokenRoute,
   CardTokenRoute: CardTokenRoute,
   EmbedSlugRoute: EmbedSlugRoute,
   EmbedHilineRoute: EmbedHilineRoute,

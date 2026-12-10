@@ -7079,6 +7079,15 @@ export type Database = {
         Args: { _email: string; _hours?: number }
         Returns: Json
       }
+      platform_admin_invite_preview: {
+        Args: { _token: string }
+        Returns: {
+          accepted: boolean
+          email: string
+          expired: boolean
+          revoked: boolean
+        }[]
+      }
       platform_admin_invite_revoke: { Args: { _id: string }; Returns: Json }
       platform_admin_list: {
         Args: Record<PropertyKey, never>

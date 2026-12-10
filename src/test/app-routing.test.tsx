@@ -14,4 +14,14 @@ describe("App routing", () => {
 
     expect(matches.at(-1)?.routeId).not.toBe(rootRouteId);
   });
+
+  it("opens administrator invitations before sign-in so a new invited account can be created", () => {
+    const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
+    const token = "a".repeat(64);
+
+    const matches = router.matchRoutes(`/admin-invite/${token}`);
+
+    expect(matches.at(-1)?.routeId).toBe("/admin-invite/$token");
+    expect(matches.some((match) => match.routeId === "/_authenticated")).toBe(false);
+  });
 });
