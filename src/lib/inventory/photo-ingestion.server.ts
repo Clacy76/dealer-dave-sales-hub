@@ -38,7 +38,7 @@ async function authenticatedOwner(request: Request) {
   } } });
   const { data, error } = await userClient.auth.getUser(token);
   if (error || !data.user) throw new Error("Owner authentication required");
-  const role = await userClient.rpc("has_dealership_role", { _user_id: data.user.id, _dealership_id: HILINE_PHOTO_DEALERSHIP, _roles: ["owner"] });
+  const role = await userClient.rpc("is_dealer_owner", { _u: data.user.id, _d: HILINE_PHOTO_DEALERSHIP });
   if (role.error || role.data !== true) throw new Error("Verified HiLine owner required");
   return data.user.id;
 }

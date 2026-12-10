@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { isDealerOwner } from "@/lib/team/roles";
 import { useQuery } from "@tanstack/react-query";
 import { PageHeader } from "@/components/WorkspaceShell";
 import { Button } from "@/components/ui/button";
@@ -33,7 +34,7 @@ function InventoryPage() {
         description="Every vehicle keeps a permanent ID and reserved public link, even across re-imports."
         action={edit ? (
           <div className="flex flex-wrap gap-2">
-            {roles.includes("owner") && <Button asChild variant="outline"><Link to="/d/$dealershipId/demo" params={{ dealershipId }}>Demo Inventory Manager</Link></Button>}
+            {isDealerOwner(roles) && <Button asChild variant="outline"><Link to="/d/$dealershipId/demo" params={{ dealershipId }}>Demo Inventory Manager</Link></Button>}
             <Button asChild variant="outline"><Link to="/d/$dealershipId/inventory/imports" params={{ dealershipId }}>Import history{conflicts.length ? ` (${conflicts.length} to review)` : ""}</Link></Button>
             <Button asChild variant="outline"><Link to="/d/$dealershipId/inventory/import" params={{ dealershipId }}>Import CSV</Link></Button>
             <Button asChild variant="outline"><Link to="/d/$dealershipId/inventory/scrape" params={{ dealershipId }}>Scrape website</Link></Button>

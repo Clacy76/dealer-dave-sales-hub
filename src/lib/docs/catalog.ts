@@ -5,6 +5,7 @@ import ownerPdf from "@/assets/manuals/2-Owner-Manager-Guide.pdf.asset.json";
 import invPdf from "@/assets/manuals/3-Inventory-Print-Guide.pdf.asset.json";
 import custPdf from "@/assets/manuals/4-Customer-Experience-Guide.pdf.asset.json";
 import adminPdf from "@/assets/manuals/5-Platform-Admin-Guide.pdf.asset.json";
+import { isDealerManager } from "@/lib/team/roles";
 import dealPdf from "@/assets/manuals/6-Deal-Desk-Finance-Guide.pdf.asset.json";
 import dDesk from "@/assets/docs-shots/dealeriq-2-deal-desk.webp.asset.json";
 import dPencil from "@/assets/docs-shots/dealeriq-2-pencil-worksheet.webp.asset.json";
@@ -93,7 +94,7 @@ export const TOPICS: Topic[] = [
 export function audiencesFor(roles: readonly string[], isPlatformAdmin: boolean): Audience[] {
   const a = new Set<Audience>(["everyone"]);
   if (roles.includes("consultant")) a.add("sales");
-  if (roles.includes("owner") || roles.includes("sales_manager")) a.add("manager");
+  if (isDealerManager(roles)) a.add("manager");
   if (roles.includes("inventory_staff")) a.add("inventory");
   if (isPlatformAdmin) a.add("platform");
   return [...a];

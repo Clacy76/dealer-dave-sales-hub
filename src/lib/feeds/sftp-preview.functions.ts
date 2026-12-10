@@ -10,7 +10,7 @@ export const testSftpConnection = createServerFn({ method: "POST" })
     // RLS-visible source first; both IDs are required even for a multi-dealership reader.
     const { data: source, error } = await context.supabase.from("feed_sources").select("id,dealership_id,transport,sftp_config,mapping").eq("id", data.sourceId).eq("dealership_id", data.dealershipId).maybeSingle();
     if (error || !source || source.transport !== "sftp") throw new Error("SFTP feed not found for this dealership");
-    const { data: manager } = await context.supabase.rpc("has_dealership_role", { _user_id: context.userId, _dealership_id: source.dealership_id, _roles: ["owner", "sales_manager"] });
+    const { data: manager } = await context.supabase.rpc("is_dealer_manager", { _u: context.userId, _d: source.dealership_id });
     if (!manager) {
       const { data: platform } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "platform_admin" });
       if (!platform || context.claims['aal'] !== "aal2") throw new Error("Only this dealership's managers or a two-step-verified platform administrator can test SFTP");

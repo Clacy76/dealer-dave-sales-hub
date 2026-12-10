@@ -1,4 +1,5 @@
 import { createFileRoute, Link, Outlet, useLocation } from "@tanstack/react-router";
+import { isDealerManager, isDealerOwner, isDealerStaff } from "@/lib/team/roles";
 import { AssistantDock } from "@/components/assistant/AssistantDock";
 import { WorkspaceShell, Denied } from "@/components/WorkspaceShell";
 import { useWorkspace } from "@/lib/use-workspace";
@@ -29,7 +30,7 @@ function DealershipLayout() {
     if (platformReason === "mfa") return <Denied message={<>Two-step verification is required to open a dealership workspace as a platform administrator. <Link to="/super-admin" className="underline">Complete two-step verification</Link> and then return here.</>} />;
     return <Denied message="This tool is not available for your dealership role." />;
   }
-  const staff = roles.some((r) => r !== "consultant") || platformAdmin;
+  const staff = isDealerStaff(roles) || platformAdmin;
   // Shared customer/inspection pages retain database-enforced tenant and write permissions.
   const consultantPage = isConsultantDealerPath(pathname, base);
   if (dealership && !staff && roles.includes("consultant") && consultantPage) {
@@ -70,7 +71,7 @@ function DealershipLayout() {
     { to: `${base}/m/reports`, label: "Reports", badge: "P12" },
     { to: `${base}/integrations`, label: "Integrations" },
     { to: `${base}/settings`, label: "Settings" },
-    ...(roles.some(r=>r==="owner"||r==="sales_manager")?[{to:`${base}/admin`,label:roles.includes("owner")?"Owner administration":"Admin"},{to:`${base}/website-chat`,label:"Website Chat Analytics"}]:[]),
+    ...(isDealerManager(roles)?[{to:`${base}/admin`,label:isDealerOwner(roles)?"Owner administration":"Admin"},{to:`${base}/website-chat`,label:"Website Chat Analytics"}]:[]),
   ];
   const platformView = platformAdmin && roles.length === 0;
   return (

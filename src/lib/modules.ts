@@ -1,10 +1,14 @@
 import type { Database } from "@/integrations/supabase/types";
+import { isDealerManager } from "@/lib/team/roles";
 
 export type DealershipRole = Database["public"]["Enums"]["dealership_role"];
 
 export const ROLE_LABELS: Record<DealershipRole, string> = {
   owner: "Owner",
-  sales_manager: "Admin",
+  general_manager: "General Manager",
+  general_sales_manager: "General Sales Manager",
+  sales_manager: "Sales Manager",
+  finance_manager: "Finance Manager",
   consultant: "Sales Consultant",
   inventory_staff: "Inventory / Printing",
 };
@@ -43,4 +47,4 @@ export const CONSULTANT_MODULES: ModuleInfo[] = [
   { slug: "academy", label: "Academy", phase: 8, status: "Needs Configuration", summary: "Course browsing and deep links work; progress, certificates and assignments need an authorized Academy connection." },
 ];
 
-export const isManager = (roles: DealershipRole[]) => roles.some((r) => r === "owner" || r === "sales_manager");
+export const isManager = (roles: DealershipRole[]) => isDealerManager(roles);

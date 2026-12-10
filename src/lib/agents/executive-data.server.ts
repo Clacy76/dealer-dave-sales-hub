@@ -24,7 +24,7 @@ export async function readExecutiveData(sb: SupabaseClient<Database>, userId: st
         sb.from("memberships").select("active").eq("dealership_id", data.dealershipId),
         sb.from("invitations").select("email, role, accepted_at, expires_at").eq("dealership_id", data.dealershipId).is("accepted_at", null).gt("expires_at", new Date().toISOString()).limit(50),
       ]);
-      const { data: canInvite } = await sb.rpc("has_dealership_role", { _user_id: userId, _dealership_id: data.dealershipId, _roles: ["owner", "sales_manager"] });
+      const { data: canInvite } = await sb.rpc("is_dealer_manager", { _u: userId, _d: data.dealershipId });
       team = { active: (m.data ?? []).filter(x => x.active).length, pending: (i.data ?? []).map(x => ({ email: x.email, role: x.role })), canInvite: !!canInvite };
     }
     const daily_game_plan = await readGamePlanContext(sb, data.dealershipId);

@@ -4,7 +4,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { rooftopAuthorizationState, vautoRooftopSetupSchema } from "./vauto-rooftops";
 
 async function isOwner(context: { supabase: any; userId: string }, dealershipId: string): Promise<boolean> {
-  const { data } = await context.supabase.rpc("has_dealership_role", { _user_id: context.userId, _dealership_id: dealershipId, _roles: ["owner"] });
+  const { data } = await context.supabase.rpc("is_dealer_owner", { _u: context.userId, _d: dealershipId });
   return data === true;
 }
 

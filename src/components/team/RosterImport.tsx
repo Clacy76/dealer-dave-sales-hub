@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { isDealerOwner } from "@/lib/team/roles";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { FileUp, FolderOpen } from "lucide-react";
@@ -42,7 +43,7 @@ export function RosterImport({ dealershipId }: { dealershipId: string }) {
     if (!saved.data?.length) return;
     const next: RosterRow[] = [];
     for (const entry of saved.data) {
-      if (entry.role === "owner") { setError("This roster includes Owner access, which cannot be changed through roster import."); return; }
+      if (isDealerOwner([entry.role])) { setError("This roster includes Owner access, which cannot be changed through roster import."); return; }
       next.push({ full_name: entry.full_name, job_title: entry.job_title, email: entry.email ?? "", phone: entry.phone ?? "", role: entry.role });
     }
     loadRows(next, "Saved employee roster");

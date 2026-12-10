@@ -1,6 +1,8 @@
+import { isDealerManager, isDealerStaff } from "@/lib/team/roles";
+
 /** Uses verified membership roles only; does not create new database roles. */
-export const canDeskDeals = (roles: readonly string[]) => roles.some(r => r === "owner" || r === "sales_manager");
-export const canPrintInventory = (roles: readonly string[]) => roles.some(r => r === "owner" || r === "sales_manager" || r === "inventory_staff");
+export const canDeskDeals = (roles: readonly string[]) => isDealerManager(roles);
+export const canPrintInventory = (roles: readonly string[]) => isDealerStaff(roles);
 export const inventoryOnly = (roles: readonly string[]) => roles.includes("inventory_staff") && !canDeskDeals(roles) && !roles.includes("consultant");
 /** Shared dealer pages that retain the consultant shell; database permissions remain authoritative. */
 export const isConsultantDealerPath = (path: string, base: string) => path.startsWith(`${base}/`) && /^\/(leads|conversations|trade-ins|inspect|internal-chat)(?:\/|$)/.test(path.slice(base.length));

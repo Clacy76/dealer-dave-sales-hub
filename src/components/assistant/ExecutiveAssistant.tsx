@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { isDealerManager } from "@/lib/team/roles";
 import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { ArrowUpRight, Send, Sparkles, Bell, RefreshCw, Mic, Square, Expand, GraduationCap, Bot, X } from "lucide-react";
@@ -22,7 +23,7 @@ import { BookAppointmentForm } from "@/components/calendar/BookAppointmentForm";
 
 type Result = Awaited<ReturnType<typeof executiveRead>>;
 export function ExecutiveAssistant({ dealershipId, roles, openRequest = 0 }: { dealershipId: string; roles: string[]; openRequest?: number }) {
-  const manager = roles.some(r => r === "owner" || r === "sales_manager");
+  const manager = isDealerManager(roles);
   const read = useServerFn(executiveRead);
   const open = useOpenExecutiveAssistant();
   const name = useAssistantName();

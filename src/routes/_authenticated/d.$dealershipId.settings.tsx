@@ -1,4 +1,5 @@
 import { PALETTES } from "@/lib/ui-prefs";
+import { isDealerOwner } from "@/lib/team/roles";
 import { pageMeta } from "@/lib/route-meta";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -52,7 +53,7 @@ function Settings() {
   const qc = useQueryClient();
   const [busy, setBusy] = useState(false);
   const canEdit = isManager(roles);
-  const isOwner = roles.includes("owner");
+  const isOwner = isDealerOwner(roles);
   if (!dealership) return null;
 
   async function save(e: React.FormEvent<HTMLFormElement>) {
@@ -93,7 +94,7 @@ function Settings() {
   return (
     <>
       <PageHeader title="Settings" description="Branding, contact details, D.A.I.V.E., lead routing, and print defaults." />
-      <AssistantNameSetting dealershipId={dealershipId} owner={roles.includes("owner")} />
+      <AssistantNameSetting dealershipId={dealershipId} owner={isDealerOwner(roles)} />
       <Link to="/d/$dealershipId/offers" params={{ dealershipId }} className="mb-3 block rounded-xl border bg-card p-4 text-sm shadow-card hover:border-primary"><span className="font-semibold">Rates, incentives & extended warranties →</span><span className="block text-muted-foreground">Rebates, special rates, giveaways, guarantees and protection products D.A.I.V.E. can offer.</span></Link>
       <Link to="/d/$dealershipId/follow-up" params={{ dealershipId }} className="mb-6 block rounded-xl border bg-card p-4 text-sm shadow-card hover:border-primary"><span className="font-semibold">D.A.I.V.E. follow-up cadence & contact rules →</span><span className="block text-muted-foreground">Business hours, quiet hours, weekly limits, templates and cadences.</span></Link>
       <form onSubmit={save} className="space-y-8">

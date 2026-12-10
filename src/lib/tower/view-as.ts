@@ -1,12 +1,13 @@
 import type { DealershipRole } from "@/lib/modules";
+import { isDealerManager, isDealerOwner } from "@/lib/team/roles";
 
 export type ViewAs = "owner" | "manager" | "salesperson";
 export const VIEW_LABEL: Record<ViewAs, string> = { owner: "Owner view", manager: "Manager view", salesperson: "Salesperson view" };
 
 /** Views a user may preview: never above their own verified dealership role. */
 export function viewOptions(roles: readonly DealershipRole[]): ViewAs[] {
-  if (roles.includes("owner")) return ["owner", "manager", "salesperson"];
-  if (roles.includes("sales_manager")) return ["manager", "salesperson"];
+  if (isDealerOwner(roles)) return ["owner", "manager", "salesperson"];
+  if (isDealerManager(roles)) return ["manager", "salesperson"];
   return ["salesperson"];
 }
 

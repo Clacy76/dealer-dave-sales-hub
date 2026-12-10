@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { isDealerOwner } from "@/lib/team/roles";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -27,7 +28,7 @@ function TradeIns() {
   const { dealershipId } = Route.useParams();
   const { user, roles, dealership } = useWorkspace(dealershipId);
   const [walk, setWalk] = useState(false);
-  const owner = roles.includes("owner"), manager = isManager(roles);
+  const owner = isDealerOwner(roles), manager = isManager(roles);
   const qc = useQueryClient();
   const enabled = useQuery({ queryKey: ["trade-in-enabled", dealershipId], queryFn: async () => (await supabase.from("dealerships").select("trade_in_intake_enabled").eq("id", dealershipId).maybeSingle()).data?.trade_in_intake_enabled ?? false });
   const list = useQuery({ queryKey: ["trade-ins", dealershipId], queryFn: async () => { const { data, error } = await supabase.from("trade_in_submissions").select("*").eq("dealership_id", dealershipId).order("created_at", { ascending: false }).limit(100); if (error) throw error; return data as unknown as Row[]; } });

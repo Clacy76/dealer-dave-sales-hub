@@ -7,7 +7,7 @@ import { LIVE_FEED_INGESTION_ENABLED } from "@/lib/release-gates";
 export const onboardingStatus = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
   .inputValidator((d) => z.object({ dealershipId: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
-    const { data: allowed } = await context.supabase.rpc("has_dealership_role", { _user_id: context.userId, _dealership_id: data.dealershipId, _roles: ["owner", "sales_manager", "inventory_staff"] });
+    const { data: allowed } = await context.supabase.rpc("is_dealer_staff", { _u: context.userId, _d: data.dealershipId });
     if (!allowed) throw new Error("Dealership inventory access required");
     const { data: dealer, error } = await context.supabase.from("dealerships").select("id,name").eq("id", data.dealershipId).single();
     if (error || !dealer) throw new Error("Dealership not found");
@@ -22,7 +22,7 @@ export const onboardingStatus = createServerFn({ method: "POST" }).middleware([r
 export const prepareOnboarding = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
   .inputValidator((d) => setupSchema.parse(d))
   .handler(async ({ data, context }) => {
-    const { data: owner } = await context.supabase.rpc("has_dealership_role", { _user_id: context.userId, _dealership_id: data.dealershipId, _roles: ["owner"] });
+    const { data: owner } = await context.supabase.rpc("is_dealer_owner", { _u: context.userId, _d: data.dealershipId });
     const email = typeof context.claims.email === "string" ? context.claims.email : "";
     assertSetupSigner(owner === true, email, data.signerEmail);
     const { data: dealer, error } = await context.supabase.from("dealerships").select("name").eq("id", data.dealershipId).single();

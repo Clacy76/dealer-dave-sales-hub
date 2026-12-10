@@ -1,4 +1,5 @@
 import { pageMeta } from "@/lib/route-meta";
+import { isDealerOwner } from "@/lib/team/roles";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { teamQuery } from "@/lib/queries";
@@ -63,7 +64,7 @@ function Dashboard() {
       <header className="pt-3">
         <div className="flex flex-wrap justify-end gap-2">
           <div role="radiogroup" aria-label="View as" className="dash-style-toggle">
-            <button type="button" role="radio" aria-checked>{roles.includes("owner") ? "Owner / Manager" : "Manager"}</button>
+            <button type="button" role="radio" aria-checked>{isDealerOwner(roles) ? "Owner / Manager" : "Manager"}</button>
             <Link to="/c/$dealershipId" params={{ dealershipId }} role="radio" aria-checked={false}>Salesperson</Link>
           </div>
         </div>

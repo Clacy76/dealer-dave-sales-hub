@@ -1,4 +1,6 @@
 // Client-safe list of in-app AI Workforce agents. Server re-checks access; desk is manager/owner only (also enforced by RLS).
+import { isDealerManager } from "@/lib/team/roles";
+
 export type AgentId = "sales" | "bdc" | "desk";
 export type FocusType = "general" | "lead" | "conversation" | "vehicle" | "appointment" | "deal";
 export const AGENTS: { id: AgentId; name: string; title: string; blurb: string; staffOnly: boolean }[] = [
@@ -7,7 +9,7 @@ export const AGENTS: { id: AgentId; name: string; title: string; blurb: string; 
   { id: "desk", name: "Desk", title: "Desk Manager", blurb: "Deal structure review and pencil strategy.", staffOnly: true },
 ];
 export function agentsForRoles(roles: string[]) {
-  const staff = roles.some((r) => r === "owner" || r === "sales_manager");
+  const staff = isDealerManager(roles);
   return AGENTS.filter((a) => !a.staffOnly || staff);
 }
 export type Proposal =

@@ -26,8 +26,8 @@ export const importOwnerDealerSyncCsv = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(input => inputSchema.parse(input))
   .handler(async ({ data, context }) => {
-    const { data: owner, error: ownerError } = await context.supabase.rpc("has_dealership_role", {
-      _user_id: context.userId, _dealership_id: data.dealershipId, _roles: ["owner"],
+    const { data: owner, error: ownerError } = await context.supabase.rpc("is_dealer_owner", {
+      _u: context.userId, _d: data.dealershipId,
     });
     if (ownerError || !owner) throw new Error("Only the HiLine dealership owner can approve this replacement.");
 

@@ -1,6 +1,7 @@
 import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
+import { isDealerStaff } from "@/lib/team/roles";
 
 export type Vehicle = Database["public"]["Tables"]["vehicles"]["Row"];
 export type VehiclePhoto = Database["public"]["Tables"]["vehicle_photos"]["Row"];
@@ -92,5 +93,4 @@ export async function signedPhotoUrls(paths: string[]): Promise<Record<string, s
   return out;
 }
 
-export const canEditInventory = (roles: string[]) =>
-  roles.some((r) => r === "owner" || r === "sales_manager" || r === "inventory_staff");
+export const canEditInventory = (roles: string[]) => isDealerStaff(roles);

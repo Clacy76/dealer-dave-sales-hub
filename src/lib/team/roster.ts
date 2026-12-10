@@ -1,6 +1,7 @@
 import { z } from "zod";
+import { NON_OWNER_LEVEL_ROLES } from "./roles";
 
-export const ROSTER_ROLES = ["consultant", "inventory_staff", "sales_manager"] as const;
+export const ROSTER_ROLES = NON_OWNER_LEVEL_ROLES;
 export const rosterRowSchema = z.object({
   full_name: z.string().trim().min(1, "Full name is required").max(120),
   job_title: z.string().trim().max(160),

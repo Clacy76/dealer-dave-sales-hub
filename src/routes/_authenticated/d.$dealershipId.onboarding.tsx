@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { isDealerOwner, isDealerStaff } from "@/lib/team/roles";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -31,10 +32,10 @@ function Onboarding() {
   const [packet, setPacket] = useState<Awaited<ReturnType<typeof prepareOnboarding>> | null>(null);
   const [review, setReview] = useState<{ format: string; rows: number; valid: number; errors: number; duplicates: number } | null>(null);
   const [reviewError, setReviewError] = useState("");
-  if (!roles.some(r => ["owner", "sales_manager", "inventory_staff"].includes(r))) return <Denied message="Inventory access is required for this dealership." />;
+  if (!isDealerStaff(roles)) return <Denied message="Inventory access is required for this dealership." />;
   if (query.isPending) return <p role="status">Loading dealership setup…</p>;
   if (query.isError) return <p role="alert" className="text-destructive">Setup status could not be loaded. <Button variant="outline" onClick={() => void query.refetch()}>Retry</Button></p>;
-  const dealer = query.data.dealer; const owner = roles.includes("owner");
+  const dealer = query.data.dealer; const owner = isDealerOwner(roles);
   const field = (name: "legalEntity" | "signer" | "title" | "providerDealerId" | "feedUrl", label: string) => <label className="block min-w-0 space-y-2 text-sm">{label}<Input value={form[name]} maxLength={name === "feedUrl" ? 2000 : 160} onChange={e => { setForm(f => ({ ...f, [name]: e.target.value })); setPacket(null); }} /></label>;
   async function save() {
     const parsed = setupSchema.safeParse({ ...form, dealershipId, signerEmail: user?.email ?? "" });

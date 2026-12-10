@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { isDealerOwner } from "@/lib/team/roles";
 import { pageMeta } from "@/lib/route-meta";
 import { PageHeader, Denied } from "@/components/WorkspaceShell";
 import { DaveStudio } from "@/components/dave/DaveStudio";
@@ -18,7 +19,7 @@ function Page() {
   return (
     <>
       <PageHeader eyebrow="D.A.I.V.E." title="Agent Studio" description="Set how D.A.I.V.E. talks, which sales steps he follows, and test every change before publishing." />
-      <div className="mb-4"><DaveUsageCard dealershipId={dealershipId} isOwner={roles.includes("owner")} /></div>
+      <div className="mb-4"><DaveUsageCard dealershipId={dealershipId} isOwner={isDealerOwner(roles)} /></div>
       <DaveStudio dealershipId={dealershipId} />
     </>
   );

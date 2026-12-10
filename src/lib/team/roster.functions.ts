@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { commitRoster, rosterRowSchema } from "./roster";
+import { isDealerManager } from "./roles";
 
 export const importRoster = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -12,7 +13,7 @@ export const importRoster = createServerFn({ method: "POST" })
       supabase.from("memberships").select("role").eq("dealership_id", data.dealershipId).eq("user_id", userId).eq("active", true),
       supabase.rpc("dealership_is_active", { _dealership_id: data.dealershipId }),
     ]);
-    if (membership.error || active.error || active.data !== true || !membership.data?.some(m => m.role === "owner" || m.role === "sales_manager")) throw new Error("An active dealership owner or store admin must confirm this import.");
+    if (membership.error || active.error || active.data !== true || !isDealerManager((membership.data ?? []).map(m => m.role))) throw new Error("An active dealership owner or store admin must confirm this import.");
     return commitRoster(data.rows, data.createInvites, data.sendEmails, {
       async save(row) {
         const result = await supabase.rpc("import_team_roster", { _dealership_id: data.dealershipId, _rows: [{ full_name: row.full_name, email: row.email, phone: row.phone, role: row.role }], _source_file: data.sourceFile });

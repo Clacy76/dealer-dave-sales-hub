@@ -10,7 +10,7 @@ type Ctx = { supabase: import("@supabase/supabase-js").SupabaseClient<import("@/
 async function requireOwner(ctx: Ctx, sourceId: string, dealershipId?: string) {
   const { data: source, error } = await ctx.supabase.from("feed_sources").select("*").eq("id", sourceId).maybeSingle();
   if (error || !source || (dealershipId && source.dealership_id !== dealershipId)) throw new Error("Feed source not found");
-  const { data: owner } = await ctx.supabase.rpc("has_dealership_role", { _user_id: ctx.userId, _dealership_id: source.dealership_id, _roles: ["owner"] });
+  const { data: owner } = await ctx.supabase.rpc("is_dealer_owner", { _u: ctx.userId, _d: source.dealership_id });
   if (!owner) throw new Error("Only the dealership owner can manage staged feed approval");
   return source;
 }

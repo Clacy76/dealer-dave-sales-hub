@@ -1,4 +1,5 @@
 import { emailInvitation } from "@/lib/team/invite-email.functions";
+import { isDealerManager, isDealerOwner } from "@/lib/team/roles";
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -13,8 +14,8 @@ import { inviteLink } from "@/lib/team/invite-link";
 
 /** Assistant-guided onboarding. Writes go through the same RLS-guarded invitation insert as the Sales Team page. */
 export function TeamOnboardingPanel({ dealershipId, roles }: { dealershipId: string; roles: string[] }) {
-  const canInvite = roles.some(r => r === "owner" || r === "sales_manager");
-  const isOwner = roles.includes("owner");
+  const canInvite = isDealerManager(roles);
+  const isOwner = isDealerOwner(roles);
   const qc = useQueryClient();
   const team = useQuery(teamQuery(dealershipId));
   const invites = useQuery({ ...invitationsQuery(dealershipId), enabled: canInvite });
@@ -47,7 +48,7 @@ export function TeamOnboardingPanel({ dealershipId, roles }: { dealershipId: str
     <form onSubmit={create} className="flex flex-wrap items-end gap-2">
       <Input aria-label="Teammate email" type="email" required maxLength={255} placeholder="salesperson@dealership.com" value={email} onChange={e => setEmail(e.target.value)} className="min-w-48 flex-1"/>
       <select aria-label="Role" value={role} onChange={e => setRole(e.target.value as DealershipRole)} className="h-9 rounded-md border border-input bg-background px-2 text-sm">
-        {(Object.keys(ROLE_LABELS) as DealershipRole[]).filter(r => isOwner || r !== "owner").map(r => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}
+        {(Object.keys(ROLE_LABELS) as DealershipRole[]).filter(r => isOwner || !isDealerOwner([r])).map(r => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}
       </select>
       <Button type="submit" disabled={busy}>{busy ? "Creating…" : "Create invite"}</Button>
     </form>

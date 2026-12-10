@@ -1,4 +1,5 @@
 import { emailInvitation } from "@/lib/team/invite-email.functions";
+import { isDealerManager, isDealerOwner } from "@/lib/team/roles";
 import { pendingEmailInvitations, sendPendingInvitationEmails } from "@/lib/team/pending-invitation-email";
 import { RosterImport } from "@/components/team/RosterImport";
 import { DirectTeamOnboarding } from "@/components/team/DirectTeamOnboarding";
@@ -38,7 +39,7 @@ function Team() {
   const saveInviteRole = useServerFn(saveInvitationRole);
   const team = useQuery(teamQuery(dealershipId));
   const canInvite = isManager(roles);
-  const isOwner = roles.includes("owner");
+  const isOwner = isDealerOwner(roles);
   const invites = useQuery({ ...invitationsQuery(dealershipId), enabled: canInvite });
   const [busy, setBusy] = useState(false);
   const [memberBusy, setMemberBusy] = useState<string | null>(null);
@@ -94,7 +95,7 @@ function Team() {
   }
 
   async function changeInvitationRole(invitation: { id: string; email: string; role: DealershipRole }, role: DealershipRole): Promise<boolean> {
-    if (role === "owner" || !window.confirm(`Change ${invitation.email}'s pending invitation from ${ROLE_LABELS[invitation.role]} to ${ROLE_LABELS[role]}? No email will be sent.`)) return false;
+    if (isDealerOwner([role]) || !window.confirm(`Change ${invitation.email}'s pending invitation from ${ROLE_LABELS[invitation.role]} to ${ROLE_LABELS[role]}? No email will be sent.`)) return false;
     setInvitationBusy(invitation.id);
     try {
       await saveInviteRole({ data: { dealershipId, invitationId: invitation.id, currentRole: invitation.role, role } });
@@ -144,7 +145,7 @@ function Team() {
             <Label htmlFor="role">Role</Label>
             <select id="role" name="role" defaultValue="consultant" className="h-9 rounded-md border border-input bg-background px-3 text-sm">
               {(Object.keys(ROLE_LABELS) as DealershipRole[])
-                .filter((r) => isOwner || r !== "owner")
+                .filter((r) => isOwner || !isDealerOwner([r]))
                 .map((r) => (
                   <option key={r} value={r}>{ROLE_LABELS[r]}</option>
                 ))}
@@ -170,7 +171,7 @@ function Team() {
             {team.data?.map((m) => (
               <tr key={m.id} className="border-b last:border-0">
                 <td className="p-3"><div className="font-medium">{m.profile?.full_name ?? "—"}</div><div className="text-muted-foreground">{m.profile?.email}</div></td>
-                <td className="p-3">{canManageTeamMember(roles,user.id,m)&&!(roles.includes('sales_manager')&&!isOwner&&team.data?.some(o=>o.user_id===m.user_id&&o.role==='owner')) ? (
+                <td className="p-3">{canManageTeamMember(roles,user.id,m)&&!(isDealerManager(roles)&&!isOwner&&team.data?.some(o=>o.user_id===m.user_id&&isDealerOwner([o.role]))) ? (
                   <TeamRoleEditor
                     email={m.profile?.email ?? "team member"}
                     currentRole={m.role}
@@ -182,7 +183,7 @@ function Team() {
                 <td className="p-3">{m.active ? <Badge className="bg-success text-success-foreground">Active</Badge> : <Badge variant="secondary">Deactivated</Badge>}</td>
                 {canInvite && (
                   <td className="p-3 text-right">
-                    {canManageTeamMember(roles,user.id,m)&&!(roles.includes('sales_manager')&&!isOwner&&team.data?.some(o=>o.user_id===m.user_id&&o.role==='owner')) && (
+                    {canManageTeamMember(roles,user.id,m)&&!(isDealerManager(roles)&&!isOwner&&team.data?.some(o=>o.user_id===m.user_id&&isDealerOwner([o.role]))) && (
                       <Button size="sm" variant="ghost" onClick={() => changeMember(m, m.role, !m.active)}>{m.active ? "Deactivate" : "Reactivate"}</Button>
                     )}
                   </td>
@@ -204,7 +205,7 @@ function Team() {
               return (
                 <li key={i.id} className="flex flex-wrap items-center justify-between gap-2 p-4 text-sm">
                   <div><span className="font-medium">{i.email}</span> <span className="text-muted-foreground">· {ROLE_LABELS[i.role]}</span></div>
-                  {!i.accepted_at && !expired && i.role !== "owner" && <TeamRoleEditor email={i.email} currentRole={i.role} options={assignableTeamRoles(roles).filter(role => role !== "owner")} busy={busy || invitationBusy !== null} onSave={role => changeInvitationRole(i, role)} />}
+                  {!i.accepted_at && !expired && !isDealerOwner([i.role]) && <TeamRoleEditor email={i.email} currentRole={i.role} options={assignableTeamRoles(roles).filter(role => !isDealerOwner([role]))} busy={busy || invitationBusy !== null} onSave={role => changeInvitationRole(i, role)} />}
                   <div className="flex items-center gap-2">
                     {i.accepted_at ? <Badge className="bg-success text-success-foreground">Verified</Badge> : expired ? <Badge variant="secondary">Expired</Badge> : direct ? (
                       <Button size="sm" variant="outline" disabled={busy || invitationBusy !== null} onClick={() => void resendCode(i.id)}>Resend email code</Button>

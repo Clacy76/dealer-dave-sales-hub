@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { isDealerStaff } from "@/lib/team/roles";
 import { useSalesAccess } from "@/components/sales/SalesShell";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
@@ -124,7 +125,7 @@ function WorkspacePicker() {
         ) : (
           <div className="mt-8 grid gap-4 md:grid-cols-2">
             {[...grouped.entries()].map(([id, g]) => {
-              const staff = g.roles.some((r) => r !== "consultant");
+              const staff = isDealerStaff(g.roles);
               return (
                 <div key={id} className="rounded-lg border bg-card p-5 shadow-card">
                   <h2 className="text-lg font-bold">{g.name}</h2>

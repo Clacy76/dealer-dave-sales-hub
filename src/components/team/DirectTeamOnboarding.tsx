@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { isDealerOwner } from "@/lib/team/roles";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { MailCheck } from "lucide-react";
@@ -16,7 +17,7 @@ export function DirectTeamOnboarding({ dealershipId, roles, onComplete }: {
   onComplete: () => void;
 }) {
   const onboard = useServerFn(directOnboardTeamMember);
-  const options = assignableTeamRoles(roles).filter(role => role !== "owner");
+  const options = assignableTeamRoles(roles).filter(role => !isDealerOwner([role]));
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<DealershipRole>("consultant");

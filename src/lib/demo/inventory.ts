@@ -1,9 +1,11 @@
+import { isDealerOwner } from "@/lib/team/roles";
+
 export type DemoImage = "honda-accord" | "toyota-camry" | "ford-f150" | "chevrolet-equinox" | "hyundai-tucson" | "kia-telluride" | "mazda-cx5" | "subaru-outback" | "volkswagen-tiguan" | "nissan-rogue" | "jeep-grand-cherokee" | "concept" | "concept-suv" | "concept-pickup";
 export type DemoVehicle = { id: string; vin: string; stock: string; year: number; make: string; model: string; trim: string; price: number; features: string[]; image: DemoImage | null };
 export type DemoJourney = { vehicleId: string; consent: boolean; lead: boolean; handoff: "none" | "requested" | "claimed"; appointment: boolean; messages: { speaker: "Guest" | "Dave"; text: string }[] };
 export type DemoState = { vehicles: DemoVehicle[]; journeys: DemoJourney[] };
 export const demoKey = (userId: string, dealershipId: string) => `diq-browser-demo-v1:${userId}:${dealershipId}`;
-export const canManageDemo = (roles: string[]) => roles.includes("owner");
+export const canManageDemo = (roles: string[]) => isDealerOwner(roles);
 export function demoVehicles(): DemoVehicle[] {
   const rows: [number,string,string,string,number][] = [
     [2021,"Honda","Accord","EX-L",24950],[2023,"Toyota","Camry","SE",27900],[2022,"Ford","F-150","XLT",36900],

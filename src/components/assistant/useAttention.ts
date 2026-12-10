@@ -1,15 +1,16 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
+import { MANAGER_OR_CONSULTANT_ROLES } from "@/lib/team/roles";
 import { buildAttention, mergeAuthorizedHandoffs } from "@/lib/agents/attention";
 export function useAttention(dealershipId: string) {
   const { user } = useAuth();
   return useQuery({ queryKey: ["assistant-attention", dealershipId, user?.id], enabled: Boolean(user), refetchInterval: 5000, refetchOnWindowFocus: "always", staleTime: 0,
     queryFn: async ({ signal }) => {
       if (!user) throw new Error("Sign in required");
-      const permission = await supabase.rpc("has_dealership_role", { _user_id: user.id, _dealership_id: dealershipId, _roles: ["owner", "sales_manager", "consultant"] }).abortSignal(signal);
+      const permission = await supabase.rpc("has_dealership_role", { _user_id: user.id, _dealership_id: dealershipId, _roles: [...MANAGER_OR_CONSULTANT_ROLES] }).abortSignal(signal);
       if (permission.error || !permission.data) throw new Error("Assistant access unavailable");
-      const authority = await supabase.rpc("has_dealership_role", { _user_id: user.id, _dealership_id: dealershipId, _roles: ["owner", "sales_manager"] }).abortSignal(signal);
+      const authority = await supabase.rpc("is_dealer_manager", { _u: user.id, _d: dealershipId }).abortSignal(signal);
       if (authority.error) throw authority.error;
       const manager = authority.data === true;
       let tasks = supabase.from("sales_tasks").select("id, dealership_id, assigned_to, status, title, due_at, customer_id, customer:customers(dealership_id, first_name, last_name)").eq("dealership_id", dealershipId).eq("status", "open").lte("due_at", new Date(Date.now()+86400000).toISOString()).order("due_at");

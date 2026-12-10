@@ -1,11 +1,14 @@
 import type { DealershipRole } from '../modules';
+import { DEALERSHIP_ROLE_ORDER, NON_OWNER_LEVEL_ROLES, isDealerManager, isDealerOwner } from './roles';
 
 /** Presentation eligibility only; update_team_member independently enforces this in Postgres. */
 export function canManageTeamMember(roles: readonly string[], actorId: string, member: {user_id:string; role:DealershipRole}) {
-  return actorId !== member.user_id && (roles.includes('owner') || (roles.includes('sales_manager') && member.role !== 'owner'));
+  if (actorId === member.user_id) return false;
+  if (isDealerOwner(roles)) return true;
+  return isDealerManager(roles) && !isDealerOwner([member.role]);
 }
 export function assignableTeamRoles(roles: readonly string[]): DealershipRole[] {
-  if (roles.includes('owner')) return ['owner','sales_manager','consultant','inventory_staff'];
-  if (roles.includes('sales_manager')) return ['sales_manager','consultant','inventory_staff'];
+  if (isDealerOwner(roles)) return [...DEALERSHIP_ROLE_ORDER];
+  if (isDealerManager(roles)) return [...NON_OWNER_LEVEL_ROLES];
   return [];
 }

@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { isDealerManager } from "@/lib/team/roles";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { ArrowLeft, BookOpen, Download, ExternalLink, FileArchive, Printer, Search } from "lucide-react";
@@ -148,7 +149,7 @@ function ManualsHub() {
                         ))}
                       </ol>
                     )}
-                    {t.tool && current && (!toolNeedsConsultant(t.tool) || roles.includes("consultant") || roles.includes("owner") || roles.includes("sales_manager")) && (
+                    {t.tool && current && (!toolNeedsConsultant(t.tool) || roles.includes("consultant") || isDealerManager(roles)) && (
                       <Button asChild size="sm" variant="secondary" className="mt-4"><Link to={t.tool} params={{ dealershipId: current.dealership_id }}>Open tool <ExternalLink /></Link></Button>
                     )}
                   </div>

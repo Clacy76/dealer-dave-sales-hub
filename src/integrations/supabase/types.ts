@@ -6660,6 +6660,10 @@ export type Database = {
         Returns: boolean
       }
       dealership_package: { Args: { _dealership_id: string }; Returns: string }
+      dealership_role_group: {
+        Args: { _group: string }
+        Returns: Database["public"]["Enums"]["dealership_role"][]
+      }
       diq_sales_add_person: {
         Args: { _card?: string; _email: string; _name?: string }
         Returns: Json
@@ -6987,6 +6991,7 @@ export type Database = {
         }[]
       }
       is_dealer_manager: { Args: { _d: string; _u: string }; Returns: boolean }
+      is_dealer_owner: { Args: { _d: string; _u: string }; Returns: boolean }
       is_dealer_staff: { Args: { _d: string; _u: string }; Returns: boolean }
       is_member: {
         Args: { _dealership_id: string; _user_id: string }
@@ -7633,6 +7638,9 @@ export type Database = {
         | "sales_manager"
         | "consultant"
         | "inventory_staff"
+        | "finance_manager"
+        | "general_sales_manager"
+        | "general_manager"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -7766,6 +7774,9 @@ export const Constants = {
         "sales_manager",
         "consultant",
         "inventory_staff",
+        "finance_manager",
+        "general_sales_manager",
+        "general_manager",
       ],
     },
   },

@@ -13,7 +13,7 @@ export type CanaryJob = { id: string; phase: string; state: string; created_at: 
 type LooseRpc = { rpc(name: string, args: Record<string, unknown>): PromiseLike<{ data: any; error: unknown }> };
 
 async function requireHiLineOwner(ctx: Ctx) {
-  const { data } = await ctx.supabase.rpc("has_dealership_role", { _user_id: ctx.userId, _dealership_id: HILINE_PHOTO_DEALERSHIP, _roles: ["owner"] });
+  const { data } = await ctx.supabase.rpc("is_dealer_owner", { _u: ctx.userId, _d: HILINE_PHOTO_DEALERSHIP });
   if (data !== true) throw new Error("HiLine owner required");
 }
 async function adminRpc(name: string, args: Record<string, unknown>) {

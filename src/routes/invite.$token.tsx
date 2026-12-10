@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { isDealerManager } from "@/lib/team/roles";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -48,7 +49,7 @@ function Invite() {
     await qc.invalidateQueries({ queryKey: ["memberships"] });
     toast.success("You've joined the dealership.");
     const did = data as string;
-    if (inv && (inv.role === "owner" || inv.role === "sales_manager")) navigate({ to: "/d/$dealershipId", params: { dealershipId: did } });
+    if (inv && isDealerManager([inv.role])) navigate({ to: "/d/$dealershipId", params: { dealershipId: did } });
     else navigate({ to: "/c/$dealershipId", params: { dealershipId: did } });
   }
 

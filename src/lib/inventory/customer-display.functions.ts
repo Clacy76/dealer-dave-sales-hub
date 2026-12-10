@@ -13,7 +13,7 @@ export const setCustomerDisplay = createServerFn({ method: "POST" })
   })
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
-    const { data: owner, error: roleErr } = await supabase.rpc("has_dealership_role", { _user_id: userId, _dealership_id: data.dealershipId, _roles: ["owner"] });
+    const { data: owner, error: roleErr } = await supabase.rpc("is_dealer_owner", { _u: userId, _d: data.dealershipId });
     if (roleErr || owner !== true) throw new Error("Only a dealership owner can change customer display.");
     const { data: v, error } = await supabase.from("vehicles").select("id, dealership_id, status, missing_since, public_visible").eq("id", data.vehicleId).eq("dealership_id", data.dealershipId).maybeSingle();
     if (error || !v) throw new Error("Vehicle not found.");

@@ -27,7 +27,7 @@ export async function holdPhotoSource(admin: Admin, bytes: Uint8Array, modifiedI
   const saved = await admin.from("feed_source_activation").select("headers,active,photos_authorized,reviewed_by").eq("source_id", HILINE_PHOTO_SOURCE_ID).single();
   if (source.error || source.data?.dealership_id !== HILINE_PHOTO_DEALERSHIP || source.data.status !== "draft" || saved.error || saved.data?.active || !saved.data?.photos_authorized || !saved.data.reviewed_by) throw new Error("Inactive owner-reviewed source required");
   if (reviewer && saved.data.reviewed_by !== reviewer) throw new Error("Reviewer mismatch");
-  const stillOwner = await admin.rpc("has_dealership_role", { _user_id: saved.data.reviewed_by, _dealership_id: HILINE_PHOTO_DEALERSHIP, _roles: ["owner"] });
+  const stillOwner = await admin.rpc("is_dealer_owner", { _u: saved.data.reviewed_by, _d: HILINE_PHOTO_DEALERSHIP });
   if (stillOwner.error || stillOwner.data !== true) throw new Error("Reviewing owner no longer authorized");
   const modified = Date.parse(modifiedIso);
   if (!Number.isFinite(modified) || modified > Date.now() + 60_000 || Date.now() - modified > 48 * 3600_000) throw new Error("Fresh source timestamp required");

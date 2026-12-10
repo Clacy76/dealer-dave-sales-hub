@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { isDealerOwner } from "@/lib/team/roles";
 import { pageMeta } from "@/lib/route-meta";
 import { PageHeader, Denied } from "@/components/WorkspaceShell";
 import { useWorkspace } from "@/lib/use-workspace";
@@ -16,7 +17,7 @@ function Page() {
   return (
     <>
       <PageHeader eyebrow="Customer retention" title="HarborShield ThreeSixty" description="Gift customers a HarborShield ThreeSixty invitation at delivery. They decide whether to join and what to share. Membership is never marketing permission." />
-      <Hs36Program dealershipId={dealershipId} me={user.id} owner={roles.includes("owner")} />
+      <Hs36Program dealershipId={dealershipId} me={user.id} owner={isDealerOwner(roles)} />
     </>
   );
 }

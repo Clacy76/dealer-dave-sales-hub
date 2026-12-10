@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { isDealerOwner } from "@/lib/team/roles";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -45,7 +46,7 @@ function Integrations() {
 function DealershipIntegrations({ dealershipId }: { dealershipId: string }) {
   const { roles, dealership } = useWorkspace(dealershipId);
   const manager = isManager(roles);
-  const owner = roles.includes("owner");
+  const owner = isDealerOwner(roles);
   const providers = visibleProviders(dealershipId);
   const showVAuto = providerVisible(dealershipId, "vauto");
   const dealerSyncOnly = providers.length === 1 && providers[0]?.id === "custom";

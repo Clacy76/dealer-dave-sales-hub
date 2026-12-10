@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { isDealerManager } from "@/lib/team/roles";
 import { Car, Printer, History, Upload, Globe, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PageHeader, Denied } from "@/components/WorkspaceShell";
@@ -22,7 +23,7 @@ function InventoryManager() {
       <Button asChild variant="outline" className="justify-start"><Link to="/d/$dealershipId/inventory/import" params={{ dealershipId }}><Upload className="size-4" />Import inventory</Link></Button>
       <Button asChild variant="outline" className="justify-start"><Link to="/d/$dealershipId/inventory/scrape" params={{ dealershipId }}><Globe className="size-4" />Scrape website</Link></Button>
       <Button asChild variant="outline" className="justify-start"><Link to="/d/$dealershipId/inventory/imports" params={{ dealershipId }}><History className="size-4" />Import history</Link></Button>
-      {(roles.includes("owner") || roles.includes("sales_manager")) && <Button asChild variant="outline" className="justify-start"><Link to="/d/$dealershipId/integrations" params={{ dealershipId }}><RefreshCw className="size-4" />Feed setup & sync logs</Link></Button>}
+      {isDealerManager(roles) && <Button asChild variant="outline" className="justify-start"><Link to="/d/$dealershipId/integrations" params={{ dealershipId }}><RefreshCw className="size-4" />Feed setup & sync logs</Link></Button>}
     </nav>
   </>;
 }

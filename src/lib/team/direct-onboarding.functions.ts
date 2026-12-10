@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { directOnboardingSchema } from "./direct-onboarding";
+import { isDealerManager } from "./roles";
 
 export type DirectOnboardingResult =
   | { membershipId: string; status: "attached" }
@@ -16,7 +17,7 @@ export const directOnboardTeamMember = createServerFn({ method: "POST" })
       supabase.from("memberships").select("role").eq("dealership_id", data.dealershipId).eq("user_id", userId).eq("active", true),
       supabase.rpc("dealership_is_active", { _dealership_id: data.dealershipId }),
     ]);
-    if (membership.error || active.error || active.data !== true || !membership.data?.some(m => m.role === "owner" || m.role === "sales_manager")) {
+    if (membership.error || active.error || active.data !== true || !isDealerManager((membership.data ?? []).map(m => m.role))) {
       throw new Error("An active dealership Owner or Admin must confirm direct onboarding.");
     }
 
@@ -70,7 +71,7 @@ export const sendDirectOnboardingCode = createServerFn({ method: "POST" })
       supabase.rpc("dealership_is_active", { _dealership_id: data.dealershipId }),
       supabase.from("invitations").select("id,email").eq("id", data.invitationId).eq("dealership_id", data.dealershipId).eq("source", "direct_email_code").is("accepted_at", null).gt("expires_at", new Date().toISOString()).maybeSingle(),
     ]);
-    if (membership.error || active.error || invitation.error || active.data !== true || !membership.data?.some(m => m.role === "owner" || m.role === "sales_manager") || !invitation.data) {
+    if (membership.error || active.error || invitation.error || active.data !== true || !isDealerManager((membership.data ?? []).map(m => m.role)) || !invitation.data) {
       throw new Error("An active dealership Owner or Admin must resend an available onboarding code.");
     }
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");

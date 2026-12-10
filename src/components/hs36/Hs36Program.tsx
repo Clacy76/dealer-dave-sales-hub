@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { DEALERSHIP_ROLE_ORDER } from "@/lib/team/roles";
+import type { DealershipRole } from "@/lib/modules";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Settings2, BarChart3, ListChecks } from "lucide-react";
@@ -13,7 +15,7 @@ import { Hs36Status, HS36_NAME } from "./Hs36Gift";
 import { ROLE_LABELS } from '@/lib/modules';
 
 const STAGES = [["approved", "Deal approved"], ["sold", "Sold / delivered"]] as const;
-const ROLES = [["owner", ROLE_LABELS.owner], ["sales_manager", ROLE_LABELS.sales_manager], ["consultant", ROLE_LABELS.consultant]] as const;
+const ROLES = DEALERSHIP_ROLE_ORDER.map((role) => [role, ROLE_LABELS[role]] as const);
 
 export function Hs36Program({ dealershipId, me, owner }: { dealershipId: string; me: string; owner: boolean }) {
   const qc = useQueryClient();
@@ -23,7 +25,7 @@ export function Hs36Program({ dealershipId, me, owner }: { dealershipId: string;
   const [f, setF] = useState({ enabled: false, months: 6, approved: false, stages: ["sold"] as string[], roles: ["owner", "sales_manager", "consultant"] as string[], days: 14, note: "" });
   useEffect(() => { const p = prog.data; if (p) setF({ enabled: p.enabled, months: p.gift_months, approved: p.gift_commercially_approved, stages: p.eligible_stages, roles: p.gift_roles, days: p.invite_days, note: p.welcome_note }); }, [prog.data]);
   const save = async () => {
-    const { error } = await supabase.from("hs36_programs").upsert({ dealership_id: dealershipId, enabled: f.enabled, gift_months: f.months, gift_commercially_approved: f.approved, eligible_stages: f.stages, gift_roles: f.roles as ("owner" | "sales_manager" | "consultant")[], invite_days: f.days, welcome_note: f.note, updated_by: me, updated_at: new Date().toISOString() });
+    const { error } = await supabase.from("hs36_programs").upsert({ dealership_id: dealershipId, enabled: f.enabled, gift_months: f.months, gift_commercially_approved: f.approved, eligible_stages: f.stages, gift_roles: f.roles as DealershipRole[], invite_days: f.days, welcome_note: f.note, updated_by: me, updated_at: new Date().toISOString() });
     if (error) { toast.error(error.message); return; }
     await supabase.from("audit_events").insert({ dealership_id: dealershipId, actor_id: me, action: "hs36.program_saved", entity: "hs36_program", entity_id: dealershipId, details: { enabled: f.enabled, gift_months: f.months, approved: f.approved, stages: f.stages, roles: f.roles } });
     toast.success("Program saved"); qc.invalidateQueries({ queryKey: ["hs36-prog", dealershipId] });

@@ -1,6 +1,7 @@
 import { z } from "zod";
+import { NON_OWNER_LEVEL_ROLES } from "./roles";
 
-export const DIRECT_ONBOARDING_ROLES = ["consultant", "inventory_staff", "sales_manager"] as const;
+export const DIRECT_ONBOARDING_ROLES = NON_OWNER_LEVEL_ROLES;
 
 export const directOnboardingSchema = z.object({
   dealershipId: z.string().uuid(),

@@ -1,12 +1,13 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { DEALERSHIP_ROLE_ORDER, NON_OWNER_LEVEL_ROLES, isDealerManager, isDealerOwner } from "./roles";
 
 export const invitationRoleSchema = z.object({
   dealershipId: z.string().uuid(),
   invitationId: z.string().uuid(),
-  currentRole: z.enum(["owner", "sales_manager", "consultant", "inventory_staff"]),
-  role: z.enum(["sales_manager", "consultant", "inventory_staff"]),
+  currentRole: z.enum(DEALERSHIP_ROLE_ORDER),
+  role: z.enum(NON_OWNER_LEVEL_ROLES),
 });
 
 /** Narrow privileged write: never updates identities, memberships, tokens or sends email. */
@@ -20,10 +21,10 @@ export const saveInvitationRole = createServerFn({ method: "POST" })
       supabase.rpc("dealership_is_active", { _dealership_id: data.dealershipId }),
       supabase.from("invitations").select("id,role,accepted_at,expires_at").eq("dealership_id", data.dealershipId).eq("id", data.invitationId).maybeSingle(),
     ]);
-    if (membership.error || active.error || active.data !== true || !membership.data?.some(m => m.role === "owner" || m.role === "sales_manager")) throw new Error("Only an active dealership Owner or Admin can edit invitations.");
+    if (membership.error || active.error || active.data !== true || !isDealerManager((membership.data ?? []).map(m => m.role))) throw new Error("Only an active dealership Owner or Admin can edit invitations.");
     const inv = invitation.data;
     if (invitation.error || !inv || inv.accepted_at || Date.parse(inv.expires_at) <= Date.now()) throw new Error("Only an unexpired, pending invitation can be edited. Refresh the list.");
-    if (inv.role === "owner") throw new Error("Owner invitations cannot be changed here.");
+    if (isDealerOwner([inv.role])) throw new Error("Owner invitations cannot be changed here.");
     if (inv.role !== data.currentRole) throw new Error("This role changed. Refresh the list before saving.");
     if (inv.role === data.role) return { ok: true as const };
     // Direct table UPDATE is intentionally unavailable to authenticated clients.

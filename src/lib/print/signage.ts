@@ -67,5 +67,7 @@ export function approvedSignUrl(url:string, website:string, dealerOrigin='', ext
     return u.origin===website.replace(/\/$/,'')||(u.origin===dealerOrigin&&Boolean(externalDealer)&&u.pathname.includes(`/${externalDealer}/`));
   }catch{return false;}
 }
-export function signPermissions(roles:string[]){return {edit:roles.some(r=>['owner','sales_manager','inventory_staff'].includes(r)),approve:roles.some(r=>['owner','sales_manager'].includes(r)),origin:roles.includes('owner')};}
+import { isDealerManager, isDealerOwner, isDealerStaff } from "@/lib/team/roles";
+
+export function signPermissions(roles:string[]){return {edit:isDealerStaff(roles),approve:isDealerManager(roles),origin:isDealerOwner(roles)};}
 export async function signPdf(png:string,size:SignSize,title:string){const p=SIGN_SIZES[size];const doc=await PDFDocument.create();const page=doc.addPage([p.width*72,p.height*72]);const image=await doc.embedPng(png);page.drawImage(image,{x:0,y:0,width:p.width*72,height:p.height*72});doc.setTitle(title);doc.setSubject('300 DPI. Print at Actual size / 100%. Margins are inside the page.');return doc.save();}

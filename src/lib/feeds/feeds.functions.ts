@@ -13,7 +13,7 @@ type Ctx = { supabase: import("@supabase/supabase-js").SupabaseClient<import("@/
 async function requireManager(ctx: Ctx, sourceId: string) {
   const { data: source, error } = await ctx.supabase.from("feed_sources").select("*").eq("id", sourceId).maybeSingle();
   if (error || !source) throw new Error("Feed source not found");
-  const { data: ok } = await ctx.supabase.rpc("has_dealership_role", { _user_id: ctx.userId, _dealership_id: source.dealership_id, _roles: ["owner", "sales_manager"] });
+  const { data: ok } = await ctx.supabase.rpc("is_dealer_manager", { _u: ctx.userId, _d: source.dealership_id });
   const { data: admin } = await ctx.supabase.rpc("has_role", { _user_id: ctx.userId, _role: "platform_admin" });
   if (!ok && !admin) throw new Error("Only owners and store admins can manage feeds");
   return source;
@@ -108,7 +108,7 @@ export const feedAssistant = createServerFn({ method: "POST" })
     history: z.array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().max(4000) })).max(12).optional(),
   }).parse(d))
   .handler(async ({ data, context }) => {
-    const { data: ok } = await context.supabase.rpc("has_dealership_role", { _user_id: context.userId, _dealership_id: data.dealershipId, _roles: ["owner", "sales_manager", "inventory_staff"] });
+    const { data: ok } = await context.supabase.rpc("is_dealer_staff", { _u: context.userId, _d: data.dealershipId });
     if (!ok) throw new Error("Not allowed");
     const { generateChatCompletion, GatewayError } = await import("@lovable.dev/ai-gateway");
     const ctx = [`Provider: ${data.provider}`, data.headers ? `Feed headers: ${JSON.stringify(data.headers)}` : "", data.sample ? `Sample rows: ${JSON.stringify(data.sample)}` : "", data.error ? `Latest error: ${data.error}` : ""].filter(Boolean).join("\n");
