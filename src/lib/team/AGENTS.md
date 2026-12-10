@@ -1,4 +1,5 @@
 # Team roster boundaries
+- Pending invitation role edits use an authenticated tenant-manager server function with non-owner roles, expiry/acceptance and compare-and-set checks; record intent before the narrow privileged write, never send email or alter memberships.
 - Store Admin retains the existing membership role key; shared label/eligibility helpers drive UI, while update_team_member rechecks tenant, active manager, self-change and protected ownership in Postgres so presentation never grants authority.
 - PDF text extraction runs locally with lazy PDF.js; scanned rosters require a text export, because VIN-specific AI OCR is not a general employee-document service.
 - Roster writes reuse authenticated tenant-scoped import/invitation RPCs; unique normalized email entries and locked invitation rows prevent retry duplication without granting memberships directly.
