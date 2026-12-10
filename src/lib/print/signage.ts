@@ -6,9 +6,10 @@ export const SIGN_SIZES = {
   large: { label: '24 × 36 in', width: 24, height: 36 },
 } as const;
 export type SignSize = keyof typeof SIGN_SIZES;
-export type SignDesign = { size: SignSize; dealer: string; headline: string; cta: string; accent: 'blue'|'green'|'red'|'graphite'; background: string; logo: string; qrX: number; qrY: number; qrSize: number; layout?: 'clay-cooley-tabletop'; brandLogo?: string };
+export type SignDesign = { size: SignSize; dealer: string; headline: string; cta: string; accent: 'blue'|'green'|'red'|'graphite'; background: string; logo: string; qrX: number; qrY: number; qrSize: number; layout?: 'clay-cooley-tabletop'|'clay-cooley-welcome-desk'; brandLogo?: string };
 export const RICHARDSON_SIGNAGE_DEALER = '9a8a1f4c-9214-4462-a0f4-74ce194f03f6';
 export const CLAY_COOLEY_TABLETOP_NAME = 'Clay Cooley D.A.I.V.E. tabletop';
+export const CLAY_COOLEY_WELCOME_DESK_NAME = 'Clay Cooley welcome desk';
 export const SIGN_PRESETS = [
   { name: 'Showroom welcome', headline: 'Welcome to our showroom', cta: 'Scan to connect with our team', kind: 'dave' },
   { name: 'Window inventory', headline: 'Find your next vehicle', cta: 'Scan to explore our inventory', kind: 'inventory' },
@@ -25,11 +26,19 @@ export function signPreset(index=0, dealer='Your dealership'): SignDesign {
 export function clayCooleyTabletopDesign(dealer='Clay Cooley Volkswagen of Richardson',brandLogo=''):SignDesign{
  return {size:'letter',dealer,headline:'Waiting on your car?',cta:'Scan to talk to D.A.I.V.E.',accent:'blue',background:'',logo:'',brandLogo,layout:'clay-cooley-tabletop',qrX:18,qrY:62,qrSize:21};
 }
+/** Second owner-supplied Richardson reference: welcome message and centered live QR. */
+export function clayCooleyWelcomeDeskDesign(dealer='Clay Cooley Volkswagen of Richardson',brandLogo=''):SignDesign{
+ return {size:'letter',dealer,headline:'Welcome to',cta:'Scan to start',accent:'blue',background:'',logo:'',brandLogo,layout:'clay-cooley-welcome-desk',qrX:36.5,qrY:62,qrSize:27};
+}
 export type SignTemplateChoice={name:string;headline:string;cta:string;kind:string;design:SignDesign};
 export function signTemplates(dealerId:string,dealer='Your dealership',tabletopLogo=''):SignTemplateChoice[]{
  const standard=SIGN_PRESETS.map((p,index)=>({...p,design:signPreset(index,dealer)}));
  if(dealerId!==RICHARDSON_SIGNAGE_DEALER)return standard;
- return [{name:CLAY_COOLEY_TABLETOP_NAME,headline:'Waiting on your car?',cta:'Letter · dealership-wide D.A.I.V.E. QR',kind:'dave',design:clayCooleyTabletopDesign('Clay Cooley Volkswagen of Richardson',tabletopLogo)},...standard];
+ return [
+  {name:CLAY_COOLEY_TABLETOP_NAME,headline:'Waiting on your car?',cta:'Letter · dealership-wide D.A.I.V.E. QR',kind:'dave',design:clayCooleyTabletopDesign('Clay Cooley Volkswagen of Richardson',tabletopLogo)},
+  {name:CLAY_COOLEY_WELCOME_DESK_NAME,headline:'Welcome to',cta:'Letter · centered QR · D.A.I.V.E. welcome',kind:'dave',design:clayCooleyWelcomeDeskDesign('Clay Cooley Volkswagen of Richardson',tabletopLogo)},
+  ...standard,
+ ];
 }
 export function signErrors(s:SignDesign):string[] {
   const e:string[]=[];
