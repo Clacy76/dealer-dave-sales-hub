@@ -1,4 +1,5 @@
 import { emailInvitation } from "@/lib/team/invite-email.functions";
+import { pendingEmailInvitations, sendPendingInvitationEmails } from "@/lib/team/pending-invitation-email";
 import { RosterImport } from "@/components/team/RosterImport";
 import { DirectTeamOnboarding } from "@/components/team/DirectTeamOnboarding";
 import { TeamRoleEditor } from "@/components/team/TeamRoleEditor";
@@ -32,12 +33,15 @@ function Team() {
   const { user, roles } = useWorkspace(dealershipId);
   const qc = useQueryClient();
   const sendCode = useServerFn(sendDirectOnboardingCode);
+  const sendInvite = useServerFn(emailInvitation);
   const team = useQuery(teamQuery(dealershipId));
   const canInvite = isManager(roles);
   const isOwner = roles.includes("owner");
   const invites = useQuery({ ...invitationsQuery(dealershipId), enabled: canInvite });
   const [busy, setBusy] = useState(false);
   const [memberBusy, setMemberBusy] = useState<string | null>(null);
+  const [emailResults, setEmailResults] = useState<{email:string;ok:boolean;message:string}[]>([]);
+  const pendingEmails = pendingEmailInvitations(invites.data ?? [], Date.now());
 
   const link = (token: string) => inviteLink(token);
 
@@ -51,11 +55,11 @@ function Team() {
       .insert({ dealership_id: dealershipId, email: String(f.get("email")).trim().toLowerCase(), role: f.get("role") as DealershipRole, invited_by: user.id })
       .select("id, token")
       .single();
-    setBusy(false);
-    if (error) { toast.error(error.message); return; }
+    if (error) { setBusy(false); toast.error(error.message); return; }
     await supabase.from("audit_events").insert({ dealership_id: dealershipId, actor_id: user.id, action: "invitation.created", entity: "invitation", details: { role: String(f.get("role")) } });
     await navigator.clipboard.writeText(link(data.token)).catch(() => {});
-    const sent = await emailInvitation({ data: { invitationId: data.id } }).catch(() => ({ ok: false as const, message: "The email couldn't be sent." }));
+    const sent = await sendInvite({ data: { invitationId: data.id } }).catch(() => ({ ok: false as const, message: "The email couldn't be sent." }));
+    setBusy(false);
     if (sent.ok) toast.success("Invitation emailed. The link is also copied in case you want to text it.");
     else toast.warning(`Invitation created and link copied. ${sent.message}`);
     form.reset();
@@ -83,6 +87,19 @@ function Team() {
       toast.success("A new six-digit sign-in code was emailed.");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "The email code could not be sent.");
+    } finally { setBusy(false); }
+  }
+
+  async function sendPendingEmails() {
+    const available = pendingEmailInvitations(invites.data ?? [], Date.now());
+    if (!available.length || !window.confirm(`Send invitation emails to ${available.length} pending employees? This may resend a prior email. No roles, passwords or accepted invitations will be changed.`)) return;
+    setBusy(true); setEmailResults([]);
+    try {
+      const outcomes = await sendPendingInvitationEmails(available, id => sendInvite({data:{invitationId:id,resend:true}}));
+      setEmailResults(outcomes);
+      const sent = outcomes.filter(r=>r.ok).length;
+      if (sent === outcomes.length) toast.success(`${sent} invitation emails sent. Employee acceptance is still pending.`);
+      else toast.warning(`${sent} sent · ${outcomes.length-sent} not sent. See each result below.`);
     } finally { setBusy(false); }
   }
 
@@ -160,7 +177,8 @@ function Team() {
 
       {canInvite && (invites.data?.length ?? 0) > 0 && (
         <>
-          <h2 className="mt-10 mb-3 text-lg font-bold">Invitations</h2>
+          <div className="mt-10 mb-3 flex flex-wrap items-center justify-between gap-3"><h2 className="text-lg font-bold">Invitations</h2><Button variant="outline" disabled={busy||!pendingEmails.length} onClick={()=>void sendPendingEmails()}>{busy?'Sending…':`Send pending invitation emails (${pendingEmails.length})`}</Button></div>
+          {emailResults.length>0&&<section aria-label="Invitation email results" className="mb-4 rounded-md border p-4" role="status"><h3 className="font-semibold">Email results</h3><ul className="mt-2 space-y-2 text-sm">{emailResults.map((result,i)=><li key={`${result.email}-${i}`} className={result.ok?'text-foreground':'text-destructive'}>{result.email} · {result.message}</li>)}</ul></section>}
           <ul className="divide-y rounded-lg border bg-card">
             {invites.data?.map((i) => {
               const expired = new Date(i.expires_at) < new Date();
@@ -174,7 +192,7 @@ function Team() {
                     ) : (
                       <>
                         <Button size="sm" variant="outline" onClick={() => navigator.clipboard.writeText(link(i.token)).then(() => toast.success("Link copied"))}><Copy /> Copy link</Button>
-                        <Button size="sm" variant="outline" onClick={async () => { const r = await emailInvitation({ data: { invitationId: i.id, resend: true } }).catch(() => ({ ok: false as const, message: "The email couldn't be sent." })); if (r.ok) toast.success(`Invitation emailed to ${i.email}`); else toast.error(r.message); }}>Email invite</Button>
+                        <Button size="sm" variant="outline" disabled={busy} onClick={async () => { setBusy(true); try { const r = await sendInvite({ data: { invitationId: i.id, resend: true } }).catch(() => ({ ok: false as const, message: "The email couldn't be sent." })); if (r.ok) toast.success(`Invitation emailed to ${i.email}`); else toast.error(r.message); } finally {setBusy(false);} }}>Email invite</Button>
                         <Button size="sm" variant="ghost" aria-label="Revoke invitation" onClick={() => revoke(i.id)}><Trash2 /></Button>
                       </>
                     )}

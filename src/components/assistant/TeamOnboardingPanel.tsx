@@ -41,7 +41,7 @@ export function TeamOnboardingPanel({ dealershipId, roles }: { dealershipId: str
   return <div className="space-y-3">
     <ol className="list-decimal space-y-1 pl-5 text-sm">
       <li>Enter the salesperson's work email and pick a role.</li>
-      <li>Text or email them the invite link (I don't send it for you).</li>
+      <li>Creating the invitation also attempts to email it. If sending fails, copy the link or retry from Sales Team.</li>
       <li>They tap the link, create an account with that same email, confirm it, then tap Accept.</li>
     </ol>
     <form onSubmit={create} className="flex flex-wrap items-end gap-2">
