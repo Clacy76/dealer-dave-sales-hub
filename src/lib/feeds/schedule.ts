@@ -4,7 +4,7 @@ export const VENDOR_EXPORT_RUN = { hour: 6, minute: 30, timeZone: "America/Chica
 function zoneOffsetMs(at: Date, timeZone: string): number {
   const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" })
     .formatToParts(at).map((x) => [x.type, x.value]));
-  return Date.UTC(+p.year!, +p.month! - 1, +p.day!, +p.hour!, +p.minute!, +p.second!) - at.getTime();
+  return Date.UTC(+p["year"]!, +p["month"]! - 1, +p["day"]!, +p["hour"]!, +p["minute"]!, +p["second"]!) - at.getTime();
 }
 
 /** Next instant strictly after `now` at the given local wall time. */
