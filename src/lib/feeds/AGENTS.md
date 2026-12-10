@@ -14,3 +14,4 @@
 - DealerSync and vAuto share owner-reviewed staged CSV/XML validation, but every rooftop needs its own authorized sample, exact DealerID, source/credential, mapping and schedule. Synthetic XML fixtures are not vAuto schemas; no vAuto API access, provider IDs or live imports are assumed.
 - SFTP feeds: non-secret settings in `feed_sources.sftp_config` (per dealership, RLS); password only in `feed_source_secrets`. The app runtime cannot open SFTP, so pulls need an external relay posting through the existing gated importer.
 - SFTP relay (`scripts/sftp-relay`) runs outside the app and posts signed raw files to `/api/public/feeds/$sourceId`; the receiver accepts sftp sources under the same active/snapshot/release-gate checks, so drafts never import.
+- Daily (>=1440 min) feeds schedule their next run at 6:30 a.m. America/Chicago via pure `schedule.ts`, so pulls follow the vendor 6 a.m. Central export across DST; shorter intervals keep fixed spacing.

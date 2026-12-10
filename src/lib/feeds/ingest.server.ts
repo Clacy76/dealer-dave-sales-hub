@@ -4,6 +4,7 @@ import type { Database } from "@/integrations/supabase/types";
 import { validateRows, sha256 } from "@/lib/inventory/csv";
 import { parseFeed, mappingFromNames, missingRequired, type ParsedFeed } from "./parse";
 import { safeFeedUrl, fetchApprovedFeed, backoffMinutes, PAUSE_AFTER_FAILURES } from "./security";
+import { nextRunAfterSuccess } from "./schedule";
 import { LIVE_FEED_INGESTION_ENABLED, requireReleaseGate } from "../release-gates";
 
 type Admin = SupabaseClient<Database>;
@@ -76,7 +77,7 @@ export async function ingest(admin: Admin, source: FeedSource, trigger: "manual"
     if (error) throw new Error(error.message);
     const now = new Date();
     await admin.from("feed_runs").update({ status: "succeeded", detected_format: parsed.format, total_rows: parsed.rows.length, valid_rows: result.valid.length, error_rows: result.errors.length, import_id: importId, content_sha256: hash, finished_at: now.toISOString() }).eq("id", runId);
-    await admin.from("feed_sources").update({ last_run_at: now.toISOString(), last_success_at: now.toISOString(), consecutive_failures: 0, last_error: null, next_run_at: new Date(now.getTime() + source.schedule_minutes * 60_000).toISOString() }).eq("id", source.id);
+    await admin.from("feed_sources").update({ last_run_at: now.toISOString(), last_success_at: now.toISOString(), consecutive_failures: 0, last_error: null, next_run_at: nextRunAfterSuccess(now, source.schedule_minutes).toISOString() }).eq("id", source.id);
     return { ok: true as const, runId, importId, rows: result.valid.length, errors: result.errors.length };
   } catch (e) {
     const message = (e instanceof Error ? e.message : String(e)).slice(0, 500);
