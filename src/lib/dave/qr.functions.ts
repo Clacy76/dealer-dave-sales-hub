@@ -13,6 +13,7 @@ import {daveSalesPrompt} from './sales-brain';
 import {guardReply} from './vehicle-chat-guard';
 import {shopperGreeting,initialGreetingMessages} from '@/lib/consumer/qr-welcome';
 import {liveLanguageInstruction} from './public-chat-language';
+import {retailPriceReply} from './vehicle-guidance';
 const language=z.enum(['en','es']).default('en');
 const sign=z.string().regex(/^[a-f0-9]{32}$/);const secret=z.string().regex(/^[a-f0-9]{64}$/);
 const criteria=z.object({text:z.string().max(200).default(''),condition:z.enum(['','new','used','cpo']).default(''),maxPrice:z.number().nonnegative().max(10000000).nullable().default(null),maxMileage:z.number().int().nonnegative().max(2000000).nullable().default(null),sort:z.enum(['recommended','price','aged']).default('recommended')});
@@ -63,12 +64,13 @@ export const qrChatTurn=createServerFn({method:'POST'}).inputValidator(d=>z.obje
  const {generateResponse}=await import('@lovable.dev/ai-gateway');
  const {acquisitionTurn}=await import('./acquisition.server');
  const acquisitionReply=await acquisitionTurn(entry,messages);
- const service=acquisitionReply??serviceDiscovery(data.message)??colorPivotReply(shop.preferences.hasColorAlternatives,false);
- const intel=selected?await (await import('./vehicle-intel.server')).vehicleIntel(selected):null;
+ const priceReply=retailPriceReply(messages,shop.active,data.language);
+ const service=priceReply??acquisitionReply??serviceDiscovery(data.message)??colorPivotReply(shop.preferences.hasColorAlternatives,false);
+ const intel=selected&&!priceReply?await (await import('./vehicle-intel.server')).vehicleIntel(selected):null;
  if(!service)await (await import('./shopping.server')).admitPublicAi(entry,'text');
  const ai=service?null:await generateResponse({model:'openai/gpt-6-astra',reasoning:{effort:'low'},instructions:daveSalesPrompt(ctx.dealer,data.language)+'\n'+liveLanguageInstruction(data.language)+(data.language==='es'?' Reply only in Spanish; the follow-up button is labeled "Pedir seguimiento del equipo".':'')+'\nShopping requests (body style, budget as a price ceiling) are filters: suggest matching SHOPPING vehicles with their listed price, or ask one short clarifier; never treat a budget as a financing question. After giving value, or when the shopper shows clear intent (availability, test drive, follow-up), offer once to connect them with the team and point to the "Request team follow-up" button to share name and preferred contact with consent. Never ask for contact details in chat or claim a request was sent.',input:JSON.stringify({ENTRY:'dealership signage',VEHICLE:shop.active,INTEL:intel,SHOPPING:shop.vehicles,PREFERENCES:shop.preferences,NEEDS:needsContext(needsFromMessages(messages),shop.active,shop.vehicles,true),recent:ctx.transcript.slice(-16),shopper:redactCreditScore(data.message)})});
  const body=service??ai?.output.flatMap(i=>i.type==='message'?i.content.flatMap(c=>c.type==='output_text'?[c.text]:[]):[]).join('')??'';
- const safe=acquisitionReply??guardReply(body,{price:shop.active?.price??null,msrp:null,mileage:shop.active?.mileage??null,listed:shop.vehicles.map(v=>v.price),stated:data.message},data.language);
+ const safe=priceReply??acquisitionReply??guardReply(body,{price:shop.active?.price??null,msrp:null,mileage:shop.active?.mileage??null,listed:shop.vehicles.map(v=>v.price),stated:data.message},data.language);
  const response={...(r.data as unknown as {reply:string;inventory:DealerInventory}),reply:safe,inventory:await rankedSignInventory(data.secret,data.criteria,0)};
  // Existing RPC owns turn admission/idempotency; replace only this request's appended reply.
  if(linkedWebsite){const finished=await bindingRpc(a)('dave_qr_hiline_finish_turn',{_secret:data.secret,_request:data.request,_reply:safe,_response:response});if(finished.error)throw Error('Could not save this reply. Please retry.');}

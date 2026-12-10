@@ -19,6 +19,16 @@ const token='478afec8180147ba';
 const f:PublicVehicleView={title:'2019 Chevrolet Silverado 1500',trim:'RST',vin:'3GCUYEED9KG199745',stock:'199745',mileage:84036,price:26998,msrp:null,color:'Northsky Blue Metallic',interior:null,condition:'used',available:true,specs:['5.3L 8 Cylinders'],options:[],photos:[]};
 beforeEach(()=>{vi.clearAllMocks();vi.stubEnv('SUPABASE_URL','https://fixture.invalid');vi.stubEnv('SUPABASE_PUBLISHABLE_KEY','fixture');m.facts.mockResolvedValue(f);m.rpc.mockImplementation(async(name:string)=>({error:null,data:name==='vehicle_chat_get'?{token,transcript:[],turns:0,dealer:'Hi Line Motors',title:f.title}:true}));m.shop.mockResolvedValue({ctx:{transcript:[],originalToken:token},active:null,vehicles:[],preferences:{hasColorAlternatives:false}});});
 describe('normal public text and live voice delegation (no production requests)',()=>{
+  it('quotes the Atlas saved price identically through actual text and voice handlers without model guessing', async () => {
+    const atlas = { ...f, title: '2024 Volkswagen Atlas', trim: '2.0T SEL Premium R-Line', price: 31665 };
+    m.facts.mockResolvedValue(atlas);
+    const question = "What's the price on this one?";
+    const handler = vehicleChatTurn as unknown as (args: {context: {supabase: unknown}; data: {secret: string; message: string; lang: 'en'}}) => Promise<{reply: string}>;
+    const text = await handler({context: {supabase: {}}, data: {secret: 'fixture', message: question, lang: 'en'}});
+    const voice = await answerQuestion([{role: 'user', content: question}], {baseURL: '', key: '', liveModel: '', backendModel: '', authURL: '', authKey: ''}, {runID: 'fixture', sessionID: 'fixture', delegationID: 'fixture'}, new AbortController().signal, () => {}, {facts: atlas, dealer: 'Clay Cooley VW of Richardson', secret: 'fixture', language: 'en'});
+    expect(text.reply).toBe(voice); expect(text.reply).toContain('$31,665'); expect(m.ai).not.toHaveBeenCalled();
+    expect(m.rpc).toHaveBeenCalledWith('vehicle_chat_append', expect.objectContaining({_dave: text.reply}));
+  });
   it.each(['How much can it tow?','What is the OTD price?','OTD Texas ZIP 75001'])('same grounded response for %s',async question=>{
     const handler=vehicleChatTurn as unknown as (args:{context:{supabase:unknown};data:{secret:string;message:string;lang:'en'}})=>Promise<{reply:string;activeToken:string}>;
     const text=await handler({context:{supabase:{}},data:{secret:'fixture',message:question,lang:'en'}});

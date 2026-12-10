@@ -3,6 +3,14 @@ import { publicVehicleView, parseOptions } from "./vehicle-public";
 import { detailLines } from "./vehicle-public-display";
 const base = { id: "secret-id", dealership_id: "secret-d", year: 2021, make: "BMW", model: "X5", trim_level: "xDrive45e", stock_number: "E36545", vin: "5UXTA6C0XM9E36545", mileage: 41000, price: 38995, msrp: null, status: "available", engine: "2.0L", listed_options: "Sunroof|Nav;Sunroof" };
 describe("public vehicle view", () => {
+  it('exposes the approved printed Atlas retail price without changing photo or MSRP approval', () => {
+    const v = publicVehicleView({ ...base, price: 31665, msrp: 45000, public_visible: false }, ['private'], true);
+    expect(v.price).toBe(31665); expect(v.msrp).toBeNull(); expect(v.photos).toEqual([]);
+  });
+  it('keeps missing stock and absent retail prices unknown even with printed approval', () => {
+    expect(publicVehicleView({ ...base, public_visible: false, missing_since: '2026-12-10' }, [], true).price).toBeNull();
+    expect(publicVehicleView({ ...base, public_visible: false, price: null }, [], true).price).toBeNull();
+  });
   it("hides price unless dealer marked vehicle public", () => {
     expect(publicVehicleView({ ...base, public_visible: false }, []).price).toBeNull();
     expect(publicVehicleView({ ...base, public_visible: true }, []).price).toBe(38995);

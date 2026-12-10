@@ -4,6 +4,26 @@ import { spokenMoney } from './spoken-money';
 import type { PublicVehicleView } from '@/lib/qr/vehicle-public';
 export const silveradoFixture: PublicVehicleView = {title:'2019 Chevrolet Silverado 1500',trim:'RST',vin:'3GCUYEED9KG199745',stock:'199745',mileage:84036,price:26998,msrp:null,color:'Northsky Blue Metallic',interior:null,condition:'used',available:true,specs:['5.3L 8 Cylinders'],options:[],photos:[]};
 const customer = (body: string) => ({role:'customer',body});
+describe('direct live retail pricing', () => {
+  const atlas = { ...silveradoFixture, title: '2024 Volkswagen Atlas', trim: '2.0T SEL Premium R-Line', price: 31665 };
+  it.each(["What's the price on this one?", 'How much is this one?', 'Pricing?', 'What does this car cost?'])('quotes this Atlas exact price for %s', question => {
+    expect(vehicleGuidance([customer(question)], atlas, null)).toContain('$31,665');
+  });
+  it('reads changed pricing rather than a previous reply', () => {
+    const messages = [{ role: 'dave', body: 'The listed price is $31,665.' }, customer('What is the price now?')];
+    expect(vehicleGuidance(messages, { ...atlas, price: 30995 }, null)).toContain('$30,995');
+    expect(vehicleGuidance(messages, { ...atlas, price: 30995 }, null)).not.toContain('$31,665');
+  });
+  it('never borrows a price for the second Atlas with no saved price', () => {
+    expect(vehicleGuidance([customer('Price?')], { ...atlas, price: null }, null)).not.toContain('$');
+  });
+  it('answers retail questions in Spanish', () => {
+    expect(vehicleGuidance([customer('¿Cuál es el precio?')], atlas, null, 'es')).toContain('$31,665');
+  });
+  it.each(['What is my monthly payment?', 'What is the price of the warranty?', 'How much is the down payment?', 'What are the tax and fees?'])('does not substitute retail price for %s', question => {
+    expect(vehicleGuidance([customer(question)], atlas, null)).toBeNull();
+  });
+});
 describe('public Silverado guidance', () => {
   it('uses $26,998 and asks registration location before choosing tax', () => {
     const answer=vehicleGuidance([customer('What is the out the door price?')],silveradoFixture,null);

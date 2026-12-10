@@ -22,6 +22,7 @@ export function guidanceKind(messages: readonly Turn[]) {
   const last = [...messages].reverse().find(m => m.role === 'customer')?.body ?? '';
   if (/\b(tow(?:s|ing|ed)?|trailering|remol(?:c|q)\w*)\b/i.test(last)) return 'towing';
   if (/out[ -]?(?:the[ -]?)?door|\bOTD\b|total (?:price|cost)|precio (?:total|final)/i.test(last)) return 'otd';
+  if (/\b(?:price|pricing|cost|precio|cuesta)\b|\bhow much\b/i.test(last) && !/\b(?:monthly|payment|payments|per month|down|financ\w*|APR|rate|trade|warranty|protection|fee|fees|tax|taxes|mensual\w*|pago\w*|enganche|tasa|garantía|impuesto\w*)\b/i.test(last)) return 'price';
   const previous = [...messages].reverse().find(m => m.role === 'dave')?.body ?? '';
   if (/driver-door trailering label|etiqueta de remolque/i.test(previous) && /\b(?:axle|package|cab|bed|label|3\.23|3\.42|NHT|don't know|do not know|not sure|eje|paquete|cabina|caja|no sé)\b/i.test(last)) return 'towing';
   if (/registration ZIP|ZIP de registro|price-plus-tax subtotal|subtotal de precio/i.test(previous) && /\b\d{5}\b|\b(Texas|TX|state|California|Florida)\b/i.test(last)) return 'otd';
@@ -32,9 +33,20 @@ export function texasPriceSubtotal(price: number) {
   if (!Number.isFinite(price) || price <= 0) throw new Error('Public retail price required');
   return calculatePencil({dealType:'cash',sellingPrice:price,accessories:0,docFee:0,titleRegFee:0,otherFees:0,docFeeTaxable:false,taxRatePct:6.25,tradeReducesTax:true,rebate:0,rebateReducesTax:false,cashDown:0,trades:[],termMonths:1,aprPct:0});
 }
+export function retailPriceReply(messages: readonly Turn[], vehicle: { title: string; price: number | null; available?: boolean; trim?: string | null } | null, language: 'en' | 'es' = 'en'): string | null {
+  if (!vehicle || guidanceKind(messages) !== 'price') return null;
+  const es = language === 'es';
+    const title = [vehicle.title, vehicle.trim].filter(Boolean).join(' ');
+    if (vehicle.available === false || vehicle.price == null || !Number.isFinite(vehicle.price) || vehicle.price <= 0) return es
+      ? `No hay un precio de venta publicado disponible para este ${title}. No usaré el precio de otra unidad ni inventaré uno.`
+      : `There is no approved listed retail price available for this ${title}. I won’t use another vehicle’s price or invent one.`;
+    return es ? `El precio publicado de este ${title} es ${listedMoney(vehicle.price)}, antes de impuestos y cargos. Es el precio de esta unidad, no una cotización final ni una mensualidad.`
+      : `The listed price of this ${title} is ${listedMoney(vehicle.price)}, before tax and fees. That is this vehicle’s retail price, not a final out-the-door quote or monthly payment.`;
+}
 export function vehicleGuidance(messages: readonly Turn[], vehicle: PublicVehicleView, sheet: SpecSheet | null, language: 'en' | 'es' = 'en'): string | null {
   const kind = guidanceKind(messages); if (!kind) return null;
   const es = language === 'es';
+  if (kind === 'price') return retailPriceReply(messages, vehicle, language);
   if (kind === 'towing') {
     const known = [sheet?.verified['displacement liters'] ? `${sheet.verified['displacement liters']}L` : vehicle.specs.find(s => /\b\d\.\dL/i.test(s)), sheet?.verified['engine code'], sheet?.verified['drivetrain']].filter(Boolean).join(', ');
     const silverado = /^2019 Chevrolet Silverado 1500$/i.test(vehicle.title);
