@@ -65,7 +65,7 @@ export function SftpFeedSetup({ dealershipId }: { dealershipId: string }) {
       const row = { name: name.trim(), transport: "sftp", format: "csv", sftp_config: parsed.data, mapping, import_mode: mode, schedule_minutes: schedule };
       let id = existing?.id;
       if (id) {
-        const { error } = await supabase.from("feed_sources").update(row).eq("id", id);
+        const { error } = await supabase.from("feed_sources").update(row).eq("id", id).eq("dealership_id", dealershipId);
         if (error) throw error;
       } else {
         const { data, error } = await supabase.from("feed_sources").insert({ ...row, dealership_id: dealershipId, provider: "custom", status: "draft" }).select("id").single();
@@ -108,7 +108,7 @@ export function SftpFeedSetup({ dealershipId }: { dealershipId: string }) {
           <div className="rounded-md border border-primary/30 bg-primary/5 p-4">
             <h3 className="font-semibold">Smart File Matching</h3>
             <p className="mb-2 text-xs text-muted-foreground">Set a keyword to find the file even when its name changes daily. The newest matching file is used.</p>
-            {field("File Match Keyword (e.g. \"claycooleyhyundaisherman\")", <Input value={cfg.match_keyword} onChange={e => set("match_keyword", e.target.value)} />)}
+            {field("File Match Keyword", <Input value={cfg.match_keyword} onChange={e => set("match_keyword", e.target.value)} />)}
           </div>
         </TabsContent>
 

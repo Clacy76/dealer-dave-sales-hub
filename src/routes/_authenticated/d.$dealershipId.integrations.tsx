@@ -22,8 +22,7 @@ import { DirectFeedSetup } from "@/components/feeds/DirectFeedSetup";
 import { ShadowCsvCheck } from "@/components/feeds/ShadowCsvCheck";
 import { SftpFeedSetup } from "@/components/feeds/SftpFeedSetup";
 import { CloudwaysBridgeSetup } from "@/components/feeds/CloudwaysBridgeSetup";
-import { VAutoGroupSetup } from "@/components/feeds/VAutoGroupSetup";
-import { providerVisible, visibleProviders } from "@/lib/feeds/provider-visibility";
+import { dealerSyncBridgeVisible, feedsForDealership, providerVisible, visibleProviders } from "@/lib/feeds/provider-visibility";
 import { PhotoCsvReview } from "@/components/feeds/PhotoCsvReview";
 import { HILINE_PHOTO_DEALERSHIP } from "@/lib/inventory/photo-csv";
 
@@ -40,7 +39,11 @@ const FIELDS = IMPORT_FIELDS.filter(f => !["external_vehicle_id", "external_deal
 
 function Integrations() {
   const { dealershipId } = Route.useParams();
-  const { roles } = useWorkspace(dealershipId);
+  return <DealershipIntegrations key={dealershipId} dealershipId={dealershipId} />;
+}
+
+function DealershipIntegrations({ dealershipId }: { dealershipId: string }) {
+  const { roles, dealership } = useWorkspace(dealershipId);
   const manager = isManager(roles);
   const owner = roles.includes("owner");
   const providers = visibleProviders(dealershipId);
@@ -50,7 +53,9 @@ function Integrations() {
   const [creating, setCreating] = useState<ProviderId | null>(null);
   const { data: sources = [] } = useQuery({ queryKey: ["feed-sources", dealershipId], queryFn: async () => { const { data, error } = await supabase.from("feed_sources").select("*").eq("dealership_id", dealershipId).order("created_at"); if (error) throw error; return data; } });
   const refresh = () => { void qc.invalidateQueries({ queryKey: ["feed-sources", dealershipId] }); void qc.invalidateQueries({ queryKey: ["feed-runs"] }); };
-  const visibleSources = sources.filter(s => providerVisible(dealershipId, s.provider));
+  const scopedSources = feedsForDealership(dealershipId, sources);
+  const visibleSources = scopedSources.filter(s => providerVisible(dealershipId, s.provider));
+  const showDealerSync = dealerSyncBridgeVisible(dealershipId, scopedSources);
   const selectedProvider = creating && providerVisible(dealershipId, creating) ? creating : null;
 
   async function create(e: React.FormEvent<HTMLFormElement>) {
@@ -71,11 +76,11 @@ function Integrations() {
 
   return (
     <>
-      <PageHeader title="Inventory integrations" description="Connect your inventory provider. Every new feed needs an owner's approval before it changes inventory." action={<Button asChild variant="outline"><Link to="/d/$dealershipId/onboarding" params={{ dealershipId }}>Guided onboarding</Link></Button>} />
+      <PageHeader title="Inventory integrations" description={`${dealership?.name ?? "Selected dealership"} · Every new feed needs an owner's approval before it changes inventory.`} action={<Button asChild variant="outline"><Link to="/d/$dealershipId/onboarding" params={{ dealershipId }}>Guided onboarding</Link></Button>} />
       {!LIVE_FEED_INGESTION_ENABLED && <section className="mb-6 space-y-3 border-y py-4" aria-label="Feed readiness">
         <h2 className="font-semibold">Automatic sync · Blocked</h2>
-        <p className="text-sm text-muted-foreground">DealerSync reports HiLineMotors / dealersync-dealeriq.csv delivery around 1:33 AM Pacific. This does not verify receipt here. The existing DealerIQ receiver is unchanged.</p>
-        <p className="text-sm text-muted-foreground">Direct signed HTTPS delivery is the preferred setup. DealerSync's owner-reviewed CSV remains separate. {showVAuto && "vAuto CSV/XML review is available, but Volkswagen of Richardson and Clay Cooley still need authorized samples, exact rooftop IDs and provider approval. "}No live feed is enabled.</p>
+        {dealershipId === HILINE_PHOTO_DEALERSHIP && <p className="text-sm text-muted-foreground">DealerSync reports HiLineMotors / dealersync-dealeriq.csv delivery around 1:33 AM Pacific. This does not verify receipt here. The existing DealerIQ receiver is unchanged.</p>}
+        <p className="text-sm text-muted-foreground">Automatic imports remain off. This dealership needs its own authorized file, reviewed mapping and owner approval before activation.</p>
         <div className="flex flex-wrap gap-2"><Button asChild variant="outline"><Link to="/d/$dealershipId/inventory/import" params={{ dealershipId }}>Upload & review CSV</Link></Button><Button asChild variant="outline"><Link to="/d/$dealershipId/inventory" params={{ dealershipId }}>Inventory & vehicle QR</Link></Button><Button asChild variant="outline"><Link to="/d/$dealershipId/print" params={{ dealershipId }}>Sticker studio</Link></Button></div>
       </section>}
       <div className="mb-6 rounded-lg border bg-muted/40 p-4 text-sm">
@@ -83,10 +88,9 @@ function Integrations() {
         Imports update or add vehicles, never delete them, keep manual edits, and keep every vehicle's permanent QR code.
       </div>
 
-      {owner && <CloudwaysBridgeSetup dealershipId={dealershipId} sources={sources} onChanged={refresh} provider="DealerSync" />}
-      {owner && showVAuto && <VAutoGroupSetup />}
+      {owner && showDealerSync && <CloudwaysBridgeSetup dealershipId={dealershipId} sources={scopedSources} onChanged={refresh} provider="DealerSync" />}
       {owner && showVAuto && <CloudwaysBridgeSetup dealershipId={dealershipId} sources={visibleSources} onChanged={refresh} provider="vAuto" />}
-      {manager && <SftpFeedSetup dealershipId={dealershipId} />}
+      {manager && <SftpFeedSetup key={`sftp-${dealershipId}`} dealershipId={dealershipId} />}
       {manager && <DirectFeedSetup dealershipId={dealershipId} />}
       {owner && <ShadowCsvCheck dealershipId={dealershipId} />}
       {owner && dealershipId === HILINE_PHOTO_DEALERSHIP && <PhotoCsvReview key={`photo-${dealershipId}`} dealershipId={dealershipId} />}
@@ -133,7 +137,7 @@ function SourceCard({ source: s, dealershipId, manager, owner, onChange }: { sou
   const [mapping, setMapping] = useState<Record<string, string>>((s.mapping ?? {}) as Record<string, string>);
   const { data: runs = [] } = useQuery({ queryKey: ["feed-runs", s.id], queryFn: async () => { const { data } = await supabase.from("feed_runs").select("*").eq("source_id", s.id).order("started_at", { ascending: false }).limit(10); return (data ?? []) as Run[]; } });
   const act = async (label: string, fn: () => Promise<void>) => { setBusy(label); try { await fn(); } catch (e) { toast.error(e instanceof Error ? e.message : "Failed"); } finally { setBusy(""); onChange(); } };
-  const update = (patch: Partial<Source>, msg: string) => act("update", async () => { const { error } = await supabase.from("feed_sources").update(patch as never).eq("id", s.id); if (error) throw error; toast.success(msg); });
+  const update = (patch: Partial<Source>, msg: string) => act("update", async () => { const { error } = await supabase.from("feed_sources").update(patch as never).eq("id", s.id).eq("dealership_id", dealershipId); if (error) throw error; toast.success(msg); });
   const webhookUrl = typeof window !== "undefined" ? `${window.location.origin}/api/public/feeds/${s.id}` : "";
   const headers = preview?.ok ? preview.headers : undefined;
   const lastFailure = runs.find(r => r.status === "failed");

@@ -10,6 +10,7 @@ import { IMPORT_FIELDS } from "@/lib/inventory/csv";
 import { autoMapFeed, mappingToNames, parseFeed } from "@/lib/feeds/parse";
 import { reviewInventorySnapshot, resolvePhotoColumn, SNAPSHOT_MAX_BYTES } from "@/lib/feeds/snapshot";
 import { getStagedFeedStatus, saveStagedFeedReview } from "@/lib/feeds/staged-feed.functions";
+import { HILINE_PHOTO_DEALERSHIP } from "@/lib/inventory/photo-csv";
 
 type Provider = "DealerSync" | "vAuto";
 type SourceOption = { id: string; name: string; transport: string; status: string; provider: string; format: string };
@@ -28,8 +29,9 @@ export function CloudwaysBridgeSetup({ dealershipId, sources, onChanged, provide
   const [headers, setHeaders] = useState<string[]>([]);
   const [mapping, setMapping] = useState<Record<string, string>>({});
   const [photoColumn, setPhotoColumn] = useState("");
-  const [dealerId, setDealerId] = useState(provider === "DealerSync" ? "HiLineMotors" : "");
-  const [fileName, setFileName] = useState(provider === "DealerSync" ? "dealersync-dealeriq.csv" : "");
+  const hilineDealerSync = provider === "DealerSync" && dealershipId === HILINE_PHOTO_DEALERSHIP;
+  const [dealerId, setDealerId] = useState(hilineDealerSync ? "HiLineMotors" : "");
+  const [fileName, setFileName] = useState(hilineDealerSync ? "dealersync-dealeriq.csv" : "");
   const [modified, setModified] = useState("");
   const [schedule, setSchedule] = useState("1440");
   const [minRows, setMinRows] = useState("1");
@@ -117,12 +119,12 @@ export function CloudwaysBridgeSetup({ dealershipId, sources, onChanged, provide
     <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-xl font-semibold">{title}</h2><span className="text-sm text-warning">Dry-run ready · Activation locked</span></div>
     <p className="text-sm text-muted-foreground">{provider === "DealerSync"
       ? "A separate PHP CLI job reads only the completed CSV and signs its exact bytes. It does not modify DealerSync, DealerIQ 1, the source CSV, QXO/SRS/ABC, or use Google Drive."
-      : "CSV/XML mapping and dry-run use the same normalized staged pipeline as DealerSync. No vAuto API permission, schema, provider ID, filename or endpoint is assumed. The stale Cloudways vauto_vehicle_import file is not a feed source. Volkswagen of Richardson and Clay Cooley require separate authorized samples, sources, credentials and schedules."}</p>
+      : "Review this dealership's authorized CSV/XML sample. Its provider ID, source, credentials and schedule stay separate. No vAuto API permission or delivery is assumed."}</p>
     {provider === "vAuto" && <Button asChild variant="outline" size="sm"><Link to="/d/$dealershipId/onboarding" params={{ dealershipId }}>Prepare per-rooftop vAuto partner request</Link></Button>}
 
     <div className="grid gap-3 sm:grid-cols-3">
       <label className="text-sm">Format<select aria-label={`${provider} staged format`} disabled={Boolean(selectedSource)} className="mt-1 block h-10 w-full rounded-md border bg-background p-2" value={format} onChange={e => { setFormatChoice(e.target.value as "csv" | "xml"); setFileName(""); setFile(null); setHeaders([]); resetReview(); }}><option value="csv">CSV</option><option value="xml">XML</option></select></label>
-      <label className="text-sm">Exact authorized filename<Input value={fileName} readOnly={provider === "DealerSync"} placeholder={provider === "vAuto" ? "Supplied by authorized provider" : undefined} onChange={e => { setFileName(e.target.value); resetReview(); }} /></label>
+      <label className="text-sm">Exact authorized filename<Input value={fileName} readOnly={hilineDealerSync} placeholder="Supplied by authorized provider" onChange={e => { setFileName(e.target.value); resetReview(); }} /></label>
       <label className="text-sm">Independent schedule preference<select aria-label={`${provider} schedule`} disabled={Boolean(selectedSource)} className="mt-1 block h-10 w-full rounded-md border bg-background p-2" value={schedule} onChange={e => setSchedule(e.target.value)}><option value="360">Every 6 hours</option><option value="720">Every 12 hours</option><option value="1440">Daily</option></select></label>
     </div>
     <p className="text-xs text-muted-foreground">Schedule preferences are configuration only. Push deliveries require a separately approved per-source bridge schedule; nothing is scheduled here.</p>
