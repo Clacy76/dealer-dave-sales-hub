@@ -1,5 +1,4 @@
 import { useRef, useState } from "react";
-import { isDealerOwner } from "@/lib/team/roles";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { FileUp, FolderOpen } from "lucide-react";
@@ -7,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ROLE_LABELS } from "@/lib/modules";
 import { importRoster } from "@/lib/team/roster.functions";
-import { ROSTER_ROLES, rosterIssues, type RosterRow, type RosterOutcome } from "@/lib/team/roster";
+import { ROSTER_ROLES, rosterIssues, rosterRowSchema, type RosterRow, type RosterOutcome } from "@/lib/team/roster";
 import { readRosterPdf } from "@/lib/team/roster-pdf";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -43,8 +42,9 @@ export function RosterImport({ dealershipId }: { dealershipId: string }) {
     if (!saved.data?.length) return;
     const next: RosterRow[] = [];
     for (const entry of saved.data) {
-      if (isDealerOwner([entry.role])) { setError("This roster includes Owner access, which cannot be changed through roster import."); return; }
-      next.push({ full_name: entry.full_name, job_title: entry.job_title, email: entry.email ?? "", phone: entry.phone ?? "", role: entry.role });
+      const role = rosterRowSchema.shape.role.safeParse(entry.role);
+      if (!role.success) { setError("This roster includes Owner access, which cannot be changed through roster import."); return; }
+      next.push({ full_name: entry.full_name, job_title: entry.job_title, email: entry.email ?? "", phone: entry.phone ?? "", role: role.data });
     }
     loadRows(next, "Saved employee roster");
   }

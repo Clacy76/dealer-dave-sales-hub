@@ -2,12 +2,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
-const mocks = vi.hoisted(() => ({ save: vi.fn(), scopes: [] as string[] }));
+const mocks = vi.hoisted(() => ({ save: vi.fn(), scopes: [] as string[], role: "inventory_staff" }));
 vi.mock("@tanstack/react-start", () => ({ useServerFn: (fn: unknown) => fn }));
 vi.mock("@/lib/team/roster.functions", () => ({ importRoster: mocks.save }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { from: (table: string) => {
   const result = { error: null, data: table === "team_roster_entries" ? [
-    { id: "saved-1", full_name: "Synthetic Employee", email: "staff@example.test", phone: null, role: "inventory_staff", status: "draft" },
+    { id: "saved-1", full_name: "Synthetic Employee", email: "staff@example.test", phone: null, role: mocks.role, status: "draft" },
   ] : [{ entity_id: "saved-1", details: { job_title: "Inventory Manager" } }] };
   const chain = { select: () => chain, eq: (key: string, value: string) => { if (key === "dealership_id") mocks.scopes.push(value); return chain; }, order: () => chain, limit: async () => result };
   return chain;
@@ -21,8 +21,21 @@ async function load() {
   const button = await screen.findByRole("button", { name: "Load saved roster (1)" });
   fireEvent.click(button);
 }
-afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.clearAllMocks(); mocks.scopes.length = 0; });
+afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.clearAllMocks(); mocks.scopes.length = 0; mocks.role = "inventory_staff"; });
 describe("load saved employee roster", () => {
+  it.each(["sales_manager", "finance_manager", "consultant", "inventory_staff"])("preserves allowed saved role %s without writing", async role => {
+    mocks.role = role;
+    await load();
+    expect(screen.getByLabelText("App permission row 1")).toHaveValue(role);
+    expect(mocks.save).not.toHaveBeenCalled();
+  });
+  it.each(["owner", "general_manager", "general_sales_manager"])("rejects protected saved role %s without loading or writing", async role => {
+    mocks.role = role;
+    await load();
+    expect(screen.getByRole("alert")).toBeInTheDocument();
+    expect(screen.queryByLabelText("App permission row 1")).not.toBeInTheDocument();
+    expect(mocks.save).not.toHaveBeenCalled();
+  });
   it("loads stored employee details and permissions from only the selected dealership without writing", async () => {
     await load();
     expect(screen.getByLabelText("full name row 1")).toHaveValue("Synthetic Employee");
