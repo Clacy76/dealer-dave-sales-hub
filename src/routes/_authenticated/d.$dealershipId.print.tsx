@@ -6,11 +6,12 @@ import { SampleGallery } from "@/components/print/SampleGallery";
 import {labelPdf} from '@/lib/print/label-output';
 import {makeOptions,modelOptions,filterBatch,constrainSelection,stickerPickerVehicles} from '@/lib/print/batch-filter';
 import {stickerBlockers,samePublishedDesign} from '@/lib/print/readiness';
-import {vehicleSticker,isVehicleSticker,stickerDealerName,stickerStyleForDealer,vehicleStickerName,CLAY_COOLEY_STICKER_NAME,HILINE_STICKER_DEALER,VEHICLE_STICKER_NAME} from '@/lib/print/vehicle-sticker';
+import {vehicleSticker,isVehicleSticker,stickerDealerName,stickerStyleForDealer,vehicleStickerName,CLAY_COOLEY_STICKER_NAME,RICHARDSON_STICKER_DEALER,HILINE_STICKER_DEALER,VEHICLE_STICKER_NAME} from '@/lib/print/vehicle-sticker';
 import {presetLayout} from '@/lib/print/avery';
 import poweredLogo from '@/assets/signage/logo.png.asset.json';
 import hilineLogo from '@/assets/signage/hiline-sticker-logo-full.png.asset.json';
 import hilinePoweredLogo from '@/assets/signage/hiline-powered-logo.png.asset.json';
+import clayCooleyLogo from '@/assets/signage/clay-cooley-vw-richardson-logo.png.asset.json';
 import {stickerStateLabel,type StickerFilter} from '@/lib/print/sticker-queue';
 import {reservePrintWindow,printSnapshot} from '@/lib/print/browser-print';
 export const Route=createFileRoute('/_authenticated/d/$dealershipId/print')({head:()=>({meta:[{title:'Inventory & Print Portal — DealerIQ Sales Hub'},{name:'description',content:'Customize dealership stickers, map existing DealerIQ destinations and export versioned QR print materials.'},{property:'og:title',content:'Inventory & Print Portal — DealerIQ Sales Hub'},{property:'og:description',content:'Dealer-specific templates, exact existing vehicle destinations and physical-size print materials.'},{property:'og:type',content:'website'},{name:'twitter:card',content:'summary'}]}),validateSearch:(s:Record<string,unknown>):{vehicle?:string}=>typeof s['vehicle']==='string'?{vehicle:s['vehicle']}:{},component:PrintPortal});
@@ -40,7 +41,7 @@ function PrintPortal(){
  const {vehicle:entryVehicle}=Route.useSearch();
  const {data:branding}=useQuery({queryKey:['sticker-branding',dealer,dealership?.logo_url],queryFn:async()=>{
   async function imageData(url:string|null|undefined){if(!url)return undefined;try{const response=await fetch(url);if(!response.ok)return undefined;const blob=await response.blob();if(!['image/png','image/jpeg'].includes(blob.type)||blob.size>1500000)return undefined;return await new Promise<string>((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result));r.onerror=reject;r.readAsDataURL(blob);});}catch{return undefined;}}
-  const [logo,powered]=await Promise.all([imageData(dealer===HILINE_STICKER_DEALER?hilineLogo.url:dealership?.logo_url),imageData(dealer===HILINE_STICKER_DEALER?hilinePoweredLogo.url:poweredLogo.url)]);return {logo,powered};
+  const [logo,powered]=await Promise.all([imageData(dealer===HILINE_STICKER_DEALER?hilineLogo.url:dealer===RICHARDSON_STICKER_DEALER?clayCooleyLogo.url:dealership?.logo_url),imageData(dealer===HILINE_STICKER_DEALER?hilinePoweredLogo.url:poweredLogo.url)]);return {logo,powered};
  }});
  const builtInPreview=useMemo(()=>{const p=AVERY_PRESETS.find(x=>x.id==='94215');return p?vehicleSticker(p.labelW,p.labelH,stickerDealerName(dealer,dealership?.name??''),branding?.logo,branding?.powered,stickerStyleForDealer(dealer)):undefined;},[dealer,dealership?.name,branding]);const hilineDefaulted=useRef(false);useEffect(()=>{if(hilineDefaulted.current||dealer!==HILINE_STICKER_DEALER||!branding)return;const t=hilinePriceSticker(dealer,branding.logo,branding.powered);if(!t)return;hilineDefaulted.current=true;setConfig(c=>isVehicleSticker(c)?t:c);setLayout(l=>stockId==='94215'?stickerSheet:l);setName(n=>n===VEHICLE_STICKER_NAME?HILINE_PRICE_STICKER_NAME:n);setStockId(id=>id==='94215'?'':id);setProof(null);},[dealer,branding]);
 useEffect(()=>{setConfig(c=>isVehicleSticker(c)?vehicleSticker(c.width,c.height,stickerDealerName(dealer,dealership?.name??''),branding?.logo,branding?.powered,stickerStyleForDealer(dealer)):c);setSelectedVersion(v=>v?.config&&(v.config as unknown as Template).builtIn==='vehicle-qr-v1'?null:v);setName(n=>n===VEHICLE_STICKER_NAME||n===CLAY_COOLEY_STICKER_NAME?vehicleStickerName(dealer):n);},[dealer,dealership?.name,branding]);
