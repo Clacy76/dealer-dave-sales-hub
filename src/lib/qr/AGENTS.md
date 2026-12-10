@@ -1,0 +1,3 @@
+# Public vehicle QR availability
+- Richardson's owner-approved CSV native print connection separates stock availability from customer-display approval; the server resolver verifies exact permanent token, tenant, canonical connection and destination before correcting the legacy availability flag, so external redirects and other dealers keep their existing authorization.
+- Public details and text/live facts share status-and-missing-stock availability; deleted dealers stop serving facts, prices and uploaded photos retain separate approvals, and no repair rewrites inventory, tokens or settled conversations.

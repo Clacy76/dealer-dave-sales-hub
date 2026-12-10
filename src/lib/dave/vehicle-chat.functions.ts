@@ -60,7 +60,7 @@ export const vehicleChatTurn = createServerFn({ method: "POST" })
     const needs = needsFromMessages([...chat.transcript, { role: 'customer', body: data.message }]);
     const { qrVehicleFacts } = await import("@/lib/qr/vehicle-facts.server");
     const v = await qrVehicleFacts(selected);
-    if (!v) throw new Error("This vehicle is no longer available");
+    if (!v || !v.available) throw new Error("This vehicle is no longer available");
     const { publicVehicleGuidance } = await import('./vehicle-guidance.server');
     const guidance = await publicVehicleGuidance(messages, v, data.lang);
     if (guidance !== null) {

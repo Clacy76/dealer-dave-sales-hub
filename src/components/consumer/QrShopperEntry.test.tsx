@@ -13,10 +13,20 @@ vi.mock('@/components/BrandLogo', () => ({ BrandLogo: () => null }));
 vi.mock('./TakeDaveBar', () => ({ TakeDaveBar: () => null }));
 vi.mock('./ChatDeliveryChoice', () => ({ ChatDeliveryChoice: () => null }));
 vi.mock('@/components/legal/PolicyLinks', () => ({ PolicyLinks: () => null }));
-afterEach(cleanup);
+afterEach(() => { cleanup(); mocks.identity.data.ready = false; mocks.user = null; });
 const entry = { kind: 'vehicle' as const, token: '478afec8180147ba' };
 
 describe('QR welcome admission and public photo boundaries', () => {
+  it('admits a verified ready shopper after adding a name without sending another email', async () => {
+    mocks.user = { id: 'shopper', user_metadata: {} };
+    mocks.identity.data.ready = true;
+    mocks.signInWithOtp.mockClear();
+    render(<QrShopperEntry entry={entry} dealer="Clay Cooley" vehicle="2023 Cadillac XT5"><div data-testid="chat">Private chat</div></QrShopperEntry>);
+    expect(screen.queryByTestId('chat')).toBeNull();
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Test Shopper' } });
+    expect(await screen.findByTestId('chat')).toBeTruthy();
+    expect(mocks.signInWithOtp).not.toHaveBeenCalled();
+  });
   it('keeps verified setup-pending shoppers out of chat without displaying their email', () => {
     render(<QrShopperEntry entry={entry} dealer="Hi Line Motors" vehicle="2018 Mercedes-Benz E 400 RWD Cabriolet"><div data-testid="chat">Private chat</div></QrShopperEntry>);
     expect(screen.queryByTestId('chat')).toBeNull();

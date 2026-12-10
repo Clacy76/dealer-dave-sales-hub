@@ -95,8 +95,8 @@ export function QrShopperEntry({ entry, dealer, vehicle, photo, returnSite, chil
         {loading || (user && identity.isPending) ? <div role="status" className="py-5"><ShieldCheck className="mb-4 size-7 text-primary" /><h2 className="font-display text-xl font-bold">{T.checking}</h2></div> : user && identity.data && (!website || !identity.data.ready) ? <div>
           <p className="mb-3 flex items-center gap-2 text-sm font-semibold text-primary"><ShieldCheck className="size-5 shrink-0" />Email verified</p>
           <h2 className="font-display text-2xl font-bold">You’re verified.</h2>
-          <p role="status" className="mt-2 text-sm leading-relaxed text-muted-foreground">Your email stays verified. Secure chat setup is pending; no conversation has started here.</p>
-          <p className="mt-2 text-xs leading-relaxed text-muted-foreground">An isolated test environment is needed to validate account-linked chat before it can be enabled.</p>
+          <p role="status" className="mt-2 text-sm leading-relaxed text-muted-foreground">{identity.data.ready ? 'Your email is verified. Add your name to continue to the vehicle chat.' : 'Your email stays verified. Secure chat setup is pending; no conversation has started here.'}</p>
+          {!identity.data.ready && <p className="mt-2 text-xs leading-relaxed text-muted-foreground">An isolated test environment is needed to validate account-linked chat before it can be enabled.</p>}
           {!name.trim() && <label className="mt-4 block text-sm font-medium">Name<Input autoComplete="name" maxLength={80} value={name} onChange={event => setName(event.target.value)} /></label>}
           <Button asChild className="mt-5 min-h-12 w-full"><Link to="/my-chats" search={{ returnTo: path }}><MessageSquare />My Chats<ArrowRight /></Link></Button>
           <p className="mt-2 text-xs text-muted-foreground">View conversations already linked to your account.</p>
