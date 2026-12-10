@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { AVERY_PRESETS, presetLayout } from './avery';
 import { validateDesign, validateLayout, paginate } from './model';
-import { vehicleSticker, isVehicleSticker, stickerDealerName, HILINE_STICKER_DEALER } from './vehicle-sticker';
+import { vehicleSticker, isVehicleSticker, stickerDealerName, stickerStyleForDealer, vehicleStickerName, HILINE_STICKER_DEALER, RICHARDSON_STICKER_DEALER, CLAY_COOLEY_STICKER_NAME } from './vehicle-sticker';
 import { stickerBlockers } from './readiness';
 
 describe('built-in vehicle stickers', () => {
@@ -9,12 +9,37 @@ describe('built-in vehicle stickers', () => {
     expect(stickerDealerName(HILINE_STICKER_DEALER, 'Hiline Motors')).toBe('Highline Motors');
     expect(stickerDealerName('other-dealer', 'Hiline Motors')).toBe('Hiline Motors');
   });
+  it('matches the supplied Clay Cooley reference only for Richardson', () => {
+    expect(stickerDealerName(RICHARDSON_STICKER_DEALER, 'Clay Cooley Volkswagen of Richardson')).toBe('Clay Cooley VW of Richardson');
+    expect(stickerStyleForDealer(RICHARDSON_STICKER_DEALER)).toBe('clay-cooley-reference');
+    expect(stickerStyleForDealer('other-dealer')).toBeUndefined();
+    expect(vehicleStickerName(RICHARDSON_STICKER_DEALER)).toBe(CLAY_COOLEY_STICKER_NAME);
+    const t = vehicleSticker(101.6, 84.666, stickerDealerName(RICHARDSON_STICKER_DEALER, ''), 'data:image/png;base64,bG9nbw==', 'data:image/png;base64,cG93ZXJlZA==', stickerStyleForDealer(RICHARDSON_STICKER_DEALER));
+    expect(t.backgroundPhoto).toBe(false);
+    expect(t.logo).toBe('data:image/png;base64,bG9nbw==');
+    expect(t.poweredLogo).toBe('data:image/png;base64,cG93ZXJlZA==');
+    expect(t.accent).toBe('blue');
+    expect(t.elements?.find(e => e.id === 'stock-number')?.field).toBe('stock_number');
+    expect(t.elements?.find(e => e.id === 'cta')?.text).toBe('Scan to Talk to D.A.I.V.E.');
+    expect(t.elements?.find(e => e.id === 'footer')?.text).toBe('Powered by DealerIQ');
+    expect(t.elements?.some(e => e.type === 'photo' || e.field === 'price')).toBe(false);
+    expect(t.elements?.filter(e => e.type === 'qr')).toHaveLength(1);
+    expect(validateDesign(t)).toEqual([]);
+    expect(isVehicleSticker(t)).toBe(true);
+    const other = vehicleSticker(101.6, 84.666, 'Other dealer');
+    expect(other.backgroundPhoto).toBe(true);
+    expect(other.stickerStyle).toBeUndefined();
+  });
   it('keeps a square QR at least 20 mm and fits every existing sheet preset', () => {
     for (const stock of AVERY_PRESETS) {
       const showcase = vehicleSticker(stock.labelW, stock.labelH, 'Highline Motors', undefined, undefined, 'hiline-showcase');
       expect(validateDesign(showcase)).toEqual([]);
       expect(validateLayout(presetLayout(stock), showcase)).toEqual([]);
       expect(isVehicleSticker(showcase)).toBe(true);
+      const clayCooley = vehicleSticker(stock.labelW, stock.labelH, 'Clay Cooley VW of Richardson', undefined, undefined, 'clay-cooley-reference');
+      expect(validateDesign(clayCooley)).toEqual([]);
+      expect(validateLayout(presetLayout(stock), clayCooley)).toEqual([]);
+      expect(isVehicleSticker(clayCooley)).toBe(true);
       const t = vehicleSticker(stock.labelW, stock.labelH);
       expect(validateDesign(t)).toEqual([]);
       expect(validateLayout(presetLayout(stock), t)).toEqual([]);

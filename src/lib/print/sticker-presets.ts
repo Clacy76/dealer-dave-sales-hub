@@ -1,5 +1,6 @@
 import { syncQr, type Template, type DesignElement, type Layout } from './model';
-import { HILINE_STICKER_DEALER, stickerDealerName } from './vehicle-sticker';
+import { HILINE_STICKER_DEALER, RICHARDSON_STICKER_DEALER, stickerDealerName, vehicleSticker } from './vehicle-sticker';
+import { AVERY_PRESETS, presetLayout } from './avery';
 export const STICKER_STYLES = ['photo-background', 'photo-showcase', 'price-details'] as const;
 export type StickerStyle = typeof STICKER_STYLES[number];
 export const STYLE_NAMES: Record<StickerStyle, string> = { 'photo-background': 'Photo background', 'photo-showcase': 'Vehicle showcase', 'price-details': 'Photo + price details' };
@@ -28,6 +29,26 @@ export function hilinePriceSticker(dealer: string, logo?: string, poweredLogo?: 
 export function hilineStickerVariants(dealer: string, logo?: string, poweredLogo?: string): { id: string; name: string; note: string; template: Template }[] {
  const template = hilinePriceSticker(dealer, logo, poweredLogo);
  return template ? [{ id: 'hiline-price', name: HILINE_PRICE_STICKER_NAME, note: 'Stock number · big scan message · no price', template }] : [];
+}
+export type StickerTemplateChoice = { id: string; name: string; note: string; template: Template; layout: Layout };
+/** Richardson's owner-selected standard set: same stock and verified QR pipeline, three photo placements. */
+export function clayCooleyStickerVariants(logo?: string, poweredLogo?: string): StickerTemplateChoice[] {
+ const stock = AVERY_PRESETS.find(p => p.id === '94215');
+ if (!stock) return [];
+ const layout = presetLayout(stock);
+ const template = (stickerStyle: NonNullable<Template['stickerStyle']>) => vehicleSticker(stock.labelW, stock.labelH, stickerDealerName(RICHARDSON_STICKER_DEALER, ''), logo, poweredLogo, stickerStyle);
+ return [
+  { id: 'clay-cooley-photo-behind', name: 'Car behind QR', note: 'Dealership logo · vehicle photo behind the QR', template: template('clay-cooley-photo-behind'), layout },
+  { id: 'clay-cooley-photo-above', name: 'Car above QR', note: 'Dealership logo · vehicle photo above the QR', template: template('clay-cooley-photo-above'), layout },
+  { id: 'clay-cooley-plain', name: 'Plain', note: 'Dealership logo · no vehicle photo', template: template('clay-cooley-reference'), layout },
+ ];
+}
+export function stickerTemplateChoices(dealer: string, logo?: string, poweredLogo?: string): StickerTemplateChoice[] {
+ if (dealer === RICHARDSON_STICKER_DEALER) return clayCooleyStickerVariants(logo, poweredLogo);
+ return [
+  ...hilineStickerVariants(dealer, logo, poweredLogo).map(choice => ({ ...choice, layout: stickerSheet })),
+  ...STICKER_STYLES.map(style => ({ id: style, name: STYLE_NAMES[style], note: '', template: stickerPreset(style), layout: stickerSheet })),
+ ];
 }
 export function stickerPreset(style: StickerStyle): Template {
  const e=(id:string,type:DesignElement['type'],x:number,y:number,w:number,h:number,extra:Partial<DesignElement>={}):DesignElement=>({id,type,x,y,w,h,...extra});

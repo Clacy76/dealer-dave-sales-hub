@@ -13,5 +13,6 @@
 - Built-in vehicle stickers use stock-sized pure presets and ordinary manager-authorized immutable template inserts on first output; all jobs still use create_print_job and verified mappings. Sticker display branding is snapshot configuration, never an account rename.
 
 - HiLine showcase art is an exact-tenant preset variant with an approved cropped logo; other stores and immutable past snapshots keep their original art and every output keeps verified vehicle destinations.
+- Richardson offers exactly three built-in sticker standards with its dealership logo on top: `clay-cooley-photo-behind`, `clay-cooley-photo-above`, and plain `clay-cooley-reference`. Plain reproduces the owner-supplied white/blue layout with stock number, real vehicle QR and no photo/price/sample QR; other tenants and immutable snapshots retain their own art.
 - Sticker template list shows each distinct design once (no near-duplicate versions); tweaks update that design, and past saved versions stay in Design studio, because the owner wants both nothing removed and no clutter.
 - Native /v/{token} printing is allowlisted per dealer in both `print_native_dealer` (DB) and `NATIVE_PRINT_DEALERS` (model.ts); Richardson (CSV-fed) prints all available cars, HiLine still requires customer display (`print_native_requires_public`).
