@@ -2808,6 +2808,7 @@ export type Database = {
           next_run_at: string | null
           provider: string
           schedule_minutes: number
+          sftp_config: NonNullable<Json>
           status: string
           transport: string
           updated_at: string
@@ -2837,6 +2838,7 @@ export type Database = {
           next_run_at?: string | null
           provider: string
           schedule_minutes?: number
+          sftp_config?: NonNullable<Json>
           status?: string
           transport: string
           updated_at?: string
@@ -2865,6 +2867,7 @@ export type Database = {
           next_run_at?: string | null
           provider?: string
           schedule_minutes?: number
+          sftp_config?: NonNullable<Json>
           status?: string
           transport?: string
           updated_at?: string

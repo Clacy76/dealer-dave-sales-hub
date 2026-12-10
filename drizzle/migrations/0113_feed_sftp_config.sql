@@ -1,0 +1,3 @@
+ALTER TABLE public.feed_sources ADD COLUMN IF NOT EXISTS sftp_config jsonb NOT NULL DEFAULT '{}'::jsonb;
+ALTER TABLE public.feed_sources ADD CONSTRAINT feed_sources_sftp_config_no_secret CHECK (NOT (sftp_config ? 'password') AND NOT (sftp_config ? 'private_key'));
+COMMENT ON COLUMN public.feed_sources.sftp_config IS 'Non-secret SFTP connection metadata (host, port, username, remote_dir, file_pattern, match_keyword). Credentials live only in feed_source_secrets.';

@@ -20,6 +20,7 @@ import { saveFeedSecret, testFeed, runFeedNow } from "@/lib/feeds/feeds.function
 import { LIVE_FEED_INGESTION_ENABLED } from "@/lib/release-gates";
 import { DirectFeedSetup } from "@/components/feeds/DirectFeedSetup";
 import { ShadowCsvCheck } from "@/components/feeds/ShadowCsvCheck";
+import { SftpFeedSetup } from "@/components/feeds/SftpFeedSetup";
 import { CloudwaysBridgeSetup } from "@/components/feeds/CloudwaysBridgeSetup";
 import { VAutoGroupSetup } from "@/components/feeds/VAutoGroupSetup";
 import { providerVisible, visibleProviders } from "@/lib/feeds/provider-visibility";
@@ -85,6 +86,7 @@ function Integrations() {
       {owner && <CloudwaysBridgeSetup dealershipId={dealershipId} sources={sources} onChanged={refresh} provider="DealerSync" />}
       {owner && showVAuto && <VAutoGroupSetup />}
       {owner && showVAuto && <CloudwaysBridgeSetup dealershipId={dealershipId} sources={visibleSources} onChanged={refresh} provider="vAuto" />}
+      {manager && <SftpFeedSetup dealershipId={dealershipId} />}
       {manager && <DirectFeedSetup dealershipId={dealershipId} />}
       {owner && <ShadowCsvCheck dealershipId={dealershipId} />}
       {owner && dealershipId === HILINE_PHOTO_DEALERSHIP && <PhotoCsvReview key={`photo-${dealershipId}`} dealershipId={dealershipId} />}
