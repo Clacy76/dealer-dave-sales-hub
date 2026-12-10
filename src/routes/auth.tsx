@@ -1,5 +1,6 @@
 import { InstallAppButton } from "@/components/pwa/InstallAppButton";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useQueryClient } from "@tanstack/react-query";
 import { BrandLogo } from "@/components/BrandLogo";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -39,17 +40,42 @@ function AuthPage() {
   const { next, email: invitedEmail, mode: initialMode } = Route.useSearch();
   const { user } = useAuth();
   const navigate = useNavigate();
+  const qc = useQueryClient();
   const dashboard = useDashboardPath();
   const [mode, setMode] = useState<"signin" | "signup">(initialMode ?? "signin");
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
+  const [codeMode, setCodeMode] = useState(false);
+  const [codeEmail, setCodeEmail] = useState(invitedEmail ?? "");
+  const [code, setCode] = useState("");
+  const [claimReady, setClaimReady] = useState(false);
 
   useEffect(() => {
-    if (!user || !dashboard.ready) return;
+    if (!user) { setClaimReady(false); return; }
+    let current = true;
+    setClaimReady(false);
+    void (async () => {
+      try {
+        const { error } = await supabase.rpc("claim_direct_onboarding");
+        if (error) toast.error("You signed in, but direct onboarding could not finish. Ask your manager to review your access.");
+        await Promise.all([
+          qc.invalidateQueries({ queryKey: ["memberships"] }),
+          qc.invalidateQueries({ queryKey: ["team"] }),
+          qc.invalidateQueries({ queryKey: ["invitations"] }),
+        ]);
+      } catch {
+        toast.error("You signed in, but direct onboarding could not finish. Ask your manager to review your access.");
+      } finally { if (current) setClaimReady(true); }
+    })();
+    return () => { current = false; };
+  }, [user, qc]);
+
+  useEffect(() => {
+    if (!user || !claimReady || !dashboard.ready) return;
     const stored = sessionStorage.getItem("diq-next");
     sessionStorage.removeItem("diq-next");
     navigate({ to: safeDashboardNext(next) ?? safeDashboardNext(stored ?? undefined) ?? dashboard.path, replace: true });
-  }, [user, next, navigate, dashboard.ready, dashboard.path]);
+  }, [user, claimReady, next, navigate, dashboard.ready, dashboard.path]);
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -70,6 +96,31 @@ function AuthPage() {
       if (error) toast.error(error.message);
     }
     setBusy(false);
+  }
+
+  async function sendCode() {
+    const parsed = z.string().trim().email().max(254).safeParse(codeEmail);
+    if (!parsed.success) { toast.error("Enter your work email first."); return; }
+    setBusy(true);
+    const { error } = await supabase.auth.signInWithOtp({
+      email: parsed.data.toLowerCase(),
+      options: { shouldCreateUser: false, emailRedirectTo: window.location.origin + "/auth" },
+    });
+    setBusy(false);
+    if (error) toast.error(error.message);
+    else toast.success("A new six-digit sign-in code was emailed to you.");
+  }
+
+  async function verifyCode(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const parsed = z.string().trim().email().max(254).safeParse(codeEmail);
+    if (!parsed.success) { toast.error("Enter your work email."); return; }
+    if (!/^\d{6}$/.test(code)) { toast.error("Enter the six-digit code from your email."); return; }
+    setBusy(true);
+    const { error } = await supabase.auth.verifyOtp({ email: parsed.data.toLowerCase(), token: code, type: "email" });
+    setBusy(false);
+    if (error) toast.error(error.message);
+    else toast.success("Email verified. Finishing your sign-in…");
   }
 
   async function forgot() {
@@ -103,42 +154,34 @@ function AuthPage() {
           ) : (
             <>
               <BrandLogo plate className="mb-6 md:hidden" />
-              <h1 className="text-2xl font-bold">{mode === "signin" ? "Sign in" : "Create your account"}</h1>
+              <h1 className="text-2xl font-bold">{codeMode ? "Sign in with an email code" : mode === "signin" ? "Sign in" : "Create your account"}</h1>
               <p className="mt-1 text-sm text-muted-foreground">Dealership staff and consultants.</p>
-              <Button variant="outline" className="mt-6 w-full" onClick={google} type="button">
-                Continue with Google
-              </Button>
-              <div className="my-5 flex items-center gap-3 text-xs text-muted-foreground">
-                <span className="h-px flex-1 bg-border" /> or <span className="h-px flex-1 bg-border" />
-              </div>
-              <form onSubmit={submit} className="space-y-4">
-                {mode === "signup" && (
-                  <div className="space-y-1.5">
-                    <Label htmlFor="name">Full name</Label>
-                    <Input id="name" name="name" required maxLength={100} autoComplete="name" />
-                  </div>
-                )}
-                <div className="space-y-1.5">
-                  <Label htmlFor="email">Email</Label>
-                  <Input id="email" name="email" type="email" required autoComplete="email" defaultValue={invitedEmail} />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="password">Password</Label>
-                  <Input id="password" name="password" type="password" required minLength={8} autoComplete={mode === "signin" ? "current-password" : "new-password"} />
-                </div>
-                <Button type="submit" className="w-full" disabled={busy}>
-                  {busy ? "Please wait…" : mode === "signin" ? "Sign in" : "Create account"}
-                </Button>
-              </form>
-              <details className="mt-6 border-t border-border pt-4 text-sm"><summary className="cursor-pointer font-semibold">Install the DealerIQ staff app</summary><div className="mt-3"><InstallAppButton label="Install DealerIQ" /></div></details>
-              {mode === "signin" && (
-                <button type="button" className="mt-4 block text-sm text-muted-foreground hover:underline" onClick={forgot}>
-                  Forgot password?
-                </button>
+              {mode === "signin" && !codeMode && (
+                <>
+                  <Button variant="outline" className="mt-6 w-full" onClick={google} type="button">Continue with Google</Button>
+                  <div className="my-5 flex items-center gap-3 text-xs text-muted-foreground"><span className="h-px flex-1 bg-border" /> or <span className="h-px flex-1 bg-border" /></div>
+                </>
               )}
-              <button type="button" className="mt-4 text-sm text-primary hover:underline" onClick={() => setMode(mode === "signin" ? "signup" : "signin")}>
-                {mode === "signin" ? "New to DealerIQ? Create an account" : "Already have an account? Sign in"}
-              </button>
+              {codeMode ? (
+                <form onSubmit={verifyCode} className="mt-6 space-y-4">
+                  <p className="text-sm text-muted-foreground">Use the code your manager sent, or request a new code for your existing account.</p>
+                  <div className="space-y-1.5"><Label htmlFor="code-email">Work email</Label><Input id="code-email" type="email" required maxLength={254} autoComplete="email" value={codeEmail} onChange={event => setCodeEmail(event.target.value)} /></div>
+                  <div className="space-y-1.5"><Label htmlFor="email-code">Six-digit code</Label><Input id="email-code" required inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} className="tracking-widest" value={code} onChange={event => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))} /></div>
+                  <Button type="submit" className="w-full" disabled={busy}>{busy ? "Checking…" : "Verify & sign in"}</Button>
+                  <Button type="button" variant="outline" className="w-full" disabled={busy} onClick={() => void sendCode()}>Email me a new code</Button>
+                </form>
+              ) : (
+                <form onSubmit={submit} className="mt-6 space-y-4">
+                  {mode === "signup" && <div className="space-y-1.5"><Label htmlFor="name">Full name</Label><Input id="name" name="name" required maxLength={100} autoComplete="name" /></div>}
+                  <div className="space-y-1.5"><Label htmlFor="email">Email</Label><Input id="email" name="email" type="email" required autoComplete="email" defaultValue={invitedEmail} /></div>
+                  <div className="space-y-1.5"><Label htmlFor="password">Password</Label><Input id="password" name="password" type="password" required minLength={8} autoComplete={mode === "signin" ? "current-password" : "new-password"} /></div>
+                  <Button type="submit" className="w-full" disabled={busy}>{busy ? "Please wait…" : mode === "signin" ? "Sign in" : "Create account"}</Button>
+                </form>
+              )}
+              {mode === "signin" && <Button type="button" variant="ghost" className="mt-3 w-full" onClick={() => { setCodeMode(!codeMode); setCode(""); }}>{codeMode ? "Use password or Google instead" : "Use an email code"}</Button>}
+              <details className="mt-6 border-t border-border pt-4 text-sm"><summary className="cursor-pointer font-semibold">Install the DealerIQ staff app</summary><div className="mt-3"><InstallAppButton label="Install DealerIQ" /></div></details>
+              {mode === "signin" && !codeMode && <button type="button" className="mt-4 block text-sm text-muted-foreground hover:underline" onClick={forgot}>Forgot password?</button>}
+              <button type="button" className="mt-4 text-sm text-primary hover:underline" onClick={() => { setMode(mode === "signin" ? "signup" : "signin"); setCodeMode(false); }}>{mode === "signin" ? "New to DealerIQ? Create an account" : "Already have an account? Sign in"}</button>
             </>
           )}
         </div>

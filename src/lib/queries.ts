@@ -86,7 +86,7 @@ export const invitationsQuery = (id: string) =>
     queryFn: async () => {
       const { data, error } = await supabase
         .from("invitations")
-        .select("id, email, role, token, accepted_at, expires_at, created_at")
+        .select("id, email, role, token, accepted_at, expires_at, created_at, source")
         .eq("dealership_id", id)
         .order("created_at", { ascending: false });
       if (error) throw error;

@@ -53,7 +53,7 @@ export function TeamOnboardingPanel({ dealershipId, roles }: { dealershipId: str
     </form>
     {created && <p role="status" className="break-all rounded-md border p-2 text-xs">Copied: {created}</p>}
     <p className="text-sm">Active team: <strong>{team.data?.filter(m => m.active).length ?? "…"}</strong> · Waiting to join: <strong>{pending.length}</strong></p>
-    {pending.map(i => <div key={i.id} className="flex items-center justify-between gap-2 text-sm"><span className="min-w-0 truncate">{i.email} · {ROLE_LABELS[i.role]}</span><Button size="sm" variant="outline" onClick={() => navigator.clipboard.writeText(inviteLink(i.token)).then(() => toast.success("Link copied"))}><Copy className="size-4"/>Copy link</Button></div>)}
+    {pending.map(i => <div key={i.id} className="flex items-center justify-between gap-2 text-sm"><span className="min-w-0 truncate">{i.email} · {ROLE_LABELS[i.role]}</span>{i.source === "direct_email_code" ? <span className="text-xs text-muted-foreground">Email code pending</span> : <Button size="sm" variant="outline" onClick={() => navigator.clipboard.writeText(inviteLink(i.token)).then(() => toast.success("Link copied"))}><Copy className="size-4"/>Copy link</Button>}</div>)}
     <Button asChild variant="outline" size="sm"><Link to="/d/$dealershipId/team" params={{ dealershipId }}>Open Sales Team<ArrowUpRight className="size-4"/></Link></Button>
   </div>;
 }

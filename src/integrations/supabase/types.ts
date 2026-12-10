@@ -6498,6 +6498,10 @@ export type Database = {
         Args: { _dealership_id: string; _user_id: string }
         Returns: boolean
       }
+      claim_direct_onboarding: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       claim_handoff: { Args: { _conversation_id: string }; Returns: undefined }
       commit_feed_import: {
         Args: {
@@ -7130,6 +7134,14 @@ export type Database = {
       platform_staff_in_dealership: {
         Args: { _dealership_id: string }
         Returns: string[]
+      }
+      prepare_direct_onboarding: {
+        Args: {
+          _dealership_id: string
+          _email: string
+          _role: Database["public"]["Enums"]["dealership_role"]
+        }
+        Returns: string
       }
       print_mapping_safe: {
         Args: { _dealer: string; _external_id: string; _url: string }

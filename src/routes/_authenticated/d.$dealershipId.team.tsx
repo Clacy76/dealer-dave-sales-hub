@@ -4,6 +4,8 @@ import { DirectTeamOnboarding } from "@/components/team/DirectTeamOnboarding";
 import { TeamRoleEditor } from "@/components/team/TeamRoleEditor";
 import { pageMeta } from "@/lib/route-meta";
 import { createFileRoute } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
+import { sendDirectOnboardingCode } from "@/lib/team/direct-onboarding.functions";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -29,6 +31,7 @@ function Team() {
   const { dealershipId } = Route.useParams();
   const { user, roles } = useWorkspace(dealershipId);
   const qc = useQueryClient();
+  const sendCode = useServerFn(sendDirectOnboardingCode);
   const team = useQuery(teamQuery(dealershipId));
   const canInvite = isManager(roles);
   const isOwner = roles.includes("owner");
@@ -73,6 +76,16 @@ function Team() {
     return true;
   }
 
+  async function resendCode(invitationId: string) {
+    setBusy(true);
+    try {
+      await sendCode({ data: { dealershipId, invitationId } });
+      toast.success("A new six-digit sign-in code was emailed.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "The email code could not be sent.");
+    } finally { setBusy(false); }
+  }
+
   async function revoke(id: string) {
     const { error } = await supabase.from("invitations").delete().eq("id", id);
     if (error) { toast.error(error.message); return; }
@@ -109,6 +122,7 @@ function Team() {
       {canInvite && <DirectTeamOnboarding dealershipId={dealershipId} roles={roles} onComplete={() => {
         qc.invalidateQueries({ queryKey: ["team", dealershipId] });
         qc.invalidateQueries({ queryKey: ["memberships"] });
+        qc.invalidateQueries({ queryKey: ["invitations", dealershipId] });
       }} />}
 
       <div className="overflow-x-auto rounded-lg border bg-card">
@@ -150,11 +164,14 @@ function Team() {
           <ul className="divide-y rounded-lg border bg-card">
             {invites.data?.map((i) => {
               const expired = new Date(i.expires_at) < new Date();
+              const direct = i.source === "direct_email_code";
               return (
                 <li key={i.id} className="flex flex-wrap items-center justify-between gap-2 p-4 text-sm">
                   <div><span className="font-medium">{i.email}</span> <span className="text-muted-foreground">· {ROLE_LABELS[i.role]}</span></div>
                   <div className="flex items-center gap-2">
-                    {i.accepted_at ? <Badge className="bg-success text-success-foreground">Accepted</Badge> : expired ? <Badge variant="secondary">Expired</Badge> : (
+                    {i.accepted_at ? <Badge className="bg-success text-success-foreground">Verified</Badge> : expired ? <Badge variant="secondary">Expired</Badge> : direct ? (
+                      <Button size="sm" variant="outline" disabled={busy} onClick={() => void resendCode(i.id)}>Resend email code</Button>
+                    ) : (
                       <>
                         <Button size="sm" variant="outline" onClick={() => navigator.clipboard.writeText(link(i.token)).then(() => toast.success("Link copied"))}><Copy /> Copy link</Button>
                         <Button size="sm" variant="outline" onClick={async () => { const r = await emailInvitation({ data: { invitationId: i.id, resend: true } }).catch(() => ({ ok: false as const, message: "The email couldn't be sent." })); if (r.ok) toast.success(`Invitation emailed to ${i.email}`); else toast.error(r.message); }}>Email invite</Button>

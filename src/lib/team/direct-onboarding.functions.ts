@@ -1,11 +1,11 @@
 import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { directOnboardingSchema } from "./direct-onboarding";
 
-export type DirectOnboardingResult = {
-  membershipId: string;
-  status: "created" | "attached";
-};
+export type DirectOnboardingResult =
+  | { membershipId: string; status: "attached" }
+  | { invitationId: string; status: "code_sent" | "code_pending" };
 
 export const directOnboardTeamMember = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -20,7 +20,7 @@ export const directOnboardTeamMember = createServerFn({ method: "POST" })
       throw new Error("An active dealership Owner or Admin must confirm direct onboarding.");
     }
 
-    // A confirmed existing account keeps its own password; never reset it here.
+    // A confirmed existing account keeps its current sign-in and password.
     const existing = await supabase.rpc("direct_onboard_team_member", {
       _dealership_id: data.dealershipId,
       _email: data.email,
@@ -29,29 +29,52 @@ export const directOnboardTeamMember = createServerFn({ method: "POST" })
     if (existing.error) throw new Error(existing.error.message);
     if (existing.data) return { membershipId: existing.data, status: "attached" };
 
-    // The manager explicitly chose in-person onboarding with a one-time password,
-    // so a separate email-confirmation link is not required for this new account.
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    let createdUserId: string | null = null;
     const created = await supabaseAdmin.auth.admin.createUser({
       email: data.email,
-      password: data.temporaryPassword,
-      email_confirm: true,
+      email_confirm: false,
       user_metadata: { full_name: data.fullName },
     });
-    if (created.error || !created.data.user) {
-      throw new Error("The account could not be created. Check whether this email already has an unconfirmed account, then retry.");
+    if (created.data.user && !created.error) createdUserId = created.data.user.id;
+    else if (!created.error || !/already|registered|exists/i.test(created.error.message)) {
+      throw new Error("The account could not be prepared for email-code sign-in. Check the address and retry.");
     }
 
-    const userIdCreated = created.data.user.id;
-    const linked = await supabase.rpc("direct_onboard_team_member", {
+    // Access remains pending until the emailed code confirms this exact account.
+    const prepared = await supabase.rpc("prepare_direct_onboarding", {
       _dealership_id: data.dealershipId,
       _email: data.email,
       _role: data.role,
     });
-    if (linked.error || !linked.data) {
-      // Roll back only the account created by this attempt; no store access was granted.
-      await supabaseAdmin.auth.admin.deleteUser(userIdCreated).catch(() => undefined);
-      throw new Error("Direct onboarding could not finish. No dealership access was granted; retry after checking the account details.");
+    if (prepared.error || !prepared.data) {
+      if (createdUserId) await supabaseAdmin.auth.admin.deleteUser(createdUserId).catch(() => undefined);
+      throw new Error("Direct onboarding could not be prepared. No dealership access was granted.");
     }
-    return { membershipId: linked.data, status: "created" };
+
+    const sent = await supabaseAdmin.auth.signInWithOtp({
+      email: data.email,
+      options: { shouldCreateUser: false },
+    });
+    if (sent.error) return { invitationId: prepared.data, status: "code_pending" };
+    return { invitationId: prepared.data, status: "code_sent" };
+  });
+
+export const sendDirectOnboardingCode = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ dealershipId: z.string().uuid(), invitationId: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    const [membership, active, invitation] = await Promise.all([
+      supabase.from("memberships").select("role").eq("dealership_id", data.dealershipId).eq("user_id", userId).eq("active", true),
+      supabase.rpc("dealership_is_active", { _dealership_id: data.dealershipId }),
+      supabase.from("invitations").select("id,email").eq("id", data.invitationId).eq("dealership_id", data.dealershipId).eq("source", "direct_email_code").is("accepted_at", null).gt("expires_at", new Date().toISOString()).maybeSingle(),
+    ]);
+    if (membership.error || active.error || invitation.error || active.data !== true || !membership.data?.some(m => m.role === "owner" || m.role === "sales_manager") || !invitation.data) {
+      throw new Error("An active dealership Owner or Admin must resend an available onboarding code.");
+    }
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const sent = await supabaseAdmin.auth.signInWithOtp({ email: invitation.data.email, options: { shouldCreateUser: false } });
+    if (sent.error) throw new Error("The email code could not be sent. Check the email setup and retry.");
+    return { ok: true as const };
   });
