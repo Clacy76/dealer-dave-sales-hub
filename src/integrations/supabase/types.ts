@@ -6827,6 +6827,14 @@ export type Database = {
         Returns: Json
       }
       diq_sales_role: { Args: { _uid: string }; Returns: string }
+      direct_onboard_team_member: {
+        Args: {
+          _dealership_id: string
+          _email: string
+          _role: Database["public"]["Enums"]["dealership_role"]
+        }
+        Returns: string
+      }
       find_customer_duplicate: {
         Args: { _dealership_id: string; _email: string; _phone: string }
         Returns: {

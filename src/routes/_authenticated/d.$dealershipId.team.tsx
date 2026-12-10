@@ -1,5 +1,7 @@
 import { emailInvitation } from "@/lib/team/invite-email.functions";
 import { RosterImport } from "@/components/team/RosterImport";
+import { DirectTeamOnboarding } from "@/components/team/DirectTeamOnboarding";
+import { TeamRoleEditor } from "@/components/team/TeamRoleEditor";
 import { pageMeta } from "@/lib/route-meta";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -32,6 +34,7 @@ function Team() {
   const isOwner = roles.includes("owner");
   const invites = useQuery({ ...invitationsQuery(dealershipId), enabled: canInvite });
   const [busy, setBusy] = useState(false);
+  const [memberBusy, setMemberBusy] = useState<string | null>(null);
 
   const link = (token: string) => inviteLink(token);
 
@@ -57,14 +60,17 @@ function Team() {
   }
 
   // RPC independently enforces store scope, protected owners, no self-change and audit history.
-  async function changeMember(m: { id: string; role: DealershipRole; active: boolean; profile?: { full_name: string | null; email: string | null } | null | undefined }, role: DealershipRole, active: boolean) {
+  async function changeMember(m: { id: string; role: DealershipRole; active: boolean; profile?: { full_name: string | null; email: string | null } | null | undefined }, role: DealershipRole, active: boolean): Promise<boolean> {
     const who = m.profile?.full_name || m.profile?.email || "this team member";
     const what = !active ? `Remove ${who}'s access? Their history is kept.` : !m.active ? `Restore ${who}'s access as ${ROLE_LABELS[role]}?` : `Change ${who} from ${ROLE_LABELS[m.role]} to ${ROLE_LABELS[role]}?`;
-    if (!window.confirm(what)) { qc.invalidateQueries({ queryKey: ["team", dealershipId] }); return; }
+    if (!window.confirm(what)) { qc.invalidateQueries({ queryKey: ["team", dealershipId] }); return false; }
+    setMemberBusy(m.id);
     const { error } = await supabase.rpc("update_team_member", { _membership_id: m.id, _role: role, _active: active });
-    if (error) { toast.error(error.message); qc.invalidateQueries({ queryKey: ["team", dealershipId] }); return; }
+    setMemberBusy(null);
+    if (error) { toast.error(error.message); qc.invalidateQueries({ queryKey: ["team", dealershipId] }); return false; }
     toast.success(!active ? "Access removed. History is preserved." : !m.active ? "Access restored." : `Now ${ROLE_LABELS[role]}.`);
     qc.invalidateQueries({ queryKey: ["team", dealershipId] });
+    return true;
   }
 
   async function revoke(id: string) {
@@ -100,6 +106,11 @@ function Team() {
         </form>
       )}
 
+      {canInvite && <DirectTeamOnboarding dealershipId={dealershipId} roles={roles} onComplete={() => {
+        qc.invalidateQueries({ queryKey: ["team", dealershipId] });
+        qc.invalidateQueries({ queryKey: ["memberships"] });
+      }} />}
+
       <div className="overflow-x-auto rounded-lg border bg-card">
         <table className="w-full text-sm">
           <thead className="border-b bg-muted text-left text-muted-foreground">
@@ -111,10 +122,13 @@ function Team() {
               <tr key={m.id} className="border-b last:border-0">
                 <td className="p-3"><div className="font-medium">{m.profile?.full_name ?? "—"}</div><div className="text-muted-foreground">{m.profile?.email}</div></td>
                 <td className="p-3">{canManageTeamMember(roles,user.id,m)&&!(roles.includes('sales_manager')&&!isOwner&&team.data?.some(o=>o.user_id===m.user_id&&o.role==='owner')) ? (
-                  <select aria-label={`Role for ${m.profile?.email ?? "team member"}`} value={m.role} onChange={(e) => changeMember(m, e.target.value as DealershipRole, m.active)}
-                    className="h-9 rounded-md border border-input bg-background px-2 text-sm">
-                    {assignableTeamRoles(roles).map((r) => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}
-                  </select>
+                  <TeamRoleEditor
+                    email={m.profile?.email ?? "team member"}
+                    currentRole={m.role}
+                    options={assignableTeamRoles(roles)}
+                    busy={memberBusy === m.id}
+                    onSave={role => changeMember(m, role, m.active)}
+                  />
                 ) : ROLE_LABELS[m.role]}</td>
                 <td className="p-3">{m.active ? <Badge className="bg-success text-success-foreground">Active</Badge> : <Badge variant="secondary">Deactivated</Badge>}</td>
                 {canInvite && (
