@@ -19,7 +19,7 @@ export const Route = createFileRoute("/api/public/feeds/$sourceId")({
 
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const { data: source } = await supabaseAdmin.from("feed_sources").select("*").eq("id", params.sourceId).maybeSingle();
-        if (!source || source.transport !== "webhook_push" || source.status !== "active" || source.import_mode !== "snapshot" || (source.format !== "csv" && source.format !== "xml")) return json({ error: "Not found" }, 404);
+        if (!source || (source.transport !== "webhook_push" && source.transport !== "sftp") || source.status !== "active" || source.import_mode !== "snapshot" || (source.format !== "csv" && source.format !== "xml")) return json({ error: "Not found" }, 404);
         const { loadCredential } = await import("@/lib/feeds/ingest.server");
         const { webhookSecret } = await loadCredential(supabaseAdmin, source.id);
         if (!webhookSecret) return json({ error: "Not found" }, 404);

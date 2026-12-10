@@ -11,3 +11,4 @@
 - Shadow CSV check (Integrations, owner-only) is browser-local review via reviewInventorySnapshot; it never uploads, stores or writes, so real-file validation precedes any import design.
 - DealerSync and vAuto share owner-reviewed staged CSV/XML validation, but every rooftop needs its own authorized sample, exact DealerID, source/credential, mapping and schedule. Synthetic XML fixtures are not vAuto schemas; no vAuto API access, provider IDs or live imports are assumed.
 - SFTP feeds: non-secret settings in `feed_sources.sftp_config` (per dealership, RLS); password only in `feed_source_secrets`. The app runtime cannot open SFTP, so pulls need an external relay posting through the existing gated importer.
+- SFTP relay (`scripts/sftp-relay`) runs outside the app and posts signed raw files to `/api/public/feeds/$sourceId`; the receiver accepts sftp sources under the same active/snapshot/release-gate checks, so drafts never import.

@@ -1,0 +1,2 @@
+{ "name": "dealeriq-sftp-relay", "private": true, "type": "module", "engines": { "node": ">=18" },
+  "scripts": { "start": "node relay.mjs" }, "dependencies": { "ssh2-sftp-client": "^11.0.0" } }

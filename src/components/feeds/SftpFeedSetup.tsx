@@ -37,6 +37,7 @@ export function SftpFeedSetup({ dealershipId }: { dealershipId: string }) {
   const [schedule, setSchedule] = useState(1440);
   const [testName, setTestName] = useState("");
   const [busy, setBusy] = useState(false);
+  const [relayKey, setRelayKey] = useState<string | null>(null);
 
   if (existing && loadedId !== existing.id) {
     setLoadedId(existing.id); setName(existing.name);
@@ -150,6 +151,18 @@ export function SftpFeedSetup({ dealershipId }: { dealershipId: string }) {
           <p><b>Pattern:</b> {cfg.file_pattern || "*"}{cfg.match_keyword && <> containing “{cfg.match_keyword}”</>}</p>
           <p><b>Last file received:</b> {existing?.last_success_at ? new Date(existing.last_success_at).toLocaleString() : "None yet"}</p>
           {existing?.last_error && <p className="text-destructive"><b>Last error:</b> {existing.last_error}</p>}
+          {existing && (
+            <div className="mt-3 grid gap-2 rounded-md border p-3">
+              <h3 className="font-semibold">External SFTP relay</h3>
+              <p className="text-muted-foreground">The relay runs on your own server, picks up the newest matching file and sends it to this dealership's feed only. Files are accepted only after owner approval, with "Full inventory file" processing, while live imports are switched on.</p>
+              <p><b>Feed id:</b> <code className="break-all">{existing.id}</code></p>
+              {relayKey ? <p className="break-all rounded bg-muted p-2"><b>Signing key (shown once, copy it now):</b> <code>{relayKey}</code></p> : (
+                <Button variant="outline" disabled={busy} onClick={() => { setBusy(true); void saveSecret({ data: { sourceId: existing.id, rotateWebhookSecret: true } }).then(r => { setRelayKey(r.webhookSecret); toast.success(existing.has_webhook_secret ? "New key created. The old key no longer works." : "Relay key created."); }).catch(e => toast.error(e instanceof Error ? e.message : "Could not create key")).finally(() => setBusy(false)); }}>
+                  {existing.has_webhook_secret ? "Replace relay signing key" : "Create relay signing key"}
+                </Button>
+              )}
+            </div>
+          )}
         </TabsContent>
       </Tabs>
       <div className="mt-4 flex justify-end"><Button onClick={() => void save()} disabled={busy}>{busy ? "Saving…" : "Save configuration"}</Button></div>
