@@ -8,8 +8,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ROLE_LABELS, type DealershipRole } from "@/lib/modules";
 import { assignableTeamRoles } from "@/lib/team/access";
-import { directOnboardingSchema } from "@/lib/team/direct-onboarding";
-import { directOnboardTeamMember } from "@/lib/team/direct-onboarding.functions";
+import { directOnboardingSchema, inPersonAccountSchema } from "@/lib/team/direct-onboarding";
+import { createTeamAccountInPerson, directOnboardTeamMember } from "@/lib/team/direct-onboarding.functions";
 
 export function DirectTeamOnboarding({ dealershipId, roles, onComplete }: {
   dealershipId: string;
@@ -17,6 +17,9 @@ export function DirectTeamOnboarding({ dealershipId, roles, onComplete }: {
   onComplete: () => void;
 }) {
   const onboard = useServerFn(directOnboardTeamMember);
+  const createInPerson = useServerFn(createTeamAccountInPerson);
+  const [inPerson, setInPerson] = useState(true);
+  const [password, setPassword] = useState("");
   const options = assignableTeamRoles(roles).filter(role => !isDealerOwner([role]));
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
@@ -28,6 +31,23 @@ export function DirectTeamOnboarding({ dealershipId, roles, onComplete }: {
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setResult("");
+    if (inPerson) {
+      const p = inPersonAccountSchema.safeParse({ dealershipId, fullName, email, role, identityVerified: verified, password });
+      if (!p.success) { toast.error(p.error.issues[0]?.message ?? "Check the account details."); return; }
+      setBusy(true);
+      try {
+        const saved = await createInPerson({ data: p.data });
+        setResult(saved.status === "attached"
+          ? `${p.data.fullName} already had an account, so it was added as ${ROLE_LABELS[p.data.role]} and their own password was kept.`
+          : `${p.data.fullName}'s account is ready as ${ROLE_LABELS[p.data.role]}. They can sign in now with ${p.data.email} and the password you set — no email needed.`);
+        toast.success("Account ready to sign in.");
+        setFullName(""); setEmail(""); setPassword(""); setRole("consultant"); setVerified(false);
+        onComplete();
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : "The account could not be set up.");
+      } finally { setBusy(false); }
+      return;
+    }
     const parsed = directOnboardingSchema.safeParse({ dealershipId, fullName, email, role, identityVerified: verified });
     if (!parsed.success) { toast.error(parsed.error.issues[0]?.message ?? "Check the onboarding details."); return; }
     if (!window.confirm(`Prepare ${parsed.data.fullName} as ${ROLE_LABELS[parsed.data.role]} at this dealership? New accounts receive an email code and get access only after it is verified.`)) return;
@@ -57,7 +77,7 @@ export function DirectTeamOnboarding({ dealershipId, roles, onComplete }: {
         <MailCheck className="mt-1 size-5 text-primary" />
         <div>
           <h2 id="direct-onboarding-title" className="font-semibold">Onboard a salesperson now</h2>
-          <p className="text-sm text-muted-foreground">Email a six-digit sign-in code—no temporary password and no invitation link to send. Existing confirmed accounts are added immediately.</p>
+          <p className="text-sm text-muted-foreground">Set them up while they sit with you, or email a six-digit code. Existing confirmed accounts are added immediately.</p>
         </div>
       </div>
       <form onSubmit={submit} className="space-y-4">
@@ -66,9 +86,15 @@ export function DirectTeamOnboarding({ dealershipId, roles, onComplete }: {
           <div className="space-y-1.5"><Label htmlFor="direct-email">Work email</Label><Input id="direct-email" required maxLength={254} type="email" autoComplete="email" value={email} onChange={event => setEmail(event.target.value)} /></div>
           <div className="space-y-1.5"><Label htmlFor="direct-role">Role</Label><select id="direct-role" className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm" value={role} onChange={event => setRole(event.target.value as DealershipRole)}>{options.map(option => <option key={option} value={option}>{ROLE_LABELS[option]}</option>)}</select></div>
         </div>
-        <p className="text-xs text-muted-foreground">For a new account, the salesperson chooses “Use an email code” on the sign-in page and enters the code. Access stays pending until verification.</p>
+        <div className="flex flex-wrap gap-4 text-sm">
+          <label className="flex items-center gap-2"><input type="radio" name="direct-mode" checked={inPerson} onChange={() => setInPerson(true)} />They're with me — set a password now</label>
+          <label className="flex items-center gap-2"><input type="radio" name="direct-mode" checked={!inPerson} onChange={() => setInPerson(false)} />Email them a code</label>
+        </div>
+        {inPerson ? (
+          <div className="max-w-sm space-y-1.5"><Label htmlFor="direct-password">Password (at least 10 characters)</Label><Input id="direct-password" type="text" autoComplete="new-password" minLength={10} maxLength={72} value={password} onChange={event => setPassword(event.target.value)} /><p className="text-xs text-muted-foreground">Let them type it themselves. The account is ready right away — no email verification.</p></div>
+        ) : <p className="text-xs text-muted-foreground">For a new account, the salesperson chooses “Use an email code” on the sign-in page and enters the code. Access stays pending until verification.</p>}
         <label className="flex min-h-11 items-start gap-3 text-sm"><input className="mt-1" type="checkbox" required checked={verified} onChange={event => setVerified(event.target.checked)} /><span>I verified this person and confirmed that this work email belongs to them.</span></label>
-        <Button type="submit" disabled={busy || options.length === 0}>{busy ? "Preparing…" : "Prepare & email code"}</Button>
+        <Button type="submit" disabled={busy || options.length === 0}>{busy ? "Working…" : inPerson ? "Create account & launch" : "Prepare & email code"}</Button>
       </form>
       {result && <p role="status" className="mt-4 rounded-md border border-success bg-success/10 p-3 text-sm">{result}</p>}
     </section>

@@ -12,3 +12,10 @@ export const directOnboardingSchema = z.object({
 });
 
 export type DirectOnboardingInput = z.infer<typeof directOnboardingSchema>;
+
+/** In-person setup: the manager types a starting password while the person is present. */
+export const inPersonAccountSchema = directOnboardingSchema.extend({
+  password: z.string().min(10, "Password must be at least 10 characters").max(72, "Password is too long"),
+});
+
+export type InPersonAccountInput = z.infer<typeof inPersonAccountSchema>;

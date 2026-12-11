@@ -6516,6 +6516,10 @@ export type Database = {
       }
       alerts_sweep: { Args: { _d: string }; Returns: number }
       approve_feed_source: { Args: { _source_id: string }; Returns: undefined }
+      auth_user_id_for_unconfirmed_email: {
+        Args: { _email: string }
+        Returns: string
+      }
       business_card_shopper_access: {
         Args: { _token: string }
         Returns: boolean
