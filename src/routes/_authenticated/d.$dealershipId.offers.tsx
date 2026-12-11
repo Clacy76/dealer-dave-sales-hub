@@ -12,6 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useWorkspace } from "@/lib/use-workspace";
 import { isManager } from "@/lib/modules";
+import { DEFAULT_ESCALATION } from "@/lib/deals/negotiation";
 import { PROGRAM_KINDS, PROTECTION_CATEGORIES, describeProgram, describeProduct, isProgramLive, type Program, type ProtectionProduct } from "@/lib/deals/programs";
 
 export const Route = createFileRoute("/_authenticated/d/$dealershipId/offers")({
@@ -32,6 +33,7 @@ function OffersPage() {
       <PageHeader title="Rates, Incentives & Protection" description="What D.A.I.V.E. and your team can offer: rebates, special rates, incentives, giveaways, guarantees and extended warranty programs." />
       {!canEdit && <p className="mb-4 text-sm text-muted-foreground">View only — owners and store admins can make changes.</p>}
       <Programs dealershipId={dealershipId} canEdit={canEdit} userId={user.id} />
+      <DaveAuthority dealershipId={dealershipId} canEdit={canEdit} userId={user.id} />
       <Products dealershipId={dealershipId} canEdit={canEdit} userId={user.id} />
     </>
   );
@@ -48,7 +50,7 @@ function Programs({ dealershipId, canEdit, userId }: { dealershipId: string; can
     e.preventDefault(); const f = new FormData(e.currentTarget);
     const row = { kind: String(f.get("kind")), title: String(f.get("title")).trim(), details: txt(f.get("details")), amount: num(f.get("amount")), apr_pct: num(f.get("apr_pct")),
       term_min: num(f.get("term_min")), term_max: num(f.get("term_max")), vehicle_condition: String(f.get("vehicle_condition")), applies_to: txt(f.get("applies_to")),
-      starts_on: txt(f.get("starts_on")), ends_on: txt(f.get("ends_on")), fine_print: txt(f.get("fine_print")), active: f.get("active") === "on", updated_at: new Date().toISOString() };
+      starts_on: txt(f.get("starts_on")), ends_on: txt(f.get("ends_on")), fine_print: txt(f.get("fine_print")), min_credit_score: num(f.get("min_credit_score")), active: f.get("active") === "on", updated_at: new Date().toISOString() };
     if (row.kind === "special_rate" && row.apr_pct == null) { toast.error("A special rate needs an APR."); return; }
     const r = editing === "new" ? await supabase.from("dealer_programs").insert({ ...row, dealership_id: dealershipId, created_by: userId }) : await supabase.from("dealer_programs").update(row).eq("id", (editing as Program).id);
     if (r.error) { toast.error(/check/i.test(r.error.message) ? "Please check the numbers and dates." : r.error.message); return; }
@@ -70,6 +72,7 @@ function Programs({ dealershipId, canEdit, userId }: { dealershipId: string; can
           <div><Label>Title</Label><Input name="title" required maxLength={120} defaultValue={e?.title} placeholder="e.g. $1,500 Holiday Rebate" /></div>
           <div><Label>Amount ($)</Label><Input name="amount" type="number" min={0} step="0.01" defaultValue={e?.amount ?? ""} /></div>
           <div><Label>APR (%) {k === "special_rate" && "*"}</Label><Input name="apr_pct" type="number" min={0} max={36} step="0.01" required={k === "special_rate"} defaultValue={e?.apr_pct ?? ""} /></div>
+          <div><Label>Minimum self-reported credit score</Label><Input name="min_credit_score" type="number" min={300} max={900} defaultValue={e?.min_credit_score ?? ""} placeholder="e.g. 700 (optional)" /><p className="mt-1 text-xs text-muted-foreground">Only decides which specials D.A.I.V.E. lists to a shopper. Always shown “with approved credit”; never a credit decision.</p></div>
           <div><Label>Shortest term (months)</Label><Input name="term_min" type="number" min={12} max={96} defaultValue={e?.term_min ?? ""} /></div>
           <div><Label>Longest term (months)</Label><Input name="term_max" type="number" min={12} max={96} defaultValue={e?.term_max ?? ""} /></div>
           <div><Label>Vehicles</Label><select name="vehicle_condition" className={sel} defaultValue={e?.vehicle_condition ?? "any"}><option value="any">New and used</option><option value="new">New only</option><option value="used">Used only</option><option value="certified">Certified only</option></select></div>
@@ -145,6 +148,40 @@ function Products({ dealershipId, canEdit, userId }: { dealershipId: string; can
               {canEdit && <div className="flex shrink-0 gap-1"><Button size="icon" variant="ghost" aria-label={`Edit ${p.name}`} onClick={() => setEditing(p)}><Pencil className="size-4" /></Button><Button size="icon" variant="ghost" aria-label={`Delete ${p.name}`} onClick={() => void remove(p)}><Trash2 className="size-4" /></Button></div>}
             </li>))}
         </ul>
+      )}
+    </section>
+  );
+}
+
+const ESCALATE_TO: [string, string][] = [["sales_manager", "Sales Manager"], ["finance_manager", "Finance Manager"], ["general_sales_manager", "GSM"], ["general_manager", "General Manager"], ["owner", "Owner"]];
+
+function DaveAuthority({ dealershipId, canEdit, userId }: { dealershipId: string; canEdit: boolean; userId: string }) {
+  const qc = useQueryClient();
+  const key = ["dave-limits", dealershipId];
+  const q = useQuery({ queryKey: key, queryFn: async () => { const r = await supabase.from("dealer_dave_limits").select("max_discount_pct,escalation_roles").eq("dealership_id", dealershipId).maybeSingle(); if (r.error) throw r.error; return r.data; } });
+  const [saving, setSaving] = useState(false);
+  async function save(ev: React.FormEvent<HTMLFormElement>) {
+    ev.preventDefault(); const f = new FormData(ev.currentTarget);
+    const pct = Number(f.get("max_discount_pct") || 0); const roles = f.getAll("escalation_roles").map(String);
+    if (!(pct >= 0 && pct <= 25)) { toast.error("Discount must be between 0% and 25%."); return; }
+    if (!roles.length) { toast.error("Pick at least one manager to escalate to."); return; }
+    setSaving(true);
+    const r = await supabase.from("dealer_dave_limits").upsert({ dealership_id: dealershipId, max_discount_pct: pct, escalation_roles: roles, updated_by: userId, updated_at: new Date().toISOString() });
+    setSaving(false);
+    if (r.error) { toast.error(r.error.message); return; }
+    toast.success("Saved"); qc.invalidateQueries({ queryKey: key });
+  }
+  const roles = q.data?.escalation_roles ?? DEFAULT_ESCALATION;
+  return (
+    <section className="mb-8 rounded-lg border bg-card p-6 shadow-card">
+      <h2 className="font-bold">D.A.I.V.E. discount authority</h2>
+      <p className="mb-4 text-xs text-muted-foreground">The most D.A.I.V.E. may work within off the listed price. Anything beyond it — or any car without a listed price — is escalated to the managers you pick. D.A.I.V.E. never tells shoppers this number.</p>
+      {q.isLoading ? <p className="text-sm text-muted-foreground">Loading…</p> : (
+        <form key={JSON.stringify(q.data ?? null)} onSubmit={save} className="grid gap-4 md:grid-cols-2">
+          <div><Label htmlFor="max_discount_pct">Additional discount allowed (%)</Label><Input id="max_discount_pct" name="max_discount_pct" type="number" min={0} max={25} step="0.25" disabled={!canEdit} defaultValue={q.data?.max_discount_pct ?? 0} /><p className="mt-1 text-xs text-muted-foreground">0% means every price request goes to a manager.</p></div>
+          <fieldset><legend className="text-sm font-medium">Escalate beyond that to</legend><div className="mt-2 flex flex-wrap gap-3">{ESCALATE_TO.map(([v, l]) => <label key={v} className="flex items-center gap-2 text-sm"><input type="checkbox" name="escalation_roles" value={v} disabled={!canEdit} defaultChecked={roles.includes(v)} />{l}</label>)}</div></fieldset>
+          {canEdit && <div className="flex justify-end md:col-span-2"><Button type="submit" disabled={saving}>Save</Button></div>}
+        </form>
       )}
     </section>
   );

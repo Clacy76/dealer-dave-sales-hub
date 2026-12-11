@@ -1,3 +1,5 @@
+import { publicRateOptions, DEFAULT_ESCALATION, type DaveLimits } from '@/lib/deals/negotiation';
+import type { Program } from '@/lib/deals/programs';
 import { getRequestHeader } from '@tanstack/react-start/server';
 import { storeBodyCounts } from './shopping';
 import { createClient } from '@supabase/supabase-js';
@@ -113,7 +115,9 @@ export async function shoppingInventory(entry: ShoppingEntry, filters: ShoppingF
   const success = feed.data?.last_success_at ?? null;
   const freshFeed = success !== null && Date.parse(success) > Date.now() - ctx.maxAge * 3600000;
   const freshRows = choices.every(v => v.lastSeen !== null && Date.parse(v.lastSeen) > Date.now() - ctx.maxAge * 3600000);
-  return { ctx, vehicles: choices.map(({ dealerId: _d, status: _s, missing: _m, publicVisible: _p, ...v }) => v), active, total: match.length, complete, liveVerified: !ctx.test && freshFeed && freshRows, feedSuccess: success, preferences, storeCounts, agingThresholdDays: threshold, timezone: dealer.data?.timezone ?? 'dealership local time' };
+  const programRows = await a.from('dealer_programs').select('*').eq('dealership_id', ctx.dealerId).eq('kind', 'special_rate').eq('active', true);
+  const rates = publicRateOptions((programRows.data ?? []) as unknown as Program[], new Date());
+  return { ctx, rates, vehicles: choices.map(({ dealerId: _d, status: _s, missing: _m, publicVisible: _p, ...v }) => v), active, total: match.length, complete, liveVerified: !ctx.test && freshFeed && freshRows, feedSuccess: success, preferences, storeCounts, agingThresholdDays: threshold, timezone: dealer.data?.timezone ?? 'dealership local time' };
 }
 /** Per-dealership hourly budget for anonymous paid AI calls; call immediately before any paid model request. */
 export async function admitPublicAi(entry: ShoppingEntry, kind: 'text' | 'voice' | 'live'): Promise<void> {
@@ -127,4 +131,11 @@ export async function admitPublicAi(entry: ShoppingEntry, kind: 'text' | 'voice'
   // Per-dealer monthly budget: at the cap paid AI stops and Dave falls back (free voice / leave details).
   const b = await rpc('dave_budget_admit', { _dealership: ctx.dealerId, _kind: meter, _est: DAVE_COST_ESTIMATE[meter] });
   if (b.error || b.data === 'capped') throw new Error('Dave is busy right now. Please leave your details or tap Talk to the team.');
+}
+
+/** Dealer-set price authority for D.A.I.V.E.; absent row means no discount authority (every number escalates). */
+export async function daveLimits(dealerId: string): Promise<DaveLimits> {
+  const { supabaseAdmin: a } = await import('@/integrations/supabase/client.server');
+  const r = await a.from('dealer_dave_limits').select('max_discount_pct,escalation_roles').eq('dealership_id', dealerId).maybeSingle();
+  return { maxDiscountPct: Number(r.data?.max_discount_pct ?? 0), escalationRoles: r.data?.escalation_roles ?? DEFAULT_ESCALATION };
 }

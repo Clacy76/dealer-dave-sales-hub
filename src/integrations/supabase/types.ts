@@ -1517,6 +1517,39 @@ export type Database = {
           },
         ]
       }
+      dealer_dave_limits: {
+        Row: {
+          dealership_id: string
+          escalation_roles: string[]
+          max_discount_pct: number
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          dealership_id: string
+          escalation_roles?: string[]
+          max_discount_pct?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          dealership_id?: string
+          escalation_roles?: string[]
+          max_discount_pct?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dealer_dave_limits_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: true
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       dealer_deal_settings: {
         Row: {
           dealership_id: string
@@ -1659,6 +1692,7 @@ export type Database = {
           fine_print: string | null
           id: string
           kind: string
+          min_credit_score: number | null
           starts_on: string | null
           term_max: number | null
           term_min: number | null
@@ -1680,6 +1714,7 @@ export type Database = {
           fine_print?: string | null
           id?: string
           kind: string
+          min_credit_score?: number | null
           starts_on?: string | null
           term_max?: number | null
           term_min?: number | null
@@ -1700,6 +1735,7 @@ export type Database = {
           fine_print?: string | null
           id?: string
           kind?: string
+          min_credit_score?: number | null
           starts_on?: string | null
           term_max?: number | null
           term_min?: number | null

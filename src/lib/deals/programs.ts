@@ -5,6 +5,7 @@ export type Program = {
   id: string; kind: ProgramKind; title: string; details: string | null; amount: number | null; apr_pct: number | null;
   term_min: number | null; term_max: number | null; vehicle_condition: Condition; applies_to: string | null;
   starts_on: string | null; ends_on: string | null; fine_print: string | null; active: boolean;
+  min_credit_score?: number | null;
 };
 export type ProtectionProduct = {
   id: string; category: string; name: string; provider: string | null; coverage: string | null; term_months: number | null;
