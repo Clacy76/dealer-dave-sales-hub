@@ -25,3 +25,14 @@ Will has active owner memberships including Richardson. His audit records show t
 
 ## Pending
 Will's exact error/location remains requested. Existing employee accounts with no password must use their own email-code or password-recovery flow; no manager reset of confirmed credentials was added. Published code has not been changed by this turn.
+
+
+## Previously invited staff follow-up (18:05 UTC)
+Rule: receiving an earlier invitation must not block authorized in-person setup using that same email.
+- Assistant TeamOnboardingPanel had an explicit duplicate-invitation error and invitation-only instructions. It now reuses pending invitation guidance without writes or email and exposes the same authorized in-person form. Two tests cover ordinary and code invitations (code tokens stay hidden).
+- Sales Team pending invitation list now provides Set up in person, including expired/unaccepted invitations with permitted roles. It prefills the same email/role and does not change invitation rows. Signed-in browser click verified exact email, in-person mode and enabled setup form; no submit on a real unfinished employee.
+- DirectTeamOnboarding and both server functions read again: earlier invitations are not a guard against manual creation/attachment. Duplicate email from an unfinished account goes through the restricted unfinished-account lookup and authorized confirmation before the tenant RPC attaches it. Added tests cover this branch and refusal to overwrite a confirmed account.
+- RosterImport, commitRoster, importRoster and live import_team_roster/roster_create_invitations read again: intentionally skip duplicate pending invitations, never create accounts. Added visible direction to the in-person form; no import authorization changed.
+- Auth sign-up, invitation screen, live accept_invitation/claim_direct_onboarding/prepare_direct_onboarding, and invitation sender read again: existing accounts should sign in, not create duplicates; verified identity and email-bound acceptance remain separate from manager in-person setup. No changes to accepted/sent records.
+- Source search found no background caller of the manual setup functions; no job changes needed.
+69 focused tests passed; latest automatic build OK. Browser pending-invitation handoff passed. Actual new/unfinished-account credential execution remains untested this turn. No production publication, emails, credentials or permissions changed. Existing owner ASSIGNED; MFA and platform/tenant separation preserved.

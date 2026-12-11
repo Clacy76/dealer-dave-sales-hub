@@ -1,4 +1,5 @@
 # Team roster boundaries
+- Previously invited staff may enter the same manager-authorized in-person setup from Sales Team or the assistant; reuse pending invitation guidance without resending, deleting invitations or changing confirmed credentials.
 - Authorized duplicate-role onboarding is a completed retry, not account creation; preserve all other RPC denials and make existing-account password retention explicit so setup never promises a changed credential.
 - Team invitation entry separates existing-account sign-in from first-time signup; confirmation recovery retains the submitted email and invitation destination, never assumes signup success proves email delivery or grants membership.
 - Pending invitation role edits use an authenticated tenant-manager server function with non-owner roles, expiry/acceptance and compare-and-set checks; record intent before the narrow privileged write, never send email or alter memberships.

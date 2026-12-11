@@ -11,10 +11,12 @@ import { assignableTeamRoles } from "@/lib/team/access";
 import { directOnboardingSchema, inPersonAccountSchema } from "@/lib/team/direct-onboarding";
 import { createTeamAccountInPerson, directOnboardTeamMember } from "@/lib/team/direct-onboarding.functions";
 
-export function DirectTeamOnboarding({ dealershipId, roles, onComplete }: {
+export function DirectTeamOnboarding({ dealershipId, roles, onComplete, initialEmail = "", initialRole = "consultant" }: {
   dealershipId: string;
   roles: string[];
   onComplete: () => void;
+  initialEmail?: string;
+  initialRole?: DealershipRole;
 }) {
   const onboard = useServerFn(directOnboardTeamMember);
   const createInPerson = useServerFn(createTeamAccountInPerson);
@@ -22,8 +24,8 @@ export function DirectTeamOnboarding({ dealershipId, roles, onComplete }: {
   const [password, setPassword] = useState("");
   const options = assignableTeamRoles(roles).filter(role => !isDealerOwner([role]));
   const [fullName, setFullName] = useState("");
-  const [email, setEmail] = useState("");
-  const [role, setRole] = useState<DealershipRole>("consultant");
+  const [email, setEmail] = useState(initialEmail);
+  const [role, setRole] = useState<DealershipRole>(initialRole);
   const [verified, setVerified] = useState(false);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState("");
@@ -76,12 +78,13 @@ export function DirectTeamOnboarding({ dealershipId, roles, onComplete }: {
   }
 
   return (
-    <section aria-labelledby="direct-onboarding-title" className="mb-8 rounded-lg border bg-card p-5 shadow-card">
+    <section id="in-person-team-setup" aria-labelledby="direct-onboarding-title" className="mb-8 rounded-lg border bg-card p-5 shadow-card">
       <div className="mb-4 flex items-start gap-3">
         <MailCheck className="mt-1 size-5 text-primary" />
         <div>
           <h2 id="direct-onboarding-title" className="font-semibold">Onboard a salesperson now</h2>
           <p className="text-sm text-muted-foreground">Set them up while they sit with you, or email a six-digit code. Existing confirmed accounts keep their current sign-in; this form does not set or reset their password.</p>
+          <p className="text-sm text-muted-foreground">Already sent an invitation? Use the same work email here. An earlier invitation does not prevent in-person setup; no new invitation is needed.</p>
         </div>
       </div>
       <form onSubmit={submit} className="space-y-4">

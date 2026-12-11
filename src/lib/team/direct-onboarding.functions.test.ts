@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const admin = vi.hoisted(() => ({ createUser: vi.fn(), deleteUser: vi.fn(), signInWithOtp: vi.fn() }));
+const admin = vi.hoisted(() => ({ createUser: vi.fn(), updateUserById: vi.fn(), deleteUser: vi.fn(), signInWithOtp: vi.fn(), rpc: vi.fn(), insert: vi.fn() }));
 vi.mock("@tanstack/react-start", () => ({ createServerFn: () => {
   const builder = { middleware: () => builder, inputValidator: () => builder, handler: (fn: unknown) => fn };
   return builder;
 } }));
 vi.mock("@/integrations/supabase/auth-middleware", () => ({ requireSupabaseAuth: {} }));
-vi.mock("@/integrations/supabase/client.server", () => ({ supabaseAdmin: { auth: { admin, signInWithOtp: admin.signInWithOtp } } }));
+vi.mock("@/integrations/supabase/client.server", () => ({ supabaseAdmin: { auth: { admin, signInWithOtp: admin.signInWithOtp }, rpc: admin.rpc, from: () => ({ insert: admin.insert }) } }));
 
 import { createTeamAccountInPerson, directOnboardTeamMember } from "./direct-onboarding.functions";
 import { directOnboardingSchema, inPersonAccountSchema } from "./direct-onboarding";
@@ -29,10 +29,33 @@ const runInPerson = (supabase: unknown) => (createTeamAccountInPerson as unknown
 
 beforeEach(() => {
   admin.createUser.mockReset(); admin.deleteUser.mockReset(); admin.signInWithOtp.mockReset();
+  admin.updateUserById.mockReset(); admin.rpc.mockReset(); admin.insert.mockReset();
+  admin.insert.mockResolvedValue({ error: null });
   admin.signInWithOtp.mockResolvedValue({ error: null });
 });
 
 describe("in-person account setup", () => {
+  it("finishes a previously invited unfinished account without an email or duplicate account", async () => {
+    const c = client("owner", [null, "membership-1"]);
+    admin.createUser.mockResolvedValue({ data: { user: null }, error: { message: "A user with this email address has already been registered" } });
+    admin.rpc.mockResolvedValue({ data: "unfinished-user", error: null });
+    admin.updateUserById.mockResolvedValue({ error: null });
+    await expect(runInPerson(c.supabase)).resolves.toEqual({ status: "created" });
+    expect(admin.rpc).toHaveBeenCalledWith("auth_user_id_for_unconfirmed_email", { _email: input.email });
+    expect(admin.updateUserById).toHaveBeenCalledWith("unfinished-user", { password: "SyntheticCheck123!", email_confirm: true, user_metadata: { full_name: input.fullName } });
+    expect(c.rpc).toHaveBeenCalledTimes(3);
+    expect(admin.signInWithOtp).not.toHaveBeenCalled();
+    expect(admin.deleteUser).not.toHaveBeenCalled();
+  });
+
+  it("does not reset a confirmed account when the unfinished-account lookup returns nothing", async () => {
+    const c = client("owner", [null]);
+    admin.createUser.mockResolvedValue({ data: { user: null }, error: { message: "Email already registered" } });
+    admin.rpc.mockResolvedValue({ data: null, error: null });
+    await expect(runInPerson(c.supabase)).rejects.toThrow("own password");
+    expect(admin.updateUserById).not.toHaveBeenCalled();
+    expect(admin.deleteUser).not.toHaveBeenCalled();
+  });
   it("requires identity confirmation, a non-owner role and a ten-character starting password", () => {
     const data = { ...input, password: "SyntheticCheck123!" };
     expect(inPersonAccountSchema.safeParse(data).success).toBe(true);

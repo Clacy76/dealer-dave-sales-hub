@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { invitationsQuery, teamQuery } from "@/lib/queries";
 import { ROLE_LABELS, type DealershipRole } from "@/lib/modules";
 import { inviteLink } from "@/lib/team/invite-link";
+import { DirectTeamOnboarding } from "@/components/team/DirectTeamOnboarding";
 
 /** Assistant-guided onboarding. Writes go through the same RLS-guarded invitation insert as the Sales Team page. */
 export function TeamOnboardingPanel({ dealershipId, roles }: { dealershipId: string; roles: string[] }) {
@@ -27,7 +28,12 @@ export function TeamOnboardingPanel({ dealershipId, roles }: { dealershipId: str
     e.preventDefault();
     const { data: u } = await supabase.auth.getUser(); if (!u.user) return;
     const clean = email.trim().toLowerCase();
-    if (pending.some(i => i.email.toLowerCase() === clean)) { toast.error("That person already has an open invitation. Copy it below."); return; }
+    const existing = pending.find(i => i.email.toLowerCase() === clean);
+    if (existing) {
+      setCreated(existing.source === "direct_email_code" ? "Email-code setup is already pending. Use in-person setup below to finish with them present." : `Existing invitation: ${inviteLink(existing.token)}. Use in-person setup below if they are with you.`);
+      toast.message("Invitation already saved. You can finish in-person setup below.");
+      return;
+    }
     setBusy(true);
     const { data, error } = await supabase.from("invitations").insert({ dealership_id: dealershipId, email: clean, role, invited_by: u.user.id }).select("id, token").single();
     setBusy(false);
@@ -43,7 +49,7 @@ export function TeamOnboardingPanel({ dealershipId, roles }: { dealershipId: str
     <ol className="list-decimal space-y-1 pl-5 text-sm">
       <li>Enter the salesperson's work email and pick a role.</li>
       <li>Creating the invitation also attempts to email it. If sending fails, copy the link or retry from Sales Team.</li>
-      <li>They tap the link, create an account with that same email, confirm it, then tap Accept.</li>
+      <li>They tap the link, sign in to their existing account or create a new one, then accept. If they are with you, use in-person setup below instead—even if a link was already sent.</li>
     </ol>
     <form onSubmit={create} className="flex flex-wrap items-end gap-2">
       <Input aria-label="Teammate email" type="email" required maxLength={255} placeholder="salesperson@dealership.com" value={email} onChange={e => setEmail(e.target.value)} className="min-w-48 flex-1"/>
@@ -56,5 +62,10 @@ export function TeamOnboardingPanel({ dealershipId, roles }: { dealershipId: str
     <p className="text-sm">Active team: <strong>{team.data?.filter(m => m.active).length ?? "…"}</strong> · Waiting to join: <strong>{pending.length}</strong></p>
     {pending.map(i => <div key={i.id} className="flex items-center justify-between gap-2 text-sm"><span className="min-w-0 truncate">{i.email} · {ROLE_LABELS[i.role]}</span>{i.source === "direct_email_code" ? <span className="text-xs text-muted-foreground">Email code pending</span> : <Button size="sm" variant="outline" onClick={() => navigator.clipboard.writeText(inviteLink(i.token)).then(() => toast.success("Link copied"))}><Copy className="size-4"/>Copy link</Button>}</div>)}
     <Button asChild variant="outline" size="sm"><Link to="/d/$dealershipId/team" params={{ dealershipId }}>Open Sales Team<ArrowUpRight className="size-4"/></Link></Button>
+    <DirectTeamOnboarding dealershipId={dealershipId} roles={roles} onComplete={() => {
+      void qc.invalidateQueries({ queryKey: ["team", dealershipId] });
+      void qc.invalidateQueries({ queryKey: ["memberships"] });
+      void qc.invalidateQueries({ queryKey: ["invitations", dealershipId] });
+    }} />
   </div>;
 }

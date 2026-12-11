@@ -45,6 +45,7 @@ function Team() {
   const [memberBusy, setMemberBusy] = useState<string | null>(null);
   const [invitationBusy, setInvitationBusy] = useState<string | null>(null);
   const [emailResults, setEmailResults] = useState<{email:string;ok:boolean;message:string}[]>([]);
+  const [setup, setSetup] = useState<{ email: string; role: DealershipRole; revision: number }>({ email: "", role: "consultant", revision: 0 });
   const pendingEmails = pendingEmailInvitations(invites.data ?? [], Date.now());
 
   const link = (token: string) => inviteLink(token);
@@ -155,7 +156,7 @@ function Team() {
         </form>
       )}
 
-      {canInvite && <DirectTeamOnboarding dealershipId={dealershipId} roles={roles} onComplete={() => {
+      {canInvite && <DirectTeamOnboarding key={setup.revision} initialEmail={setup.email} initialRole={setup.role} dealershipId={dealershipId} roles={roles} onComplete={() => {
         qc.invalidateQueries({ queryKey: ["team", dealershipId] });
         qc.invalidateQueries({ queryKey: ["memberships"] });
         qc.invalidateQueries({ queryKey: ["invitations", dealershipId] });
@@ -207,6 +208,10 @@ function Team() {
                   <div><span className="font-medium">{i.email}</span> <span className="text-muted-foreground">· {ROLE_LABELS[i.role]}</span></div>
                   {!i.accepted_at && !expired && !isDealerOwner([i.role]) && <TeamRoleEditor email={i.email} currentRole={i.role} options={assignableTeamRoles(roles).filter(role => !isDealerOwner([role]))} busy={busy || invitationBusy !== null} onSave={role => changeInvitationRole(i, role)} />}
                   <div className="flex items-center gap-2">
+                    {!i.accepted_at && !isDealerOwner([i.role]) && <Button size="sm" variant="outline" disabled={busy || invitationBusy !== null} onClick={() => {
+                      setSetup(current => ({ email: i.email, role: i.role, revision: current.revision + 1 }));
+                      requestAnimationFrame(() => document.getElementById("in-person-team-setup")?.scrollIntoView({ block: "center", behavior: "smooth" }));
+                    }}>Set up in person</Button>}
                     {i.accepted_at ? <Badge className="bg-success text-success-foreground">Verified</Badge> : expired ? <Badge variant="secondary">Expired</Badge> : direct ? (
                       <Button size="sm" variant="outline" disabled={busy || invitationBusy !== null} onClick={() => void resendCode(i.id)}>Resend email code</Button>
                     ) : (
