@@ -42,12 +42,18 @@ describe("role-specific workspaces", () => {
   });
   it("existing verified managers and owners can desk", () => {
     for (const role of ["owner", "sales_manager"]) expect(canDeskDeals([role])).toBe(true);
-    for (const role of ["general_manager", "general_sales_manager", "finance_manager", "platform_admin"]) expect(canDeskDeals([role])).toBe(false);
+    for (const role of ["general_manager", "general_sales_manager", "finance_manager"]) expect(canDeskDeals([role])).toBe(true);
+    expect(canDeskDeals(["platform_admin"])).toBe(false);
   });
   it("a server-verified platform administrator opens every dealership page without a membership", () => {
     for (const suffix of ["", "/leads", "/deals", "/print", "/inventory-manager", "/settings", "/team"]) {
       expect(canOpenDealerPath([], "/d/x" + suffix, "/d/x", true)).toBe(true);
     }
+  });
+  it("rates and incentives open for dealership managers only", () => {
+    for (const role of ["owner", "general_manager", "general_sales_manager", "sales_manager", "finance_manager"]) expect(canOpenDealerPath([role], "/d/x/offers", "/d/x")).toBe(true);
+    for (const role of ["consultant", "inventory_staff"]) expect(canOpenDealerPath([role], "/d/x/offers", "/d/x")).toBe(false);
+    expect(canOpenDealerPath([], "/d/x/offers", "/d/x", true)).toBe(true);
   });
   it("platform administrator entry never leaks into membership-role helpers", () => {
     expect(canOpenDealerPath([], "/d/x/deals", "/d/x")).toBe(false);

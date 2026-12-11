@@ -51,6 +51,7 @@ function DealershipLayout() {
     { to: `${base}/internal-chat`, label: "Internal Chat" },
     { to: `${base}/calendar`, label: "Calendar" },
     { to: `${base}/deals`, label: "Deal Desk" },
+    ...(isDealerManager(roles) ? [{ to: `${base}/offers`, label: "Rates & incentives" }] : []),
     { to: `${base}/trade-ins`, label: "Trade-Ins" },
     { to: `${base}/inspect`, label: "Inspect Vehicle" },
     { to: `${base}/inspect?mode=auction`, label: "Auction Evaluation" },
