@@ -27,6 +27,7 @@ import { Route as AuthenticatedManualsRouteImport } from './routes/_authenticate
 import { Route as AuthenticatedSalesRouteImport } from './routes/_authenticated/sales'
 import { Route as AuthenticatedSuperAdminRouteImport } from './routes/_authenticated/super-admin'
 import { Route as AdminInviteTokenRouteImport } from './routes/admin-invite.$token'
+import { Route as AuthConfirmRouteImport } from './routes/auth_.confirm'
 import { Route as CardTokenRouteImport } from './routes/card.$token'
 import { Route as EmbedSlugRouteImport } from './routes/embed.$slug'
 import { Route as EmbedHilineRouteImport } from './routes/embed.hiline'
@@ -202,6 +203,11 @@ const AuthenticatedSuperAdminRoute = AuthenticatedSuperAdminRouteImport.update({
 const AdminInviteTokenRoute = AdminInviteTokenRouteImport.update({
   id: '/admin-invite/$token',
   path: '/admin-invite/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthConfirmRoute = AuthConfirmRouteImport.update({
+  id: '/auth_/confirm',
+  path: '/auth/confirm',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CardTokenRoute = CardTokenRouteImport.update({
@@ -725,6 +731,7 @@ export interface FileRoutesByFullPath {
   '/sales': typeof AuthenticatedSalesRoute
   '/super-admin': typeof AuthenticatedSuperAdminRoute
   '/admin-invite/$token': typeof AdminInviteTokenRoute
+  '/auth/confirm': typeof AuthConfirmRoute
   '/card/$token': typeof CardTokenRoute
   '/embed/$slug': typeof EmbedSlugRoute
   '/embed/hiline': typeof EmbedHilineRoute
@@ -831,6 +838,7 @@ export interface FileRoutesByTo {
   '/sales': typeof AuthenticatedSalesRoute
   '/super-admin': typeof AuthenticatedSuperAdminRoute
   '/admin-invite/$token': typeof AdminInviteTokenRoute
+  '/auth/confirm': typeof AuthConfirmRoute
   '/card/$token': typeof CardTokenRoute
   '/embed/$slug': typeof EmbedSlugRoute
   '/embed/hiline': typeof EmbedHilineRoute
@@ -937,6 +945,7 @@ export interface FileRoutesById {
   '/_authenticated/sales': typeof AuthenticatedSalesRoute
   '/_authenticated/super-admin': typeof AuthenticatedSuperAdminRoute
   '/admin-invite/$token': typeof AdminInviteTokenRoute
+  '/auth_/confirm': typeof AuthConfirmRoute
   '/card/$token': typeof CardTokenRoute
   '/embed/$slug': typeof EmbedSlugRoute
   '/embed/hiline': typeof EmbedHilineRoute
@@ -1045,6 +1054,7 @@ export interface FileRouteTypes {
     | '/sales'
     | '/super-admin'
     | '/admin-invite/$token'
+    | '/auth/confirm'
     | '/card/$token'
     | '/embed/$slug'
     | '/embed/hiline'
@@ -1151,6 +1161,7 @@ export interface FileRouteTypes {
     | '/sales'
     | '/super-admin'
     | '/admin-invite/$token'
+    | '/auth/confirm'
     | '/card/$token'
     | '/embed/$slug'
     | '/embed/hiline'
@@ -1256,6 +1267,7 @@ export interface FileRouteTypes {
     | '/_authenticated/sales'
     | '/_authenticated/super-admin'
     | '/admin-invite/$token'
+    | '/auth_/confirm'
     | '/card/$token'
     | '/embed/$slug'
     | '/embed/hiline'
@@ -1358,6 +1370,7 @@ export interface RootRouteChildren {
   TermsRoute: typeof TermsRoute
   TryRoute: typeof TryRoute
   AdminInviteTokenRoute: typeof AdminInviteTokenRoute
+  AuthConfirmRoute: typeof AuthConfirmRoute
   CardTokenRoute: typeof CardTokenRoute
   EmbedSlugRoute: typeof EmbedSlugRoute
   EmbedHilineRoute: typeof EmbedHilineRoute
@@ -1514,6 +1527,13 @@ declare module '@tanstack/react-router' {
       path: '/admin-invite/$token'
       fullPath: '/admin-invite/$token'
       preLoaderRoute: typeof AdminInviteTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth_/confirm': {
+      id: '/auth_/confirm'
+      path: '/auth/confirm'
+      fullPath: '/auth/confirm'
+      preLoaderRoute: typeof AuthConfirmRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/card/$token': {
@@ -2348,6 +2368,7 @@ const rootRouteChildren: RootRouteChildren = {
   TermsRoute: TermsRoute,
   TryRoute: TryRoute,
   AdminInviteTokenRoute: AdminInviteTokenRoute,
+  AuthConfirmRoute: AuthConfirmRoute,
   CardTokenRoute: CardTokenRoute,
   EmbedSlugRoute: EmbedSlugRoute,
   EmbedHilineRoute: EmbedHilineRoute,
