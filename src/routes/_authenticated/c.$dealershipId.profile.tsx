@@ -16,6 +16,8 @@ import { useWorkspace } from "@/lib/use-workspace";
 import { avatarProblem, useAvatarUrl } from "@/lib/cards/avatar";
 import { CardQrActions } from "@/components/cards/CardQrActions";
 import { businessCardUrl } from "@/lib/cards/card-url";
+import { prepareTeamCards } from "@/lib/cards/prepare-team-cards";
+import { isDealerManager } from "@/lib/team/roles";
 
 export const Route = createFileRoute("/_authenticated/c/$dealershipId/profile")({
   head: () => pageMeta("My Profile & Card — DealerIQ", "Your photo, contact details and shareable digital business card."),
@@ -24,8 +26,9 @@ export const Route = createFileRoute("/_authenticated/c/$dealershipId/profile")(
 
 function ProfilePage() {
   const { dealershipId } = Route.useParams();
-  const { user, dealership } = useWorkspace(dealershipId);
+  const { user, dealership, roles, loading } = useWorkspace(dealershipId);
   const qc = useQueryClient();
+  const canPrepareTeam = isDealerManager(roles);
   const cardSection = useRef<HTMLElement>(null);
   const profileSave = useMutation({
     mutationFn: async (fields: { name: string; title: string; phone: string }) => {
@@ -46,8 +49,12 @@ function ProfilePage() {
   const profile = useQuery({ queryKey: ["my-profile", user.id], queryFn: async () => (await supabase.from("profiles").select("full_name, email, title, phone, avatar_path").eq("id", user.id).single()).data });
   const card = useQuery({ queryKey: ["my-card", dealershipId, user.id], queryFn: async () => (await supabase.from("business_cards").select("*").eq("dealership_id", dealershipId).eq("user_id", user.id).maybeSingle()).data });
   const savedCards = useQuery({
-    queryKey: ["dealership-cards", dealershipId, user.id],
+    queryKey: ["dealership-cards", dealershipId, user.id, canPrepareTeam],
+    enabled: !loading,
+    staleTime: 60_000,
+    retry: false,
     queryFn: async () => {
+      await prepareTeamCards(roles, () => supabase.rpc("prepare_dealership_profile_cards", { _dealer: dealershipId }));
       const rows = [];
       for (let offset = 0; ; offset += 500) {
         const { data, error } = await supabase.from("business_cards")
@@ -60,6 +67,9 @@ function ProfilePage() {
       }
     },
   });
+  useEffect(() => {
+    if (canPrepareTeam && savedCards.dataUpdatedAt) void qc.invalidateQueries({ queryKey: ["my-card", dealershipId, user.id] });
+  }, [canPrepareTeam, savedCards.dataUpdatedAt, qc, dealershipId, user.id]);
   const stats = useQuery({
     queryKey: ["card-stats", card.data?.id], enabled: !!card.data,
     queryFn: async () => {
@@ -174,7 +184,7 @@ function ProfilePage() {
       <section className="mt-8 min-w-0">
         <h2 className="mb-4 flex items-center gap-2 font-semibold"><Users className="size-5" />Saved salesperson cards{savedCards.data ? ` (${savedCards.data.length})` : ""}</h2>
         {savedCards.isLoading ? <p role="status" className="text-sm text-muted-foreground">Loading cards…</p>
-          : savedCards.isError ? <div role="alert" className="flex flex-wrap items-center gap-3 text-sm"><span>Unable to load saved cards.</span><Button variant="outline" size="sm" onClick={() => savedCards.refetch()}>Retry</Button></div>
+          : savedCards.isError ? <div role="alert" className="flex flex-wrap items-center gap-3 text-sm"><span>Unable to prepare or load saved cards. {savedCards.error.message}</span><Button variant="outline" size="sm" onClick={() => savedCards.refetch()}>Retry</Button></div>
           : !savedCards.data?.length ? <p className="text-sm text-muted-foreground">No saved salesperson cards for this dealership yet.</p>
           : <ul className="divide-y border-y">
             {savedCards.data.map((saved) => <li key={saved.id} className="flex flex-wrap items-center justify-between gap-3 py-4">

@@ -6,6 +6,7 @@ import { DirectTeamOnboarding } from "@/components/team/DirectTeamOnboarding";
 import { TeamRoleEditor } from "@/components/team/TeamRoleEditor";
 import { DeleteTeamProfile } from "@/components/team/DeleteTeamProfile";
 import { removeTeamProfile } from "@/lib/team/removal.functions";
+import { removePendingInvitation } from "@/lib/team/remove-invitation";
 import { saveInvitationRole } from "@/lib/team/invitation-role.functions";
 import { pageMeta } from "@/lib/route-meta";
 import { createFileRoute } from "@tanstack/react-router";
@@ -133,9 +134,10 @@ function Team() {
     } finally { setBusy(false); }
   }
 
-  async function revoke(id: string) {
-    const { error } = await supabase.from("invitations").delete().eq("id", id);
-    if (error) { toast.error(error.message); return; }
+  async function revoke(id: string, email: string) {
+    if (!window.confirm(`Remove the pending invitation for ${email}? Their login and any client history are not deleted.`)) return;
+    try { await removePendingInvitation(dealershipId, id); }
+    catch (error) { toast.error(error instanceof Error ? error.message : "The invitation could not be removed."); return; }
     qc.invalidateQueries({ queryKey: ["invitations", dealershipId] });
   }
 
@@ -213,6 +215,7 @@ function Team() {
       {canInvite && (invites.data?.length ?? 0) > 0 && (
         <>
           <div className="mt-10 mb-3 flex flex-wrap items-center justify-between gap-3"><h2 className="text-lg font-bold">Invitations</h2><Button variant="outline" disabled={busy||invitationBusy!==null||!pendingEmails.length} onClick={()=>void sendPendingEmails()}>{busy?'Sending…':`Send pending invitation emails (${pendingEmails.length})`}</Button></div>
+          <p className="mb-3 text-sm text-muted-foreground">People who have not completed setup appear here, not in the team list above. Remove invitation cancels pending setup only; it does not delete a login, clients or history.</p>
           {emailResults.length>0&&<section aria-label="Invitation email results" className="mb-4 rounded-md border p-4" role="status"><h3 className="font-semibold">Email results</h3><ul className="mt-2 space-y-2 text-sm">{emailResults.map((result,i)=><li key={`${result.email}-${i}`} className={result.ok?'text-foreground':'text-destructive'}>{result.email} · {result.message}</li>)}</ul></section>}
           <ul className="divide-y rounded-lg border bg-card">
             {invites.data?.map((i) => {
@@ -233,9 +236,9 @@ function Team() {
                       <>
                         <Button size="sm" variant="outline" onClick={() => navigator.clipboard.writeText(link(i.token)).then(() => toast.success("Link copied"))}><Copy /> Copy link</Button>
                         <Button size="sm" variant="outline" disabled={busy || invitationBusy !== null} onClick={async () => { setBusy(true); try { const r = await sendInvite({ data: { invitationId: i.id, resend: true } }).catch(() => ({ ok: false as const, message: "The email couldn't be sent." })); if (r.ok) toast.success(`Invitation emailed to ${i.email}`); else toast.error(r.message); } finally {setBusy(false);} }}>Email invite</Button>
-                        <Button size="sm" variant="ghost" disabled={busy || invitationBusy !== null} aria-label="Revoke invitation" onClick={() => revoke(i.id)}><Trash2 /></Button>
                       </>
                     )}
+                    {!i.accepted_at && <Button size="sm" variant="outline" disabled={busy || invitationBusy !== null} aria-label={`Remove invitation for ${i.email}`} onClick={() => void revoke(i.id, i.email)}><Trash2 /> Remove invitation</Button>}
                   </div>
                 </li>
               );
