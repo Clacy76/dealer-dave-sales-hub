@@ -43,9 +43,11 @@ export function SftpFeedSetup({ dealershipId }: { dealershipId: string }) {
   const [testing, setTesting] = useState(false);
   const [testMessage, setTestMessage] = useState("");
   const [transformed, setTransformed] = useState<Extract<Awaited<ReturnType<typeof testSftpConnection>>, { ok: true }> | null>(null);
+  const savedCfg = { ...EMPTY, ...(existing?.sftp_config as Partial<SftpConfig> | undefined) };
+  const connectionChanged = Boolean(password) || (Object.keys(EMPTY) as (keyof SftpConfig)[]).some(key => cfg[key] !== savedCfg[key]);
 
   async function testRemote() {
-    if (!existing || testing) return;
+    if (!existing || testing || busy || connectionChanged) return;
     setTesting(true); setTestMessage(""); setRowCount(null); setTransformed(null);
     try {
       const result = await testConnection({ data: { sourceId: existing.id, dealershipId, ...(Object.keys(mapping).length ? { mapping } : {}) } });
@@ -132,8 +134,9 @@ export function SftpFeedSetup({ dealershipId }: { dealershipId: string }) {
         </TabsContent>
 
         <TabsContent value="test" className="mt-4 grid gap-3 text-sm">
-          <Button className="justify-self-start" disabled={!existing || busy || testing} onClick={() => void testRemote()}>{testing ? "Connecting & fetching…" : "Test connection & fetch"}</Button>
+          <Button className="justify-self-start" disabled={!existing || busy || testing || connectionChanged} onClick={() => void testRemote()}>{testing ? "Connecting & fetching…" : "Test connection & fetch"}</Button>
           {!existing && <p className="text-muted-foreground">Save this dealership's configuration before testing.</p>}
+          {existing && connectionChanged && <p role="status">Save your changed connection details or password before testing. The test uses only the saved connection.</p>}
           <p className="text-muted-foreground">Uses the saved connection, password, folder and filename rules. Read-only preview; no inventory changes or automatic imports.</p>
           {testMessage && <p role="status" className="break-words">{testMessage}</p>}
           <details><summary>Optional sample file review</summary>
@@ -143,7 +146,8 @@ export function SftpFeedSetup({ dealershipId }: { dealershipId: string }) {
         </TabsContent>
 
         <TabsContent value="mappings" className="mt-4">
-          {existing && <Button variant="outline" className="mb-3" disabled={busy || testing} onClick={() => void testRemote()}>{testing ? "Fetching & transforming…" : "Fetch & preview mapping"}</Button>}
+          {existing && <Button variant="outline" className="mb-3" disabled={busy || testing || connectionChanged} onClick={() => void testRemote()}>{testing ? "Fetching & transforming…" : "Fetch & preview mapping"}</Button>}
+          {existing && connectionChanged && <p role="status" className="mb-3 text-sm">Save your changed connection details or password before fetching a mapping preview.</p>}
           {!headers.length && !Object.keys(mapping).length ? <p className="text-sm text-muted-foreground">Run Test connection & fetch on the Test tab first.</p> : (
             <div className="grid gap-2 md:grid-cols-2">
               {IMPORT_FIELDS.map(f => (

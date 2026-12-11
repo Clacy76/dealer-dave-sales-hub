@@ -21,6 +21,19 @@ async function openTest() {
 }
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
 describe("saved SFTP test button", () => {
+  it.each(["Host URL", "Password", "Remote Directory", "File Pattern", "File Match Keyword"])("requires saving changed %s before either fetch entry point", async label => {
+    await openTest();
+    fireEvent.mouseDown(screen.getByRole("tab", { name: /^Connection$/ }), { button: 0, ctrlKey: false });
+    fireEvent.change(screen.getByLabelText(label, { exact: true }), { target: { value: "changed-fixture" } });
+    fireEvent.mouseDown(screen.getByRole("tab", { name: /^Test$/ }), { button: 0, ctrlKey: false });
+    const button = await screen.findByRole("button", { name: "Test connection & fetch" });
+    expect(button).toBeDisabled();
+    fireEvent.click(button);
+    await screen.findByText("Save your changed connection details or password before testing. The test uses only the saved connection.");
+    fireEvent.mouseDown(screen.getByRole("tab", { name: /^Mappings$/ }), { button: 0, ctrlKey: false });
+    expect(await screen.findByRole("button", { name: "Fetch & preview mapping" })).toBeDisabled();
+    expect(mocks.test).not.toHaveBeenCalled();
+  });
   it("fetches through the server with the saved source and selected dealership without an upload", async () => {
     mocks.test.mockResolvedValue({ ok: true, fileName: "sherman.csv", bytes: 35, modifiedAt: 1000, totalRows: 1, headers: ["VIN", "Stock"], suggested: { vin: "VIN", stock_number: "Stock" } });
     fireEvent.click(await openTest());

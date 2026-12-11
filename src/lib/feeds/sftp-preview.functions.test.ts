@@ -5,9 +5,10 @@ vi.mock("@tanstack/react-start", () => ({ createServerFn: () => {
 vi.mock("@/integrations/supabase/auth-middleware", () => ({ requireSupabaseAuth: {} }));
 const mocks = vi.hoisted(() => ({ admin: { from: vi.fn() }, fetch: vi.fn() }));
 vi.mock("@/integrations/supabase/client.server", () => ({ supabaseAdmin: mocks.admin }));
-vi.mock("./sftp-preview.server", () => ({ fetchSftpPreview: mocks.fetch }));
+vi.mock("./sftp-preview.server", async importOriginal => ({ ...await importOriginal<typeof import("./sftp-preview.server")>(), fetchSftpPreview: mocks.fetch }));
+import { SftpPreviewError } from "./sftp-preview.server";
 import { testSftpConnection } from "./sftp-preview.functions";
-type Invoke = (args: { data: { sourceId: string; dealershipId: string }; context: unknown }) => Promise<{ ok: boolean; headers?: string[]; totalRows?: number }>;
+type Invoke = (args: { data: { sourceId: string; dealershipId: string }; context: unknown }) => Promise<{ ok: boolean; error?: string; headers?: string[]; totalRows?: number }>;
 const invoke = testSftpConnection as unknown as Invoke;
 const data = { sourceId: "11111111-1111-4111-8111-111111111111", dealershipId: "22222222-2222-4222-8222-222222222222" };
 function context(manager: boolean, platform = false, aal = "aal1", found = true) {
@@ -49,5 +50,19 @@ describe("SFTP test authorization", () => {
     expect(result.ok).toBe(true); expect(result.totalRows).toBe(1); expect(result.headers).toEqual(["VIN", "Stock"]);
     expect(mocks.admin.from.mock.calls.map(call => call[0])).not.toContain("vehicles");
     expect(mocks.admin.from.mock.calls.map(call => call[0])).not.toContain("inventory_imports");
+  });
+  it.each([true, false])("returns safe diagnostics, never raw provider details (known=%s)", async known => {
+    vi.stubEnv("SFTP_PREVIEW_URL", "https://preview.example.com/preview"); vi.stubEnv("SFTP_PREVIEW_SECRET", "fixture-service-secret");
+    mocks.admin.from.mockImplementation((table: string) => {
+      if (table === "feed_source_secrets") return { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { credential: "fixture-password" } }) }) }) };
+      if (table === "audit_events") return { insert: () => ({ select: () => ({ single: async () => ({ data: { id: "audit-fixture" }, error: null }) }) }) };
+      throw new Error("Unexpected database operation");
+    });
+    mocks.fetch.mockRejectedValue(known ? new SftpPreviewError("The SFTP testing service is busy. Try again shortly.") : new Error("private-provider-fixture"));
+    const result = await invoke({ data, context: context(true) });
+    expect(result.ok).toBe(false);
+    expect(result.error).not.toContain("private-provider-fixture");
+    expect(result.error).toContain(known ? "busy" : "No inventory was changed");
+    expect(mocks.admin.from.mock.calls.map(call => call[0])).not.toContain("vehicles");
   });
 });

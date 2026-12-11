@@ -1,5 +1,6 @@
 # Feed comparisons
 - SFTP read-only connection tests use an authenticated server function and separately hosted signed preview service; source/dealership pairs, manager or MFA platform authority, exact connection policy, public pinned IPs and verified SSH host keys precede credential use. Draft tests never invoke the importer; missing hosting fails closed.
+- SFTP preview failures expose only locally authored, allowlisted messages with bounded service-error reads; raw provider errors and credentials never reach the browser. Changed connection settings/password must be saved before either fetch entry point runs, while draft mappings may still be previewed.
 - Tenant Integrations mounts draft editors with the selected dealership ID as the state boundary, filters feed records by that ID, and excludes group worksheets and other stores' provider defaults; platform-wide read access must not make tenant configuration shared.
 - Intake provisioning proposals depend on the installed inactive metadata-review contract and must never recreate or replace its save function, preventing activation preparation from undoing a verified owner save.
 - Adapter status must reflect the release lock; saved configuration or a provider send notice is not receipt or a working scheduled sync.

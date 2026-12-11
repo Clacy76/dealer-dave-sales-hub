@@ -60,6 +60,23 @@ function responseNetwork(change: "none" | "tenant" | "signature" = "none") {
   });
 }
 describe("app SFTP preview boundary", () => {
+  it.each([
+    [401, "arbitrary private text", "authentication failed"],
+    [429, "arbitrary private text", "busy"],
+    [422, "Saved SFTP settings do not match the approved source policy", "saved connection differs"],
+    [422, "No matching inventory file was found in the saved folder", "no inventory file matched"],
+    [422, "SFTP source or server host key has not been approved", "need approval"],
+    [422, "private-provider-fixture", "file fetch failed"],
+    [422, "x".repeat(513), "file fetch failed"],
+    [500, "No matching inventory file was found in the saved folder", "file fetch failed"],
+  ])("reports bounded allowlisted failure for status %s", async (status, body, expected) => {
+    const network = vi.fn(async () => new Response(body, { status }));
+    await expect(fetchSftpPreview(source, "fixture-password", config, network as typeof fetch)).rejects.toThrow(expected);
+  });
+  it("reports unreachable hosting separately from SFTP failure", async () => {
+    const network = vi.fn(async () => { throw new Error("private-provider-fixture"); });
+    await expect(fetchSftpPreview(source, "fixture-password", config, network as typeof fetch)).rejects.toThrow("could not be reached");
+  });
   it("fails closed without service hosting and never sends a credential", async () => {
     const network = responseNetwork();
     await expect(fetchSftpPreview(source, "fixture-password", {}, network as typeof fetch)).rejects.toThrow(/not configured/);

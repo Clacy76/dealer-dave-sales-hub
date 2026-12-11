@@ -118,7 +118,7 @@ function DealershipIntegrations({ dealershipId }: { dealershipId: string }) {
           <label className="text-sm">API key header name (if used)<Input name="header" placeholder="X-API-Key" pattern="[A-Za-z0-9-]{1,64}" /></label>
           <label className="text-sm">Check every<select name="schedule" className="mt-1 block h-9 w-full rounded-md border bg-background px-2" defaultValue="360"><option value="60">1 hour</option><option value="180">3 hours</option><option value="360">6 hours</option><option value="720">12 hours</option><option value="1440">Day</option></select></label>
           <label className="text-sm md:col-span-2">When a vehicle is missing from the feed<select name="mode" className="mt-1 block h-9 w-full rounded-md border bg-background px-2" defaultValue="upsert"><option value="upsert">Do nothing (feed is partial)</option><option value="snapshot">Flag it for review (feed is the full inventory; never deleted or marked sold automatically)</option></select></label>
-          <p className="text-xs text-muted-foreground md:col-span-2">SFTP isn't available yet. Ask the provider for an HTTPS export or webhook delivery instead.</p>
+          <p className="text-xs text-muted-foreground md:col-span-2">For SFTP, use the SFTP inventory feed section above. Saved-connection testing requires the separately hosted testing service; automatic imports remain off.</p>
           <div className="flex gap-2 md:col-span-2"><Button type="submit">Save draft</Button><Button type="button" variant="ghost" onClick={() => setCreating(null)}>Cancel</Button></div>
         </form>
       )}
@@ -182,7 +182,7 @@ function SourceCard({ source: s, dealershipId, manager, owner, onChange }: { sou
         <label className="block text-sm">Or paste a sample delivery<textarea aria-label="Sample payload" className="mt-1 block h-24 w-full rounded-md border bg-background p-2 font-mono text-xs" value={sample} onChange={e => setSample(e.target.value)} /></label>
 
         <div className="flex flex-wrap gap-2">
-          <Button variant="outline" onClick={() => act("test", async () => { const r = await test({ data: { sourceId: s.id, ...(sample ? { sample } : {}) } }); setPreview(r); if (r.ok && !Object.keys(mapping).length) setMapping(r.suggested as Record<string, string>); if (!r.ok) toast.error(r.error); })}>{busy === "test" ? "Testing…" : "Test & preview"}</Button>
+          <Button variant="outline" disabled={s.transport === "sftp" && !sample} onClick={() => act("test", async () => { const r = await test({ data: { sourceId: s.id, ...(sample ? { sample } : {}) } }); setPreview(r); if (r.ok && !Object.keys(mapping).length) setMapping(r.suggested as Record<string, string>); if (!r.ok) toast.error(r.error); })}>{busy === "test" ? "Testing…" : "Test & preview"}</Button>
           {headers && <Button variant="outline" onClick={() => update({ mapping } as Partial<Source>, s.status === "active" ? "Mapping saved. The feed needs owner approval again." : "Mapping saved.")}>Save mapping</Button>}
           {(s.status === "draft" || s.status === "paused" || s.status === "error") && <Button onClick={() => update({ status: "pending_approval" }, "Sent to the owner for approval.")}>Submit for approval</Button>}
           {s.status === "pending_approval" && owner && <Button disabled={!LIVE_FEED_INGESTION_ENABLED} onClick={() => act("approve", async () => { const { error } = await supabase.rpc("approve_feed_source", { _source_id: s.id }); if (error) throw error; toast.success("Approved. The feed is now active."); })}>Approve and activate</Button>}
@@ -190,6 +190,7 @@ function SourceCard({ source: s, dealershipId, manager, owner, onChange }: { sou
           {s.status === "active" && s.transport === "https_pull" && <Button disabled={!LIVE_FEED_INGESTION_ENABLED} variant="outline" onClick={() => act("run", async () => { const r = await run({ data: { sourceId: s.id } }); if (r.ok) toast.success(`Imported ${r.rows} vehicles (${r.errors} row problems).`); else toast.error(`${r.error}. ${r.diagnosis}`); })}>{busy === "run" ? "Running…" : "Run now"}</Button>}
           {s.status === "active" && <Button variant="ghost" onClick={() => update({ status: "paused" }, "Feed paused. Inventory stays as it is.")}>Pause</Button>}
         </div>
+        {s.transport === "sftp" && <p className="text-sm text-muted-foreground">To fetch your saved SFTP connection, use Test connection & fetch in the SFTP inventory feed section above. This separate preview reviews uploaded or pasted samples only.</p>}
       </fieldset>
 
       {preview && !preview.ok && <p className="mt-3 text-sm" role="alert"><b className="text-destructive">{preview.error}</b><br />{preview.diagnosis}</p>}

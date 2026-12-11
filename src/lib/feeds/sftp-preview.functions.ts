@@ -28,8 +28,9 @@ export const testSftpConnection = createServerFn({ method: "POST" })
       const preview = transformSftpPreview(file.text, data.mapping ?? (source.mapping ?? {}) as Record<string, string>);
       await supabaseAdmin.from("audit_events").insert({ dealership_id: source.dealership_id, actor_id: context.userId, action: "feed.sftp_preview_completed", entity: "feed_source", entity_id: source.id, details: { request_id: audit.id, read_only: true, bytes: file.bytes, rows: preview.totalRows, valid: preview.valid } });
       return { ok: true as const, fileName: file.fileName, bytes: file.bytes, modifiedAt: file.modifiedAt, ...preview };
-    } catch {
+    } catch (error) {
       await supabaseAdmin.from("audit_events").insert({ dealership_id: source.dealership_id, actor_id: context.userId, action: "feed.sftp_preview_failed", entity: "feed_source", entity_id: source.id, details: { request_id: audit.id, read_only: true } });
-      return { ok: false as const, error: "SFTP connection or file preview failed. Check service approval, server host key, saved login, folder, filename and file format. No inventory was changed." };
+      const { SftpPreviewError } = await import("./sftp-preview.server");
+      return { ok: false as const, error: error instanceof SftpPreviewError ? error.message : "SFTP connection or file preview failed. Check service approval, server host key, saved login, folder, filename and file format. No inventory was changed." };
     }
   });
