@@ -102,7 +102,7 @@ export function maxScenarioPrice(i: Omit<PaymentAssumptions, 'price'>): number |
   const principal = r === 0 ? i.target * i.term : i.target * (1 - Math.pow(1 + r, -i.term)) / r;
   return Math.max(0, Math.floor(principal + i.down + (i.tradeEquity ?? 0) - (i.tax ?? 0) - (i.fees ?? 0)));
 }
-export const PAYMENT_DISCLOSURE = 'Illustrative estimate only, with approved credit; subject to lender approval. Not a financing offer or guaranteed payment/eligibility. Unknown taxes/fees are excluded. Trade equity is a customer assumption, not a verified appraisal or payoff. No credit pull or application.';
+export const PAYMENT_DISCLOSURE = 'With approved credit. This is not final approval. Illustrative estimate only; subject to lender approval. Not a financing offer or guaranteed payment/eligibility. Unknown taxes/fees are excluded. Trade equity is a customer assumption, not a verified appraisal or payoff. No credit pull or application.';
 /** Store-level counts of customer-visible available cars, so Dave never says "none" when a filter emptied SHOPPING. */
 export function storeBodyCounts(rows: ScopedVehicle[], dealerId: string) {
   const eligible = rows.filter(v => v.dealerId === dealerId && v.status === 'available' && !v.missing && v.publicVisible);
