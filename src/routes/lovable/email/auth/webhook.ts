@@ -1,3 +1,4 @@
+import { clickToConfirmUrl } from '@/lib/auth/confirm-link'
 import * as React from 'react'
 import { createAuthEmailHandler } from '@lovable.dev/email-js'
 import { createFileRoute } from '@tanstack/react-router'
@@ -34,7 +35,7 @@ export const Route = createFileRoute("/lovable/email/auth/webhook")({
                   siteName: SITE_NAME,
                   siteUrl: SITE_URL,
                   recipient: data.email,
-                  confirmationUrl: data.url,
+                  confirmationUrl: clickToConfirmUrl(data.url, SITE_URL),
                   token: data.token ?? '',
                 }),
             },
@@ -44,7 +45,7 @@ export const Route = createFileRoute("/lovable/email/auth/webhook")({
                 React.createElement(InviteEmail, {
                   siteName: SITE_NAME,
                   siteUrl: SITE_URL,
-                  confirmationUrl: data.url,
+                  confirmationUrl: clickToConfirmUrl(data.url, SITE_URL),
                 }),
             },
             magiclink: {
@@ -52,7 +53,7 @@ export const Route = createFileRoute("/lovable/email/auth/webhook")({
               render: (data) =>
                 React.createElement(MagicLinkEmail, {
                   siteName: SITE_NAME,
-                  confirmationUrl: data.url,
+                  confirmationUrl: clickToConfirmUrl(data.url, SITE_URL),
                   token: data.token ?? '',
                 }),
             },
@@ -61,7 +62,7 @@ export const Route = createFileRoute("/lovable/email/auth/webhook")({
               render: (data) =>
                 React.createElement(RecoveryEmail, {
                   siteName: SITE_NAME,
-                  confirmationUrl: data.url,
+                  confirmationUrl: clickToConfirmUrl(data.url, SITE_URL),
                 }),
             },
             email_change: {
@@ -72,7 +73,7 @@ export const Route = createFileRoute("/lovable/email/auth/webhook")({
                   oldEmail: data.old_email ?? '',
                   email: data.email,
                   newEmail: data.new_email ?? '',
-                  confirmationUrl: data.url,
+                  confirmationUrl: clickToConfirmUrl(data.url, SITE_URL),
                 }),
             },
             reauthentication: {
