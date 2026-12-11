@@ -8,8 +8,8 @@ vi.mock("@tanstack/react-start", () => ({ createServerFn: () => {
 vi.mock("@/integrations/supabase/auth-middleware", () => ({ requireSupabaseAuth: {} }));
 vi.mock("@/integrations/supabase/client.server", () => ({ supabaseAdmin: { auth: { admin, signInWithOtp: admin.signInWithOtp } } }));
 
-import { directOnboardTeamMember } from "./direct-onboarding.functions";
-import { directOnboardingSchema } from "./direct-onboarding";
+import { createTeamAccountInPerson, directOnboardTeamMember } from "./direct-onboarding.functions";
+import { directOnboardingSchema, inPersonAccountSchema } from "./direct-onboarding";
 
 const dealershipId = "00000000-0000-4000-8000-000000000001";
 const input = { dealershipId, fullName: "Synthetic Salesperson", email: "sales@example.test", role: "consultant", identityVerified: true };
@@ -25,10 +25,52 @@ function client(role = "owner", ids: Array<string | null> = ["membership-1"]) {
   return { supabase, rpc };
 }
 const run = (supabase: unknown) => (directOnboardTeamMember as unknown as (args: unknown) => Promise<Record<string, string>>)({ data: input, context: { supabase, userId: "owner-id" } });
+const runInPerson = (supabase: unknown) => (createTeamAccountInPerson as unknown as (args: unknown) => Promise<Record<string, string>>)({ data: { ...input, password: "SyntheticCheck123!" }, context: { supabase, userId: "owner-id" } });
 
 beforeEach(() => {
   admin.createUser.mockReset(); admin.deleteUser.mockReset(); admin.signInWithOtp.mockReset();
   admin.signInWithOtp.mockResolvedValue({ error: null });
+});
+
+describe("in-person account setup", () => {
+  it("requires identity confirmation, a non-owner role and a ten-character starting password", () => {
+    const data = { ...input, password: "SyntheticCheck123!" };
+    expect(inPersonAccountSchema.safeParse(data).success).toBe(true);
+    expect(inPersonAccountSchema.safeParse({ ...data, password: "short" }).success).toBe(false);
+    expect(inPersonAccountSchema.safeParse({ ...data, identityVerified: false }).success).toBe(false);
+    expect(inPersonAccountSchema.safeParse({ ...data, role: "owner" }).success).toBe(false);
+  });
+
+  it("denies staff before privileged account creation", async () => {
+    await expect(runInPerson(client("consultant").supabase)).rejects.toThrow("Owner or Admin");
+    expect(admin.createUser).not.toHaveBeenCalled();
+  });
+
+  it("preserves an existing confirmed account instead of applying the entered password", async () => {
+    await expect(runInPerson(client().supabase)).resolves.toEqual({ status: "attached" });
+    expect(admin.createUser).not.toHaveBeenCalled();
+  });
+
+  it("treats the authorized duplicate-role result as complete in both entry paths", async () => {
+    for (const entry of [run, runInPerson]) {
+      const c = client();
+      c.rpc.mockImplementation(async (name: string) => name === "dealership_is_active"
+        ? { data: true, error: null }
+        : { data: null, error: { message: "This person already has that active role" } } as never);
+      await expect(entry(c.supabase)).resolves.toEqual({ status: entry === run ? "already_attached" : "attached" });
+    }
+    expect(admin.createUser).not.toHaveBeenCalled();
+    expect(admin.signInWithOtp).not.toHaveBeenCalled();
+  });
+
+  it("never treats self-change or authorization errors as a successful retry", async () => {
+    const c = client();
+    c.rpc.mockImplementation(async (name: string) => name === "dealership_is_active"
+      ? { data: true, error: null }
+      : { data: null, error: { message: "You cannot change your own access" } } as never);
+    await expect(runInPerson(c.supabase)).rejects.toThrow("You cannot change your own access");
+    expect(admin.createUser).not.toHaveBeenCalled();
+  });
 });
 
 describe("direct salesperson onboarding with email code", () => {

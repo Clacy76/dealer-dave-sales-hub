@@ -27,45 +27,49 @@ export function DirectTeamOnboarding({ dealershipId, roles, onComplete }: {
   const [verified, setVerified] = useState(false);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState("");
+  const [errorMessage, setErrorMessage] = useState("");
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setResult("");
+    setErrorMessage("");
     if (inPerson) {
       const p = inPersonAccountSchema.safeParse({ dealershipId, fullName, email, role, identityVerified: verified, password });
-      if (!p.success) { toast.error(p.error.issues[0]?.message ?? "Check the account details."); return; }
+      if (!p.success) { const message = p.error.issues[0]?.message ?? "Check the account details."; setErrorMessage(message); toast.error(message); return; }
       setBusy(true);
       try {
         const saved = await createInPerson({ data: p.data });
         setResult(saved.status === "attached"
-          ? `${p.data.fullName} already had an account, so it was added as ${ROLE_LABELS[p.data.role]} and their own password was kept.`
+          ? `${p.data.fullName} has ${ROLE_LABELS[p.data.role]} access. This is an existing account: the password entered here was not applied. They must use their existing password, choose “Use an email code” on the sign-in page, or use “Forgot password” to set a password.`
           : `${p.data.fullName}'s account is ready as ${ROLE_LABELS[p.data.role]}. They can sign in now with ${p.data.email} and the password you set — no email needed.`);
         toast.success("Account ready to sign in.");
         setFullName(""); setEmail(""); setPassword(""); setRole("consultant"); setVerified(false);
         onComplete();
       } catch (error) {
-        toast.error(error instanceof Error ? error.message : "The account could not be set up.");
+        const message = error instanceof Error ? error.message : "The account could not be set up.";
+        setErrorMessage(message); toast.error(message);
       } finally { setBusy(false); }
       return;
     }
     const parsed = directOnboardingSchema.safeParse({ dealershipId, fullName, email, role, identityVerified: verified });
-    if (!parsed.success) { toast.error(parsed.error.issues[0]?.message ?? "Check the onboarding details."); return; }
+    if (!parsed.success) { const message = parsed.error.issues[0]?.message ?? "Check the onboarding details."; setErrorMessage(message); toast.error(message); return; }
     if (!window.confirm(`Prepare ${parsed.data.fullName} as ${ROLE_LABELS[parsed.data.role]} at this dealership? New accounts receive an email code and get access only after it is verified.`)) return;
     setBusy(true);
     try {
       const saved = await onboard({ data: parsed.data });
-      const message = saved.status === "attached"
+      const message = saved.status === "attached" || saved.status === "already_attached"
         ? `${parsed.data.fullName}'s existing confirmed account now has ${ROLE_LABELS[parsed.data.role]} access. Their sign-in was not changed.`
         : saved.status === "code_sent"
           ? `A six-digit sign-in code was emailed to ${parsed.data.email}. ${parsed.data.fullName} gets access after entering it on the sign-in page.`
           : `Setup is saved, but the email code was not sent. Use Resend email code under Invitations. No access has been granted yet.`;
       setResult(message);
       if (saved.status === "code_pending") toast.warning("Setup saved. The email code still needs to be sent.");
-      else toast.success(saved.status === "attached" ? "Existing account added to the Sales Team." : "Email code sent. Access activates after verification.");
+      else toast.success(saved.status === "attached" || saved.status === "already_attached" ? "Existing account has Sales Team access." : "Email code sent. Access activates after verification.");
       setFullName(""); setEmail(""); setRole("consultant"); setVerified(false);
       onComplete();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Direct onboarding could not finish.");
+      const message = error instanceof Error ? error.message : "Direct onboarding could not finish.";
+      setErrorMessage(message); toast.error(message);
     } finally {
       setBusy(false);
     }
@@ -77,7 +81,7 @@ export function DirectTeamOnboarding({ dealershipId, roles, onComplete }: {
         <MailCheck className="mt-1 size-5 text-primary" />
         <div>
           <h2 id="direct-onboarding-title" className="font-semibold">Onboard a salesperson now</h2>
-          <p className="text-sm text-muted-foreground">Set them up while they sit with you, or email a six-digit code. Existing confirmed accounts are added immediately.</p>
+          <p className="text-sm text-muted-foreground">Set them up while they sit with you, or email a six-digit code. Existing confirmed accounts keep their current sign-in; this form does not set or reset their password.</p>
         </div>
       </div>
       <form onSubmit={submit} className="space-y-4">
@@ -91,11 +95,12 @@ export function DirectTeamOnboarding({ dealershipId, roles, onComplete }: {
           <label className="flex items-center gap-2"><input type="radio" name="direct-mode" checked={!inPerson} onChange={() => setInPerson(false)} />Email them a code</label>
         </div>
         {inPerson ? (
-          <div className="max-w-sm space-y-1.5"><Label htmlFor="direct-password">Password (at least 10 characters)</Label><Input id="direct-password" type="text" autoComplete="new-password" minLength={10} maxLength={72} value={password} onChange={event => setPassword(event.target.value)} /><p className="text-xs text-muted-foreground">Let them type it themselves. The account is ready right away — no email verification.</p></div>
+          <div className="max-w-sm space-y-1.5"><Label htmlFor="direct-password">Password (at least 10 characters)</Label><Input id="direct-password" type="password" required autoComplete="new-password" minLength={10} maxLength={72} value={password} onChange={event => setPassword(event.target.value)} /><p className="text-xs text-muted-foreground">For new accounts or unfinished sign-ups only. Let them type it themselves. Existing accounts use their own password, an email code, or Forgot password.</p></div>
         ) : <p className="text-xs text-muted-foreground">For a new account, the salesperson chooses “Use an email code” on the sign-in page and enters the code. Access stays pending until verification.</p>}
         <label className="flex min-h-11 items-start gap-3 text-sm"><input className="mt-1" type="checkbox" required checked={verified} onChange={event => setVerified(event.target.checked)} /><span>I verified this person and confirmed that this work email belongs to them.</span></label>
         <Button type="submit" disabled={busy || options.length === 0}>{busy ? "Working…" : inPerson ? "Create account & launch" : "Prepare & email code"}</Button>
       </form>
+      {errorMessage && <p role="alert" className="mt-4 rounded-md border border-destructive p-3 text-sm text-destructive">{errorMessage}</p>}
       {result && <p role="status" className="mt-4 rounded-md border border-success bg-success/10 p-3 text-sm">{result}</p>}
     </section>
   );

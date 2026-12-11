@@ -6,6 +6,7 @@ import { isDealerManager } from "./roles";
 
 export type DirectOnboardingResult =
   | { membershipId: string; status: "attached" }
+  | { status: "already_attached" }
   | { invitationId: string; status: "code_sent" | "code_pending" };
 
 export const directOnboardTeamMember = createServerFn({ method: "POST" })
@@ -27,6 +28,9 @@ export const directOnboardTeamMember = createServerFn({ method: "POST" })
       _email: data.email,
       _role: data.role,
     });
+    // The RPC checks caller, target identity and protected access before this exact
+    // duplicate-role outcome. Retrying an already completed setup is not a failure.
+    if (existing.error?.message === "This person already has that active role") return { status: "already_attached" };
     if (existing.error) throw new Error(existing.error.message);
     if (existing.data) return { membershipId: existing.data, status: "attached" };
 
@@ -99,6 +103,7 @@ export const createTeamAccountInPerson = createServerFn({ method: "POST" })
     }
 
     const existing = await supabase.rpc("direct_onboard_team_member", { _dealership_id: data.dealershipId, _email: data.email, _role: data.role });
+    if (existing.error?.message === "This person already has that active role") return { status: "attached" };
     if (existing.error) throw new Error(existing.error.message);
     if (existing.data) return { status: "attached" };
 
