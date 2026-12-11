@@ -62,4 +62,3 @@
 - Onboarding rules live in `src/lib/onboarding/AGENTS.md`; prepared setup is not provider approval or activation. Drive review rules live in `src/lib/feeds/AGENTS.md`; audit evidence never authorizes ingestion.
 - DealerIQ Sales internal CRM rules: `src/lib/sales/AGENTS.md`.
 - Tenant package rules: `src/lib/packages/AGENTS.md`.
-- Auth email buttons point to `/auth/confirm` (click-to-confirm via `src/lib/auth/confirm-link.ts`) so email link scanners cannot consume one-time sign-up links; the 6-digit code path stays.
