@@ -1,4 +1,5 @@
 # Team roster boundaries
+- Team profile deletion is tenant-only soft removal through remove_team_profile: revoke every dealer role, unassign clients/conversations, retain global identity/history/work, disable local cards and expire local pending invitations atomically with audit. Never bypass owner/self protections. Shared teamQuery excludes removed memberships; authorized reactivation clears the marker so explicit onboarding can restore access.
 - Previously invited staff may enter the same manager-authorized in-person setup from Sales Team or the assistant; reuse pending invitation guidance without resending, deleting invitations or changing confirmed credentials.
 - Authorized duplicate-role onboarding is a completed retry, not account creation; preserve all other RPC denials and make existing-account password retention explicit so setup never promises a changed credential.
 - Team invitation entry separates existing-account sign-in from first-time signup; confirmation recovery retains the submitted email and invitation destination, never assumes signup success proves email delivery or grants membership.

@@ -4,12 +4,14 @@ import { pendingEmailInvitations, sendPendingInvitationEmails } from "@/lib/team
 import { RosterImport } from "@/components/team/RosterImport";
 import { DirectTeamOnboarding } from "@/components/team/DirectTeamOnboarding";
 import { TeamRoleEditor } from "@/components/team/TeamRoleEditor";
+import { DeleteTeamProfile } from "@/components/team/DeleteTeamProfile";
+import { removeTeamProfile } from "@/lib/team/removal.functions";
 import { saveInvitationRole } from "@/lib/team/invitation-role.functions";
 import { pageMeta } from "@/lib/route-meta";
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { sendDirectOnboardingCode } from "@/lib/team/direct-onboarding.functions";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Copy, Trash2 } from "lucide-react";
@@ -23,7 +25,7 @@ import { invitationsQuery, teamQuery } from "@/lib/queries";
 import { useWorkspace } from "@/lib/use-workspace";
 import { inviteLink } from "@/lib/team/invite-link";
 import { ROLE_LABELS, isManager, type DealershipRole } from "@/lib/modules";
-import {assignableTeamRoles,canManageTeamMember} from '@/lib/team/access';
+import {assignableTeamRoles,canManageTeamMember,canRemoveTeamProfile} from '@/lib/team/access';
 
 export const Route = createFileRoute("/_authenticated/d/$dealershipId/team")({
   head: () => pageMeta("Sales Team — DealerIQ Sales Hub", "Manage dealership team access and invitation links."),
@@ -37,6 +39,14 @@ function Team() {
   const sendCode = useServerFn(sendDirectOnboardingCode);
   const sendInvite = useServerFn(emailInvitation);
   const saveInviteRole = useServerFn(saveInvitationRole);
+  const removeProfile = useServerFn(removeTeamProfile);
+  const removal = useMutation({
+    mutationFn: removeProfile,
+    onSuccess: async result => {
+      await qc.invalidateQueries({ predicate: query => query.queryKey.includes(dealershipId) || query.queryKey[0] === "memberships" });
+      toast.success(result.alreadyRemoved ? "This profile was already removed." : `Profile deleted from this team. ${result.clients} clients kept in the unassigned pool. Conversations and history are preserved.`);
+    },
+  });
   const team = useQuery(teamQuery(dealershipId));
   const canInvite = isManager(roles);
   const isOwner = isDealerOwner(roles);
@@ -184,6 +194,11 @@ function Team() {
                 <td className="p-3">{m.active ? <Badge className="bg-success text-success-foreground">Active</Badge> : <Badge variant="secondary">Deactivated</Badge>}</td>
                 {canInvite && (
                   <td className="p-3 text-right">
+                    {canRemoveTeamProfile(roles, user.id, m.user_id, team.data ?? []) && <DeleteTeamProfile
+                      name={m.profile?.full_name || m.profile?.email || "this team member"}
+                      busy={removal.isPending || memberBusy !== null}
+                      onDelete={() => removal.mutateAsync({ data: { dealershipId, userId: m.user_id, confirmed: true } })}
+                    />}
                     {canManageTeamMember(roles,user.id,m)&&!(isDealerManager(roles)&&!isOwner&&team.data?.some(o=>o.user_id===m.user_id&&isDealerOwner([o.role]))) && (
                       <Button size="sm" variant="ghost" onClick={() => changeMember(m, m.role, !m.active)}>{m.active ? "Deactivate" : "Reactivate"}</Button>
                     )}

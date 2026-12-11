@@ -4230,6 +4230,7 @@ export type Database = {
           dealership_id: string
           id: string
           location_id: string | null
+          removed_at: string | null
           role: Database["public"]["Enums"]["dealership_role"]
           user_id: string
         }
@@ -4240,6 +4241,7 @@ export type Database = {
           dealership_id: string
           id?: string
           location_id?: string | null
+          removed_at?: string | null
           role: Database["public"]["Enums"]["dealership_role"]
           user_id: string
         }
@@ -4249,6 +4251,7 @@ export type Database = {
           dealership_id?: string
           id?: string
           location_id?: string | null
+          removed_at?: string | null
           role?: Database["public"]["Enums"]["dealership_role"]
           user_id?: string
         }
@@ -7303,6 +7306,10 @@ export type Database = {
       }
       register_photo_bridge_key: {
         Args: { p_dealership: string; p_label?: string; p_public_key: string }
+        Returns: Json
+      }
+      remove_team_profile: {
+        Args: { _dealership_id: string; _user_id: string }
         Returns: Json
       }
       renquest_admin_revoke_guard: {

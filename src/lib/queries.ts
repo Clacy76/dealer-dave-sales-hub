@@ -54,6 +54,7 @@ export const teamQuery = (id: string) =>
         .from("memberships")
         .select("id, user_id, role, active, location_id, created_at")
         .eq("dealership_id", id)
+        .is("removed_at", null)
         .order("created_at");
       if (error) throw error;
       // Platform Super Admins stay out of dealership lineups unless the viewer is a Super Admin too.

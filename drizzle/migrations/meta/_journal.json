@@ -862,6 +862,20 @@
       "when": 1797011170661,
       "tag": "0122_in_person_team_account_lookup",
       "breakpoints": true
+    },
+    {
+      "idx": 123,
+      "version": "7",
+      "when": 1797013645769,
+      "tag": "0123_team_profile_removal_with_client_retention",
+      "breakpoints": true
+    },
+    {
+      "idx": 124,
+      "version": "7",
+      "when": 1797013774320,
+      "tag": "0124_preserve_other_staff_conversation_claims_on_removal",
+      "breakpoints": true
     }
   ]
 }

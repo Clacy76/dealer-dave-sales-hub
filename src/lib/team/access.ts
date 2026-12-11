@@ -12,3 +12,9 @@ export function assignableTeamRoles(roles: readonly string[]): DealershipRole[] 
   if (isDealerManager(roles)) return [...NON_OWNER_LEVEL_ROLES];
   return [];
 }
+
+/** Presentation only: the removal RPC protects all owner-level rows in Postgres. */
+export function canRemoveTeamProfile(roles: readonly string[], actorId: string, userId: string, members: readonly { user_id: string; role: DealershipRole }[]) {
+  return isDealerManager(roles) && actorId !== userId &&
+    !members.some(m => m.user_id === userId && isDealerOwner([m.role]));
+}
