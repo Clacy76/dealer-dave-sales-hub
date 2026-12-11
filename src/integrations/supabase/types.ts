@@ -6886,6 +6886,10 @@ export type Database = {
         }
         Returns: string
       }
+      ensure_member_profile_card: {
+        Args: { _dealer: string; _user: string }
+        Returns: undefined
+      }
       find_customer_duplicate: {
         Args: { _dealership_id: string; _email: string; _phone: string }
         Returns: {
@@ -7192,6 +7196,10 @@ export type Database = {
         Args: { _dealership_id: string }
         Returns: string[]
       }
+      prepare_dealership_profile_cards: {
+        Args: { _dealer: string }
+        Returns: undefined
+      }
       prepare_direct_onboarding: {
         Args: {
           _dealership_id: string
@@ -7425,6 +7433,10 @@ export type Database = {
         }
       }
       save_hiline_daily_policy: { Args: { p_policy: Json }; Returns: Json }
+      save_my_profile_and_card: {
+        Args: { _dealer: string; _name: string; _phone: string; _title: string }
+        Returns: undefined
+      }
       set_assistant_name: {
         Args: { _dealership_id: string; _name: string }
         Returns: string

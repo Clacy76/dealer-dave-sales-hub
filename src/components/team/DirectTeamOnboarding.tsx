@@ -1,4 +1,7 @@
 import { useState } from "react";
+import { Link } from "@tanstack/react-router";
+import { useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
 import { isDealerOwner } from "@/lib/team/roles";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
@@ -20,6 +23,16 @@ export function DirectTeamOnboarding({ dealershipId, roles, onComplete, initialE
 }) {
   const onboard = useServerFn(directOnboardTeamMember);
   const createInPerson = useServerFn(createTeamAccountInPerson);
+  const qc = useQueryClient();
+  async function prepareCards() {
+    const { error } = await supabase.rpc("prepare_dealership_profile_cards", { _dealer: dealershipId });
+    await Promise.all([
+      qc.invalidateQueries({ queryKey: ["my-card"] }),
+      qc.invalidateQueries({ queryKey: ["dealership-cards", dealershipId] }),
+    ]);
+    if (error) { toast.warning("Account access is ready, but the card list could not refresh. Save your profile in My Card & Profile to retry."); return " Card preparation needs a retry in My Card & Profile."; }
+    return " Their digital card and QR code are ready in My Card & Profile. Add their photo when they sign in; no separate card creation is needed.";
+  }
   const [inPerson, setInPerson] = useState(true);
   const [password, setPassword] = useState("");
   const options = assignableTeamRoles(roles).filter(role => !isDealerOwner([role]));
@@ -41,9 +54,10 @@ export function DirectTeamOnboarding({ dealershipId, roles, onComplete, initialE
       setBusy(true);
       try {
         const saved = await createInPerson({ data: p.data });
-        setResult(saved.status === "attached"
+        const cardMessage = await prepareCards();
+        setResult((saved.status === "attached"
           ? `${p.data.fullName} has ${ROLE_LABELS[p.data.role]} access. This is an existing account: the password entered here was not applied. They must use their existing password, choose “Use an email code” on the sign-in page, or use “Forgot password” to set a password.`
-          : `${p.data.fullName}'s account is ready as ${ROLE_LABELS[p.data.role]}. They can sign in now with ${p.data.email} and the password you set — no email needed.`);
+          : `${p.data.fullName}'s account is ready as ${ROLE_LABELS[p.data.role]}. They can sign in now with ${p.data.email} and the password you set — no email needed.`) + cardMessage);
         toast.success("Account ready to sign in.");
         setFullName(""); setEmail(""); setPassword(""); setRole("consultant"); setVerified(false);
         onComplete();
@@ -64,7 +78,7 @@ export function DirectTeamOnboarding({ dealershipId, roles, onComplete, initialE
         : saved.status === "code_sent"
           ? `A six-digit sign-in code was emailed to ${parsed.data.email}. ${parsed.data.fullName} gets access after entering it on the sign-in page.`
           : `Setup is saved, but the email code was not sent. Use Resend email code under Invitations. No access has been granted yet.`;
-      setResult(message);
+      setResult(message + (saved.status === "attached" || saved.status === "already_attached" ? await prepareCards() : " Their QR card is prepared automatically when verified dealership access starts."));
       if (saved.status === "code_pending") toast.warning("Setup saved. The email code still needs to be sent.");
       else toast.success(saved.status === "attached" || saved.status === "already_attached" ? "Existing account has Sales Team access." : "Email code sent. Access activates after verification.");
       setFullName(""); setEmail(""); setRole("consultant"); setVerified(false);
@@ -104,7 +118,7 @@ export function DirectTeamOnboarding({ dealershipId, roles, onComplete, initialE
         <Button type="submit" disabled={busy || options.length === 0}>{busy ? "Working…" : inPerson ? "Create account & launch" : "Prepare & email code"}</Button>
       </form>
       {errorMessage && <p role="alert" className="mt-4 rounded-md border border-destructive p-3 text-sm text-destructive">{errorMessage}</p>}
-      {result && <p role="status" className="mt-4 rounded-md border border-success bg-success/10 p-3 text-sm">{result}</p>}
+      {result && <div role="status" className="mt-4 rounded-md border border-success bg-success/10 p-3 text-sm"><p>{result}</p><Link className="mt-2 inline-block underline" to="/c/$dealershipId/profile" params={{ dealershipId }}>Open My Card & Profile</Link></div>}
     </section>
   );
 }

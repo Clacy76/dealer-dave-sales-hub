@@ -876,6 +876,13 @@
       "when": 1797013774320,
       "tag": "0124_preserve_other_staff_conversation_claims_on_removal",
       "breakpoints": true
+    },
+    {
+      "idx": 125,
+      "version": "7",
+      "when": 1797017715782,
+      "tag": "0125_automatic_salesperson_profile_cards",
+      "breakpoints": true
     }
   ]
 }

@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import QRCode from "qrcode";
 import { toast } from "sonner";
 import { Camera, Copy, Download, Eye, UserRound, Users, ExternalLink } from "lucide-react";
@@ -14,6 +14,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { useWorkspace } from "@/lib/use-workspace";
 import { avatarProblem, useAvatarUrl } from "@/lib/cards/avatar";
+import { CardQrActions } from "@/components/cards/CardQrActions";
+import { businessCardUrl } from "@/lib/cards/card-url";
 
 export const Route = createFileRoute("/_authenticated/c/$dealershipId/profile")({
   head: () => pageMeta("My Profile & Card — DealerIQ", "Your photo, contact details and shareable digital business card."),
@@ -24,6 +26,23 @@ function ProfilePage() {
   const { dealershipId } = Route.useParams();
   const { user, dealership } = useWorkspace(dealershipId);
   const qc = useQueryClient();
+  const cardSection = useRef<HTMLElement>(null);
+  const profileSave = useMutation({
+    mutationFn: async (fields: { name: string; title: string; phone: string }) => {
+      const { error } = await supabase.rpc("save_my_profile_and_card", { _dealer: dealershipId, _name: fields.name, _title: fields.title, _phone: fields.phone });
+      if (error) throw error;
+    },
+    onSuccess: async () => {
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ["my-profile"] }),
+        qc.invalidateQueries({ queryKey: ["my-card"] }),
+        qc.invalidateQueries({ queryKey: ["dealership-cards", dealershipId] }),
+        qc.invalidateQueries({ queryKey: ["team", dealershipId] }),
+      ]);
+      toast.success("Profile and QR card saved together.");
+      cardSection.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    },
+  });
   const profile = useQuery({ queryKey: ["my-profile", user.id], queryFn: async () => (await supabase.from("profiles").select("full_name, email, title, phone, avatar_path").eq("id", user.id).single()).data });
   const card = useQuery({ queryKey: ["my-card", dealershipId, user.id], queryFn: async () => (await supabase.from("business_cards").select("*").eq("dealership_id", dealershipId).eq("user_id", user.id).maybeSingle()).data });
   const savedCards = useQuery({
@@ -53,7 +72,7 @@ function ProfilePage() {
   const [busy, setBusy] = useState(false);
   const [savingCard, setSavingCard] = useState(false);
   const [qr, setQr] = useState<string | null>(null);
-  const url = card.data && typeof window !== "undefined" ? `${window.location.origin}/card/${card.data.token}` : "";
+  const url = card.data ? businessCardUrl(card.data.token) : "";
   useEffect(() => { if (url) QRCode.toDataURL(url, { margin: 4, width: 512, errorCorrectionLevel: "M" }).then(setQr); }, [url]);
 
   async function uploadPhoto(file: File | undefined) {
@@ -73,8 +92,8 @@ function ProfilePage() {
   }
   async function saveProfile(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault(); const f = new FormData(e.currentTarget);
-    const { error } = await supabase.from("profiles").update({ full_name: String(f.get("name")).trim().slice(0, 80) || null, title: String(f.get("title")).trim().slice(0, 80) || null, phone: String(f.get("phone")).trim().slice(0, 40) || null }).eq("id", user.id);
-    if (error) toast.error(error.message); else { toast.success("Profile saved."); qc.invalidateQueries({ queryKey: ["my-profile"] }); }
+    if (profileSave.isPending) return;
+    profileSave.mutate({ name: String(f.get("name") ?? "").trim(), title: String(f.get("title") ?? "").trim(), phone: String(f.get("phone") ?? "").trim() });
   }
   async function saveCard(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault(); const f = new FormData(e.currentTarget);
@@ -116,10 +135,12 @@ function ProfilePage() {
             <div><Label htmlFor="phone">Phone</Label><Input id="phone" name="phone" defaultValue={p?.phone ?? ""} maxLength={40} /></div>
             <div><Label>Sign-in email</Label><Input value={p?.email ?? ""} disabled /></div>
             <div><Label>Dealership</Label><Input value={dealership?.name ?? ""} disabled /></div>
-            <Button type="submit">Save profile</Button>
+            <p className="text-xs text-muted-foreground">Saving also fills your digital card and prepares its QR code. Your name, title, phone and sign-in email become your card contact details. Existing QR links stay the same.</p>
+            <Button type="submit" disabled={profileSave.isPending}>{profileSave.isPending ? "Saving…" : "Save profile"}</Button>
+            {profileSave.isError && <p role="alert" className="text-sm text-destructive">{profileSave.error.message}</p>}
           </form>
         </section>
-        <section className="rounded-xl border bg-card p-5 shadow-card">
+        <section ref={cardSection} className="rounded-xl border bg-card p-5 shadow-card">
           <h2 className="mb-1 font-semibold">Digital business card</h2>
           <p className="mb-4 text-xs text-muted-foreground">Customers who scan your QR see your card. A lead is created only when they submit the form and agree to be contacted; it's assigned to you and credited to your card.</p>
           {c && (
@@ -131,18 +152,19 @@ function ProfilePage() {
                   <Button size="sm" variant="outline" onClick={() => { navigator.clipboard.writeText(url); toast.success("Link copied."); }}><Copy className="mr-1 size-4" />Copy link</Button>
                   {qr && <Button size="sm" variant="outline" asChild><a href={qr} download="my-card-qr.png"><Download className="mr-1 size-4" />QR PNG</a></Button>}
                   <Button size="sm" variant="outline" asChild><a href={url} target="_blank" rel="noreferrer"><ExternalLink className="mr-1 size-4" />Open</a></Button>
+                  <CardQrActions token={c.token} name={c.display_name} title={c.title} dealershipName={dealership?.name ?? ""} />
                 </div>
                 <div className="flex gap-4 text-xs text-muted-foreground"><span className="flex items-center gap-1"><Eye className="size-3" />{stats.data?.views ?? 0} views</span><span className="flex items-center gap-1"><Users className="size-3" />{stats.data?.leads ?? 0} contact requests</span></div>
                 <label className="flex items-center gap-2 text-xs"><Switch checked={c.active} onCheckedChange={toggleActive} aria-label="Card active" />{c.active ? "Card is live" : "Card is off"}</label>
               </div>
             </div>
           )}
-          <form onSubmit={saveCard} className="space-y-3">
+          <form key={c?.updated_at ?? "new"} onSubmit={saveCard} className="space-y-3">
             <div><Label htmlFor="display_name">Name on card</Label><Input id="display_name" name="display_name" required defaultValue={c?.display_name ?? p?.full_name ?? ""} maxLength={80} /></div>
             <div><Label htmlFor="ctitle">Title on card</Label><Input id="ctitle" name="ctitle" defaultValue={c?.title ?? p?.title ?? ""} maxLength={80} /></div>
             <div className="grid grid-cols-2 gap-2">
-              <div><Label htmlFor="cphone">Public phone</Label><Input id="cphone" name="cphone" defaultValue={c?.phone ?? p?.phone ?? ""} maxLength={40} /></div>
-              <div><Label htmlFor="cemail">Public email</Label><Input id="cemail" name="cemail" type="email" defaultValue={c?.email ?? ""} maxLength={200} /></div>
+            <div><Label htmlFor="cphone">Public phone</Label><Input id="cphone" name="cphone" defaultValue={c?.phone ?? p?.phone ?? ""} maxLength={40} /></div>
+              <div><Label htmlFor="cemail">Public email</Label><Input id="cemail" name="cemail" type="email" defaultValue={c?.email ?? p?.email ?? ""} maxLength={200} /></div>
             </div>
             <div><Label htmlFor="bio">Short intro</Label><Textarea id="bio" name="bio" defaultValue={c?.bio ?? ""} maxLength={400} rows={2} /></div>
             <Button type="submit" disabled={savingCard}>{savingCard ? "Saving…" : c ? "Save card" : "Create my card"}</Button>
@@ -161,7 +183,10 @@ function ProfilePage() {
                 {saved.title && <p className="break-words text-sm text-muted-foreground">{saved.title}</p>}
                 <p className="text-xs text-muted-foreground">{saved.active ? "Live" : "Off · saved"}</p>
               </div>
-              {saved.active && <Button size="sm" variant="outline" asChild><a href={`/card/${saved.token}`} target="_blank" rel="noreferrer" aria-label={`Open ${saved.display_name}'s card`}><ExternalLink className="mr-1 size-4" />Open card</a></Button>}
+              <div className="flex flex-wrap items-center gap-2">
+                <CardQrActions token={saved.token} name={saved.display_name} title={saved.title} dealershipName={dealership?.name ?? ""} />
+                {saved.active && <Button size="sm" variant="outline" asChild><a href={`/card/${saved.token}`} target="_blank" rel="noreferrer" aria-label={`Open ${saved.display_name}'s card`}><ExternalLink className="mr-1 size-4" />Open card</a></Button>}
+              </div>
             </li>)}
           </ul>}
       </section>
