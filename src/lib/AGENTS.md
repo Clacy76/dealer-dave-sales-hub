@@ -5,3 +5,5 @@
 - A server-verified `platform_admin` holding an aal2 session may open any dealership workspace through the same helper (`platformWorkspaceAccess`); that allowance is not a membership role, never grants in-page membership powers, and leaves every action to database policies.
 - Palettes: first seven are CSS-rule palettes; team sets and custom derive tokens from two hex swatches via `palette-color.ts` inline vars, so new sets need only data.
 - Handoff presence (On lot / Online / Location unconfirmed) is derived in pure `src/lib/crm/handoff-presence.ts` from entry channel, shopper-stated presence saved in the QR chat submission and explicit transcript statements; it is display/routing only, never authorization, and a QR scan alone never asserts presence.
+
+- Workspace switches resolve only destination membership roles via dashboardPath; /d Team and profiles retain management, explicit /c retains salesperson view with Team return only when authorized. Path checks require the exact destination base; cached platform checks never substitute for active destination memberships. Corporate Sales CRM stays /sales with its independent database/MFA gate.

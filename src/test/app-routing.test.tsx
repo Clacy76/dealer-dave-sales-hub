@@ -15,6 +15,14 @@ describe("App routing", () => {
     expect(matches.at(-1)?.routeId).not.toBe(rootRouteId);
   });
 
+  it("matches separate management and deliberate salesperson profiles without crossing tenants", () => {
+    const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
+    for (const mode of ["d", "c"]) {
+      const matches = router.matchRoutes(`/${mode}/richardson/profile`);
+      expect(matches.at(-1)?.routeId).toBe(`/_authenticated/${mode}/$dealershipId/profile`);
+      expect(matches.at(-1)?.params).toEqual(expect.objectContaining({ dealershipId: "richardson" }));
+    }
+  });
   it("opens administrator invitations before sign-in so a new invited account can be created", () => {
     const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
     const token = "a".repeat(64);

@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { dashboardPath } from "@/lib/dashboard-navigation";
 import { isDealerStaff } from "@/lib/team/roles";
 import { useSalesAccess } from "@/components/sales/SalesShell";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -133,7 +134,7 @@ function WorkspacePicker() {
                   <div className="mt-4 flex flex-wrap gap-2">
                     {staff && (
                       <Button asChild size="sm">
-                        <Link to="/d/$dealershipId" params={{ dealershipId: id }}>
+                        <Link to={dashboardPath(memberships.data ?? [], id)}>
                           <Building2 /> Dashboard
                         </Link>
                       </Button>

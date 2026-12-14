@@ -11,7 +11,7 @@ export function useWorkspace(dealershipId: string) {
   // A dealership workspace is normally opened through a verified membership. Only when
   // this user has no membership in this dealership does the server re-check whether they
   // are a platform administrator with a two-step session; staff never send that request.
-  const needsPlatformCheck = !memberships.isLoading && roles.length === 0;
+  const needsPlatformCheck = memberships.isSuccess && roles.length === 0;
   const platform = useQuery({
     queryKey: ["platform-workspace-access", user!.id],
     queryFn: () => platformWorkspaceAccess(),
@@ -23,7 +23,7 @@ export function useWorkspace(dealershipId: string) {
     roles,
     dealership: dealership.data,
     loading: memberships.isLoading || dealership.isLoading || (needsPlatformCheck && platform.isPending),
-    platformAdmin: platform.data?.allowed === true,
-    platformReason: platform.data?.reason ?? null,
+    platformAdmin: needsPlatformCheck && platform.data?.allowed === true,
+    platformReason: needsPlatformCheck ? platform.data?.reason ?? null : null,
   };
 }

@@ -79,6 +79,7 @@ import { Route as AuthenticatedDDealershipIdMarketingRouteImport } from './route
 import { Route as AuthenticatedDDealershipIdOffersRouteImport } from './routes/_authenticated/d.$dealershipId.offers'
 import { Route as AuthenticatedDDealershipIdOnboardingRouteImport } from './routes/_authenticated/d.$dealershipId.onboarding'
 import { Route as AuthenticatedDDealershipIdPrintRouteImport } from './routes/_authenticated/d.$dealershipId.print'
+import { Route as AuthenticatedDDealershipIdProfileRouteImport } from './routes/_authenticated/d.$dealershipId.profile'
 import { Route as AuthenticatedDDealershipIdSettingsRouteImport } from './routes/_authenticated/d.$dealershipId.settings'
 import { Route as AuthenticatedDDealershipIdSignageRouteImport } from './routes/_authenticated/d.$dealershipId.signage'
 import { Route as AuthenticatedDDealershipIdStipsRouteImport } from './routes/_authenticated/d.$dealershipId.stips'
@@ -503,6 +504,12 @@ const AuthenticatedDDealershipIdPrintRoute =
     path: '/print',
     getParentRoute: () => AuthenticatedDDealershipIdRoute,
   } as any)
+const AuthenticatedDDealershipIdProfileRoute =
+  AuthenticatedDDealershipIdProfileRouteImport.update({
+    id: '/profile',
+    path: '/profile',
+    getParentRoute: () => AuthenticatedDDealershipIdRoute,
+  } as any)
 const AuthenticatedDDealershipIdSettingsRoute =
   AuthenticatedDDealershipIdSettingsRouteImport.update({
     id: '/settings',
@@ -781,6 +788,7 @@ export interface FileRoutesByFullPath {
   '/d/$dealershipId/offers': typeof AuthenticatedDDealershipIdOffersRoute
   '/d/$dealershipId/onboarding': typeof AuthenticatedDDealershipIdOnboardingRoute
   '/d/$dealershipId/print': typeof AuthenticatedDDealershipIdPrintRoute
+  '/d/$dealershipId/profile': typeof AuthenticatedDDealershipIdProfileRoute
   '/d/$dealershipId/settings': typeof AuthenticatedDDealershipIdSettingsRoute
   '/d/$dealershipId/signage': typeof AuthenticatedDDealershipIdSignageRoute
   '/d/$dealershipId/stips': typeof AuthenticatedDDealershipIdStipsRoute
@@ -886,6 +894,7 @@ export interface FileRoutesByTo {
   '/d/$dealershipId/offers': typeof AuthenticatedDDealershipIdOffersRoute
   '/d/$dealershipId/onboarding': typeof AuthenticatedDDealershipIdOnboardingRoute
   '/d/$dealershipId/print': typeof AuthenticatedDDealershipIdPrintRoute
+  '/d/$dealershipId/profile': typeof AuthenticatedDDealershipIdProfileRoute
   '/d/$dealershipId/settings': typeof AuthenticatedDDealershipIdSettingsRoute
   '/d/$dealershipId/signage': typeof AuthenticatedDDealershipIdSignageRoute
   '/d/$dealershipId/stips': typeof AuthenticatedDDealershipIdStipsRoute
@@ -995,6 +1004,7 @@ export interface FileRoutesById {
   '/_authenticated/d/$dealershipId/offers': typeof AuthenticatedDDealershipIdOffersRoute
   '/_authenticated/d/$dealershipId/onboarding': typeof AuthenticatedDDealershipIdOnboardingRoute
   '/_authenticated/d/$dealershipId/print': typeof AuthenticatedDDealershipIdPrintRoute
+  '/_authenticated/d/$dealershipId/profile': typeof AuthenticatedDDealershipIdProfileRoute
   '/_authenticated/d/$dealershipId/settings': typeof AuthenticatedDDealershipIdSettingsRoute
   '/_authenticated/d/$dealershipId/signage': typeof AuthenticatedDDealershipIdSignageRoute
   '/_authenticated/d/$dealershipId/stips': typeof AuthenticatedDDealershipIdStipsRoute
@@ -1104,6 +1114,7 @@ export interface FileRouteTypes {
     | '/d/$dealershipId/offers'
     | '/d/$dealershipId/onboarding'
     | '/d/$dealershipId/print'
+    | '/d/$dealershipId/profile'
     | '/d/$dealershipId/settings'
     | '/d/$dealershipId/signage'
     | '/d/$dealershipId/stips'
@@ -1209,6 +1220,7 @@ export interface FileRouteTypes {
     | '/d/$dealershipId/offers'
     | '/d/$dealershipId/onboarding'
     | '/d/$dealershipId/print'
+    | '/d/$dealershipId/profile'
     | '/d/$dealershipId/settings'
     | '/d/$dealershipId/signage'
     | '/d/$dealershipId/stips'
@@ -1317,6 +1329,7 @@ export interface FileRouteTypes {
     | '/_authenticated/d/$dealershipId/offers'
     | '/_authenticated/d/$dealershipId/onboarding'
     | '/_authenticated/d/$dealershipId/print'
+    | '/_authenticated/d/$dealershipId/profile'
     | '/_authenticated/d/$dealershipId/settings'
     | '/_authenticated/d/$dealershipId/signage'
     | '/_authenticated/d/$dealershipId/stips'
@@ -1893,6 +1906,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDDealershipIdPrintRouteImport
       parentRoute: typeof AuthenticatedDDealershipIdRoute
     }
+    '/_authenticated/d/$dealershipId/profile': {
+      id: '/_authenticated/d/$dealershipId/profile'
+      path: '/profile'
+      fullPath: '/d/$dealershipId/profile'
+      preLoaderRoute: typeof AuthenticatedDDealershipIdProfileRouteImport
+      parentRoute: typeof AuthenticatedDDealershipIdRoute
+    }
     '/_authenticated/d/$dealershipId/settings': {
       id: '/_authenticated/d/$dealershipId/settings'
       path: '/settings'
@@ -2211,6 +2231,7 @@ interface AuthenticatedDDealershipIdRouteChildren {
   AuthenticatedDDealershipIdOffersRoute: typeof AuthenticatedDDealershipIdOffersRoute
   AuthenticatedDDealershipIdOnboardingRoute: typeof AuthenticatedDDealershipIdOnboardingRoute
   AuthenticatedDDealershipIdPrintRoute: typeof AuthenticatedDDealershipIdPrintRoute
+  AuthenticatedDDealershipIdProfileRoute: typeof AuthenticatedDDealershipIdProfileRoute
   AuthenticatedDDealershipIdSettingsRoute: typeof AuthenticatedDDealershipIdSettingsRoute
   AuthenticatedDDealershipIdSignageRoute: typeof AuthenticatedDDealershipIdSignageRoute
   AuthenticatedDDealershipIdStipsRoute: typeof AuthenticatedDDealershipIdStipsRoute
@@ -2268,6 +2289,8 @@ const AuthenticatedDDealershipIdRouteChildren: AuthenticatedDDealershipIdRouteCh
     AuthenticatedDDealershipIdOnboardingRoute:
       AuthenticatedDDealershipIdOnboardingRoute,
     AuthenticatedDDealershipIdPrintRoute: AuthenticatedDDealershipIdPrintRoute,
+    AuthenticatedDDealershipIdProfileRoute:
+      AuthenticatedDDealershipIdProfileRoute,
     AuthenticatedDDealershipIdSettingsRoute:
       AuthenticatedDDealershipIdSettingsRoute,
     AuthenticatedDDealershipIdSignageRoute:

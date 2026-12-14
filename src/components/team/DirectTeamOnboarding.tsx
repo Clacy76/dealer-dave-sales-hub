@@ -118,7 +118,7 @@ export function DirectTeamOnboarding({ dealershipId, roles, onComplete, initialE
         <Button type="submit" disabled={busy || options.length === 0}>{busy ? "Working…" : inPerson ? "Create account & launch" : "Prepare & email code"}</Button>
       </form>
       {errorMessage && <p role="alert" className="mt-4 rounded-md border border-destructive p-3 text-sm text-destructive">{errorMessage}</p>}
-      {result && <div role="status" className="mt-4 rounded-md border border-success bg-success/10 p-3 text-sm"><p>{result}</p><Link className="mt-2 inline-block underline" to="/c/$dealershipId/profile" params={{ dealershipId }}>Open My Card & Profile</Link></div>}
+      {result && <div role="status" className="mt-4 rounded-md border border-success bg-success/10 p-3 text-sm"><p>{result}</p><Link className="mt-2 inline-block underline" to="/d/$dealershipId/profile" params={{ dealershipId }}>Open My Card & Profile</Link></div>}
     </section>
   );
 }

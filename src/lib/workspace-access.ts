@@ -7,6 +7,7 @@ export const inventoryOnly = (roles: readonly string[]) => roles.includes("inven
 /** Shared dealer pages that retain the consultant shell; database permissions remain authoritative. */
 export const isConsultantDealerPath = (path: string, base: string) => path.startsWith(`${base}/`) && /^\/(leads|conversations|trade-ins|inspect|internal-chat)(?:\/|$)/.test(path.slice(base.length));
 export function canOpenDealerPath(roles: readonly string[], path: string, base: string, platformAdmin = false) {
+  if (path !== base && !path.startsWith(`${base}/`)) return false;
   // A server-verified platform administrator with a two-step session may open every
   // dealership page; this is not a membership role, and in-page rules plus database
   // policies still decide each individual action.

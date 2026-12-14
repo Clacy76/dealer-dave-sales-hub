@@ -28,7 +28,7 @@ function DealershipLayout() {
   const base = `/d/${dealershipId}`;
   if (!canOpenDealerPath(roles, pathname, base, platformAdmin)) {
     if (platformReason === "mfa") return <Denied message={<>Two-step verification is required to open a dealership workspace as a platform administrator. <Link to="/super-admin" className="underline">Complete two-step verification</Link> and then return here.</>} />;
-    return <Denied message="This tool is not available for your dealership role." />;
+    return <Denied message={`Management access is not authorized for ${dealership?.name ?? "this dealership"} with your current roles (${roles.join(", ") || "no active membership"}). A role at another dealership does not grant access here. No roles have been changed.`} />;
   }
   const staff = isDealerStaff(roles) || platformAdmin;
   // Shared customer/inspection pages retain database-enforced tenant and write permissions.
@@ -68,7 +68,7 @@ function DealershipLayout() {
     { to: `${base}/harborshield`, label: "HarborShield 360" },
     { to: `${base}/alerts`, label: "Alert Routing" },
     { to: `${base}/team`, label: "Sales Team" },
-    { to: `/c/${dealershipId}/profile`, label: "My Card & Profile" },
+    { to: `${base}/profile`, label: "My Card & Profile" },
     { to: `${base}/m/reports`, label: "Reports", badge: "P12" },
     { to: `${base}/integrations`, label: "Integrations" },
     { to: `${base}/settings`, label: "Settings" },

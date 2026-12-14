@@ -3,6 +3,7 @@ import { WorkspaceShell, Denied } from "@/components/WorkspaceShell";
 import { useWorkspace } from "@/lib/use-workspace";
 import { CONSULTANT_MODULES } from "@/lib/modules";
 import { AssistantDock } from "@/components/assistant/AssistantDock";
+import { isDealerManager } from "@/lib/team/roles";
 import { canDeskDeals } from "@/lib/workspace-access";
 
 export const Route = createFileRoute("/_authenticated/c/$dealershipId")({
@@ -40,10 +41,12 @@ function ConsultantLayout() {
     { to: `${base}/inventory`, label: "Inventory" },
     { to: `${base}/marketing`, label: "Marketing" },
     { to: `${base}/profile`, label: "My Card & Profile" },
+    ...(isDealerManager(roles) || platformAdmin ? [{ to: `/d/${dealershipId}/team`, label: "Sales Team" }] : []),
     ...CONSULTANT_MODULES.filter((m) => ["academy"].includes(m.slug)).map((m) => ({ to: `${base}/m/${m.slug}`, label: m.label, badge: m.status === "Planned" ? `P${m.phase}` : "Setup" })),
   ];
   return (
     <WorkspaceShell title={dealership.name} subtitle="Salesperson workspace" nav={nav}>
+      {!isDealerManager(roles) && !platformAdmin && <p role="status" className="mb-4 text-sm text-muted-foreground">Salesperson view. Your account has no management access at this dealership; Team management is unavailable. Roles at other dealerships do not apply here.</p>}
       <AssistantDock dealershipId={dealershipId} roles={roles}><Outlet /></AssistantDock>
     </WorkspaceShell>
   );

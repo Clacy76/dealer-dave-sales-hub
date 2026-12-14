@@ -55,6 +55,12 @@ describe("role-specific workspaces", () => {
     for (const role of ["consultant", "inventory_staff"]) expect(canOpenDealerPath([role], "/d/x/offers", "/d/x")).toBe(false);
     expect(canOpenDealerPath([], "/d/x/offers", "/d/x", true)).toBe(true);
   });
+  it("rejects paths outside the exact dealership even for managers and verified platform administrators", () => {
+    for (const path of ["/d/other/team", "/d/x-other/team", "/sales", "/c/x/profile"]) {
+      expect(canOpenDealerPath(["owner"], path, "/d/x")).toBe(false);
+      expect(canOpenDealerPath([], path, "/d/x", true)).toBe(false);
+    }
+  });
   it("platform administrator entry never leaks into membership-role helpers", () => {
     expect(canOpenDealerPath([], "/d/x/deals", "/d/x")).toBe(false);
     expect(canOpenDealerPath(["consultant"], "/d/x/settings", "/d/x", false)).toBe(false);
