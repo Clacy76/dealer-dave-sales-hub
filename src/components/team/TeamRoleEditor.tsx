@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ROLE_LABELS, type DealershipRole } from "@/lib/modules";
 
@@ -16,11 +16,20 @@ export function TeamRoleEditor({
   onSave: (role: DealershipRole) => Promise<boolean>;
 }) {
   const [draft, setDraft] = useState<DealershipRole>(currentRole);
+  const pending = useRef(false);
+  const [saving, setSaving] = useState(false);
   useEffect(() => setDraft(currentRole), [currentRole]);
 
   async function save() {
-    if (draft === currentRole) return;
-    if (!await onSave(draft)) setDraft(currentRole);
+    if (draft === currentRole || busy || pending.current) return;
+    pending.current = true;
+    setSaving(true);
+    try {
+      if (!await onSave(draft)) setDraft(currentRole);
+    } finally {
+      pending.current = false;
+      setSaving(false);
+    }
   }
 
   return (
@@ -28,7 +37,7 @@ export function TeamRoleEditor({
       <select
         aria-label={`Role for ${email}`}
         value={draft}
-        disabled={busy}
+        disabled={busy || saving}
         onChange={event => setDraft(event.target.value as DealershipRole)}
         className="h-9 rounded-md border border-input bg-background px-2 text-sm"
       >
@@ -39,10 +48,10 @@ export function TeamRoleEditor({
         size="sm"
         variant="outline"
         aria-label={`Save role for ${email}`}
-        disabled={busy || draft === currentRole}
+        disabled={busy || saving || draft === currentRole}
         onClick={() => void save()}
       >
-        {busy ? "Saving…" : "Save role"}
+        {busy || saving ? "Saving…" : "Save role"}
       </Button>
     </div>
   );

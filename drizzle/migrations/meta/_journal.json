@@ -883,6 +883,20 @@
       "when": 1797017715782,
       "tag": "0125_automatic_salesperson_profile_cards",
       "breakpoints": true
+    },
+    {
+      "idx": 126,
+      "version": "7",
+      "when": 1797276052733,
+      "tag": "0126_idempotent_dealership_team_role_changes",
+      "breakpoints": true
+    },
+    {
+      "idx": 127,
+      "version": "7",
+      "when": 1797276192913,
+      "tag": "0127_reconcile_team_role_concurrent_onboarding",
+      "breakpoints": true
     }
   ]
 }

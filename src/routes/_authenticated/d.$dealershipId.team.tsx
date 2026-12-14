@@ -88,11 +88,15 @@ function Team() {
     const what = !active ? `Remove ${who}'s access? Their history is kept.` : !m.active ? `Restore ${who}'s access as ${ROLE_LABELS[role]}?` : `Change ${who} from ${ROLE_LABELS[m.role]} to ${ROLE_LABELS[role]}?`;
     if (!window.confirm(what)) { qc.invalidateQueries({ queryKey: ["team", dealershipId] }); return false; }
     setMemberBusy(m.id);
-    const { error } = await supabase.rpc("update_team_member", { _membership_id: m.id, _role: role, _active: active });
+    const { error } = await supabase.rpc("update_dealership_team_member", { _dealership_id: dealershipId, _membership_id: m.id, _role: role, _active: active });
     setMemberBusy(null);
     if (error) { toast.error(error.message); qc.invalidateQueries({ queryKey: ["team", dealershipId] }); return false; }
     toast.success(!active ? "Access removed. History is preserved." : !m.active ? "Access restored." : `Now ${ROLE_LABELS[role]}.`);
-    qc.invalidateQueries({ queryKey: ["team", dealershipId] });
+    await Promise.all([
+      qc.invalidateQueries({ queryKey: ["team", dealershipId] }),
+      qc.invalidateQueries({ queryKey: ["memberships"] }),
+      qc.invalidateQueries({ queryKey: ["dealership-cards", dealershipId] }),
+    ]);
     return true;
   }
 
@@ -190,7 +194,7 @@ function Team() {
                     email={m.profile?.email ?? "team member"}
                     currentRole={m.role}
                     options={assignableTeamRoles(roles)}
-                    busy={memberBusy === m.id}
+                    busy={memberBusy !== null}
                     onSave={role => changeMember(m, role, m.active)}
                   />
                 ) : ROLE_LABELS[m.role]}</td>

@@ -7659,6 +7659,15 @@ export type Database = {
         }[]
       }
       trade_in_upload_allowed: { Args: { _name: string }; Returns: boolean }
+      update_dealership_team_member: {
+        Args: {
+          _active: boolean
+          _dealership_id: string
+          _membership_id: string
+          _role: Database["public"]["Enums"]["dealership_role"]
+        }
+        Returns: undefined
+      }
       update_team_member: {
         Args: {
           _active: boolean
