@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 const state = vi.hoisted(() => ({ roles: ["owner"], pathname: "/d/richardson/profile", id: "richardson", platformAdmin: false }));
 vi.mock("@tanstack/react-router", () => ({
@@ -10,7 +10,7 @@ vi.mock("@tanstack/react-router", () => ({
 }));
 vi.mock("@/lib/use-workspace", () => ({ useWorkspace: () => ({ roles: state.roles, dealership: { name: "Richardson" }, loading: false, platformAdmin: state.platformAdmin, platformReason: null }) }));
 vi.mock("@/components/WorkspaceShell", () => ({
-  WorkspaceShell: ({ subtitle, nav, children }: { subtitle: string; nav: { to: string; label: string }[]; children: ReactNode }) => <><p>{subtitle}</p><nav>{nav.map(n => <a key={n.to} href={n.to}>{n.label}</a>)}</nav>{children}</>,
+  WorkspaceShell: ({ subtitle, nav, children, salesperson }: { subtitle: string; nav: { to: string; label: string }[]; children: ReactNode; salesperson?: { dealershipId: string; canManage: boolean } }) => <><p>{subtitle}</p><nav aria-label="Workspace">{nav.map(n => <a key={n.to} href={n.to}>{n.label}</a>)}</nav>{salesperson && <div aria-label="Account controls"><a href={`/c/${salesperson.dealershipId}/profile`}>My Card & Profile</a>{salesperson.canManage && <a href={`/d/${salesperson.dealershipId}/team`}>Management workspace</a>}</div>}{children}</>,
   Denied: ({ message }: { message: ReactNode }) => <div role="alert">{message}</div>,
 }));
 vi.mock("@/components/assistant/AssistantDock", () => ({ AssistantDock: ({ children }: { children: ReactNode }) => children }));
@@ -18,6 +18,18 @@ import { Route as Dealer } from "@/routes/_authenticated/d.$dealershipId";
 import { Route as Consultant } from "@/routes/_authenticated/c.$dealershipId";
 afterEach(() => { cleanup(); state.roles = ["owner"]; state.pathname = "/d/richardson/profile"; state.platformAdmin = false; });
 const mount = (route: typeof Dealer | typeof Consultant) => { const Page = route.options.component!; return render(<Page />); };
+const expectedSalespersonNav = [
+  ["Leads", "/c/richardson/leads"],
+  ["Conversations", "/c/richardson/conversations"],
+  ["Internal Chat", "/c/richardson/internal-chat"],
+  ["Calendar", "/c/richardson/calendar"],
+  ["Trade-Ins", "/c/richardson/trade-ins"],
+  ["Inventory", "/c/richardson/inventory"],
+] as const;
+function expectExactSalespersonNav() {
+  const links = within(screen.getByRole("navigation", { name: "Workspace" })).getAllByRole("link");
+  expect(links.map(link => [link.textContent, link.getAttribute("href")])).toEqual(expectedSalespersonNav);
+}
 describe("destination workspace navigation", () => {
   it.each(["owner", "sales_manager", "finance_manager"])("retains management and the destination Team/card paths for %s", role => {
     state.roles = [role]; mount(Dealer);
@@ -25,15 +37,19 @@ describe("destination workspace navigation", () => {
     expect(screen.getByRole("link", { name: "Sales Team" })).toHaveAttribute("href", "/d/richardson/team");
     expect(screen.getByRole("link", { name: "My Card & Profile" })).toHaveAttribute("href", "/d/richardson/profile");
   });
-  it("keeps a deliberate salesperson view for a dual-role manager, with an authorized way back to Team", () => {
+  it("keeps exactly six salesperson tools and an authorized management return for a dual-role manager", () => {
     state.roles = ["consultant", "sales_manager"]; state.pathname = "/c/richardson/profile"; mount(Consultant);
     expect(screen.getByText("Salesperson workspace")).toBeInTheDocument();
+    expectExactSalespersonNav();
     expect(screen.getByRole("link", { name: "My Card & Profile" })).toHaveAttribute("href", "/c/richardson/profile");
-    expect(screen.getByRole("link", { name: "Sales Team" })).toHaveAttribute("href", "/d/richardson/team");
+    expect(screen.getByRole("link", { name: "Management workspace" })).toHaveAttribute("href", "/d/richardson/team");
+    expect(screen.queryByRole("link", { name: "Sales CRM" })).not.toBeInTheDocument();
   });
-  it("does not give a salesperson Team management and explains missing authority", () => {
+  it("keeps the same six tools for a salesperson without granting Team or corporate CRM access", () => {
     state.roles = ["consultant"]; mount(Consultant);
-    expect(screen.queryByRole("link", { name: "Sales Team" })).not.toBeInTheDocument();
+    expectExactSalespersonNav();
+    expect(screen.queryByRole("link", { name: "Management workspace" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Sales CRM" })).not.toBeInTheDocument();
     expect(screen.getByRole("status")).toHaveTextContent("no management access at this dealership");
     cleanup(); state.pathname = "/d/richardson/team"; mount(Dealer);
     expect(screen.getByRole("alert")).toHaveTextContent("Management access is not authorized for Richardson");

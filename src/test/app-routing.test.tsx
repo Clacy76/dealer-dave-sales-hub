@@ -23,6 +23,18 @@ describe("App routing", () => {
       expect(matches.at(-1)?.params).toEqual(expect.objectContaining({ dealershipId: "richardson" }));
     }
   });
+  it("matches every salesperson tool and lead detail in the selected dealership", () => {
+    const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
+    for (const path of ["leads", "conversations", "internal-chat", "calendar", "trade-ins", "inventory"]) {
+      const matches = router.matchRoutes(`/c/richardson/${path}`);
+      expect(matches.at(-1)?.routeId).toBe(`/_authenticated/c/$dealershipId/${path}${path === "leads" ? "/" : ""}`);
+      expect(matches.at(-1)?.params).toEqual(expect.objectContaining({ dealershipId: "richardson" }));
+    }
+    const detail = router.matchRoutes("/c/richardson/leads/customer-1");
+    expect(detail.at(-1)?.routeId).toBe("/_authenticated/c/$dealershipId/leads/$customerId");
+    expect(detail.at(-1)?.params).toEqual(expect.objectContaining({ dealershipId: "richardson", customerId: "customer-1" }));
+  });
+
   it("opens administrator invitations before sign-in so a new invited account can be created", () => {
     const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
     const token = "a".repeat(64);

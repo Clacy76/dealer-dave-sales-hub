@@ -8,7 +8,7 @@ import {shopperSessionTranscript} from '@/lib/crm/shopper-sessions.functions';
 import {stripSelectionTag} from '@/lib/crm/handoff-presence';
 import type {ShopperSession} from '@/lib/crm/shopper-sessions';
 
-export function ShopperSessionThread({session,dealershipId}:{session:ShopperSession;dealershipId:string}) {
+export function ShopperSessionThread({session,dealershipId,scope='d'}:{session:ShopperSession;dealershipId:string;scope?:'c'|'d'}) {
   const read=useServerFn(shopperSessionTranscript);
   const q=useQuery({queryKey:['shopper-session-transcript',dealershipId,session.kind,session.id],queryFn:()=>read({data:{dealershipId,kind:session.kind,id:session.id}}),refetchInterval:5000,refetchIntervalInBackground:false,retry:false});
   const end=useRef<HTMLDivElement>(null),following=useRef(true);
@@ -17,7 +17,7 @@ export function ShopperSessionThread({session,dealershipId}:{session:ShopperSess
   return <section aria-label="Saved shopper session" className="flex min-w-0 flex-col rounded-lg border bg-card">
     <header className="space-y-2 border-b p-3"><h2 className="font-semibold">{session.title}</h2><div className="flex flex-wrap gap-2"><Badge variant="outline">{channel}</Badge><Badge variant="secondary">D.A.I.V.E.</Badge>{session.test&&<Badge variant="outline">TEST</Badge>}<span className="text-sm text-muted-foreground">Started {new Date(session.createdAt).toLocaleString()}</span></div>
       <p className="text-sm text-muted-foreground">Saved conversation · {q.data?.turns??session.turns} completed turns · {q.data?.conversationId?'Linked to CRM':'No lead submitted'}</p>
-      {q.data?.conversationId&&<Button size="sm" variant="outline" asChild><Link to="/d/$dealershipId/conversations" params={{dealershipId}} search={{conversation:q.data.conversationId}}>Open CRM thread</Link></Button>}
+      {q.data?.conversationId&&<Button size="sm" variant="outline" asChild><Link to={scope==='c'?"/c/$dealershipId/conversations":"/d/$dealershipId/conversations"} params={{dealershipId}} search={{conversation:q.data.conversationId}}>Open CRM thread</Link></Button>}
     </header>
     {q.isError?<p role="alert" className="p-4 text-destructive">{q.error instanceof Error?q.error.message:'Session unavailable'}</p>:<div aria-label="Session transcript" aria-live="polite" className="flex max-h-[65vh] min-h-64 flex-col gap-3 overflow-y-auto p-4" onScroll={e=>{const el=e.currentTarget;following.current=el.scrollHeight-el.scrollTop-el.clientHeight<80;}}>
       {q.isPending&&<p>Loading saved conversation…</p>}

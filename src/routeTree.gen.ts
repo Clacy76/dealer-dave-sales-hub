@@ -52,12 +52,15 @@ import { Route as MeetTokenBlackFridayRouteImport } from './routes/meet_.$token.
 import { Route as AuthenticatedCDealershipIdIndexRouteImport } from './routes/_authenticated/c.$dealershipId.index'
 import { Route as AuthenticatedCDealershipIdAiTeamRouteImport } from './routes/_authenticated/c.$dealershipId.ai-team'
 import { Route as AuthenticatedCDealershipIdCalendarRouteImport } from './routes/_authenticated/c.$dealershipId.calendar'
+import { Route as AuthenticatedCDealershipIdConversationsRouteImport } from './routes/_authenticated/c.$dealershipId.conversations'
 import { Route as AuthenticatedCDealershipIdHandoffsRouteImport } from './routes/_authenticated/c.$dealershipId.handoffs'
+import { Route as AuthenticatedCDealershipIdInternalChatRouteImport } from './routes/_authenticated/c.$dealershipId.internal-chat'
 import { Route as AuthenticatedCDealershipIdInventoryRouteImport } from './routes/_authenticated/c.$dealershipId.inventory'
 import { Route as AuthenticatedCDealershipIdMapRouteImport } from './routes/_authenticated/c.$dealershipId.map'
 import { Route as AuthenticatedCDealershipIdMarketingRouteImport } from './routes/_authenticated/c.$dealershipId.marketing'
 import { Route as AuthenticatedCDealershipIdNotificationsRouteImport } from './routes/_authenticated/c.$dealershipId.notifications'
 import { Route as AuthenticatedCDealershipIdProfileRouteImport } from './routes/_authenticated/c.$dealershipId.profile'
+import { Route as AuthenticatedCDealershipIdTradeInsRouteImport } from './routes/_authenticated/c.$dealershipId.trade-ins'
 import { Route as AuthenticatedCDealershipIdWorkspaceRouteImport } from './routes/_authenticated/c.$dealershipId.workspace'
 import { Route as AuthenticatedDDealershipIdIndexRouteImport } from './routes/_authenticated/d.$dealershipId.index'
 import { Route as AuthenticatedDDealershipIdActivityRouteImport } from './routes/_authenticated/d.$dealershipId.activity'
@@ -100,6 +103,8 @@ import { Route as ApiPublicWebsiteChatOpenRouteImport } from './routes/api/publi
 import { Route as LovableEmailAuthPreviewRouteImport } from './routes/lovable/email/auth/preview'
 import { Route as LovableEmailAuthWebhookRouteImport } from './routes/lovable/email/auth/webhook'
 import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
+import { Route as AuthenticatedCDealershipIdLeadsIndexRouteImport } from './routes/_authenticated/c.$dealershipId.leads.index'
+import { Route as AuthenticatedCDealershipIdLeadsCustomerIdRouteImport } from './routes/_authenticated/c.$dealershipId.leads.$customerId'
 import { Route as AuthenticatedCDealershipIdMModuleRouteImport } from './routes/_authenticated/c.$dealershipId.m.$module'
 import { Route as AuthenticatedDDealershipIdDealsIndexRouteImport } from './routes/_authenticated/d.$dealershipId.deals.index'
 import { Route as AuthenticatedDDealershipIdDealsDealIdRouteImport } from './routes/_authenticated/d.$dealershipId.deals.$dealId'
@@ -342,10 +347,22 @@ const AuthenticatedCDealershipIdCalendarRoute =
     path: '/calendar',
     getParentRoute: () => AuthenticatedCDealershipIdRoute,
   } as any)
+const AuthenticatedCDealershipIdConversationsRoute =
+  AuthenticatedCDealershipIdConversationsRouteImport.update({
+    id: '/conversations',
+    path: '/conversations',
+    getParentRoute: () => AuthenticatedCDealershipIdRoute,
+  } as any)
 const AuthenticatedCDealershipIdHandoffsRoute =
   AuthenticatedCDealershipIdHandoffsRouteImport.update({
     id: '/handoffs',
     path: '/handoffs',
+    getParentRoute: () => AuthenticatedCDealershipIdRoute,
+  } as any)
+const AuthenticatedCDealershipIdInternalChatRoute =
+  AuthenticatedCDealershipIdInternalChatRouteImport.update({
+    id: '/internal-chat',
+    path: '/internal-chat',
     getParentRoute: () => AuthenticatedCDealershipIdRoute,
   } as any)
 const AuthenticatedCDealershipIdInventoryRoute =
@@ -376,6 +393,12 @@ const AuthenticatedCDealershipIdProfileRoute =
   AuthenticatedCDealershipIdProfileRouteImport.update({
     id: '/profile',
     path: '/profile',
+    getParentRoute: () => AuthenticatedCDealershipIdRoute,
+  } as any)
+const AuthenticatedCDealershipIdTradeInsRoute =
+  AuthenticatedCDealershipIdTradeInsRouteImport.update({
+    id: '/trade-ins',
+    path: '/trade-ins',
     getParentRoute: () => AuthenticatedCDealershipIdRoute,
   } as any)
 const AuthenticatedCDealershipIdWorkspaceRoute =
@@ -623,6 +646,18 @@ const LovableEmailTransactionalPreviewRoute =
     path: '/lovable/email/transactional/preview',
     getParentRoute: () => rootRouteImport,
   } as any)
+const AuthenticatedCDealershipIdLeadsIndexRoute =
+  AuthenticatedCDealershipIdLeadsIndexRouteImport.update({
+    id: '/leads/',
+    path: '/leads/',
+    getParentRoute: () => AuthenticatedCDealershipIdRoute,
+  } as any)
+const AuthenticatedCDealershipIdLeadsCustomerIdRoute =
+  AuthenticatedCDealershipIdLeadsCustomerIdRouteImport.update({
+    id: '/leads/$customerId',
+    path: '/leads/$customerId',
+    getParentRoute: () => AuthenticatedCDealershipIdRoute,
+  } as any)
 const AuthenticatedCDealershipIdMModuleRoute =
   AuthenticatedCDealershipIdMModuleRouteImport.update({
     id: '/m/$module',
@@ -762,12 +797,15 @@ export interface FileRoutesByFullPath {
   '/meet/$token/black-friday': typeof MeetTokenBlackFridayRoute
   '/c/$dealershipId/ai-team': typeof AuthenticatedCDealershipIdAiTeamRoute
   '/c/$dealershipId/calendar': typeof AuthenticatedCDealershipIdCalendarRoute
+  '/c/$dealershipId/conversations': typeof AuthenticatedCDealershipIdConversationsRoute
   '/c/$dealershipId/handoffs': typeof AuthenticatedCDealershipIdHandoffsRoute
+  '/c/$dealershipId/internal-chat': typeof AuthenticatedCDealershipIdInternalChatRoute
   '/c/$dealershipId/inventory': typeof AuthenticatedCDealershipIdInventoryRoute
   '/c/$dealershipId/map': typeof AuthenticatedCDealershipIdMapRoute
   '/c/$dealershipId/marketing': typeof AuthenticatedCDealershipIdMarketingRoute
   '/c/$dealershipId/notifications': typeof AuthenticatedCDealershipIdNotificationsRoute
   '/c/$dealershipId/profile': typeof AuthenticatedCDealershipIdProfileRoute
+  '/c/$dealershipId/trade-ins': typeof AuthenticatedCDealershipIdTradeInsRoute
   '/c/$dealershipId/workspace': typeof AuthenticatedCDealershipIdWorkspaceRoute
   '/d/$dealershipId/activity': typeof AuthenticatedDDealershipIdActivityRoute
   '/d/$dealershipId/admin': typeof AuthenticatedDDealershipIdAdminRoute
@@ -811,6 +849,7 @@ export interface FileRoutesByFullPath {
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
   '/c/$dealershipId/': typeof AuthenticatedCDealershipIdIndexRoute
   '/d/$dealershipId/': typeof AuthenticatedDDealershipIdIndexRoute
+  '/c/$dealershipId/leads/$customerId': typeof AuthenticatedCDealershipIdLeadsCustomerIdRoute
   '/c/$dealershipId/m/$module': typeof AuthenticatedCDealershipIdMModuleRoute
   '/d/$dealershipId/deals/$dealId': typeof AuthenticatedDDealershipIdDealsDealIdRoute
   '/d/$dealershipId/inventory/$vehicleId': typeof AuthenticatedDDealershipIdInventoryVehicleIdRoute
@@ -823,6 +862,7 @@ export interface FileRoutesByFullPath {
   '/api/public/photos/hiline/bytes': typeof ApiPublicPhotosHilineBytesRoute
   '/api/public/photos/hiline/jobs': typeof ApiPublicPhotosHilineJobsRoute
   '/api/public/photos/hiline/source': typeof ApiPublicPhotosHilineSourceRoute
+  '/c/$dealershipId/leads/': typeof AuthenticatedCDealershipIdLeadsIndexRoute
   '/d/$dealershipId/deals/': typeof AuthenticatedDDealershipIdDealsIndexRoute
   '/d/$dealershipId/inventory/': typeof AuthenticatedDDealershipIdInventoryIndexRoute
   '/d/$dealershipId/leads/': typeof AuthenticatedDDealershipIdLeadsIndexRoute
@@ -868,12 +908,15 @@ export interface FileRoutesByTo {
   '/meet/$token/black-friday': typeof MeetTokenBlackFridayRoute
   '/c/$dealershipId/ai-team': typeof AuthenticatedCDealershipIdAiTeamRoute
   '/c/$dealershipId/calendar': typeof AuthenticatedCDealershipIdCalendarRoute
+  '/c/$dealershipId/conversations': typeof AuthenticatedCDealershipIdConversationsRoute
   '/c/$dealershipId/handoffs': typeof AuthenticatedCDealershipIdHandoffsRoute
+  '/c/$dealershipId/internal-chat': typeof AuthenticatedCDealershipIdInternalChatRoute
   '/c/$dealershipId/inventory': typeof AuthenticatedCDealershipIdInventoryRoute
   '/c/$dealershipId/map': typeof AuthenticatedCDealershipIdMapRoute
   '/c/$dealershipId/marketing': typeof AuthenticatedCDealershipIdMarketingRoute
   '/c/$dealershipId/notifications': typeof AuthenticatedCDealershipIdNotificationsRoute
   '/c/$dealershipId/profile': typeof AuthenticatedCDealershipIdProfileRoute
+  '/c/$dealershipId/trade-ins': typeof AuthenticatedCDealershipIdTradeInsRoute
   '/c/$dealershipId/workspace': typeof AuthenticatedCDealershipIdWorkspaceRoute
   '/d/$dealershipId/activity': typeof AuthenticatedDDealershipIdActivityRoute
   '/d/$dealershipId/admin': typeof AuthenticatedDDealershipIdAdminRoute
@@ -917,6 +960,7 @@ export interface FileRoutesByTo {
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
   '/c/$dealershipId': typeof AuthenticatedCDealershipIdIndexRoute
   '/d/$dealershipId': typeof AuthenticatedDDealershipIdIndexRoute
+  '/c/$dealershipId/leads/$customerId': typeof AuthenticatedCDealershipIdLeadsCustomerIdRoute
   '/c/$dealershipId/m/$module': typeof AuthenticatedCDealershipIdMModuleRoute
   '/d/$dealershipId/deals/$dealId': typeof AuthenticatedDDealershipIdDealsDealIdRoute
   '/d/$dealershipId/inventory/$vehicleId': typeof AuthenticatedDDealershipIdInventoryVehicleIdRoute
@@ -929,6 +973,7 @@ export interface FileRoutesByTo {
   '/api/public/photos/hiline/bytes': typeof ApiPublicPhotosHilineBytesRoute
   '/api/public/photos/hiline/jobs': typeof ApiPublicPhotosHilineJobsRoute
   '/api/public/photos/hiline/source': typeof ApiPublicPhotosHilineSourceRoute
+  '/c/$dealershipId/leads': typeof AuthenticatedCDealershipIdLeadsIndexRoute
   '/d/$dealershipId/deals': typeof AuthenticatedDDealershipIdDealsIndexRoute
   '/d/$dealershipId/inventory': typeof AuthenticatedDDealershipIdInventoryIndexRoute
   '/d/$dealershipId/leads': typeof AuthenticatedDDealershipIdLeadsIndexRoute
@@ -978,12 +1023,15 @@ export interface FileRoutesById {
   '/meet_/$token/black-friday': typeof MeetTokenBlackFridayRoute
   '/_authenticated/c/$dealershipId/ai-team': typeof AuthenticatedCDealershipIdAiTeamRoute
   '/_authenticated/c/$dealershipId/calendar': typeof AuthenticatedCDealershipIdCalendarRoute
+  '/_authenticated/c/$dealershipId/conversations': typeof AuthenticatedCDealershipIdConversationsRoute
   '/_authenticated/c/$dealershipId/handoffs': typeof AuthenticatedCDealershipIdHandoffsRoute
+  '/_authenticated/c/$dealershipId/internal-chat': typeof AuthenticatedCDealershipIdInternalChatRoute
   '/_authenticated/c/$dealershipId/inventory': typeof AuthenticatedCDealershipIdInventoryRoute
   '/_authenticated/c/$dealershipId/map': typeof AuthenticatedCDealershipIdMapRoute
   '/_authenticated/c/$dealershipId/marketing': typeof AuthenticatedCDealershipIdMarketingRoute
   '/_authenticated/c/$dealershipId/notifications': typeof AuthenticatedCDealershipIdNotificationsRoute
   '/_authenticated/c/$dealershipId/profile': typeof AuthenticatedCDealershipIdProfileRoute
+  '/_authenticated/c/$dealershipId/trade-ins': typeof AuthenticatedCDealershipIdTradeInsRoute
   '/_authenticated/c/$dealershipId/workspace': typeof AuthenticatedCDealershipIdWorkspaceRoute
   '/_authenticated/d/$dealershipId/activity': typeof AuthenticatedDDealershipIdActivityRoute
   '/_authenticated/d/$dealershipId/admin': typeof AuthenticatedDDealershipIdAdminRoute
@@ -1027,6 +1075,7 @@ export interface FileRoutesById {
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
   '/_authenticated/c/$dealershipId/': typeof AuthenticatedCDealershipIdIndexRoute
   '/_authenticated/d/$dealershipId/': typeof AuthenticatedDDealershipIdIndexRoute
+  '/_authenticated/c/$dealershipId/leads/$customerId': typeof AuthenticatedCDealershipIdLeadsCustomerIdRoute
   '/_authenticated/c/$dealershipId/m/$module': typeof AuthenticatedCDealershipIdMModuleRoute
   '/_authenticated/d/$dealershipId/deals/$dealId': typeof AuthenticatedDDealershipIdDealsDealIdRoute
   '/_authenticated/d/$dealershipId/inventory/$vehicleId': typeof AuthenticatedDDealershipIdInventoryVehicleIdRoute
@@ -1039,6 +1088,7 @@ export interface FileRoutesById {
   '/api/public/photos/hiline/bytes': typeof ApiPublicPhotosHilineBytesRoute
   '/api/public/photos/hiline/jobs': typeof ApiPublicPhotosHilineJobsRoute
   '/api/public/photos/hiline/source': typeof ApiPublicPhotosHilineSourceRoute
+  '/_authenticated/c/$dealershipId/leads/': typeof AuthenticatedCDealershipIdLeadsIndexRoute
   '/_authenticated/d/$dealershipId/deals/': typeof AuthenticatedDDealershipIdDealsIndexRoute
   '/_authenticated/d/$dealershipId/inventory/': typeof AuthenticatedDDealershipIdInventoryIndexRoute
   '/_authenticated/d/$dealershipId/leads/': typeof AuthenticatedDDealershipIdLeadsIndexRoute
@@ -1088,12 +1138,15 @@ export interface FileRouteTypes {
     | '/meet/$token/black-friday'
     | '/c/$dealershipId/ai-team'
     | '/c/$dealershipId/calendar'
+    | '/c/$dealershipId/conversations'
     | '/c/$dealershipId/handoffs'
+    | '/c/$dealershipId/internal-chat'
     | '/c/$dealershipId/inventory'
     | '/c/$dealershipId/map'
     | '/c/$dealershipId/marketing'
     | '/c/$dealershipId/notifications'
     | '/c/$dealershipId/profile'
+    | '/c/$dealershipId/trade-ins'
     | '/c/$dealershipId/workspace'
     | '/d/$dealershipId/activity'
     | '/d/$dealershipId/admin'
@@ -1137,6 +1190,7 @@ export interface FileRouteTypes {
     | '/lovable/email/transactional/preview'
     | '/c/$dealershipId/'
     | '/d/$dealershipId/'
+    | '/c/$dealershipId/leads/$customerId'
     | '/c/$dealershipId/m/$module'
     | '/d/$dealershipId/deals/$dealId'
     | '/d/$dealershipId/inventory/$vehicleId'
@@ -1149,6 +1203,7 @@ export interface FileRouteTypes {
     | '/api/public/photos/hiline/bytes'
     | '/api/public/photos/hiline/jobs'
     | '/api/public/photos/hiline/source'
+    | '/c/$dealershipId/leads/'
     | '/d/$dealershipId/deals/'
     | '/d/$dealershipId/inventory/'
     | '/d/$dealershipId/leads/'
@@ -1194,12 +1249,15 @@ export interface FileRouteTypes {
     | '/meet/$token/black-friday'
     | '/c/$dealershipId/ai-team'
     | '/c/$dealershipId/calendar'
+    | '/c/$dealershipId/conversations'
     | '/c/$dealershipId/handoffs'
+    | '/c/$dealershipId/internal-chat'
     | '/c/$dealershipId/inventory'
     | '/c/$dealershipId/map'
     | '/c/$dealershipId/marketing'
     | '/c/$dealershipId/notifications'
     | '/c/$dealershipId/profile'
+    | '/c/$dealershipId/trade-ins'
     | '/c/$dealershipId/workspace'
     | '/d/$dealershipId/activity'
     | '/d/$dealershipId/admin'
@@ -1243,6 +1301,7 @@ export interface FileRouteTypes {
     | '/lovable/email/transactional/preview'
     | '/c/$dealershipId'
     | '/d/$dealershipId'
+    | '/c/$dealershipId/leads/$customerId'
     | '/c/$dealershipId/m/$module'
     | '/d/$dealershipId/deals/$dealId'
     | '/d/$dealershipId/inventory/$vehicleId'
@@ -1255,6 +1314,7 @@ export interface FileRouteTypes {
     | '/api/public/photos/hiline/bytes'
     | '/api/public/photos/hiline/jobs'
     | '/api/public/photos/hiline/source'
+    | '/c/$dealershipId/leads'
     | '/d/$dealershipId/deals'
     | '/d/$dealershipId/inventory'
     | '/d/$dealershipId/leads'
@@ -1303,12 +1363,15 @@ export interface FileRouteTypes {
     | '/meet_/$token/black-friday'
     | '/_authenticated/c/$dealershipId/ai-team'
     | '/_authenticated/c/$dealershipId/calendar'
+    | '/_authenticated/c/$dealershipId/conversations'
     | '/_authenticated/c/$dealershipId/handoffs'
+    | '/_authenticated/c/$dealershipId/internal-chat'
     | '/_authenticated/c/$dealershipId/inventory'
     | '/_authenticated/c/$dealershipId/map'
     | '/_authenticated/c/$dealershipId/marketing'
     | '/_authenticated/c/$dealershipId/notifications'
     | '/_authenticated/c/$dealershipId/profile'
+    | '/_authenticated/c/$dealershipId/trade-ins'
     | '/_authenticated/c/$dealershipId/workspace'
     | '/_authenticated/d/$dealershipId/activity'
     | '/_authenticated/d/$dealershipId/admin'
@@ -1352,6 +1415,7 @@ export interface FileRouteTypes {
     | '/lovable/email/transactional/preview'
     | '/_authenticated/c/$dealershipId/'
     | '/_authenticated/d/$dealershipId/'
+    | '/_authenticated/c/$dealershipId/leads/$customerId'
     | '/_authenticated/c/$dealershipId/m/$module'
     | '/_authenticated/d/$dealershipId/deals/$dealId'
     | '/_authenticated/d/$dealershipId/inventory/$vehicleId'
@@ -1364,6 +1428,7 @@ export interface FileRouteTypes {
     | '/api/public/photos/hiline/bytes'
     | '/api/public/photos/hiline/jobs'
     | '/api/public/photos/hiline/source'
+    | '/_authenticated/c/$dealershipId/leads/'
     | '/_authenticated/d/$dealershipId/deals/'
     | '/_authenticated/d/$dealershipId/inventory/'
     | '/_authenticated/d/$dealershipId/leads/'
@@ -1717,11 +1782,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedCDealershipIdCalendarRouteImport
       parentRoute: typeof AuthenticatedCDealershipIdRoute
     }
+    '/_authenticated/c/$dealershipId/conversations': {
+      id: '/_authenticated/c/$dealershipId/conversations'
+      path: '/conversations'
+      fullPath: '/c/$dealershipId/conversations'
+      preLoaderRoute: typeof AuthenticatedCDealershipIdConversationsRouteImport
+      parentRoute: typeof AuthenticatedCDealershipIdRoute
+    }
     '/_authenticated/c/$dealershipId/handoffs': {
       id: '/_authenticated/c/$dealershipId/handoffs'
       path: '/handoffs'
       fullPath: '/c/$dealershipId/handoffs'
       preLoaderRoute: typeof AuthenticatedCDealershipIdHandoffsRouteImport
+      parentRoute: typeof AuthenticatedCDealershipIdRoute
+    }
+    '/_authenticated/c/$dealershipId/internal-chat': {
+      id: '/_authenticated/c/$dealershipId/internal-chat'
+      path: '/internal-chat'
+      fullPath: '/c/$dealershipId/internal-chat'
+      preLoaderRoute: typeof AuthenticatedCDealershipIdInternalChatRouteImport
       parentRoute: typeof AuthenticatedCDealershipIdRoute
     }
     '/_authenticated/c/$dealershipId/inventory': {
@@ -1757,6 +1836,13 @@ declare module '@tanstack/react-router' {
       path: '/profile'
       fullPath: '/c/$dealershipId/profile'
       preLoaderRoute: typeof AuthenticatedCDealershipIdProfileRouteImport
+      parentRoute: typeof AuthenticatedCDealershipIdRoute
+    }
+    '/_authenticated/c/$dealershipId/trade-ins': {
+      id: '/_authenticated/c/$dealershipId/trade-ins'
+      path: '/trade-ins'
+      fullPath: '/c/$dealershipId/trade-ins'
+      preLoaderRoute: typeof AuthenticatedCDealershipIdTradeInsRouteImport
       parentRoute: typeof AuthenticatedCDealershipIdRoute
     }
     '/_authenticated/c/$dealershipId/workspace': {
@@ -2053,6 +2139,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LovableEmailTransactionalPreviewRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/c/$dealershipId/leads/': {
+      id: '/_authenticated/c/$dealershipId/leads/'
+      path: '/leads'
+      fullPath: '/c/$dealershipId/leads/'
+      preLoaderRoute: typeof AuthenticatedCDealershipIdLeadsIndexRouteImport
+      parentRoute: typeof AuthenticatedCDealershipIdRoute
+    }
+    '/_authenticated/c/$dealershipId/leads/$customerId': {
+      id: '/_authenticated/c/$dealershipId/leads/$customerId'
+      path: '/leads/$customerId'
+      fullPath: '/c/$dealershipId/leads/$customerId'
+      preLoaderRoute: typeof AuthenticatedCDealershipIdLeadsCustomerIdRouteImport
+      parentRoute: typeof AuthenticatedCDealershipIdRoute
+    }
     '/_authenticated/c/$dealershipId/m/$module': {
       id: '/_authenticated/c/$dealershipId/m/$module'
       path: '/m/$module'
@@ -2171,15 +2271,20 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedCDealershipIdRouteChildren {
   AuthenticatedCDealershipIdAiTeamRoute: typeof AuthenticatedCDealershipIdAiTeamRoute
   AuthenticatedCDealershipIdCalendarRoute: typeof AuthenticatedCDealershipIdCalendarRoute
+  AuthenticatedCDealershipIdConversationsRoute: typeof AuthenticatedCDealershipIdConversationsRoute
   AuthenticatedCDealershipIdHandoffsRoute: typeof AuthenticatedCDealershipIdHandoffsRoute
+  AuthenticatedCDealershipIdInternalChatRoute: typeof AuthenticatedCDealershipIdInternalChatRoute
   AuthenticatedCDealershipIdInventoryRoute: typeof AuthenticatedCDealershipIdInventoryRoute
   AuthenticatedCDealershipIdMapRoute: typeof AuthenticatedCDealershipIdMapRoute
   AuthenticatedCDealershipIdMarketingRoute: typeof AuthenticatedCDealershipIdMarketingRoute
   AuthenticatedCDealershipIdNotificationsRoute: typeof AuthenticatedCDealershipIdNotificationsRoute
   AuthenticatedCDealershipIdProfileRoute: typeof AuthenticatedCDealershipIdProfileRoute
+  AuthenticatedCDealershipIdTradeInsRoute: typeof AuthenticatedCDealershipIdTradeInsRoute
   AuthenticatedCDealershipIdWorkspaceRoute: typeof AuthenticatedCDealershipIdWorkspaceRoute
   AuthenticatedCDealershipIdIndexRoute: typeof AuthenticatedCDealershipIdIndexRoute
+  AuthenticatedCDealershipIdLeadsCustomerIdRoute: typeof AuthenticatedCDealershipIdLeadsCustomerIdRoute
   AuthenticatedCDealershipIdMModuleRoute: typeof AuthenticatedCDealershipIdMModuleRoute
+  AuthenticatedCDealershipIdLeadsIndexRoute: typeof AuthenticatedCDealershipIdLeadsIndexRoute
 }
 
 const AuthenticatedCDealershipIdRouteChildren: AuthenticatedCDealershipIdRouteChildren =
@@ -2188,8 +2293,12 @@ const AuthenticatedCDealershipIdRouteChildren: AuthenticatedCDealershipIdRouteCh
       AuthenticatedCDealershipIdAiTeamRoute,
     AuthenticatedCDealershipIdCalendarRoute:
       AuthenticatedCDealershipIdCalendarRoute,
+    AuthenticatedCDealershipIdConversationsRoute:
+      AuthenticatedCDealershipIdConversationsRoute,
     AuthenticatedCDealershipIdHandoffsRoute:
       AuthenticatedCDealershipIdHandoffsRoute,
+    AuthenticatedCDealershipIdInternalChatRoute:
+      AuthenticatedCDealershipIdInternalChatRoute,
     AuthenticatedCDealershipIdInventoryRoute:
       AuthenticatedCDealershipIdInventoryRoute,
     AuthenticatedCDealershipIdMapRoute: AuthenticatedCDealershipIdMapRoute,
@@ -2199,11 +2308,17 @@ const AuthenticatedCDealershipIdRouteChildren: AuthenticatedCDealershipIdRouteCh
       AuthenticatedCDealershipIdNotificationsRoute,
     AuthenticatedCDealershipIdProfileRoute:
       AuthenticatedCDealershipIdProfileRoute,
+    AuthenticatedCDealershipIdTradeInsRoute:
+      AuthenticatedCDealershipIdTradeInsRoute,
     AuthenticatedCDealershipIdWorkspaceRoute:
       AuthenticatedCDealershipIdWorkspaceRoute,
     AuthenticatedCDealershipIdIndexRoute: AuthenticatedCDealershipIdIndexRoute,
+    AuthenticatedCDealershipIdLeadsCustomerIdRoute:
+      AuthenticatedCDealershipIdLeadsCustomerIdRoute,
     AuthenticatedCDealershipIdMModuleRoute:
       AuthenticatedCDealershipIdMModuleRoute,
+    AuthenticatedCDealershipIdLeadsIndexRoute:
+      AuthenticatedCDealershipIdLeadsIndexRoute,
   }
 
 const AuthenticatedCDealershipIdRouteWithChildren =

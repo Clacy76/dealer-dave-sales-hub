@@ -140,8 +140,8 @@ function WorkspacePicker() {
                       </Button>
                     )}
                     <Button asChild size="sm" variant={staff ? "outline" : "default"}>
-                      <Link to="/c/$dealershipId" params={{ dealershipId: id }}>
-                        <UserRound /> {staff ? "Salesperson view" : "Dashboard"}
+                      <Link to="/c/$dealershipId/leads" params={{ dealershipId: id }}>
+                        <UserRound /> {staff ? "Salesperson view" : "Leads"}
                       </Link>
                     </Button>
                   </div>

@@ -65,7 +65,7 @@ function Dashboard() {
         <div className="flex flex-wrap justify-end gap-2">
           <div role="radiogroup" aria-label="View as" className="dash-style-toggle">
             <button type="button" role="radio" aria-checked>{isDealerOwner(roles) ? "Owner / Manager" : "Manager"}</button>
-            <Link to="/c/$dealershipId" params={{ dealershipId }} role="radio" aria-checked={false}>Salesperson</Link>
+            <Link to="/c/$dealershipId/leads" params={{ dealershipId }} role="radio" aria-checked={false}>Salesperson</Link>
           </div>
         </div>
         <p className="text-xs text-muted-foreground">DealerIQ 2.0 · {dealership?.name}</p>

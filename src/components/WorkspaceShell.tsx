@@ -5,15 +5,16 @@ import { PreferencesMenu } from "@/components/PreferencesMenu";
 import { usePrefs } from "@/lib/i18n";
 import { dealershipQuery, isPlatformAdminQuery } from "@/lib/queries";
 import { BrandLogo, BrandIcon } from "@/components/BrandLogo";
-import { ArrowLeftRight, Camera, BookOpen, LogOut, Menu, X, Gauge, Users, MessagesSquare, Calculator, Car, IdCard, GraduationCap, Printer, Settings, Plug, Landmark, LayoutDashboard, UsersRound, CircleDot, Megaphone, ShieldCheck, BellRing, BadgePercent } from "lucide-react";
+import { ArrowLeftRight, Camera, BookOpen, LogOut, Menu, X, Gauge, Users, MessagesSquare, Calculator, Car, IdCard, GraduationCap, Printer, Settings, Plug, Landmark, LayoutDashboard, UsersRound, CircleDot, Megaphone, ShieldCheck, BellRing, BadgePercent, UserRound } from "lucide-react";
 import { AlertBell } from "@/components/alerts/AlertBell";
 import showroom from "@/assets/showroom-hero-blue.jpg";
 import canvasShowroom from "@/assets/dashboard-showroom-watermark.jpg";
 import { useAuth } from "@/lib/auth";
 import { workspaceKey } from "@/lib/dashboard-navigation";
 import { isSalesNext } from "@/lib/sales/login";
-import { withSalesCrmNav } from "@/lib/sales/navigation";
+import { hasSalesNavigationAccess, withSalesCrmNav } from "@/lib/sales/navigation";
 import { ACADEMY_LAUNCH_URL } from "@/lib/academy/launch";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
 const ICONS: Record<string, typeof Gauge> = { "AI Team": UsersRound, "My Day": Gauge, Overview: LayoutDashboard, Dashboard: LayoutDashboard, Leads: Users, Conversations: MessagesSquare, "Deal Desk": Calculator, "Rates & incentives": BadgePercent, "Trade-Ins": Camera, Deals: Calculator, Inventory: Car, "Inventory & Print": Printer, Print: Printer, "My Card & Profile": IdCard, Academy: GraduationCap, Settings, Team: UsersRound, Integrations: Plug, Lenders: Landmark, Marketing: Megaphone, "HarborShield 360": ShieldCheck, Finance: Landmark, "Alert Routing": BellRing };
 import { supabase } from "@/integrations/supabase/client";
@@ -25,7 +26,7 @@ import { DashboardClock } from '@/components/tower/DashboardClock';
 
 export type NavItem = { to: string; label: string; badge?: string | undefined };
 
-export function WorkspaceShell({ title, subtitle, nav, children }: { title: string; subtitle: string; nav: NavItem[]; children: ReactNode }) {
+export function WorkspaceShell({ title, subtitle, nav, children, salesperson }: { title: string; subtitle: string; nav: NavItem[]; children: ReactNode; salesperson?: { dealershipId: string; canManage: boolean } }) {
   const [open, setOpen] = useState(false);
   const manualsDealer = /^\/[dc]\/([0-9a-f-]{36})/.exec(nav[0]?.to ?? "")?.[1];
   const manualsSearch = manualsDealer ? { d: manualsDealer } : {};
@@ -38,7 +39,8 @@ export function WorkspaceShell({ title, subtitle, nav, children }: { title: stri
     return result.data;
   } });
   const platformAdmin = useQuery({ ...isPlatformAdminQuery(user?.id ?? ""), enabled: !!user });
-  const visibleNav = withSalesCrmNav(nav, salesRole.data, platformAdmin.data === true);
+  const salesCrmAllowed = hasSalesNavigationAccess(salesRole.data) || platformAdmin.data === true;
+  const visibleNav = salesperson ? nav : withSalesCrmNav(nav, salesRole.data, platformAdmin.data === true);
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   async function signOut() {
@@ -104,7 +106,7 @@ export function WorkspaceShell({ title, subtitle, nav, children }: { title: stri
           );
         })}
       </ul>
-      <div className="space-y-1 border-t border-sidebar-border p-3 text-sm">
+      {!salesperson && <div className="space-y-1 border-t border-sidebar-border p-3 text-sm">
         <Button asChild variant="ghost" className="w-full justify-start gap-2"><a href={ACADEMY_LAUNCH_URL} target="_blank" rel="noopener noreferrer"><GraduationCap className="size-4" />DealerIQ Academy</a></Button>
         {dealershipId && nav.some(n => n.label === "Integrations") && <Link to="/d/$dealershipId/onboarding" params={{ dealershipId }} onClick={() => setOpen(false)} className="flex min-h-11 items-center gap-2 rounded-md px-3 py-2 hover:bg-sidebar-accent"><Plug className="size-4" /> Dealer onboarding</Link>}
         <Link to="/manuals" search={manualsSearch} className="flex min-h-11 items-center gap-2 rounded-md px-3 py-2 hover:bg-sidebar-accent">
@@ -116,7 +118,7 @@ export function WorkspaceShell({ title, subtitle, nav, children }: { title: stri
         <Button variant="ghost" onClick={signOut} className="flex w-full justify-start gap-2 rounded-md px-3 py-2 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground">
           <LogOut className="size-4" /> {t("nav.signOut")}
         </Button>
-      </div>
+      </div>}
     </nav>
   );
 
@@ -135,11 +137,26 @@ export function WorkspaceShell({ title, subtitle, nav, children }: { title: stri
         <Link to={home} aria-label="DealerIQ home" className="flex shrink-0 items-center md:hidden" translate="no"><BrandIcon className="h-8" /></Link>
         <Link to={home} aria-label="Dashboard shortcut" className="min-w-0 flex-1 truncate py-3 text-sm font-semibold">{title}</Link>
         <div role="toolbar" aria-label={t("prefs.title")} className="flex shrink-0 items-center gap-0.5">
-          <Button asChild variant="ghost" className="workspace-toolbar-control gap-2 px-2" aria-label="DealerIQ Academy"><a href={ACADEMY_LAUNCH_URL} target="_blank" rel="noopener noreferrer"><GraduationCap className="size-5"/><span className="hidden lg:inline">DealerIQ Academy</span></a></Button>
+          {!salesperson && <Button asChild variant="ghost" className="workspace-toolbar-control gap-2 px-2" aria-label="DealerIQ Academy"><a href={ACADEMY_LAUNCH_URL} target="_blank" rel="noopener noreferrer"><GraduationCap className="size-5"/><span className="hidden lg:inline">DealerIQ Academy</span></a></Button>}
           {dealershipId && !pathname.endsWith("/demo") && <AlertBell dealershipId={dealershipId} />}
           <PreferencesMenu className="workspace-toolbar-control" section="language" />
           <PreferencesMenu className="workspace-toolbar-control" section="colors" />
           <PreferencesMenu className="workspace-toolbar-control" section="mode" />
+          {salesperson && <DropdownMenu>
+            <DropdownMenuTrigger asChild><Button variant="ghost" className="workspace-toolbar-control gap-2 px-2" aria-label="Account and workspace"><UserRound className="size-5" /><span className="hidden lg:inline">Account</span></Button></DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-64">
+              <DropdownMenuLabel>{title}</DropdownMenuLabel>
+              <DropdownMenuItem asChild><Link to="/c/$dealershipId/profile" params={{ dealershipId: salesperson.dealershipId }}><IdCard />My Card &amp; Profile</Link></DropdownMenuItem>
+              {salesperson.canManage && <DropdownMenuItem asChild><Link to="/d/$dealershipId/team" params={{ dealershipId: salesperson.dealershipId }}><UsersRound />Management workspace</Link></DropdownMenuItem>}
+              {salesCrmAllowed && <DropdownMenuItem asChild><Link to="/sales"><Users />Sales CRM</Link></DropdownMenuItem>}
+              <DropdownMenuSeparator />
+              <DropdownMenuItem asChild><a href={ACADEMY_LAUNCH_URL} target="_blank" rel="noopener noreferrer"><GraduationCap />DealerIQ Academy</a></DropdownMenuItem>
+              <DropdownMenuItem asChild><Link to="/manuals" search={manualsSearch}><BookOpen />Tools &amp; Manuals</Link></DropdownMenuItem>
+              <DropdownMenuItem asChild><Link to="/app" search={{ switch: true }}><ArrowLeftRight />{t("nav.switchWorkspace")}</Link></DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onSelect={() => { void signOut(); }}><LogOut />{t("nav.signOut")}</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>}
         </div>
       </header>
       <div className="flex min-w-0">
