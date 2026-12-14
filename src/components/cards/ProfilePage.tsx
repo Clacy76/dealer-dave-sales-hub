@@ -14,6 +14,7 @@ import { useWorkspace } from "@/lib/use-workspace";
 import { avatarProblem, useAvatarUrl } from "@/lib/cards/avatar";
 import { CardQrActions } from "@/components/cards/CardQrActions";
 import { CardLanyardActions } from "@/components/cards/CardLanyardActions";
+import { TeamLanyardSheet } from "@/components/cards/TeamLanyardSheet";
 import { businessCardUrl } from "@/lib/cards/card-url";
 import { prepareTeamCards } from "@/lib/cards/prepare-team-cards";
 import { isDealerManager } from "@/lib/team/roles";
@@ -177,7 +178,8 @@ export function ProfilePage({ dealershipId }: { dealershipId: string }) {
       </div>
       <section id="team-lanyards" className="mt-8 min-w-0 scroll-mt-6">
         <h2 className="mb-4 flex items-center gap-2 font-semibold"><Users className="size-5" />Saved salesperson cards{savedCards.data ? ` (${savedCards.data.length})` : ""}</h2>
-        <p className="mb-4 text-sm text-muted-foreground">Choose Print lanyard beside a team member to select a badge size and print their existing card QR.</p>
+        <p className="mb-4 text-sm text-muted-foreground">Fill one Avery 5390 sheet with up to eight different salespeople, or choose Print lanyard beside a team member for individual badge sizes and copies.</p>
+        {!!savedCards.data?.length && <div className="mb-4"><TeamLanyardSheet key={dealershipId} cards={savedCards.data} dealershipName={dealership?.name ?? ""} /></div>}
         {savedCards.isLoading ? <p role="status" className="text-sm text-muted-foreground">Loading cards…</p>
           : savedCards.isError ? <div role="alert" className="flex flex-wrap items-center gap-3 text-sm"><span>Unable to prepare or load saved cards. {savedCards.error.message}</span><Button variant="outline" size="sm" onClick={() => savedCards.refetch()}>Retry</Button></div>
           : !savedCards.data?.length ? <p className="text-sm text-muted-foreground">No saved salesperson cards for this dealership yet.</p>

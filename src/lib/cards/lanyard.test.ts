@@ -13,6 +13,17 @@ function decode(html: string) {
 }
 
 describe("dealership lanyards", () => {
+  it("fills exactly one Avery sheet with eight different salespeople and their own QR identities", async () => {
+    const cards = Array.from({ length: 8 }, (_, i) => dealershipBadge({ ...card, token: `rep-token-${i}`, display_name: `Rep ${i + 1}` }, "Assigned Dealership"));
+    const html = await badgeHtml(cards, "avery5390", "/logo.png", { copies: 1, startSlot: 1 });
+    expect(html.match(/class="sheet"/g)).toHaveLength(1);
+    expect([...html.matchAll(/data-slot="(\d+)"/g)].map(m => m[1])).toEqual(["1", "2", "3", "4", "5", "6", "7", "8"]);
+    const codes = [...html.matchAll(/class="qr[^\"]*" src="data:image\/png;base64,([^\"]+)"/g)].map(m => {
+      const png = PNG.sync.read(Buffer.from(m[1]!, "base64"));
+      return jsQR(new Uint8ClampedArray(png.data), png.width, png.height)?.data;
+    });
+    expect(codes).toEqual(cards.map(c => c.qrUrl));
+  });
   it("keeps each dealership salesperson's permanent card QR, not an internal Sales QR", async () => {
     const html = await badgeHtml([dealershipBadge(card, "First Dealership")], "badge4x3", "/logo.png");
     expect(decode(html)).toBe("https://newlook.dealeriq.co/card/permanent-token");
