@@ -3,6 +3,7 @@ import { WorkspaceShell, Denied } from "@/components/WorkspaceShell";
 import { useWorkspace } from "@/lib/use-workspace";
 import { AssistantDock } from "@/components/assistant/AssistantDock";
 import { isDealerManager } from "@/lib/team/roles";
+import { salespersonNav } from "@/lib/workspace-access";
 
 export const Route = createFileRoute("/_authenticated/c/$dealershipId")({
   head: () => ({
@@ -26,17 +27,8 @@ function ConsultantLayout() {
     if (platformReason === "mfa") return <Denied message={<>Two-step verification is required to open a dealership workspace as a platform administrator. <Link to="/super-admin" className="underline">Complete two-step verification</Link> and then return here.</>} />;
     return <Denied message="You're not a member of this dealership." />;
   }
-  const base = `/c/${dealershipId}`;
-  const nav = [
-    { to: `${base}/leads`, label: "Leads" },
-    { to: `${base}/conversations`, label: "Conversations" },
-    { to: `${base}/internal-chat`, label: "Internal Chat" },
-    { to: `${base}/calendar`, label: "Calendar" },
-    { to: `${base}/trade-ins`, label: "Trade-Ins" },
-    { to: `${base}/inventory`, label: "Inventory" },
-  ];
   return (
-    <WorkspaceShell title={dealership.name} subtitle="Salesperson workspace" nav={nav} salesperson={{ dealershipId, canManage: isDealerManager(roles) || platformAdmin }}>
+    <WorkspaceShell title={dealership.name} subtitle="Salesperson workspace" nav={salespersonNav(dealershipId)} salesperson={{ dealershipId, canManage: isDealerManager(roles) || platformAdmin }}>
       {!isDealerManager(roles) && !platformAdmin && <p role="status" className="mb-4 text-sm text-muted-foreground">Salesperson view. Your account has no management access at this dealership; Team management is unavailable. Roles at other dealerships do not apply here.</p>}
       <AssistantDock dealershipId={dealershipId} roles={roles}><Outlet /></AssistantDock>
     </WorkspaceShell>

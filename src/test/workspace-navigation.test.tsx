@@ -31,11 +31,20 @@ function expectExactSalespersonNav() {
   expect(links.map(link => [link.textContent, link.getAttribute("href")])).toEqual(expectedSalespersonNav);
 }
 describe("destination workspace navigation", () => {
-  it.each(["owner", "sales_manager", "finance_manager"])("retains management and the destination Team/card paths for %s", role => {
+  it.each(["owner", "sales_manager", "general_manager", "general_sales_manager", "finance_manager"])("retains full management navigation and destination paths for %s", role => {
     state.roles = [role]; mount(Dealer);
     expect(screen.getByText("Management workspace")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Sales Team" })).toHaveAttribute("href", "/d/richardson/team");
+    for (const [label, path] of [["Sales Team", "team"], ["Deal Desk", "deals"], ["Leads", "leads"], ["Inventory", "inventory"], ["Reports", "m/reports"]] as const) {
+      expect(screen.getByRole("link", { name: label })).toHaveAttribute("href", `/d/richardson/${path}`);
+    }
     expect(screen.getByRole("link", { name: "My Card & Profile" })).toHaveAttribute("href", "/d/richardson/profile");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+  it.each(["sales_manager", "general_manager", "general_sales_manager"])("does not downgrade %s on a shared customer page", role => {
+    state.roles = [role]; state.pathname = "/d/richardson/leads"; mount(Dealer);
+    expect(screen.getByText("Management workspace")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Sales Team" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "AI Team" })).toBeInTheDocument();
   });
   it("keeps exactly six salesperson tools and an authorized management return for a dual-role manager", () => {
     state.roles = ["consultant", "sales_manager"]; state.pathname = "/c/richardson/profile"; mount(Consultant);
@@ -54,5 +63,14 @@ describe("destination workspace navigation", () => {
     cleanup(); state.pathname = "/d/richardson/team"; mount(Dealer);
     expect(screen.getByRole("alert")).toHaveTextContent("Management access is not authorized for Richardson");
     expect(screen.queryByText("Destination page")).not.toBeInTheDocument();
+  });
+  it("keeps the exact six-tool salesperson sidebar on legacy shared dealership links", () => {
+    state.roles = ["consultant"]; state.pathname = "/d/richardson/leads"; mount(Dealer);
+    expect(screen.getByText("Salesperson workspace")).toBeInTheDocument();
+    expectExactSalespersonNav();
+    expect(screen.queryByRole("link", { name: "Dashboard" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "AI Team" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Management workspace" })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "My Card & Profile" })).toHaveAttribute("href", "/c/richardson/profile");
   });
 });

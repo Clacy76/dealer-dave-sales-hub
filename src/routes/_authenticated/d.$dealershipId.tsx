@@ -4,7 +4,7 @@ import { AssistantDock } from "@/components/assistant/AssistantDock";
 import { WorkspaceShell, Denied } from "@/components/WorkspaceShell";
 import { useWorkspace } from "@/lib/use-workspace";
 import { DEALERSHIP_MODULES } from "@/lib/modules";
-import { canDeskDeals, canOpenDealerPath, inventoryOnly, isConsultantDealerPath } from "@/lib/workspace-access";
+import { canDeskDeals, canOpenDealerPath, inventoryOnly, isConsultantDealerPath, salespersonNav } from "@/lib/workspace-access";
 
 export const Route = createFileRoute("/_authenticated/d/$dealershipId")({
   head: () => ({
@@ -34,9 +34,8 @@ function DealershipLayout() {
   // Shared customer/inspection pages retain database-enforced tenant and write permissions.
   const consultantPage = isConsultantDealerPath(pathname, base);
   if (dealership && !staff && roles.includes("consultant") && consultantPage) {
-    const c = `/c/${dealershipId}`;
     return (
-      <WorkspaceShell title={dealership.name} subtitle="Salesperson workspace" nav={[{ to: c, label: "Dashboard" }, { to: `${c}/ai-team`, label: "AI Team" }, { to: `/d/${dealershipId}/leads`, label: "Leads" }, { to: `/d/${dealershipId}/trade-ins`, label: "Trade-Ins" }, { to: `/d/${dealershipId}/inspect`, label: "Inspect Vehicle" }, { to: `/d/${dealershipId}/inspect?mode=auction`, label: "Auction Evaluation" }, { to: `/d/${dealershipId}/conversations`, label: "Conversations" }, { to: `${c}/inventory`, label: "Inventory" }, { to: `${c}/marketing`, label: "Marketing" }]}>
+      <WorkspaceShell title={dealership.name} subtitle="Salesperson workspace" nav={salespersonNav(dealershipId)} salesperson={{ dealershipId, canManage: false }}>
         <AssistantDock dealershipId={dealershipId} roles={roles}><Outlet /></AssistantDock>
       </WorkspaceShell>
     );

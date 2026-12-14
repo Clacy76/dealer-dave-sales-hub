@@ -45,6 +45,18 @@ describe("role-specific workspaces", () => {
     for (const role of ["general_manager", "general_sales_manager", "finance_manager"]) expect(canDeskDeals([role])).toBe(true);
     expect(canDeskDeals(["platform_admin"])).toBe(false);
   });
+  it.each(["sales_manager", "general_manager", "general_sales_manager"])("%s retains every named management destination only inside the assigned dealership", role => {
+    for (const suffix of ["", "/team", "/deals", "/leads", "/inventory", "/m/reports"]) {
+      expect(canOpenDealerPath([role], "/d/x" + suffix, "/d/x")).toBe(true);
+      expect(canOpenDealerPath([role], "/d/other" + suffix, "/d/x")).toBe(false);
+    }
+  });
+  it("salesperson role never inherits management destinations", () => {
+    for (const suffix of ["", "/team", "/deals", "/m/reports", "/inventory-manager"]) {
+      expect(canOpenDealerPath(["consultant"], "/d/x" + suffix, "/d/x")).toBe(false);
+    }
+    expect(canOpenDealerPath(["consultant"], "/d/x/leads", "/d/x")).toBe(true);
+  });
   it("a server-verified platform administrator opens every dealership page without a membership", () => {
     for (const suffix of ["", "/leads", "/deals", "/print", "/inventory-manager", "/settings", "/team"]) {
       expect(canOpenDealerPath([], "/d/x" + suffix, "/d/x", true)).toBe(true);

@@ -18,7 +18,7 @@ export function permitsDealAction(authority: DealAuthority, action: DealAction):
   const leadership = has('owner') || has('general_manager') || has('general_sales_manager');
   // Finance Manager carries the same deal-desk authority as Sales Manager.
   const manager = leadership || has('sales_manager') || has('finance_manager');
-  if (action === 'settings') return leadership;
+  if (action === 'settings') return has('owner');
   if (action === 'submit_own' || action === 'read_own_status') return a.ownDeal && a.roles.some(r => ['owner', 'general_manager', 'general_sales_manager', 'sales_manager', 'finance_manager', 'consultant'].includes(r));
   if (action === 'finance') return leadership || has('finance_manager');
   if (action === 'structure') return manager;

@@ -4,6 +4,11 @@ import { parseGoal, viewOptions, viewScope } from "./view-as";
 describe("dashboard view switcher", () => {
   it("owner can preview owner, manager and salesperson", () => expect(viewOptions(["owner"])).toEqual(["owner", "manager", "salesperson"]));
   it("manager can preview manager and salesperson, never owner", () => expect(viewOptions(["sales_manager"])).toEqual(["manager", "salesperson"]));
+  it.each(["general_manager", "general_sales_manager"] as const)("%s keeps store-wide manager scope and a deliberate salesperson preview", role => {
+    expect(viewOptions([role])).toEqual(["owner", "manager", "salesperson"]);
+    expect(viewScope([role], "manager", "me", null)).toMatchObject({ view: "manager", storeWide: true, filterUser: null, canEditGoals: true });
+    expect(viewScope([role], "salesperson", "me", "rep1")).toMatchObject({ view: "salesperson", storeWide: false, filterUser: "rep1", canEditGoals: false });
+  });
   it("salesperson only sees salesperson view, own records", () => {
     expect(viewOptions(["consultant"])).toEqual(["salesperson"]);
     expect(viewScope(["consultant"], "owner", "me", "someone")).toMatchObject({ view: "salesperson", filterUser: "me", canEditGoals: false, canPickPerson: false });

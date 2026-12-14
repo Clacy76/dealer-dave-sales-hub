@@ -4,6 +4,20 @@ import { isDealerManager, isDealerStaff } from "@/lib/team/roles";
 export const canDeskDeals = (roles: readonly string[]) => isDealerManager(roles);
 export const canPrintInventory = (roles: readonly string[]) => isDealerStaff(roles);
 export const inventoryOnly = (roles: readonly string[]) => roles.includes("inventory_staff") && !canDeskDeals(roles) && !roles.includes("consultant");
+
+/** The deliberate salesperson sidebar, shared by /c and legacy shared /d destinations. */
+export const salespersonNav = (dealershipId: string) => {
+  const base = `/c/${dealershipId}`;
+  return [
+    { to: `${base}/leads`, label: "Leads" },
+    { to: `${base}/conversations`, label: "Conversations" },
+    { to: `${base}/internal-chat`, label: "Internal Chat" },
+    { to: `${base}/calendar`, label: "Calendar" },
+    { to: `${base}/trade-ins`, label: "Trade-Ins" },
+    { to: `${base}/inventory`, label: "Inventory" },
+  ];
+};
+
 /** Shared dealer pages that retain the consultant shell; database permissions remain authoritative. */
 export const isConsultantDealerPath = (path: string, base: string) => path.startsWith(`${base}/`) && /^\/(leads|conversations|trade-ins|inspect|internal-chat)(?:\/|$)/.test(path.slice(base.length));
 export function canOpenDealerPath(roles: readonly string[], path: string, base: string, platformAdmin = false) {

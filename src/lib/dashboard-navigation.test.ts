@@ -2,7 +2,10 @@ import { describe, expect, it } from "vitest";
 import { dashboardPath, safeDashboardNext } from "./dashboard-navigation";
 describe("direct dashboard navigation", () => {
   it("salesperson lands directly on Leads", () => expect(dashboardPath([{ dealership_id: "a", role: "consultant" }])).toBe("/c/a/leads"));
-  it("manager lands directly on dealership dashboard", () => expect(dashboardPath([{ dealership_id: "a", role: "sales_manager" }])).toBe("/d/a"));
+  it.each(["sales_manager", "general_manager", "general_sales_manager"] as const)("%s lands directly on the full dealership management dashboard", role => {
+    expect(dashboardPath([{ dealership_id: "a", role }])).toBe("/d/a");
+    expect(dashboardPath([{ dealership_id: "a", role: "consultant" as const }, { dealership_id: "a", role }])).toBe("/d/a");
+  });
   it("inventory manager lands directly in sticker operations", () => expect(dashboardPath([{ dealership_id: "a", role: "inventory_staff" }])).toBe("/d/a/inventory-manager"));
   it("owner with platform administration still lands at their dealership", () => expect(dashboardPath([{ dealership_id: "a", role: "owner" }], null, true)).toBe("/d/a"));
   it("remembers an authorized dealership but rejects stale membership", () => { const m = [{ dealership_id: "a", role: "consultant" as const }, { dealership_id: "b", role: "owner" as const }]; expect(dashboardPath(m, "b")).toBe("/d/b"); expect(dashboardPath(m, "unauthorized")).toBe("/c/a/leads"); });
