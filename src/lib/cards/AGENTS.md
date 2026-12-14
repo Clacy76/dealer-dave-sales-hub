@@ -1,4 +1,5 @@
 # Cards
+- Private social profile URLs live in profiles.ui_prefs.socialLinks via the existing serialized account-settings patcher and self-update RLS; exact provider HTTPS URLs only, no credentials, public card exposure or implied publishing consent. Appearance saves preserve unrelated profile settings.
 - Team lanyard sheets use only the current viewer's dealer-scoped saved cards and photo reads, with up to eight distinct selections, one copy each on the existing Avery geometry; selection is session-only and never changes card status or authorization.
 - ProfilePage is shared by /d/$dealershipId/profile (management) and /c/$dealershipId/profile (deliberate salesperson view); management Team/onboarding/card shortcuts stay in /d with the current dealer id so printing never silently replaces management navigation.
 - Dealership lanyards reuse the Sales badge geometry through cards/lanyard.ts, supplying the permanent /card URL and dealership name; never use /meet or change card activation/access. Photo reads remain viewer-authorized; Sales Team links to the same card list and print controls.

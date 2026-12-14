@@ -40,7 +40,7 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
     setPrefs((cur) => {
       const next = sanitize(typeof p === "function" ? p(cur) : { ...cur, ...p });
       writeLocal(next);
-      if (user) void patchAccountPrefs(user.id, (saved) => ({ ...next, dashboardLayouts: saved["dashboardLayouts"] ?? {} })).catch(() => { /* appearance remains on device */ });
+      if (user) void patchAccountPrefs(user.id, (saved) => ({ ...saved, ...next, dashboardLayouts: saved["dashboardLayouts"] ?? {} })).catch(() => { /* appearance remains on device */ });
       return next;
     });
   }, [user]);
