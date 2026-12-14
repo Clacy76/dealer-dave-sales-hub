@@ -3,20 +3,21 @@
 import QRCode from "qrcode";
 import { AVERY_5390, LANYARD_SIZES, avery5390Layout, salesCardUrl, type LanyardSizeId } from "./card";
 
-export type BadgeData = { token: string; display_name: string; title: string | null; phone: string | null; email: string | null; photo?: string | null };
+export type BadgeData = { token: string; display_name: string; title: string | null; phone: string | null; email: string | null; photo?: string | null; qrUrl?: string; dealershipName?: string };
 export type BadgePrintOptions = { copies?: number; startSlot?: number; alignmentTest?: boolean };
 const h = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
 /** Black-on-white QR with a four-module quiet zone; high error correction survives badge wear. */
-export const badgeQr = (token: string) => QRCode.toDataURL(salesCardUrl(token), { margin: 4, width: 900, errorCorrectionLevel: "Q", color: { dark: "#000000", light: "#ffffff" } });
+export const badgeQrUrl = (url: string) => QRCode.toDataURL(url, { margin: 4, width: 900, errorCorrectionLevel: "Q", color: { dark: "#000000", light: "#ffffff" } });
+export const badgeQr = (token: string) => badgeQrUrl(salesCardUrl(token));
 
 const badgeInner = async (c: BadgeData, showPhoto: boolean) => `
     <header><img class="logo" src="" data-logo alt="DealerIQ"/></header>
     ${c.photo && showPhoto ? `<img class="photo" src="${h(c.photo)}" alt=""/>` : ""}<div class="name">${h(c.display_name)}</div>${c.title ? `<div class="title">${h(c.title)}</div>` : ""}
-    <div class="qrwrap"><img class="qr${c.photo && showPhoto ? " withphoto" : ""}" src="${await badgeQr(c.token)}" alt="QR code"/></div>
-    <div class="cta">Scan to talk to D.A.I.V.E.</div>
+    <div class="qrwrap"><img class="qr${c.photo && showPhoto ? " withphoto" : ""}" src="${await badgeQrUrl(c.qrUrl ?? salesCardUrl(c.token))}" alt="QR code"/></div>
+    <div class="cta">${c.qrUrl ? "Scan to open my digital card" : "Scan to talk to D.A.I.V.E."}</div>
     <div class="contact">${[c.phone, c.email].filter(Boolean).map((x) => h(x!)).join("<br/>")}</div>
-    <footer>dealeriq.co</footer>`;
+    <footer>${h(c.dealershipName || "dealeriq.co")}</footer>`;
 
 const badgeCss = (s: { w: number; h: number; small: boolean; sheet: boolean }) => `
 .badge { width: ${s.w}in; height: ${s.h}in; overflow: hidden; display: flex; flex-direction: column; align-items: center; text-align: center; background: #fff; color: #0b1730; }

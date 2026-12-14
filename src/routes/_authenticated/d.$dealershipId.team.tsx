@@ -9,7 +9,7 @@ import { removeTeamProfile } from "@/lib/team/removal.functions";
 import { removePendingInvitation } from "@/lib/team/remove-invitation";
 import { saveInvitationRole } from "@/lib/team/invitation-role.functions";
 import { pageMeta } from "@/lib/route-meta";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { sendDirectOnboardingCode } from "@/lib/team/direct-onboarding.functions";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -144,6 +144,7 @@ function Team() {
   return (
     <>
       <PageHeader title="Sales Team" description="Who can access this dealership, and in what role." />
+      <div className="mb-4"><Button variant="outline" asChild><Link to="/c/$dealershipId/profile" params={{ dealershipId }} hash="team-lanyards">Create lanyard</Link></Button></div>
       {canInvite && <p className="mb-4 text-sm text-muted-foreground">Sales Consultants work leads; Inventory / Printing handles stock and stickers; Admin runs store operations and manages non-owner staff. Owner retains ownership and owner-only controls. Store permissions never grant platform Super Admin access. Job titles are separate from app permissions.</p>}
 
       {canInvite && <RosterImport key={dealershipId} dealershipId={dealershipId} />}
