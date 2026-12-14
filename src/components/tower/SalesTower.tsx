@@ -11,6 +11,7 @@ import { customerName } from "@/lib/crm/queries";
 import { isManager, type DealershipRole } from "@/lib/modules";
 import { canPrintInventory } from "@/lib/workspace-access";
 import { tally, markGlyph, fmtUnits, weekOfMonth } from "@/lib/tower/tally";
+import { isFeaturedOnSalesBoard } from "@/lib/tower/board-visibility";
 import { Spotlight } from "@/components/crm/Spotlight";
 import { useAssistantName, useOpenAssistant } from "@/components/assistant/AssistantDock";
 import { useOpenDashboardConversation } from '@/components/assistant/DashboardAssistant';
@@ -75,15 +76,15 @@ export function SalesTower({ dealershipId, dealershipName, roles, me, scope }: {
   const soldName = new Map((d?.sold ?? []).map((c) => [c.id, customerName(c)]));
   const nameOf = new Map((team.data ?? []).map((m) => [m.user_id, (m.profile?.full_name || m.profile?.email || "Team member").split(" ")[0]!]));
   const people = manager
-    ? [...new Map((team.data ?? []).filter((m) => m.active && (t.byPerson.has(m.user_id) || isManagerOrConsultant([m.role]))).map((m) => [m.user_id, { id: m.user_id, name: nameOf.get(m.user_id)! }])).values()]
-    : [{ id: who, name: who === me ? "Me" : (nameOf.get(who) ?? "Salesperson") }];
+    ? [...new Map((team.data ?? []).filter((m) => m.active && isFeaturedOnSalesBoard(m.user_id) && (t.byPerson.has(m.user_id) || isManagerOrConsultant([m.role]))).map((m) => [m.user_id, { id: m.user_id, name: nameOf.get(m.user_id)! }])).values()]
+    : isFeaturedOnSalesBoard(who) ? [{ id: who, name: who === me ? "Me" : (nameOf.get(who) ?? "Salesperson") }] : [];
   const isCurrent = period.y === now.getFullYear() && period.m === now.getMonth();
   const thisWeek = isCurrent ? weekOfMonth(now) : -1;
   const dueTasks = d?.tasks.filter((x) => x.due_at <= new Date(new Date().setHours(23, 59, 59, 999)).toISOString());
   const delivered = manager ? t.store : (t.byPerson.get(who)?.total ?? 0);
   const goalOf = (uid: string | null) => d?.goals.find((g) => (g.user_id ?? null) === uid)?.units ?? null;
   const headGoal = manager ? goalOf(null) : goalOf(who);
-  const goalPeople = (team.data ?? []).filter((m) => m.active && isManagerOrConsultant([m.role])).filter((m, i, a) => a.findIndex((x) => x.user_id === m.user_id) === i);
+  const goalPeople = (team.data ?? []).filter((m) => m.active && isFeaturedOnSalesBoard(m.user_id) && isManagerOrConsultant([m.role])).filter((m, i, a) => a.findIndex((x) => x.user_id === m.user_id) === i);
   async function saveGoals() {
     const entries = [["store", null] as const, ...goalPeople.map((m) => [m.user_id, m.user_id] as const)];
     const changes: { uid: string | null; v: number | null }[] = [];

@@ -1,0 +1,2 @@
+# Sales Tower rules
+- Apply `isFeaturedOnSalesBoard` to featured rows, individual goals and salesperson-preview choices in every shell; it uses verified setup-account IDs, never names or blanket role exclusions, and must not affect authorization, shared team/card queries or store tallies.
