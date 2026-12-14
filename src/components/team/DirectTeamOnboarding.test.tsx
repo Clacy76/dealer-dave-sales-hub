@@ -5,6 +5,7 @@ const m = vi.hoisted(() => ({ inPerson: vi.fn(), email: vi.fn(), rpc: vi.fn(), w
 vi.mock("@tanstack/react-start", () => ({ useServerFn: (fn: unknown) => fn }));
 vi.mock("@tanstack/react-router", () => ({ Link: ({ children }: { children: React.ReactNode }) => <span>{children}</span> }));
 vi.mock("@/lib/team/direct-onboarding.functions", () => ({ createTeamAccountInPerson: m.inPerson, directOnboardTeamMember: m.email }));
+vi.mock("@/lib/team/recovery-email.functions", () => ({ setTeamRecoveryEmail: vi.fn() }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { rpc: m.rpc } }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: m.warning } }));
 import { DirectTeamOnboarding } from "./DirectTeamOnboarding";

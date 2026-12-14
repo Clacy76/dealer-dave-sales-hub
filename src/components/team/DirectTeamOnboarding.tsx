@@ -13,6 +13,8 @@ import { ROLE_LABELS, type DealershipRole } from "@/lib/modules";
 import { assignableTeamRoles } from "@/lib/team/access";
 import { directOnboardingSchema, inPersonAccountSchema } from "@/lib/team/direct-onboarding";
 import { createTeamAccountInPerson, directOnboardTeamMember } from "@/lib/team/direct-onboarding.functions";
+import { setTeamRecoveryEmail } from "@/lib/team/recovery-email.functions";
+import { recoveryEmailSchema } from "@/lib/auth/password-reset";
 
 export function DirectTeamOnboarding({ dealershipId, roles, onComplete, initialEmail = "", initialRole = "consultant" }: {
   dealershipId: string;
@@ -23,6 +25,19 @@ export function DirectTeamOnboarding({ dealershipId, roles, onComplete, initialE
 }) {
   const onboard = useServerFn(directOnboardTeamMember);
   const createInPerson = useServerFn(createTeamAccountInPerson);
+  const saveRecovery = useServerFn(setTeamRecoveryEmail);
+  const [recoveryEmail, setRecoveryEmail] = useState("");
+  async function applyRecovery(workEmail: string) {
+    if (!recoveryEmail.trim()) return "";
+    try {
+      await saveRecovery({ data: { dealershipId, workEmail, recoveryEmail } });
+      return ` Recovery email saved: Forgot password will also send the reset link to ${recoveryEmail.trim().toLowerCase()}.`;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Recovery email was not saved.";
+      toast.warning(message);
+      return ` Recovery email was not saved: ${message}`;
+    }
+  }
   const qc = useQueryClient();
   async function prepareCards() {
     const { error } = await supabase.rpc("prepare_dealership_profile_cards", { _dealer: dealershipId });
@@ -48,6 +63,10 @@ export function DirectTeamOnboarding({ dealershipId, roles, onComplete, initialE
     event.preventDefault();
     setResult("");
     setErrorMessage("");
+    if (recoveryEmail.trim()) {
+      const r = recoveryEmailSchema.safeParse(recoveryEmail);
+      if (!r.success || r.data === email.trim().toLowerCase()) { const message = r.success ? "Use a personal email that's different from the work email." : r.error.issues[0]?.message ?? "Enter a valid recovery email"; setErrorMessage(message); toast.error(message); return; }
+    }
     if (inPerson) {
       const p = inPersonAccountSchema.safeParse({ dealershipId, fullName, email, role, identityVerified: verified, password });
       if (!p.success) { const message = p.error.issues[0]?.message ?? "Check the account details."; setErrorMessage(message); toast.error(message); return; }
@@ -55,11 +74,12 @@ export function DirectTeamOnboarding({ dealershipId, roles, onComplete, initialE
       try {
         const saved = await createInPerson({ data: p.data });
         const cardMessage = await prepareCards();
+        const recoveryMessage = await applyRecovery(p.data.email);
         setResult((saved.status === "attached"
           ? `${p.data.fullName} has ${ROLE_LABELS[p.data.role]} access. This is an existing account: the password entered here was not applied. They must use their existing password, choose “Use an email code” on the sign-in page, or use “Forgot password” to set a password.`
-          : `${p.data.fullName}'s account is ready as ${ROLE_LABELS[p.data.role]}. They can sign in now with ${p.data.email} and the password you set — no email needed.`) + cardMessage);
+          : `${p.data.fullName}'s account is ready as ${ROLE_LABELS[p.data.role]}. They can sign in now with ${p.data.email} and the password you set — no email needed.`) + cardMessage + recoveryMessage);
         toast.success("Account ready to sign in.");
-        setFullName(""); setEmail(""); setPassword(""); setRole("consultant"); setVerified(false);
+        setFullName(""); setEmail(""); setPassword(""); setRecoveryEmail(""); setRole("consultant"); setVerified(false);
         onComplete();
       } catch (error) {
         const message = error instanceof Error ? error.message : "The account could not be set up.";
@@ -78,10 +98,11 @@ export function DirectTeamOnboarding({ dealershipId, roles, onComplete, initialE
         : saved.status === "code_sent"
           ? `A six-digit sign-in code was emailed to ${parsed.data.email}. ${parsed.data.fullName} gets access after entering it on the sign-in page.`
           : `Setup is saved, but the email code was not sent. Use Resend email code under Invitations. No access has been granted yet.`;
-      setResult(message + (saved.status === "attached" || saved.status === "already_attached" ? await prepareCards() : " Their QR card is prepared automatically when verified dealership access starts."));
+      const attachedNow = saved.status === "attached" || saved.status === "already_attached";
+      setResult(message + (attachedNow ? await prepareCards() + await applyRecovery(parsed.data.email) : " Their QR card is prepared automatically when verified dealership access starts." + (recoveryEmail.trim() ? " Save the recovery email again after they verify." : "")));
       if (saved.status === "code_pending") toast.warning("Setup saved. The email code still needs to be sent.");
       else toast.success(saved.status === "attached" || saved.status === "already_attached" ? "Existing account has Sales Team access." : "Email code sent. Access activates after verification.");
-      setFullName(""); setEmail(""); setRole("consultant"); setVerified(false);
+      setFullName(""); setEmail(""); setRecoveryEmail(""); setRole("consultant"); setVerified(false);
       onComplete();
     } catch (error) {
       const message = error instanceof Error ? error.message : "Direct onboarding could not finish.";
@@ -107,6 +128,7 @@ export function DirectTeamOnboarding({ dealershipId, roles, onComplete, initialE
           <div className="space-y-1.5"><Label htmlFor="direct-email">Work email</Label><Input id="direct-email" required maxLength={254} type="email" autoComplete="email" value={email} onChange={event => setEmail(event.target.value)} /></div>
           <div className="space-y-1.5"><Label htmlFor="direct-role">Role</Label><select id="direct-role" className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm" value={role} onChange={event => setRole(event.target.value as DealershipRole)}>{options.map(option => <option key={option} value={option}>{ROLE_LABELS[option]}</option>)}</select></div>
         </div>
+        <div className="max-w-sm space-y-1.5"><Label htmlFor="direct-recovery-email">Recovery email (optional)</Label><Input id="direct-recovery-email" type="email" maxLength={254} autoComplete="off" placeholder="Personal email, like Gmail" value={recoveryEmail} onChange={event => setRecoveryEmail(event.target.value)} /><p className="text-xs text-muted-foreground">Forgot password sends the reset link here as well as to the work email, so a work email filter can't block it. Already on the team? Enter their work email and this, then submit to save it.</p></div>
         <div className="flex flex-wrap gap-4 text-sm">
           <label className="flex items-center gap-2"><input type="radio" name="direct-mode" checked={inPerson} onChange={() => setInPerson(true)} />They're with me — set a password now</label>
           <label className="flex items-center gap-2"><input type="radio" name="direct-mode" checked={!inPerson} onChange={() => setInPerson(false)} />Email them a code</label>

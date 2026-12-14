@@ -1,3 +1,5 @@
+import { useServerFn } from "@tanstack/react-start";
+import { requestPasswordReset } from "@/lib/auth/password-reset.functions";
 import { InstallAppButton } from "@/components/pwa/InstallAppButton";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
@@ -38,6 +40,7 @@ export const Route = createFileRoute("/auth")({
 const safeNext = (n?: string) => safeDashboardNext(n) ?? "/app";
 
 export function AuthPage() {
+  const sendReset = useServerFn(requestPasswordReset);
   const { next, email: invitedEmail, mode: initialMode } = Route.useSearch();
   const salesLogin = isSalesNext(next);
   const { user } = useAuth();
@@ -135,7 +138,8 @@ export function AuthPage() {
     const input = document.getElementById("email") as HTMLInputElement | null;
     const email = input?.value.trim() ?? "";
     if (!email) { toast.error("Enter your email first."); return; }
-    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: resetRedirect(window.location.origin, next) });
+    let error: Error | null = null;
+    try { await sendReset({ data: { email, origin: window.location.origin, next } }); } catch (e) { error = e instanceof Error ? e : new Error("Reset could not be requested."); }
     if (error) toast.error(error.message);
     else toast.success("If that account exists, a reset link is on its way.");
   }

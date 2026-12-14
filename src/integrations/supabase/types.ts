@@ -5575,6 +5575,28 @@ export type Database = {
           },
         ]
       }
+      staff_recovery_emails: {
+        Row: {
+          recovery_email: string
+          set_by: string | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          recovery_email: string
+          set_by?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          recovery_email?: string
+          set_by?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       staff_thread_members: {
         Row: {
           last_read_seq: number
@@ -7443,6 +7465,10 @@ export type Database = {
       }
       set_dave_budget: {
         Args: { _cap: number; _dealership: string; _warn_pct: number }
+        Returns: undefined
+      }
+      set_team_recovery_email: {
+        Args: { _dealership_id: string; _email: string; _user_id: string }
         Returns: undefined
       }
       set_trade_in_intake: {
