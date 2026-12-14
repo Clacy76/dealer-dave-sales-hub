@@ -3,7 +3,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { PreferencesMenu } from "@/components/PreferencesMenu";
 import { usePrefs } from "@/lib/i18n";
-import { dealershipQuery } from "@/lib/queries";
+import { dealershipQuery, isPlatformAdminQuery } from "@/lib/queries";
 import { BrandLogo, BrandIcon } from "@/components/BrandLogo";
 import { ArrowLeftRight, Camera, BookOpen, LogOut, Menu, X, Gauge, Users, MessagesSquare, Calculator, Car, IdCard, GraduationCap, Printer, Settings, Plug, Landmark, LayoutDashboard, UsersRound, CircleDot, Megaphone, ShieldCheck, BellRing, BadgePercent } from "lucide-react";
 import { AlertBell } from "@/components/alerts/AlertBell";
@@ -12,6 +12,7 @@ import canvasShowroom from "@/assets/dashboard-showroom-watermark.jpg";
 import { useAuth } from "@/lib/auth";
 import { workspaceKey } from "@/lib/dashboard-navigation";
 import { isSalesNext } from "@/lib/sales/login";
+import { withSalesCrmNav } from "@/lib/sales/navigation";
 import { ACADEMY_LAUNCH_URL } from "@/lib/academy/launch";
 
 const ICONS: Record<string, typeof Gauge> = { "AI Team": UsersRound, "My Day": Gauge, Overview: LayoutDashboard, Dashboard: LayoutDashboard, Leads: Users, Conversations: MessagesSquare, "Deal Desk": Calculator, "Rates & incentives": BadgePercent, "Trade-Ins": Camera, Deals: Calculator, Inventory: Car, "Inventory & Print": Printer, Print: Printer, "My Card & Profile": IdCard, Academy: GraduationCap, Settings, Team: UsersRound, Integrations: Plug, Lenders: Landmark, Marketing: Megaphone, "HarborShield 360": ShieldCheck, Finance: Landmark, "Alert Routing": BellRing };
@@ -30,6 +31,14 @@ export function WorkspaceShell({ title, subtitle, nav, children }: { title: stri
   const manualsSearch = manualsDealer ? { d: manualsDealer } : {};
   const { pathname, searchStr } = useLocation();
   const { user } = useAuth();
+  const salesRole = useQuery({ queryKey: ["sales-navigation-role", user?.id], enabled: !!user, staleTime: 60_000, queryFn: async () => {
+    if (!user) return null;
+    const result = await supabase.rpc("diq_sales_role", { _uid: user.id });
+    if (result.error) throw result.error;
+    return result.data;
+  } });
+  const platformAdmin = useQuery({ ...isPlatformAdminQuery(user?.id ?? ""), enabled: !!user });
+  const visibleNav = withSalesCrmNav(nav, salesRole.data, platformAdmin.data === true);
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   async function signOut() {
@@ -67,11 +76,11 @@ export function WorkspaceShell({ title, subtitle, nav, children }: { title: stri
         </div>
       </div>
       <ul className="flex-1 space-y-0.5 overflow-y-auto p-3">
-        {nav.map((n) => {
+        {visibleNav.map((n) => {
           const [to, qs] = n.to.split("?") as [string, string | undefined];
           const navSearch = qs ? Object.fromEntries(new URLSearchParams(qs)) : undefined;
           const here = new URLSearchParams(searchStr);
-          const qsMatch = qs ? [...new URLSearchParams(qs)].every(([k, v]) => here.get(k) === v) : !nav.some((o) => o.to.startsWith(to + "?") && [...new URLSearchParams(o.to.split("?")[1])].every(([k, v]) => here.get(k) === v));
+          const qsMatch = qs ? [...new URLSearchParams(qs)].every(([k, v]) => here.get(k) === v) : !visibleNav.some((o) => o.to.startsWith(to + "?") && [...new URLSearchParams(o.to.split("?")[1])].every(([k, v]) => here.get(k) === v));
           const active = qsMatch && (pathname === to || (to !== home && to.split("/").length > 3 && pathname.startsWith(to + "/")));
           return (
             <li key={n.to}>
@@ -88,7 +97,7 @@ export function WorkspaceShell({ title, subtitle, nav, children }: { title: stri
                   active && "bg-sidebar-primary font-semibold text-sidebar-primary-foreground",
                 )}
               >
-                <span className="flex items-center gap-3">{(() => { const I = ICONS[n.label] ?? CircleDot; return <I className={cn("size-4", !active && "opacity-70")} />; })()}{navT(n.label)}</span>
+                <span className="flex items-center gap-3">{(() => { const I = n.label === "Sales CRM" ? Users : ICONS[n.label] ?? CircleDot; return <I className={cn("size-4", !active && "opacity-70")} />; })()}{navT(n.label)}</span>
                 {n.badge && <span className="text-[10px] uppercase tracking-wide opacity-60">{n.badge}</span>}
               </Link>
             </li>

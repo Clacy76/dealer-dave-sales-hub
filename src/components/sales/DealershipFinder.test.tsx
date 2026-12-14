@@ -1,12 +1,17 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render as rtlRender, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { DealershipFinder } from "./DealershipFinder";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { DirectoryResult } from "@/lib/sales/directory";
 
 const mocks = vi.hoisted(() => ({ search: vi.fn(), open: vi.fn(), navigate: vi.fn() }));
 vi.mock("@tanstack/react-start", () => ({ useServerFn: (fn: unknown) => fn }));
 vi.mock("@tanstack/react-router", () => ({ useNavigate: () => mocks.navigate }));
 vi.mock("@/lib/sales/directory.functions", () => ({ searchSalesDealerships: mocks.search, openSalesDirectoryLead: mocks.open }));
+
+function render(element: React.ReactNode, client = new QueryClient({ defaultOptions: { queries: { retry: false } } })) {
+  return rtlRender(<QueryClientProvider client={client}>{element}</QueryClientProvider>);
+}
 
 const result: DirectoryResult = {
   placeId: "real-place-id",
@@ -26,7 +31,7 @@ describe("DealershipFinder", () => {
     let resolveOpen: ((value: { ok: true; prospectId: string; alreadyExists: boolean }) => void) | undefined;
     mocks.search.mockResolvedValue({ ok: true, results: [result], attribution: "Business data: Google Maps" });
     mocks.open.mockReturnValue(new Promise((resolve) => { resolveOpen = resolve; }));
-    render(<DealershipFinder />);
+    render(<DealershipFinder userId="rep-1" role="rep" />);
     fireEvent.change(screen.getByLabelText("Name or keyword"), { target: { value: "Autos" } });
     fireEvent.change(screen.getByLabelText(/City\/state or ZIP/), { target: { value: "Plano, TX" } });
     fireEvent.change(screen.getByLabelText("Dealership search"), { target: { value: "independent" } });
@@ -44,7 +49,7 @@ describe("DealershipFinder", () => {
 
   it("labels an existing visible match Open Lead", async () => {
     mocks.search.mockResolvedValue({ ok: true, results: [{ ...result, existingProspectId: "lead-1" }] });
-    render(<DealershipFinder />);
+    render(<DealershipFinder userId="rep-1" role="rep" />);
     fireEvent.change(screen.getByLabelText(/City\/state or ZIP/), { target: { value: "75074" } });
     fireEvent.click(screen.getByRole("button", { name: "Find Dealerships" }));
     expect(await screen.findByText("Already in your leads")).toBeInTheDocument();
@@ -54,21 +59,41 @@ describe("DealershipFinder", () => {
 
   it("shows empty and unauthorized/error states without fabricating results", async () => {
     mocks.search.mockResolvedValueOnce({ ok: true, results: [] });
-    const { unmount } = render(<DealershipFinder />);
+    const { unmount } = render(<DealershipFinder userId="rep-1" role="rep" />);
     fireEvent.change(screen.getByLabelText(/City\/state or ZIP/), { target: { value: "Plano, TX" } });
     fireEvent.click(screen.getByRole("button", { name: "Find Dealerships" }));
     expect(await screen.findByText("No dealerships found")).toBeInTheDocument();
     unmount();
     mocks.search.mockResolvedValueOnce({ ok: false, error: "DealerIQ Sales access is required." });
-    render(<DealershipFinder />);
+    render(<DealershipFinder userId="rep-1" role="rep" />);
     fireEvent.change(screen.getByLabelText(/City\/state or ZIP/), { target: { value: "Plano, TX" } });
     fireEvent.click(screen.getByRole("button", { name: "Find Dealerships" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("DealerIQ Sales access is required.");
     expect(screen.queryByText("Autos of Plano")).not.toBeInTheDocument();
   });
 
+  it("retains the pulled list and search fields on return without another lookup", async () => {
+    const client = new QueryClient();
+    mocks.search.mockResolvedValue({ ok: true, results: [result] });
+    mocks.open.mockResolvedValue({ ok: true, prospectId: "lead-1", alreadyExists: false });
+    const first = render(<DealershipFinder userId="rep-1" role="rep" />, client);
+    fireEvent.change(screen.getByLabelText("Name or keyword"), { target: { value: "Autos" } });
+    fireEvent.change(screen.getByLabelText(/City\/state or ZIP/), { target: { value: "Plano, TX" } });
+    fireEvent.click(screen.getByRole("button", { name: "Find Dealerships" }));
+    await screen.findByText("Autos of Plano");
+    fireEvent.click(screen.getByRole("button", { name: "Add & Open Lead" }));
+    await waitFor(() => expect(mocks.navigate).toHaveBeenCalledTimes(1));
+    first.unmount();
+    render(<DealershipFinder userId="rep-1" role="rep" />, client);
+    expect(await screen.findByText("Autos of Plano")).toBeInTheDocument();
+    expect(screen.getByLabelText("Name or keyword")).toHaveValue("Autos");
+    expect(screen.getByLabelText(/City\/state or ZIP/)).toHaveValue("Plano, TX");
+    expect(screen.getByRole("button", { name: "Open Lead" })).toBeInTheDocument();
+    expect(mocks.search).toHaveBeenCalledTimes(1);
+  });
+
   it("requires a location before spending a directory lookup", () => {
-    render(<DealershipFinder />);
+    render(<DealershipFinder userId="rep-1" role="rep" />);
     fireEvent.click(screen.getByRole("button", { name: "Find Dealerships" }));
     expect(mocks.search).not.toHaveBeenCalled();
   });

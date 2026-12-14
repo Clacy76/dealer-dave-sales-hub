@@ -16,10 +16,13 @@ import { staffName, type SalesCtx } from "./SalesShell";
 import { F, selectCls } from "./ProspectList";
 import { AppointmentDialog, setApptStatus, type Appt } from "./AppointmentDialog";
 import { assignmentPatch } from "@/lib/sales/card-assignment";
+import { useSalesListSession } from "@/lib/sales/list-session";
 
 const toLocalInput = (iso: string | null) => { if (!iso) return ""; const d = new Date(iso); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
 
 export function ProspectDetail({ ctx, id }: { ctx: SalesCtx; id: string }) {
+  const list = useSalesListSession(ctx.userId, ctx.role);
+  const back = <Link to="/sales" search={{ view: list.state.view, q: list.state.q, stage: list.state.stage, rep: list.state.rep }} className="mb-4 inline-flex min-h-11 items-center text-sm font-semibold text-primary underline">{list.state.view === "find" && list.state.results ? "Back to pulled list" : "Back to leads"}</Link>;
   const location = useLocation();
   const qc = useQueryClient();
   const refresh = () => qc.invalidateQueries({ predicate: (q) => String(q.queryKey[0]).startsWith("diq-sales") });
@@ -38,7 +41,7 @@ export function ProspectDetail({ ctx, id }: { ctx: SalesCtx; id: string }) {
   }, [p.data, focusCallLog]);
 
   if (p.isPending) return <p role="status">Loading…</p>;
-  if (!p.data) return <div><p className="mb-3">This prospect doesn't exist or isn't assigned to you.</p><Link to="/sales" className="text-primary underline">Back to prospects</Link></div>;
+  if (!p.data) return <div><p className="mb-3">This prospect doesn't exist or isn't assigned to you.</p>{back}</div>;
   const pr = p.data;
 
   const saveInfo = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -62,6 +65,7 @@ export function ProspectDetail({ ctx, id }: { ctx: SalesCtx; id: string }) {
   };
 
   return <>
+    {back}
     <PageHeader eyebrow={pr.group_name ?? "Dealership prospect"} title={pr.store_name} description={[pr.city, pr.state].filter(Boolean).join(", ") || undefined}
       action={pr.phone ? <Button asChild size="lg"><a href={telHref(pr.phone)}><Phone className="mr-1 h-5 w-5" />Call {pr.phone}</a></Button> : undefined} />
     {(pr.address_line || pr.website || pr.source_provider) && <section className="mb-6 flex flex-wrap items-center gap-x-5 gap-y-2 rounded-lg border bg-card p-4 text-sm">

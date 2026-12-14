@@ -9,15 +9,17 @@ import { openSalesDirectoryLead, searchSalesDealerships } from "@/lib/sales/dire
 import type { DealershipSearchKind, DirectoryResult } from "@/lib/sales/directory";
 import { telHref } from "@/lib/sales/sales";
 import { selectCls } from "./ProspectList";
+import { useSalesListSession } from "@/lib/sales/list-session";
 
-export function DealershipFinder() {
+export function DealershipFinder({ userId, role }: { userId: string; role: string }) {
   const search = useServerFn(searchSalesDealerships);
   const openLead = useServerFn(openSalesDirectoryLead);
   const navigate = useNavigate();
-  const [keyword, setKeyword] = useState("");
-  const [location, setLocation] = useState("");
-  const [kind, setKind] = useState<DealershipSearchKind>("all");
-  const [results, setResults] = useState<DirectoryResult[] | null>(null);
+  const session = useSalesListSession(userId, role);
+  const { keyword, location, kind, results } = session.state;
+  const setKeyword = (keyword: string) => session.set({ keyword });
+  const setLocation = (location: string) => session.set({ location });
+  const setKind = (kind: DealershipSearchKind) => session.set({ kind });
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [opening, setOpening] = useState<string | null>(null);
@@ -25,10 +27,10 @@ export function DealershipFinder() {
   const runSearch = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!location.trim()) { setError("Enter a city and state or a ZIP code."); return; }
-    setLoading(true); setError(null); setResults(null);
+    setLoading(true); setError(null);
     try {
       const response = await search({ data: { keyword, location, kind } });
-      if (response.ok) setResults(response.results);
+      if (response.ok) session.set({ results: response.results, view: "find" });
       else setError(response.error);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Dealership search failed. Try again.");
@@ -49,6 +51,7 @@ export function DealershipFinder() {
         website: result.website,
       } });
       if (!response.ok) { setError(response.error); return; }
+      session.set({ view: "find", results: results?.map((item) => item.placeId === result.placeId ? { ...item, existingProspectId: response.prospectId } : item) ?? null });
       await navigate({ to: "/sales/prospects/$prospectId", params: { prospectId: response.prospectId } });
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "The lead could not be opened. Try again.");

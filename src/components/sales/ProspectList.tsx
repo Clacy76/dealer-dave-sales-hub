@@ -12,14 +12,23 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { STAGES, stageLabel, followUpBucket, fmtInTz, telHref } from "@/lib/sales/sales";
 import { staffName, type SalesCtx } from "./SalesShell";
 import { DealershipFinder } from "./DealershipFinder";
+import { useSalesListSession, type SalesListSearch } from "@/lib/sales/list-session";
 
 export const selectCls = "h-9 rounded-md border border-input bg-background px-2 text-sm text-foreground";
 
-export function ProspectList({ ctx }: { ctx: SalesCtx }) {
+export function ProspectList({ ctx, listSearch = {}, onSearchChange }: { ctx: SalesCtx; listSearch?: SalesListSearch; onSearchChange?: (search: SalesListSearch) => void }) {
   const qc = useQueryClient();
   const navigate = useNavigate();
-  const [view, setView] = useState<"leads" | "find">("leads");
-  const [q, setQ] = useState(""); const [stage, setStage] = useState(""); const [rep, setRep] = useState(""); const [adding, setAdding] = useState(false);
+  const session = useSalesListSession(ctx.userId, ctx.role);
+  const view = listSearch.view === "find" || listSearch.view === "leads" ? listSearch.view : session.state.view;
+  const q = listSearch.q ?? session.state.q; const stage = listSearch.stage ?? session.state.stage; const rep = listSearch.rep ?? session.state.rep;
+  const change = (patch: Partial<Pick<typeof session.state, "view" | "q" | "stage" | "rep">>) => {
+    const next = { view, q, stage, rep, ...patch };
+    session.set(next); onSearchChange?.(next);
+  };
+  const setView = (view: "leads" | "find") => change({ view });
+  const setQ = (q: string) => change({ q }); const setStage = (stage: string) => change({ stage }); const setRep = (rep: string) => change({ rep });
+  const [adding, setAdding] = useState(false);
   const prospects = useQuery({ queryKey: ["diq-sales-prospects"], queryFn: async () => {
     const r = await supabase.from("diq_sales_prospects").select("*").order("next_follow_up_at", { ascending: true, nullsFirst: false }).limit(1000);
     if (r.error) throw r.error; return r.data; } });
@@ -48,7 +57,7 @@ export function ProspectList({ ctx }: { ctx: SalesCtx }) {
 
     {view === "find" ? <>
       <PageHeader eyebrow="New business directory" title="Find Dealerships" description="Find a real rooftop, add it to your leads, and start calling." action={<Button variant="outline" onClick={() => setAdding(true)}><Plus className="mr-1 h-4 w-4" />Add manually</Button>} />
-      <DealershipFinder />
+      <DealershipFinder userId={ctx.userId} role={ctx.role} />
     </> : <>
       <PageHeader eyebrow="Internal" title={leadLabel} description={ctx.role === "manager" ? "All team prospects. Assign reps from each prospect." : "Your prospects and follow-ups."}
         action={<Button onClick={() => setAdding(true)}><Plus className="mr-1 h-4 w-4" />Add Dealership</Button>} />
