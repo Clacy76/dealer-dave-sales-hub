@@ -21,6 +21,7 @@ import keyring from "@/assets/tower/keyring.webp";
 import markers from "@/assets/tower/markers.webp";
 import { MeetingControls } from '@/components/team/MeetingControls';
 import { GamePlan } from '@/components/team/GamePlan';
+import { SalespersonProfile } from './SalespersonProfile';
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const TAGS = ["tag-blue", "tag-red", "tag-green", "tag-gold"];
@@ -35,6 +36,7 @@ export function SalesTower({ dealershipId, dealershipName, roles, me, scope }: {
   const qc = useQueryClient();
   const [viewAs, setViewAs] = useState<ViewAs>(() => viewOptions(roles)[0]!);
   const [previewUser, setPreviewUser] = useState<string | null>(null);
+  const [profileUser, setProfileUser] = useState<{ id: string; name: string } | null>(null);
   const vs = viewScope(roles, viewAs, me, previewUser);
   const manager = vs.storeWide;
   const who = vs.filterUser ?? me;
@@ -109,6 +111,7 @@ export function SalesTower({ dealershipId, dealershipName, roles, me, scope }: {
 
   return (
     <div className="sales-tower relative">
+      {realManager && profileUser && <SalespersonProfile key={profileUser.id} dealershipId={dealershipId} userId={profileUser.id} name={profileUser.name} year={period.y} month={period.m} onClose={() => setProfileUser(null)} onOpenCustomer={(id) => { setProfileUser(null); openCustomer(id); }} />}
       <div className="tower-titlebar">
         <h1 className="tower-title">{manager ? "The Sales Tower" : "My Sales Desk"}</h1>
         <span className="tower-divider" aria-hidden />
@@ -171,7 +174,7 @@ export function SalesTower({ dealershipId, dealershipName, roles, me, scope }: {
                     <tbody>
                       {people.map((p) => { const row = t.byPerson.get(p.id); return (
                         <tr key={p.id}>
-                          <td className="tower-name">{p.name}</td>
+                          <td className="tower-name">{realManager ? <button type="button" className="underline decoration-dotted underline-offset-4" aria-label={`View ${team.data?.find((m) => m.user_id === p.id)?.profile?.full_name || p.name}'s profile and stats`} onClick={() => setProfileUser({ id: p.id, name: team.data?.find((m) => m.user_id === p.id)?.profile?.full_name || p.name })}>{p.name}</button> : p.name}</td>
                           {Array.from({ length: t.cols }, (_, i) => <td key={i} className="text-center">{(row?.cols[i] ?? []).map((mk) => <button key={mk.deliveryId} type="button" onClick={() => openCustomer(mk.deliveryId)} aria-label={`Open ${soldName.get(mk.deliveryId) ?? "customer"}`} className={mk.share >= 1 ? "tower-x" : "tower-slash"}>{markGlyph(mk.share)}</button>)}</td>)}
                           <td className="tower-units">{fmtUnits(row?.total ?? 0)}</td>
                           <td className="tower-goal">{goalOf(p.id) != null ? fmtUnits(goalOf(p.id)!) : "—"}</td>

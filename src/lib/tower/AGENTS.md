@@ -1,2 +1,3 @@
 # Sales Tower rules
 - Apply `isFeaturedOnSalesBoard` to featured rows, individual goals and salesperson-preview choices in every shell; it uses verified setup-account IDs, never names or blanket role exclusions, and must not affect authorization, shared team/card queries or store tallies.
+- Whiteboard name clicks open read-only salesperson activity for actual managers, never impersonation; all activity reads use the selected dealer and person under existing RLS, with exact count requests independent of bounded previews so large totals stay accurate.
