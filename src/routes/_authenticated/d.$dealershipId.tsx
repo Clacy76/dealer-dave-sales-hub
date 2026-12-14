@@ -1,10 +1,10 @@
-import { createFileRoute, Link, Outlet, useLocation } from "@tanstack/react-router";
+import { createFileRoute, Link, Navigate, Outlet, useLocation } from "@tanstack/react-router";
 import { isDealerManager, isDealerOwner, isDealerStaff } from "@/lib/team/roles";
 import { AssistantDock } from "@/components/assistant/AssistantDock";
 import { WorkspaceShell, Denied } from "@/components/WorkspaceShell";
 import { useWorkspace } from "@/lib/use-workspace";
 import { DEALERSHIP_MODULES } from "@/lib/modules";
-import { canDeskDeals, canOpenDealerPath, inventoryOnly, isConsultantDealerPath, salespersonNav } from "@/lib/workspace-access";
+import { canDeskDeals, canOpenDealerPath, inventoryOnly, isConsultantDealerPath, salespersonInventoryRedirect, salespersonNav } from "@/lib/workspace-access";
 
 export const Route = createFileRoute("/_authenticated/d/$dealershipId")({
   head: () => ({
@@ -26,6 +26,11 @@ function DealershipLayout() {
   const { pathname } = useLocation();
   if (loading) return <div className="p-10 text-muted-foreground" role="status">Loading…</div>;
   const base = `/d/${dealershipId}`;
+  const staffOrAdmin = isDealerStaff(roles) || platformAdmin;
+  const legacyInventory = !staffOrAdmin && roles.includes("consultant") ? salespersonInventoryRedirect(pathname, base, dealershipId) : null;
+  if (legacyInventory) return legacyInventory.vehicleId
+    ? <Navigate to="/c/$dealershipId/inventory/$vehicleId" params={{ dealershipId, vehicleId: legacyInventory.vehicleId }} replace />
+    : <Navigate to="/c/$dealershipId/inventory" params={{ dealershipId }} replace />;
   if (!canOpenDealerPath(roles, pathname, base, platformAdmin)) {
     if (platformReason === "mfa") return <Denied message={<>Two-step verification is required to open a dealership workspace as a platform administrator. <Link to="/super-admin" className="underline">Complete two-step verification</Link> and then return here.</>} />;
     return <Denied message={`Management access is not authorized for ${dealership?.name ?? "this dealership"} with your current roles (${roles.join(", ") || "no active membership"}). A role at another dealership does not grant access here. No roles have been changed.`} />;

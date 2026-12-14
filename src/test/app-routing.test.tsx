@@ -25,11 +25,13 @@ describe("App routing", () => {
   });
   it("matches every salesperson tool and lead detail in the selected dealership", () => {
     const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
-    for (const path of ["leads", "conversations", "internal-chat", "calendar", "trade-ins", "inventory"]) {
+    for (const path of ["leads", "conversations", "internal-chat", "calendar", "trade-ins", "inspect", "inventory", "profile"]) {
       const matches = router.matchRoutes(`/c/richardson/${path}`);
-      expect(matches.at(-1)?.routeId).toBe(`/_authenticated/c/$dealershipId/${path}${path === "leads" ? "/" : ""}`);
+      expect(matches.at(-1)?.routeId).toBe(`/_authenticated/c/$dealershipId/${path}${path === "leads" || path === "inventory" ? "/" : ""}`);
       expect(matches.at(-1)?.params).toEqual(expect.objectContaining({ dealershipId: "richardson" }));
     }
+    const vehicle = router.matchRoutes("/c/richardson/inventory/vehicle-1");
+    expect(vehicle.at(-1)?.routeId).toBe("/_authenticated/c/$dealershipId/inventory/$vehicleId");
     const detail = router.matchRoutes("/c/richardson/leads/customer-1");
     expect(detail.at(-1)?.routeId).toBe("/_authenticated/c/$dealershipId/leads/$customerId");
     expect(detail.at(-1)?.params).toEqual(expect.objectContaining({ dealershipId: "richardson", customerId: "customer-1" }));

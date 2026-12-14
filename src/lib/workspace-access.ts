@@ -14,8 +14,17 @@ export const salespersonNav = (dealershipId: string) => {
     { to: `${base}/internal-chat`, label: "Internal Chat" },
     { to: `${base}/calendar`, label: "Calendar" },
     { to: `${base}/trade-ins`, label: "Trade-Ins" },
+    { to: `${base}/inspect`, label: "Inspect Vehicle" },
     { to: `${base}/inventory`, label: "Inventory" },
+    { to: `${base}/profile`, label: "My Profile & Card" },
   ];
+};
+
+/** Legacy /d inventory paths a salesperson-only member opens are redirected to the view-only /c equivalent. */
+export const salespersonInventoryRedirect = (path: string, base: string, dealershipId: string) => {
+  const m = /^\/inventory(?:\/([0-9a-f-]{36}))?\/?$/.exec(path.slice(base.length));
+  if (!path.startsWith(`${base}/`) || !m) return null;
+  return { dealershipId, vehicleId: m[1] ?? null };
 };
 
 /** Shared dealer pages that retain the consultant shell; database permissions remain authoritative. */

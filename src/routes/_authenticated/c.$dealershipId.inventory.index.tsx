@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { PageHeader } from "@/components/WorkspaceShell";
 import { InventoryList } from "@/components/inventory/InventoryList";
 
-export const Route = createFileRoute("/_authenticated/c/$dealershipId/inventory")({
+export const Route = createFileRoute("/_authenticated/c/$dealershipId/inventory/")({
   head: () => ({
     meta: [
       { property: "og:type", content: "website" },
@@ -17,8 +17,8 @@ export const Route = createFileRoute("/_authenticated/c/$dealershipId/inventory"
     const { dealershipId } = Route.useParams();
     return (
       <>
-        <PageHeader title="Inventory" description="Read-only. Sharing vehicles with your attribution arrives with Phase 3 vehicle pages and Phase 5 cards." />
-        <InventoryList dealershipId={dealershipId} />
+        <PageHeader title="Inventory" description="View only. Search the dealership inventory and open vehicle details." />
+        <InventoryList dealershipId={dealershipId} viewOnly />
       </>
     );
   },

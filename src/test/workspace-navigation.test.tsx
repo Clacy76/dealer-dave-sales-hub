@@ -7,6 +7,7 @@ vi.mock("@tanstack/react-router", () => ({
   useLocation: () => ({ pathname: state.pathname }),
   Outlet: () => <p>Destination page</p>,
   Link: ({ children }: { children: ReactNode }) => <span>{children}</span>,
+  Navigate: ({ to, params }: { to: string; params: Record<string, string> }) => <p data-testid="redirect">{Object.entries(params).reduce((path, [k, v]) => path.replace(`$${k}`, v), to)}</p>,
 }));
 vi.mock("@/lib/use-workspace", () => ({ useWorkspace: () => ({ roles: state.roles, dealership: { name: "Richardson" }, loading: false, platformAdmin: state.platformAdmin, platformReason: null }) }));
 vi.mock("@/components/WorkspaceShell", () => ({
@@ -24,7 +25,9 @@ const expectedSalespersonNav = [
   ["Internal Chat", "/c/richardson/internal-chat"],
   ["Calendar", "/c/richardson/calendar"],
   ["Trade-Ins", "/c/richardson/trade-ins"],
+  ["Inspect Vehicle", "/c/richardson/inspect"],
   ["Inventory", "/c/richardson/inventory"],
+  ["My Profile & Card", "/c/richardson/profile"],
 ] as const;
 function expectExactSalespersonNav() {
   const links = within(screen.getByRole("navigation", { name: "Workspace" })).getAllByRole("link");
@@ -46,7 +49,7 @@ describe("destination workspace navigation", () => {
     expect(screen.getByRole("link", { name: "Sales Team" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "AI Team" })).toBeInTheDocument();
   });
-  it("keeps exactly six salesperson tools and an authorized management return for a dual-role manager", () => {
+  it("keeps exactly the eight salesperson tools and an authorized management return for a dual-role manager", () => {
     state.roles = ["consultant", "sales_manager"]; state.pathname = "/c/richardson/profile"; mount(Consultant);
     expect(screen.getByText("Salesperson workspace")).toBeInTheDocument();
     expectExactSalespersonNav();
@@ -54,7 +57,7 @@ describe("destination workspace navigation", () => {
     expect(screen.getByRole("link", { name: "Management workspace" })).toHaveAttribute("href", "/d/richardson/team");
     expect(screen.queryByRole("link", { name: "Sales CRM" })).not.toBeInTheDocument();
   });
-  it("keeps the same six tools for a salesperson without granting Team or corporate CRM access", () => {
+  it("keeps the same eight tools for a salesperson without granting Team or corporate CRM access", () => {
     state.roles = ["consultant"]; mount(Consultant);
     expectExactSalespersonNav();
     expect(screen.queryByRole("link", { name: "Management workspace" })).not.toBeInTheDocument();
@@ -64,7 +67,7 @@ describe("destination workspace navigation", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("Management access is not authorized for Richardson");
     expect(screen.queryByText("Destination page")).not.toBeInTheDocument();
   });
-  it("keeps the exact six-tool salesperson sidebar on legacy shared dealership links", () => {
+  it("keeps the exact eight-tool salesperson sidebar on legacy shared dealership links", () => {
     state.roles = ["consultant"]; state.pathname = "/d/richardson/leads"; mount(Dealer);
     expect(screen.getByText("Salesperson workspace")).toBeInTheDocument();
     expectExactSalespersonNav();
@@ -72,5 +75,26 @@ describe("destination workspace navigation", () => {
     expect(screen.queryByRole("link", { name: "AI Team" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Management workspace" })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "My Card & Profile" })).toHaveAttribute("href", "/c/richardson/profile");
+  });
+  it("keeps the salesperson shell on legacy inspection links", () => {
+    state.roles = ["consultant"]; state.pathname = "/d/richardson/inspect"; mount(Dealer);
+    expectExactSalespersonNav();
+    expect(screen.getByText("Destination page")).toBeInTheDocument();
+  });
+  it("sends a salesperson's legacy inventory links to the view-only salesperson inventory", () => {
+    state.roles = ["consultant"]; state.pathname = "/d/richardson/inventory"; mount(Dealer);
+    expect(screen.getByTestId("redirect")).toHaveTextContent("/c/richardson/inventory");
+    cleanup(); state.pathname = "/d/richardson/inventory/0b6f7d1e-1111-4222-8333-944455556666"; mount(Dealer);
+    expect(screen.getByTestId("redirect")).toHaveTextContent("/c/richardson/inventory/0b6f7d1e-1111-4222-8333-944455556666");
+    for (const path of ["/d/richardson/print", "/d/richardson/inventory/import", "/d/richardson/inventory/new", "/d/richardson/inventory-manager"]) {
+      cleanup(); state.pathname = path; mount(Dealer);
+      expect(screen.getByRole("alert")).toBeInTheDocument();
+      expect(screen.queryByText("Destination page")).not.toBeInTheDocument();
+    }
+  });
+  it.each(["sales_manager", "general_manager", "general_sales_manager"])("keeps %s on the management inventory tools", role => {
+    state.roles = [role]; state.pathname = "/d/richardson/inventory"; mount(Dealer);
+    expect(screen.queryByTestId("redirect")).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Inventory & Print" })).toHaveAttribute("href", "/d/richardson/print");
   });
 });

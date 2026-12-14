@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { VehicleQrDialog } from "@/components/inventory/VehicleQrDialog";
 import { VehicleCarfaxDialog } from "@/components/inventory/VehicleCarfaxReports";
@@ -15,10 +15,14 @@ import { CONDITION_LABELS, STATUS_LABELS, canEditInventory, money, signedPhotoUr
 
 const selectCls = "h-9 rounded-md border bg-background px-2 text-sm";
 
-export function InventoryList({ dealershipId, linkBase }: { dealershipId: string; linkBase?: string }) {
+/** viewOnly: salesperson workspace — list, search and details only; no QR, print or edit controls whatever the account's roles. */
+export function InventoryList({ dealershipId, linkBase, viewOnly = false }: { dealershipId: string; linkBase?: string; viewOnly?: boolean }) {
   const { roles } = useWorkspace(dealershipId);
-  const canPrint = canPrintInventory(roles);
-  const canEdit = canEditInventory(roles);
+  const canPrint = !viewOnly && canPrintInventory(roles);
+  const canEdit = !viewOnly && canEditInventory(roles);
+  const detail = (vehicleId: string, cls: string, children: ReactNode) => viewOnly
+    ? <Link to="/c/$dealershipId/inventory/$vehicleId" params={{ dealershipId, vehicleId }} className={cls}>{children}</Link>
+    : <Link to="/d/$dealershipId/inventory/$vehicleId" params={{ dealershipId, vehicleId }} className={cls}>{children}</Link>;
   const { data = [], isLoading, error } = useQuery(vehiclesQuery(dealershipId));
   const [q, setQ] = useState("");
   const [status, setStatus] = useState("active");
@@ -88,7 +92,7 @@ export function InventoryList({ dealershipId, linkBase }: { dealershipId: string
 
       {filtered.length === 0 ? (
         <div className="rounded-lg border border-dashed p-10 text-center text-muted-foreground">
-          {data.length === 0 ? "No vehicles yet. Add one or import a CSV." : "No vehicles match these filters."}
+          {data.length === 0 ? (viewOnly ? "No vehicles yet." : "No vehicles yet. Add one or import a CSV.") : "No vehicles match these filters."}
         </div>
       ) : view === "cards" ? (
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -115,11 +119,11 @@ export function InventoryList({ dealershipId, linkBase }: { dealershipId: string
             );
             return (
               <li data-crm-surface="vehicle" key={v.id} className="overflow-hidden rounded-xl border bg-card shadow-card transition hover:-translate-y-0.5 hover:shadow-md">
-                {linkBase ? <Link to="/d/$dealershipId/inventory/$vehicleId" params={{ dealershipId, vehicleId: v.id }} className="block hover:bg-accent/40">{body}</Link> : body}
-                <div className="flex flex-wrap items-center gap-2 border-t px-4 py-2">
-                  <VehicleQrDialog vehicle={v} displayLink={{dealershipId,vehicleId:v.id,canChange:false,canPrint}} />
+                {linkBase || viewOnly ? detail(v.id, "block hover:bg-accent/40", body) : body}
+                {(!viewOnly || canAttachCarfax(v.condition)) && <div className="flex flex-wrap items-center gap-2 border-t px-4 py-2">
+                  {!viewOnly && <VehicleQrDialog vehicle={v} displayLink={{dealershipId,vehicleId:v.id,canChange:false,canPrint}} />}
                   {canAttachCarfax(v.condition) && <VehicleCarfaxDialog vehicle={v} canEdit={canEdit} />}
-                </div>
+                </div>}
               </li>
             );
           })}
@@ -127,18 +131,18 @@ export function InventoryList({ dealershipId, linkBase }: { dealershipId: string
       ) : (
         <div className="overflow-x-auto rounded-lg border bg-card">
           <table className="w-full text-sm">
-            <thead className="bg-muted text-left"><tr>{["", "Vehicle", "Stock", "VIN", "Mileage", "Price", "Status", "QR", "CARFAX"].map((h) => <th key={h} className="px-3 py-2 font-semibold">{h}</th>)}</tr></thead>
+            <thead className="bg-muted text-left"><tr>{["", "Vehicle", "Stock", "VIN", "Mileage", "Price", "Status", ...(viewOnly ? [] : ["QR"]), "CARFAX"].map((h) => <th key={h} className="px-3 py-2 font-semibold">{h}</th>)}</tr></thead>
             <tbody>
               {filtered.map((v) => (
                 <tr key={v.id} className="border-t">
                   <td className="w-20 px-3 py-2">{(() => { const c = [...v.vehicle_photos].sort((a, b) => a.position - b.position)[0]; return <div className="relative h-12 w-16 overflow-hidden rounded bg-muted"><VehicleThumb url={primaryPhoto(c ? urls[c.storage_path] : undefined, c ? [] : v.source_photo_urls)} alt={vehicleTitle(v)} small />{c && isSample(c.caption) && <span className="absolute inset-x-0 bottom-0 bg-background/85 text-center text-[9px] font-semibold">SAMPLE</span>}</div>; })()}</td>
-                  <td className="px-3 py-2">{linkBase ? <Link className="font-medium text-primary hover:underline" to="/d/$dealershipId/inventory/$vehicleId" params={{ dealershipId, vehicleId: v.id }}>{vehicleTitle(v)}</Link> : vehicleTitle(v)}</td>
+                  <td className="px-3 py-2">{linkBase || viewOnly ? detail(v.id, "font-medium text-primary hover:underline", vehicleTitle(v)) : vehicleTitle(v)}</td>
                   <td className="px-3 py-2">{v.stock_number ?? "—"}</td>
                   <td className="px-3 py-2 font-mono text-xs">{v.vin ?? "—"}</td>
                   <td className="px-3 py-2">{v.mileage?.toLocaleString() ?? "—"}</td>
                   <td className="px-3 py-2">{money(v.price)}</td>
                   <td className="px-3 py-2">{STATUS_LABELS[v.status]}{v.missing_since ? " · missing" : ""}</td>
-                  <td className="px-3 py-2"><VehicleQrDialog vehicle={v} displayLink={{dealershipId,vehicleId:v.id,canChange:false,canPrint}} /></td>
+                  {!viewOnly && <td className="px-3 py-2"><VehicleQrDialog vehicle={v} displayLink={{dealershipId,vehicleId:v.id,canChange:false,canPrint}} /></td>}
                   <td className="px-3 py-2">{canAttachCarfax(v.condition) ? <VehicleCarfaxDialog vehicle={v} canEdit={canEdit} /> : "—"}</td>
                 </tr>
               ))}
