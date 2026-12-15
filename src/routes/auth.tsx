@@ -181,7 +181,7 @@ export function AuthPage() {
               <h1 className="text-2xl font-bold">{salesLogin ? mode === "signin" ? "Sales Team Login" : "Create your Sales login" : codeMode ? "Sign in with an email code" : mode === "signin" ? "Sign in" : "Create your account"}</h1>
               <p className="mt-1 text-sm text-muted-foreground">{salesLogin ? "DealerIQ’s internal sales team — no dealership setup required." : "Dealership staff and consultants."}</p>
               {salesLogin && <p className="mt-3 text-sm text-muted-foreground">First time? Use the exact email your administrator invited or pre-approved. Create and confirm your account, then sign in here. Account creation alone never grants CRM access.</p>}
-              {mode === "signin" && !codeMode && !salesLogin && (
+              {mode === "signin" && !codeMode && (
                 <>
                   <Button variant="outline" className="mt-6 w-full" onClick={google} type="button">Continue with Google</Button>
                   <div className="my-5 flex items-center gap-3 text-xs text-muted-foreground"><span className="h-px flex-1 bg-border" /> or <span className="h-px flex-1 bg-border" /></div>
