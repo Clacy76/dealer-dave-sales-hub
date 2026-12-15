@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 const mock = vi.hoisted(() => ({ fail: false }));
+vi.mock("@/components/tower/RecordSale", () => ({ RecordSale: () => <button>Record sale</button> }));
 vi.mock("@/lib/tower/salesperson-profile", () => ({ salespersonProfileQuery: () => ({ queryKey: ["test-profile"], queryFn: async () => {
   if (mock.fail) throw new Error("denied");
   return { profile: { full_name: "Test Salesperson", email: "test@example.test" }, active: 1200, newLeads: 8, sold: 3, open: 25, overdue: 2, completed: 9, goal: 10,

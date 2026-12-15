@@ -1,2 +1,3 @@
 # Deal authority
 - `capabilities.ts` is an isolated executable policy specification, not live authorization; integrate only after matching database policies, scoped grants, limits and audited transitions pass isolated validation, so frontend checks never imply security completion.
+- Worksheet transitions use `status.ts` with existing RLS/deal_guard and verified returned rows; sold closures separately synchronize customer status/date for the board, disclosing partial sync rather than pretending the two writes are atomic.

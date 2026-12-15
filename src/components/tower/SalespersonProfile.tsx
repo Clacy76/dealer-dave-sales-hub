@@ -3,6 +3,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Button } from "@/components/ui/button";
 import { customerName } from "@/lib/crm/queries";
 import { salespersonProfileQuery } from "@/lib/tower/salesperson-profile";
+import { RecordSale } from "./RecordSale";
 
 export function SalespersonProfile({ dealershipId, userId, name, year, month, onClose, onOpenCustomer }: {
   dealershipId: string; userId: string; name: string; year: number; month: number;
@@ -15,7 +16,7 @@ export function SalespersonProfile({ dealershipId, userId, name, year, month, on
     <DialogContent className="max-h-[90dvh] w-[calc(100%-2rem)] max-w-3xl overflow-y-auto">
       <DialogHeader>
         <DialogTitle>{d?.profile?.full_name || name} — Salesperson profile</DialogTitle>
-        <DialogDescription>Read-only dealership activity · {period}. You remain in your management workspace.</DialogDescription>
+        <DialogDescription>Dealership activity · {period}. Record delivered sales below; you remain in your management workspace.</DialogDescription>
       </DialogHeader>
       {q.isPending && <p role="status">Loading salesperson activity…</p>}
       {q.isError && <div role="alert"><p>Couldn't load this salesperson's activity. No stats are shown.</p><Button variant="outline" onClick={() => void q.refetch()}>Try again</Button></div>}
@@ -33,7 +34,7 @@ export function SalespersonProfile({ dealershipId, userId, name, year, month, on
           <h3 className="font-semibold">Active leads ({d.active})</h3>
           <p className="text-xs text-muted-foreground">Showing {d.leads.length} of {d.active}, newest first.</p>
           {!d.leads.length && <p className="text-sm">No active leads.</p>}
-          <ul className="divide-y">{d.leads.map((lead) => <li key={lead.id} className="flex items-center justify-between gap-3 py-2"><Button variant="link" className="h-auto min-w-0 whitespace-normal p-0 text-left" onClick={() => onOpenCustomer(lead.id)}>{customerName(lead)}</Button><span className="text-xs text-muted-foreground">{lead.status.replace(/_/g, " ")}</span></li>)}</ul>
+          <ul className="divide-y">{d.leads.map((lead) => <li key={lead.id} className="flex flex-wrap items-center justify-between gap-3 py-2"><Button variant="link" className="h-auto min-w-0 whitespace-normal p-0 text-left" onClick={() => onOpenCustomer(lead.id)}>{customerName(lead)}</Button><span className="text-xs text-muted-foreground">{lead.status.replace(/_/g, " ")}</span><RecordSale dealershipId={dealershipId} userId={userId} customerId={lead.id} name={customerName(lead)} /></li>)}</ul>
         </section>
         <section aria-label="Salesperson follow-ups">
           <h3 className="font-semibold">Who they're following up with ({d.open})</h3>

@@ -61,10 +61,11 @@ export function LeadDetailPage({ dealershipId, customerId, scope = "d" }: { deal
   const nameOf = (id: string | null) => { const p = people.find((m) => m.user_id === id)?.profile; return id ? (p?.full_name || p?.email || "Teammate") : "Unassigned"; };
 
   async function update(patch: { status?: string; assigned_to?: string | null }) {
-    const { error } = await supabase.from("customers").update(patch).eq("id", customerId);
+    const { error } = await supabase.from("customers").update({ ...patch, ...(patch.status === "sold" ? { updated_at: new Date().toISOString() } : {}) }).eq("dealership_id", dealershipId).eq("id", customerId).select("id").single();
     if (error) { toast.error(error.message); return; }
     toast.success("Saved. Change recorded in the activity log.");
     qc.invalidateQueries({ queryKey: ["lead-detail", customerId] }); qc.invalidateQueries({ queryKey: ["customers", dealershipId] });
+    qc.invalidateQueries({ queryKey: ["sales-tower", dealershipId] }); qc.invalidateQueries({ queryKey: ["tower-salesperson-profile", dealershipId] });
   }
 
   const t = useT();

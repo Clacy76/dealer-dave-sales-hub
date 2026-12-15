@@ -136,6 +136,7 @@ export function WorkspaceShell({ title, subtitle, nav, children, salesperson }: 
         <Link to={home} aria-label="DealerIQ home" className="hidden w-[216px] shrink-0 items-center md:flex" translate="no"><BrandLogo className="h-auto w-[204px]" /></Link>
         <Link to={home} aria-label="DealerIQ home" className="flex shrink-0 items-center md:hidden" translate="no"><BrandIcon className="h-8" /></Link>
         <Link to={home} aria-label="Dashboard shortcut" className="min-w-0 flex-1 truncate py-3 text-sm font-semibold">{title}</Link>
+        {salesperson?.canManage && <Button asChild variant="outline" className="workspace-toolbar-control hidden shrink-0 px-2 sm:inline-flex"><Link to="/d/$dealershipId" params={{ dealershipId: salesperson.dealershipId }}><LayoutDashboard className="size-4" />Back to dashboard</Link></Button>}
         <div role="toolbar" aria-label={t("prefs.title")} className="flex shrink-0 items-center gap-0.5">
           {!salesperson && <Button asChild variant="ghost" className="workspace-toolbar-control gap-2 px-2" aria-label="DealerIQ Academy"><a href={ACADEMY_LAUNCH_URL} target="_blank" rel="noopener noreferrer"><GraduationCap className="size-5"/><span className="hidden lg:inline">DealerIQ Academy</span></a></Button>}
           {dealershipId && !pathname.endsWith("/demo") && <AlertBell dealershipId={dealershipId} />}
@@ -146,6 +147,7 @@ export function WorkspaceShell({ title, subtitle, nav, children, salesperson }: 
             <DropdownMenuTrigger asChild><Button variant="ghost" className="workspace-toolbar-control gap-2 px-2" aria-label="Account and workspace"><UserRound className="size-5" /><span className="hidden lg:inline">Account</span></Button></DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-64">
               <DropdownMenuLabel>{title}</DropdownMenuLabel>
+              {salesperson.canManage && <DropdownMenuItem asChild><Link to="/d/$dealershipId" params={{ dealershipId: salesperson.dealershipId }}><LayoutDashboard />Back to dashboard</Link></DropdownMenuItem>}
               <DropdownMenuItem asChild><Link to="/c/$dealershipId/profile" params={{ dealershipId: salesperson.dealershipId }}><IdCard />My Card &amp; Profile</Link></DropdownMenuItem>
               {salesperson.canManage && <DropdownMenuItem asChild><Link to="/d/$dealershipId/team" params={{ dealershipId: salesperson.dealershipId }}><UsersRound />Management workspace</Link></DropdownMenuItem>}
               {salesCrmAllowed && <DropdownMenuItem asChild><Link to="/sales"><Users />Sales CRM</Link></DropdownMenuItem>}
@@ -159,6 +161,7 @@ export function WorkspaceShell({ title, subtitle, nav, children, salesperson }: 
           </DropdownMenu>}
         </div>
       </header>
+      {salesperson?.canManage && <div className="border-b border-border px-3 py-2 sm:hidden"><Button asChild variant="outline" className="w-full"><Link to="/d/$dealershipId" params={{ dealershipId: salesperson.dealershipId }}><LayoutDashboard className="size-4" />Back to dashboard</Link></Button></div>}
       <div className="flex min-w-0">
       <aside className="workspace-desktop-sidebar sticky top-16 hidden w-60 shrink-0 md:block">{sidebar}</aside>
       {open && (

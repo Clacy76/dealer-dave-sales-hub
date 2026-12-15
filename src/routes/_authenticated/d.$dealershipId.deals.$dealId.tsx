@@ -16,6 +16,7 @@ import { isManager } from "@/lib/modules";
 import { vehicleTitle, money } from "@/lib/inventory/queries";
 import { customerName, dealSettingsQuery } from "@/lib/crm/queries";
 import { daveCreateScenarios } from "@/lib/deals/dave.functions";
+import { saveDealStatus } from "@/lib/deals/status";
 import { useAssistantFocus, AskAssistantButton } from "@/components/assistant/AssistantDock";
 import { HandoffControls } from "@/components/crm/HandoffControls";
 import { DeliveryChecklist } from "@/components/hs36/DeliveryChecklist";
@@ -73,8 +74,14 @@ function Desk() {
   };
 
   async function setStatus(patch: { status: string; submitted_pencil_id?: string; decision_note?: string | null }) {
-    const { error } = await supabase.from("deals").update(patch).eq("id", dealId);
-    if (error) { toast.error(error.message); return; }
+    let boardSaved: boolean;
+    try { ({ boardSaved } = await saveDealStatus(dealershipId, dealId, d.customer_id, patch)); }
+    catch (error) { toast.error(error instanceof Error ? error.message : "Couldn't update the deal."); return; }
+    if (patch.status === "sold") {
+      if (!boardSaved) toast.error("Deal closed, but the board status was not saved. Use Record sale on the salesperson's board to retry.");
+      await Promise.all(["sales-tower", "tower-salesperson-profile", "customers"].map(key => qc.invalidateQueries({ queryKey: [key, dealershipId] })));
+      await qc.invalidateQueries({ queryKey: ["lead-detail", d.customer_id] });
+    }
     toast.success(`Deal is now: ${STATUS[patch.status]}`);
     refresh();
   }
