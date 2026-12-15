@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { LanyardTemplatePicker } from "./LanyardTemplatePicker";
+import { lanyardTemplateFor, lanyardTemplateFields } from "@/lib/cards/lanyard-template";
 import { Printer } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -9,7 +11,8 @@ import { dealershipBadge, type DealershipLanyardCard } from "@/lib/cards/lanyard
 import { supabase } from "@/integrations/supabase/client";
 import logo from "@/assets/dealeriq-platform-silver-logo.png.asset.json";
 
-export function CardLanyardActions({ card, dealershipName }: { card: DealershipLanyardCard; dealershipName: string }) {
+export function CardLanyardActions({ card, dealershipName, dealershipId }: { card: DealershipLanyardCard; dealershipName: string; dealershipId?: string }) {
+  const [template, setTemplate] = useState(() => lanyardTemplateFor(dealershipId));
   const [size, setSize] = useState<LanyardSizeId>("badge4x3");
   const [copies, setCopies] = useState(1);
   const [startSlot, setStartSlot] = useState(1);
@@ -32,7 +35,7 @@ export function CardLanyardActions({ card, dealershipName }: { card: DealershipL
           photo = signed.data?.signedUrl ?? null;
         }
       }
-      await printBadges(popup, alignmentTest ? [] : [dealershipBadge(card, dealershipName, photo)], size,
+      await printBadges(popup, alignmentTest ? [] : [{ ...dealershipBadge(card, dealershipName, photo), ...lanyardTemplateFields(template, dealershipId) }], size,
         new URL(logo.url, window.location.origin).href, { copies, startSlot, alignmentTest });
     } catch {
       popup.close();
@@ -43,8 +46,9 @@ export function CardLanyardActions({ card, dealershipName }: { card: DealershipL
 
   return <Dialog>
     <DialogTrigger asChild><Button size="sm" variant="outline" aria-label={`Print ${card.display_name}'s lanyard`}><Printer className="mr-1 size-4" />Print lanyard</Button></DialogTrigger>
-    <DialogContent>
+    <DialogContent className="max-h-[90vh] overflow-y-auto">
       <DialogHeader><DialogTitle>Print lanyard — {card.display_name}</DialogTitle><DialogDescription>Your existing dealership card QR, name, title, contact details and available profile photo. No new card is created.</DialogDescription></DialogHeader>
+      <LanyardTemplatePicker {...(dealershipId ? { dealershipId } : {})} dealershipName={dealershipName} card={card} value={template} onChange={setTemplate} />
       <label className="space-y-1 text-sm">Badge size<select value={size} onChange={e => setSize(e.target.value as LanyardSizeId)} className="block h-9 w-full rounded-md border bg-background px-2">{LANYARD_SIZES.map(s => <option key={s.id} value={s.id}>{s.label}</option>)}</select></label>
       <label className="space-y-1 text-sm">Copies<input type="number" min={1} max={80} value={copies} onChange={e => setCopies(Math.min(80, Math.max(1, Math.trunc(Number(e.target.value)) || 1)))} className="block h-9 w-20 rounded-md border bg-background px-2" /></label>
       {size === "avery5390" && <>

@@ -158,7 +158,7 @@ export function ProfilePage({ dealershipId }: { dealershipId: string }) {
                   {qr && <Button size="sm" variant="outline" asChild><a href={qr} download="my-card-qr.png"><Download className="mr-1 size-4" />QR PNG</a></Button>}
                   <Button size="sm" variant="outline" asChild><a href={url} target="_blank" rel="noreferrer"><ExternalLink className="mr-1 size-4" />Open</a></Button>
                   <CardQrActions token={c.token} name={c.display_name} title={c.title} dealershipName={dealership?.name ?? ""} />
-                  <CardLanyardActions card={c} dealershipName={dealership?.name ?? ""} />
+                  <CardLanyardActions dealershipId={dealershipId} card={c} dealershipName={dealership?.name ?? ""} />
                 </div>
                 <div className="flex gap-4 text-xs text-muted-foreground"><span className="flex items-center gap-1"><Eye className="size-3" />{stats.data?.views ?? 0} views</span><span className="flex items-center gap-1"><Users className="size-3" />{stats.data?.leads ?? 0} contact requests</span></div>
                 <label className="flex items-center gap-2 text-xs"><Switch checked={c.active} onCheckedChange={toggleActive} aria-label="Card active" />{c.active ? "Card is live" : "Card is off"}</label>
@@ -181,7 +181,7 @@ export function ProfilePage({ dealershipId }: { dealershipId: string }) {
       <section id="team-lanyards" className="mt-8 min-w-0 scroll-mt-6">
         <h2 className="mb-4 flex items-center gap-2 font-semibold"><Users className="size-5" />Saved salesperson cards{savedCards.data ? ` (${savedCards.data.length})` : ""}</h2>
         <p className="mb-4 text-sm text-muted-foreground">Fill one Avery 5390 sheet with up to eight different salespeople, or choose Print lanyard beside a team member for individual badge sizes and copies.</p>
-        {!!savedCards.data?.length && <div className="mb-4"><TeamLanyardSheet key={dealershipId} cards={savedCards.data} dealershipName={dealership?.name ?? ""} /></div>}
+        {!!savedCards.data?.length && <div className="mb-4"><TeamLanyardSheet dealershipId={dealershipId} key={dealershipId} cards={savedCards.data} dealershipName={dealership?.name ?? ""} /></div>}
         {savedCards.isLoading ? <p role="status" className="text-sm text-muted-foreground">Loading cards…</p>
           : savedCards.isError ? <div role="alert" className="flex flex-wrap items-center gap-3 text-sm"><span>Unable to prepare or load saved cards. {savedCards.error.message}</span><Button variant="outline" size="sm" onClick={() => savedCards.refetch()}>Retry</Button></div>
           : !savedCards.data?.length ? <p className="text-sm text-muted-foreground">No saved salesperson cards for this dealership yet.</p>
@@ -194,7 +194,7 @@ export function ProfilePage({ dealershipId }: { dealershipId: string }) {
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <CardQrActions token={saved.token} name={saved.display_name} title={saved.title} dealershipName={dealership?.name ?? ""} />
-                <CardLanyardActions card={saved} dealershipName={dealership?.name ?? ""} />
+                <CardLanyardActions dealershipId={dealershipId} card={saved} dealershipName={dealership?.name ?? ""} />
                 {saved.active && <Button size="sm" variant="outline" asChild><a href={`/card/${saved.token}`} target="_blank" rel="noreferrer" aria-label={`Open ${saved.display_name}'s card`}><ExternalLink className="mr-1 size-4" />Open card</a></Button>}
               </div>
             </li>)}

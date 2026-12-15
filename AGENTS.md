@@ -62,3 +62,5 @@
 - Onboarding rules live in `src/lib/onboarding/AGENTS.md`; prepared setup is not provider approval or activation. Drive review rules live in `src/lib/feeds/AGENTS.md`; audit evidence never authorizes ingestion.
 - DealerIQ Sales internal CRM rules: `src/lib/sales/AGENTS.md`.
 - Tenant package rules: `src/lib/packages/AGENTS.md`.
+
+- Dealership badge design choices and scoping live in src/lib/cards/lanyard-template.ts; the shared print renderer consumes presentation-only fields, preserving existing card identity, permissions and Avery geometry.

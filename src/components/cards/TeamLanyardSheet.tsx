@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { LanyardTemplatePicker } from "./LanyardTemplatePicker";
+import { lanyardTemplateFor, lanyardTemplateFields } from "@/lib/cards/lanyard-template";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
@@ -7,7 +9,8 @@ import { printBadges, reserveBadgeWindow } from "@/lib/sales/lanyard";
 import logo from "@/assets/dealeriq-platform-silver-logo.png.asset.json";
 
 /** Session-only sheet selection from the current dealership's already-authorized card list. */
-export function TeamLanyardSheet({ cards, dealershipName }: { cards: DealershipLanyardCard[]; dealershipName: string }) {
+export function TeamLanyardSheet({ cards, dealershipName, dealershipId }: { cards: DealershipLanyardCard[]; dealershipName: string; dealershipId?: string }) {
+  const [template, setTemplate] = useState(() => lanyardTemplateFor(dealershipId));
   const [selected, setSelected] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -30,7 +33,7 @@ export function TeamLanyardSheet({ cards, dealershipName }: { cards: DealershipL
           const signed = await supabase.storage.from("staff-photos").createSignedUrl(data.avatar_path, 600);
           photo = signed.data?.signedUrl ?? null;
         }
-        return dealershipBadge(card, dealershipName, photo);
+        return { ...dealershipBadge(card, dealershipName, photo), ...lanyardTemplateFields(template, dealershipId) };
       }));
       await printBadges(popup, badges, "avery5390", new URL(logo.url, window.location.origin).href,
         { copies: 1, startSlot: 1, alignmentTest });
@@ -44,6 +47,7 @@ export function TeamLanyardSheet({ cards, dealershipName }: { cards: DealershipL
     <DialogTrigger asChild><Button variant="outline">Print team lanyard sheet</Button></DialogTrigger>
     <DialogContent className="max-h-[90vh] overflow-y-auto">
       <DialogHeader><DialogTitle>Fill an Avery 5390 sheet</DialogTitle><DialogDescription>Select up to eight different salespeople. Each gets one lanyard on this sheet, in the order you select them. Existing card links and card status stay unchanged.</DialogDescription></DialogHeader>
+      <LanyardTemplatePicker {...(dealershipId ? { dealershipId } : {})} dealershipName={dealershipName} {...(chosen[0] ? { card: chosen[0] } : {})} value={template} onChange={setTemplate} />
       <p role="status" className="text-sm font-medium">{chosen.length} of 8 slots filled{chosen.length === 8 ? " — Sheet full" : ""}</p>
       <fieldset disabled={busy} className="max-h-56 space-y-2 overflow-y-auto rounded-md border p-3">
         <legend className="px-1 text-sm font-medium">Salespeople</legend>

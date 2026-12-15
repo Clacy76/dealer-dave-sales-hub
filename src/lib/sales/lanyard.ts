@@ -1,9 +1,10 @@
 // Prints DealerIQ Sales lanyard badges in a reserved browser window: one badge per page at exact physical size,
 // or Avery 5390 US Letter sheets with portrait artwork rotated 90° inside each landscape cell.
 import QRCode from "qrcode";
+import { referenceBadgeInner, referenceBadgeCss } from "./lanyard-reference";
 import { AVERY_5390, LANYARD_SIZES, avery5390Layout, salesCardUrl, type LanyardSizeId } from "./card";
 
-export type BadgeData = { token: string; display_name: string; title: string | null; phone: string | null; email: string | null; photo?: string | null; qrUrl?: string; dealershipName?: string };
+export type BadgeData = { token: string; display_name: string; title: string | null; phone: string | null; email: string | null; photo?: string | null; qrUrl?: string; dealershipName?: string; badgeTemplate?: "clay-volkswagen"; badgeBrand?: string; badgeMark?: string };
 export type BadgePrintOptions = { copies?: number; startSlot?: number; alignmentTest?: boolean };
 const h = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
@@ -11,7 +12,9 @@ const h = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt
 export const badgeQrUrl = (url: string) => QRCode.toDataURL(url, { margin: 4, width: 900, errorCorrectionLevel: "Q", color: { dark: "#000000", light: "#ffffff" } });
 export const badgeQr = (token: string) => badgeQrUrl(salesCardUrl(token));
 
-const badgeInner = async (c: BadgeData, showPhoto: boolean) => `
+const badgeInner = async (c: BadgeData, showPhoto: boolean) => c.badgeTemplate === "clay-volkswagen"
+  ? referenceBadgeInner(c, await badgeQrUrl(c.qrUrl ?? salesCardUrl(c.token)))
+  : `
     <header><img class="logo" src="" data-logo alt="DealerIQ"/></header>
     ${c.photo && showPhoto ? `<img class="photo" src="${h(c.photo)}" alt=""/>` : ""}<div class="name">${h(c.display_name)}</div>${c.title ? `<div class="title">${h(c.title)}</div>` : ""}
     <div class="qrwrap"><img class="qr${c.photo && showPhoto ? " withphoto" : ""}" src="${await badgeQrUrl(c.qrUrl ?? salesCardUrl(c.token))}" alt="QR code"/></div>
@@ -67,7 +70,8 @@ html, body { width: ${A.pageW}in; }
 .cell.test { outline: 0.01in dashed #1f6fff; outline-offset: -0.005in; }
 .test .art { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.1in; font-size: 10pt; color: #0b1730; border-top: 0.08in solid #0b1730; }
 .note { position: absolute; left: 0.75in; right: 0.75in; top: 10.2in; margin: 0; font-size: 8pt; text-align: center; color: #334155; }
-${badgeCss({ w: A.cellH, h: A.cellW, small: true, sheet: true })}`;
+${badgeCss({ w: A.cellH, h: A.cellW, small: true, sheet: true })}
+${referenceBadgeCss(A.cellH, A.cellW)}`;
   return doc("DealerIQ Avery 5390 badges", css, body, logoUrl);
 }
 
@@ -78,7 +82,8 @@ export async function badgeHtml(cards: BadgeData[], sizeId: LanyardSizeId, logoU
   const pages = await Promise.all(expand(cards, o.copies).map(async (c) => `<section class="badge page">${await badgeInner(c, !small)}</section>`));
   const css = `@page { size: ${size.w}in ${size.h}in; margin: 0; }
 .page { break-after: page; } .page:last-child { break-after: auto; }
-${badgeCss({ w: size.w, h: size.h, small, sheet: false })}`;
+${badgeCss({ w: size.w, h: size.h, small, sheet: false })}
+${referenceBadgeCss(size.w, size.h)}`;
   return doc("DealerIQ lanyard badges", css, pages.join(""), logoUrl);
 }
 
