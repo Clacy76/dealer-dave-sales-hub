@@ -17,7 +17,7 @@ export function referenceBadgeInner(card: BadgeData, qr: string): string {
     <div class="reference-role" style="--role-size: ${ (card.title?.length ?? 0) > 35 ? 5.5 : 8 }"><span>${escape(card.title || "Sales")}</span></div>
     <div class="reference-dealer">${brand}</div>
     <div class="reference-qr"><img class="qr" src="${qr}" alt="QR code"/></div>
-    <div class="reference-cta">SCAN TO CONNECT<br/>WITH <strong>D.A.I.V.E.</strong></div>
+    <div class="reference-cta">SCAN TO CONNECT<br/>WITH <strong>DAVE</strong></div>
     <div class="reference-actions">${icons.map(([label, path]) => `<div><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">${path}</svg></span><b>${label}</b></div>`).join("")}</div>
     <div class="reference-footer"><div class="reference-iq">DEALER<span>IQ</span></div><b>SMARTER CONNECTIONS. STRONGER SALES.</b></div>
     <div class="reference-bottom">PEOPLE DRIVEN. TECHNOLOGY POWERED.</div>
@@ -28,18 +28,18 @@ export function referenceBadgeInner(card: BadgeData, qr: string): string {
 export function referenceBadgeCss(w: number, height: number): string {
   const scale = Math.min(w / 2.21875, height / 3.5) * 0.9;
   return `.reference-design { --badge-paper: #fff; --badge-ink: #142232; --badge-blue: #147db4; --badge-iq: #be322f; width: 100%; height: 100%; line-height: 1; color: var(--badge-ink); background: var(--badge-paper); border: ${0.014 * scale}in solid var(--badge-blue); display: flex; flex-direction: column; align-items: center; text-align: center; }
-.reference-header { width: 100%; height: ${0.59 * scale}in; flex: none; color: var(--badge-paper); background: linear-gradient(135deg, var(--badge-blue) 12%, var(--badge-ink) 12%, var(--badge-ink) 85%, var(--badge-blue) 85%); padding: ${0.045 * scale}in; }
-.reference-wordmark { font: italic 800 ${25 * scale}pt Georgia, serif; line-height: 1.12; }
-.reference-make { display: flex; justify-content: center; align-items: center; gap: ${0.06 * scale}in; font-size: ${10 * scale}pt; font-weight: 800; letter-spacing: 0.04em; }
+.reference-header { width: 100%; height: ${0.73 * scale}in; flex: none; color: var(--badge-paper); background: linear-gradient(135deg, var(--badge-blue) 12%, var(--badge-ink) 12%, var(--badge-ink) 85%, var(--badge-blue) 85%); padding: ${0.045 * scale}in; }
+.reference-wordmark { font: italic 800 ${25 * scale}pt Georgia, serif; line-height: 1.05; }
+.reference-make { margin-top: ${0.04 * scale}in; display: flex; justify-content: center; align-items: center; gap: ${0.06 * scale}in; font-size: ${10 * scale}pt; font-weight: 800; letter-spacing: 0.04em; }
 .reference-make img { width: ${0.22 * scale}in; height: ${0.22 * scale}in; object-fit: contain; }
-.reference-name { margin: ${0.045 * scale}in ${0.04 * scale}in 0; font-size: calc(var(--name-size) * 1pt * ${scale}); font-weight: 900; text-transform: uppercase; line-height: 1.04; overflow-wrap: anywhere; }
+.reference-name { margin: ${0.08 * scale}in ${0.04 * scale}in 0; font-size: calc(var(--name-size) * 1pt * ${scale}); font-weight: 900; text-transform: uppercase; line-height: 1.04; overflow-wrap: anywhere; }
 .reference-role { width: 85%; display: flex; align-items: center; gap: ${0.05 * scale}in; font-size: calc(var(--role-size) * 1pt * ${scale}); font-weight: 700; text-transform: uppercase; letter-spacing: 0.12em; line-height: 1.1; margin-top: ${0.025 * scale}in; }
 .reference-role::before, .reference-role::after { content: ''; height: ${0.01 * scale}in; background: var(--badge-blue); flex: 1; }
 .reference-role span { max-width: 85%; overflow-wrap: anywhere; }
 .reference-dealer { font-size: ${7.5 * scale}pt; font-weight: 800; text-transform: uppercase; padding: ${0.025 * scale}in ${0.03 * scale}in 0; }
 .reference-qr { flex: none; margin-top: ${0.015 * scale}in; }
 .reference-design .qr { width: ${1.05 * scale}in; height: ${1.05 * scale}in; }
-.reference-cta { font-size: ${6.4 * scale}pt; font-weight: 800; line-height: 1.15; }
+.reference-cta { width: 100%; text-align: center; font-size: ${6.4 * scale}pt; font-weight: 800; line-height: 1.15; }
 .reference-cta strong { color: var(--badge-blue); }
 .reference-actions { width: 95%; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin-top: auto; padding: ${0.04 * scale}in 0; border-bottom: ${0.013 * scale}in solid var(--badge-blue); }
 .reference-actions > div { border-right: 1px solid var(--badge-blue); }
