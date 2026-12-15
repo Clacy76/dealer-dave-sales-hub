@@ -12,6 +12,8 @@ vi.mock("@tanstack/react-query", () => ({ useQueryClient: () => ({ invalidateQue
 vi.mock("@/lib/auth", () => ({ useAuth: () => ({ user: mocks.user }) }));
 vi.mock("@/lib/use-dashboard-path", () => ({ useDashboardPath: () => ({ path: "/d/dealer", ready: mocks.ready }) }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { rpc: mocks.rpc, auth: { signInWithPassword: mocks.signIn, signUp: mocks.signUp, resetPasswordForEmail: mocks.reset, resend: mocks.resend, signInWithOtp: mocks.otp } } }));
+vi.mock("@tanstack/react-start", () => ({ useServerFn: () => mocks.reset }));
+vi.mock("@/lib/auth/password-reset.functions", () => ({ requestPasswordReset: {} }));
 vi.mock("sonner", () => ({ toast: { error: mocks.error, success: vi.fn() } }));
 vi.mock("@/components/pwa/InstallAppButton", () => ({ InstallAppButton: () => null }));
 import { AuthPage } from "./auth";
@@ -44,7 +46,8 @@ describe("Sales password sign-in without dealership onboarding", () => {
     fireEvent.change(screen.getByLabelText("Email"), { target: { value: "rep@example.test" } });
     expect(mocks.reset).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Forgot password?" }));
-    await waitFor(() => expect(mocks.reset).toHaveBeenCalledWith("rep@example.test", { redirectTo: `${window.location.origin}/reset-password?next=%2Fsales` }));
+    await waitFor(() => expect(mocks.reset).toHaveBeenCalledWith({ data: { email: "rep@example.test", origin: window.location.origin, next: "/sales" } }));
+    expect(screen.getByRole("button", { name: "Continue with Google" })).toBeTruthy();
   });
   it("creates only a login, keeps confirmation on a public entry, and never grants CRM access", async () => {
     mocks.search = { next: "/sales", mode: "signup", email: "rep@example.test" };
