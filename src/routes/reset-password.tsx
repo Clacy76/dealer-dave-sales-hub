@@ -3,7 +3,6 @@ import { requestPasswordReset } from "@/lib/auth/password-reset.functions";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { z } from "zod";
 import { safeDashboardNext } from "@/lib/dashboard-navigation";
-import { resetRedirect } from "@/lib/sales/login";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -28,9 +27,14 @@ export function ResetPassword() {
   const [expired, setExpired] = useState(false);
   useEffect(() => {
     const hash = new URLSearchParams(window.location.hash.slice(1));
-    if (hash.has("error") || hash.has("error_code")) setExpired(true);
-    else if (hash.get("type") === "recovery") setReady(true);
-    const { data } = supabase.auth.onAuthStateChange((e) => { if (e === "PASSWORD_RECOVERY") setReady(true); });
+    if (hash.has("error") || hash.has("error_code")) { setExpired(true); return; }
+    if (hash.get("type") === "recovery") setReady(true);
+    // Click-to-confirm redeems the token on /auth/confirm before this page loads, so
+    // PASSWORD_RECOVERY may already have fired — treat an existing session as ready.
+    void supabase.auth.getSession().then(({ data: { session } }) => { if (session) setReady(true); });
+    const { data } = supabase.auth.onAuthStateChange((e, session) => {
+      if (e === "PASSWORD_RECOVERY" || (session && (e === "INITIAL_SESSION" || e === "SIGNED_IN"))) setReady(true);
+    });
     return () => data.subscription.unsubscribe();
   }, []);
   async function submit(e: React.FormEvent<HTMLFormElement>) {

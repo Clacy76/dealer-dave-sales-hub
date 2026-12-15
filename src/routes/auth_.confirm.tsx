@@ -19,11 +19,15 @@ function ConfirmPage() {
   const [state, setState] = useState<"idle" | "busy" | "error">("idle");
   const valid = !!token_hash && (TYPES as readonly string[]).includes(type ?? "");
   const dest = next && next.startsWith("/") && !next.startsWith("//") ? next : "/app";
+  // Recovery must open the password form; routing through /auth signs them into the app instead.
+  const afterConfirm = type === "recovery"
+    ? (dest.startsWith("/reset-password") ? dest : `/reset-password${dest !== "/app" ? `?next=${encodeURIComponent(dest)}` : ""}`)
+    : dest;
   async function confirm() {
     setState("busy");
     const { error } = await supabase.auth.verifyOtp({ token_hash: token_hash!, type: type as (typeof TYPES)[number] });
     if (error) { setState("error"); return; }
-    window.location.assign(type === "recovery" ? `/auth?next=${encodeURIComponent(dest)}` : dest);
+    window.location.assign(afterConfirm);
   }
   return (
     <main className="grid min-h-screen place-items-center bg-background p-6">
@@ -32,13 +36,13 @@ function ConfirmPage() {
         {!valid ? (
           <p className="mt-3 text-sm text-muted-foreground">This link is incomplete. Open the newest email from DealerIQ, or request a new one.</p>
         ) : state === "error" ? (
-          <><p role="alert" className="mt-3 text-sm text-destructive">This link has expired or was already used. Request a new confirmation email, or enter the six-digit code from your email on the sign-in page.</p>
+          <><p role="alert" className="mt-3 text-sm text-destructive">{type === "recovery" ? "This reset link has expired or was already used. Request a new one from the sign-in page." : "This link has expired or was already used. Request a new confirmation email, or enter the six-digit code from your email on the sign-in page."}</p>
             <Button className="mt-5 w-full" onClick={() => void navigate({ to: "/auth", search: { next: dest } })}>Go to sign in</Button></>
         ) : (
-          <><p className="mt-3 text-sm text-muted-foreground">Click below to finish setting up your DealerIQ account.</p>
-            <Button className="mt-5 w-full" disabled={state === "busy"} onClick={() => void confirm()}>{state === "busy" ? "Confirming…" : "Confirm my email"}</Button></>
+          <><p className="mt-3 text-sm text-muted-foreground">{type === "recovery" ? "Click below to continue, then choose a new password." : "Click below to finish setting up your DealerIQ account."}</p>
+            <Button className="mt-5 w-full" disabled={state === "busy"} onClick={() => void confirm()}>{state === "busy" ? "Confirming…" : type === "recovery" ? "Continue to reset password" : "Confirm my email"}</Button></>
         )}
-        <p className="mt-4 text-xs text-muted-foreground"><Link to="/auth" search={{ next: dest }} className="underline">Back to sign in</Link></p>
+        <p className="mt-4 text-xs text-muted-foreground"><Link to="/auth" search={{ next: type === "recovery" ? (dest.startsWith("/reset-password") ? undefined : dest) : dest }} className="underline">Back to sign in</Link></p>
       </section>
     </main>
   );

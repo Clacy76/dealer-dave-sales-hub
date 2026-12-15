@@ -14,7 +14,17 @@ export function clickToConfirmUrl(verifyUrl: string, fallbackOrigin: string): st
     let origin = fallbackOrigin, next = "/app";
     const redirect = u.searchParams.get("redirect_to");
     if (redirect) {
-      try { const r = new URL(redirect); if (r.protocol === "https:" || r.hostname === "localhost") { origin = r.origin; next = r.searchParams.get("next") ?? (r.pathname === "/" || r.pathname === "/auth" ? "/app" : r.pathname + r.search); } } catch { /* keep fallback */ }
+      try {
+        const r = new URL(redirect);
+        if (r.protocol === "https:" || r.hostname === "localhost") {
+          origin = r.origin;
+          // /auth?next=… peels the nested destination; /reset-password?next=… must keep the full path
+          // or recovery lands on Sales/dashboard and never shows the new-password form.
+          next = r.pathname === "/" || r.pathname === "/auth"
+            ? (r.searchParams.get("next") ?? "/app")
+            : r.pathname + r.search;
+        }
+      } catch { /* keep fallback */ }
     }
     const out = new URL("/auth/confirm", origin);
     out.searchParams.set("token_hash", token); out.searchParams.set("type", type); out.searchParams.set("next", next.startsWith("/") && !next.startsWith("//") ? next : "/app");

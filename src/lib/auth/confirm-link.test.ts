@@ -15,4 +15,9 @@ describe("sign-up links survive email scanners", () => {
   it("leaves unrecognised links unchanged", () => {
     expect(clickToConfirmUrl("https://auth.example.test/other", "https://x.test")).toBe("https://auth.example.test/other");
   });
+  it("keeps the reset-password path so recovery opens the new-password form", () => {
+    const u = new URL(clickToConfirmUrl(verify("recovery", "https://newlook.dealeriq.co/reset-password?next=%2Fsales"), "https://fallback.test"));
+    expect(u.searchParams.get("type")).toBe("recovery");
+    expect(u.searchParams.get("next")).toBe("/reset-password?next=%2Fsales");
+  });
 });

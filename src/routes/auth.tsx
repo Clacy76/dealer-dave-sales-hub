@@ -15,7 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useDashboardPath } from "@/lib/use-dashboard-path";
 import { safeDashboardNext } from "@/lib/dashboard-navigation";
-import { isSalesNext, resetRedirect } from "@/lib/sales/login";
+import { isSalesNext } from "@/lib/sales/login";
 
 const searchSchema = z.object({ next: z.string().optional(), email: z.string().max(255).optional(), mode: z.enum(["signin", "signup"]).optional() });
 
