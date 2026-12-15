@@ -10,6 +10,10 @@ import { liveVoiceDev } from "./live-vite-plugin";
 
 export default defineConfig({
   vite: {
+    server: {
+      // Render proxies the preview/dev server; Vite blocks unknown Host headers by default.
+      allowedHosts: ["dealer-dave-sales-hub.onrender.com"],
+    },
     plugins: [
       liveVoiceDev(),
       VitePWA({
