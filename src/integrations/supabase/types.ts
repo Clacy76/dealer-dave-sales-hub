@@ -5889,6 +5889,166 @@ export type Database = {
           },
         ]
       }
+      support_alerts: {
+        Row: {
+          audience: string
+          body: string
+          created_at: string
+          dealership_id: string
+          id: string
+          kind: string
+          priority: string
+          read_at: string | null
+          ticket_id: string
+          title: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          audience: string
+          body?: string
+          created_at?: string
+          dealership_id: string
+          id?: string
+          kind: string
+          priority: string
+          read_at?: string | null
+          ticket_id: string
+          title: string
+          user_id: string
+        }
+        Update: {
+          audience?: string
+          body?: string
+          created_at?: string
+          dealership_id?: string
+          id?: string
+          kind?: string
+          priority?: string
+          read_at?: string | null
+          ticket_id?: string
+          title?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "support_alerts_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "support_alerts_ticket_id_fkey"
+            columns: ["ticket_id"]
+            isOneToOne: false
+            referencedRelation: "support_tickets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      support_ticket_messages: {
+        Row: {
+          author_id: string
+          body: string
+          created_at: string
+          from_staff: boolean
+          id: string
+          kind: string
+          request_id: string
+          ticket_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          author_id: string
+          body: string
+          created_at?: string
+          from_staff: boolean
+          id?: string
+          kind?: string
+          request_id: string
+          ticket_id: string
+        }
+        Update: {
+          author_id?: string
+          body?: string
+          created_at?: string
+          from_staff?: boolean
+          id?: string
+          kind?: string
+          request_id?: string
+          ticket_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "support_ticket_messages_ticket_id_fkey"
+            columns: ["ticket_id"]
+            isOneToOne: false
+            referencedRelation: "support_tickets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      support_tickets: {
+        Row: {
+          category: string
+          created_at: string
+          dealership_id: string
+          description: string
+          id: string
+          last_activity_at: string
+          priority: string
+          reporter_id: string
+          request_id: string
+          resolved_at: string | null
+          status: string
+          subject: string
+          ticket_number: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          category: string
+          created_at?: string
+          dealership_id: string
+          description: string
+          id?: string
+          last_activity_at?: string
+          priority: string
+          reporter_id: string
+          request_id: string
+          resolved_at?: string | null
+          status?: string
+          subject: string
+          ticket_number?: number
+          updated_at?: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          dealership_id?: string
+          description?: string
+          id?: string
+          last_activity_at?: string
+          priority?: string
+          reporter_id?: string
+          request_id?: string
+          resolved_at?: string | null
+          status?: string
+          subject?: string
+          ticket_number?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "support_tickets_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       team_roster_entries: {
         Row: {
           created_at: string
@@ -7677,6 +7837,50 @@ export type Database = {
         }
         Returns: string
       }
+      support_alerts_mark_read: {
+        Args: { _ticket_id: string }
+        Returns: number
+      }
+      support_is_staff: { Args: Record<PropertyKey, never>; Returns: boolean }
+      support_my_tickets: { Args: { _dealership_id: string }; Returns: Json }
+      support_notify: {
+        Args: {
+          _actor: string
+          _audience: string
+          _body: string
+          _kind: string
+          _ticket: Omit<
+            Database["public"]["Tables"]["support_tickets"]["Row"],
+            Database["public"]["Tables"]["support_tickets"]["ComputedFields"]
+          >
+          _title: string
+        }
+        Returns: undefined
+      }
+      support_ticket_create: {
+        Args: {
+          _category: string
+          _dealership_id: string
+          _description: string
+          _priority: string
+          _request_id: string
+          _subject: string
+        }
+        Returns: Json
+      }
+      support_ticket_queue: {
+        Args: { _dealership_id?: string; _priority?: string; _status?: string }
+        Returns: Json
+      }
+      support_ticket_reply: {
+        Args: { _body: string; _request_id: string; _ticket_id: string }
+        Returns: Json
+      }
+      support_ticket_set_status: {
+        Args: { _status: string; _ticket_id: string }
+        Returns: Json
+      }
+      support_ticket_thread: { Args: { _ticket_id: string }; Returns: Json }
       trade_in_dealers: {
         Args: Record<PropertyKey, never>
         Returns: {

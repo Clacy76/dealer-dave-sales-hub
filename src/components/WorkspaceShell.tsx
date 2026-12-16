@@ -7,6 +7,8 @@ import { dealershipQuery, isPlatformAdminQuery } from "@/lib/queries";
 import { BrandLogo, BrandIcon } from "@/components/BrandLogo";
 import { ArrowLeftRight, Camera, BookOpen, LogOut, Menu, X, Gauge, Users, MessagesSquare, Calculator, Car, IdCard, GraduationCap, Printer, Settings, Plug, Landmark, LayoutDashboard, UsersRound, CircleDot, Megaphone, ShieldCheck, BellRing, BadgePercent, UserRound } from "lucide-react";
 import { AlertBell } from "@/components/alerts/AlertBell";
+import { SupportHelp } from "@/components/support/SupportHelp";
+import { SupportBell, useSupportRealtime } from "@/components/support/SupportBell";
 import showroom from "@/assets/showroom-hero-blue.jpg";
 import canvasShowroom from "@/assets/dashboard-showroom-watermark.jpg";
 import { useAuth } from "@/lib/auth";
@@ -39,6 +41,7 @@ export function WorkspaceShell({ title, subtitle, nav, children, salesperson }: 
     return result.data;
   } });
   const platformAdmin = useQuery({ ...isPlatformAdminQuery(user?.id ?? ""), enabled: !!user });
+  useSupportRealtime(user?.id);
   const salesCrmAllowed = hasSalesNavigationAccess(salesRole.data) || platformAdmin.data === true;
   const visibleNav = salesperson ? nav : withSalesCrmNav(nav, salesRole.data, platformAdmin.data === true);
   const queryClient = useQueryClient();
@@ -140,6 +143,8 @@ export function WorkspaceShell({ title, subtitle, nav, children, salesperson }: 
         <div role="toolbar" aria-label={t("prefs.title")} className="flex shrink-0 items-center gap-0.5">
           {!salesperson && <Button asChild variant="ghost" className="workspace-toolbar-control gap-2 px-2" aria-label="DealerIQ Academy"><a href={ACADEMY_LAUNCH_URL} target="_blank" rel="noopener noreferrer"><GraduationCap className="size-5"/><span className="hidden lg:inline">DealerIQ Academy</span></a></Button>}
           {dealershipId && !pathname.endsWith("/demo") && <AlertBell dealershipId={dealershipId} />}
+          {dealershipId && user && !pathname.endsWith("/demo") && <SupportHelp className="workspace-toolbar-control" dealershipId={dealershipId} userId={user.id} />}
+          {user && platformAdmin.data === true && <SupportBell className={cn("workspace-toolbar-control", dealershipId && "hidden sm:inline-flex")} userId={user.id} />}
           <PreferencesMenu className="workspace-toolbar-control" section="language" />
           <PreferencesMenu className="workspace-toolbar-control" section="colors" />
           <PreferencesMenu className="workspace-toolbar-control" section="mode" />
