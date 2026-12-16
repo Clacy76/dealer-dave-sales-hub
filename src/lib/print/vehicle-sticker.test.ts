@@ -20,7 +20,7 @@ describe('built-in vehicle stickers', () => {
     expect(t.poweredLogo).toBe('data:image/png;base64,cG93ZXJlZA==');
     expect(t.accent).toBe('blue');
     expect(t.elements?.find(e => e.id === 'stock-number')?.field).toBe('stock_number');
-    expect(t.elements?.find(e => e.id === 'cta')?.text).toBe('Scan to Talk to D.A.I.V.E.');
+    expect(t.elements?.find(e => e.id === 'cta')?.text).toBe('Scan to Talk to D.A.V.E.');
     expect(t.elements?.find(e => e.id === 'footer')?.text).toBe('Powered by DealerIQ');
     expect(t.elements?.some(e => e.type === 'photo' || e.field === 'price')).toBe(false);
     expect(t.elements?.filter(e => e.type === 'qr')).toHaveLength(1);

@@ -116,9 +116,9 @@ export function Spotlight({ dealershipId, customerId, me, embedded = false }: { 
           </div>
           <div className="mt-1 flex flex-wrap gap-1"><Badge variant="secondary">{label(c.status)}</Badge><Badge variant="outline">{label(c.source)}</Badge></div>
           <div className="mt-3 max-h-56 space-y-1.5 overflow-y-auto rounded-lg border bg-muted/30 p-2" aria-label="Conversation transcript">
-            <p className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">D.A.I.V.E. & customer transcript</p>
+            <p className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">D.A.V.E. & customer transcript</p>
             {msgs.map((m) => (
-              <p key={m.id} className="text-xs"><span className="font-semibold">{m.kind === "dave" ? "D.A.I.V.E." : m.kind === "customer" ? "Customer" : label(m.kind)}:</span> {m.body}</p>
+              <p key={m.id} className="text-xs"><span className="font-semibold">{m.kind === "dave" ? "D.A.V.E." : m.kind === "customer" ? "Customer" : label(m.kind)}:</span> {m.body}</p>
             ))}
             {!msgs.length && <p className="text-xs text-muted-foreground">No messages recorded yet.</p>}
           </div>
@@ -131,7 +131,7 @@ export function Spotlight({ dealershipId, customerId, me, embedded = false }: { 
         <div className="min-w-0 space-y-3 p-4">
           <div className="rounded-lg border-l-4 border-primary bg-primary/5 p-3"><p className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">Next recommended action</p><p className="flex items-start gap-1 text-sm font-medium"><ArrowRight className="mt-0.5 size-4 shrink-0 text-primary" />{next.text}</p></div>
           <div className="rounded-lg border p-3"><HandoffBody dealershipId={dealershipId} customerId={c.id} /></div>
-          <details className="rounded-lg border p-3"><summary className="cursor-pointer text-xs font-semibold">D.A.I.V.E. follow-up schedule</summary><div className="mt-2"><LeadFollowUpTimeline dealershipId={dealershipId} customerId={c.id} /></div></details>
+          <details className="rounded-lg border p-3"><summary className="cursor-pointer text-xs font-semibold">D.A.V.E. follow-up schedule</summary><div className="mt-2"><LeadFollowUpTimeline dealershipId={dealershipId} customerId={c.id} /></div></details>
           <div className="text-xs">
             <p className="mb-1 font-semibold">Follow-ups & appointments</p>
             {appts.map((a, i) => <p key={i} className="flex items-center gap-1"><CalendarDays className="size-3" />{label(a.kind)} · {fmt(a.starts_at)}</p>)}

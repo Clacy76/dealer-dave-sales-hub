@@ -137,7 +137,7 @@ export async function admitPublicAi(entry: ShoppingEntry, kind: 'text' | 'voice'
   if (b.error || b.data === 'capped') throw new Error('Dave is busy right now. Please leave your details or tap Talk to the team.');
 }
 
-/** Dealer-set price authority for D.A.I.V.E.; absent row means no discount authority (every number escalates). */
+/** Dealer-set price authority for D.A.V.E.; absent row means no discount authority (every number escalates). */
 export async function daveLimits(dealerId: string): Promise<DaveLimits> {
   const { supabaseAdmin: a } = await import('@/integrations/supabase/client.server');
   const r = await a.from('dealer_dave_limits').select('max_discount_pct,escalation_roles').eq('dealership_id', dealerId).maybeSingle();

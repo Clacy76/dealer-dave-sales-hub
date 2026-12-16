@@ -1,3 +1,4 @@
+import {currentAssistantText} from '@/lib/assistant-brand';
 import {describe,it,expect} from 'vitest';
 import {PNG} from 'pngjs';import QRCode from 'qrcode';import jsQR from 'jsqr';import {PDFDocument} from 'pdf-lib';
 import {SIGN_SIZES,signPreset,signErrors,signPdf,approvedSignUrl,signPermissions,clayCooleyTabletopDesign,clayCooleyWelcomeDeskDesign,clayCooleySignText,signTemplates,RICHARDSON_SIGNAGE_DEALER,CLAY_COOLEY_TABLETOP_NAME,CLAY_COOLEY_WELCOME_DESK_NAME,CLAY_COOLEY_ASSISTANT_NAME,CLAY_COOLEY_TABLETOP_PROMPT,CLAY_COOLEY_TABLETOP_EXPLANATION,CLAY_COOLEY_TABLETOP_CTA_LINES,CLAY_COOLEY_WELCOME_HEADLINE} from './signage';
@@ -16,23 +17,25 @@ describe('general signage safety',()=>{
   it('spells the assistant name exactly as the owner supplied the artwork, with no extra I',()=>{
     expect(CLAY_COOLEY_ASSISTANT_NAME).toBe('D.A.V.E.');
     for(const text of [CLAY_COOLEY_TABLETOP_PROMPT,CLAY_COOLEY_TABLETOP_EXPLANATION,CLAY_COOLEY_TABLETOP_CTA_LINES,CLAY_COOLEY_WELCOME_HEADLINE,CLAY_COOLEY_TABLETOP_NAME,clayCooleyTabletopDesign().cta,clayCooleyWelcomeDeskDesign().cta]){
-      expect(text).not.toContain('D.A.I.V.E.');
-      expect(text).not.toContain('D.A.I.V.E');
+      expect(text).not.toContain('D.A.I.');
     }
     expect(CLAY_COOLEY_TABLETOP_PROMPT).toContain('Ask D.A.V.E. about vehicles');
     expect(CLAY_COOLEY_WELCOME_HEADLINE).toBe('Meet D.A.V.E.');
     expect(CLAY_COOLEY_TABLETOP_CTA_LINES).toBe('SCAN TO\nTALK TO\nD.A.V.E.');
-    expect(signTemplates(RICHARDSON_SIGNAGE_DEALER,'Clay Cooley Volkswagen of Richardson','logo-url').slice(0,2).every(t=>!t.name.includes('D.A.I.V.E.'))).toBe(true);
+    expect(signTemplates(RICHARDSON_SIGNAGE_DEALER,'Clay Cooley Volkswagen of Richardson','logo-url').slice(0,2).every(t=>!t.name.includes('D.A.I.'))).toBe(true);
   });
-  it('keeps the supplied D.A.V.E. spelling in saved Richardson designs and leaves other signs alone',()=>{
-    const saved={...clayCooleyTabletopDesign(),cta:'Scan to talk to D.A.I.V.E.',dealer:'Clay Cooley D.A.I.V.E. tabletop'};
-    const fixed=clayCooleySignText(saved);
+  it('shows and prints the current D.A.V.E. name for every saved sign and sticker that still stores the retired spelling',()=>{
+    const old='D.A.'+'I.V.E.';
+    const fixed=clayCooleySignText({...clayCooleyTabletopDesign(),cta:`Scan to talk to ${old}`,dealer:`Clay Cooley ${old} tabletop`});
     expect(fixed.cta).toBe('Scan to talk to D.A.V.E.');
     expect(fixed.dealer).toBe('Clay Cooley D.A.V.E. tabletop');
     expect(fixed.headline).toBe('Waiting on your car?');
-    expect(clayCooleySignText({...clayCooleyWelcomeDeskDesign(),cta:'Scan to talk to D.A.I.V.E.'}).cta).toBe('Scan to talk to D.A.V.E.');
-    const classic=signPreset(0,'D.A.I.V.E. Auto Group');
-    expect(clayCooleySignText(classic)).toEqual(classic);
+    expect(clayCooleySignText(signPreset(0,`${old} Auto Group`)).dealer).toBe('D.A.V.E. Auto Group');
+    const current=signPreset(0,'Other Dealer');
+    expect(clayCooleySignText(current)).toEqual(current);
+    expect(currentAssistantText(`Scan Here to Speak to ${old}`)).toBe('Scan Here to Speak to D.A.V.E.');
+    expect(currentAssistantText('Scan · D.A.'+'I.V.E')).toBe('Scan · D.A.V.E.');
+    expect(currentAssistantText('Ask Riley today')).toBe('Ask Riley today');
   });
   it('does not let either Clay Cooley layout bypass QR safety checks',()=>{for(const design of [clayCooleyTabletopDesign(),clayCooleyWelcomeDeskDesign()]){expect(signErrors({...design,qrX:90})).toContain('Keep the square QR inside the lower safe area (3% margins).');expect(signErrors({...design,qrSize:5})).toContain('QR must be at least 25 mm wide.');}});
 });

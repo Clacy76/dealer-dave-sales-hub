@@ -164,20 +164,20 @@ export function LeadDetailPage({ dealershipId, customerId, scope = "d" }: { deal
               <div className="space-y-2 p-3">
                 <Box k="Salesperson">{nameOf(c.assigned_to)}</Box>
                 <Box k="Next appointment">{upcoming ? `${label(upcoming.kind)} · ${new Date(upcoming.starts_at).toLocaleString([], { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}` : "None booked"}</Box>
-                <Box k="Trade-in">{trades.length ? trades.map((t) => `${t.description}${t.mileage ? ` · ${t.mileage.toLocaleString()} mi` : ""}`).join("; ") : daveTrade ? `${daveTrade} (told D.A.I.V.E., unverified)` : "None recorded"}</Box>
+                <Box k="Trade-in">{trades.length ? trades.map((t) => `${t.description}${t.mileage ? ` · ${t.mileage.toLocaleString()} mi` : ""}`).join("; ") : daveTrade ? `${daveTrade} (told D.A.V.E., unverified)` : "None recorded"}</Box>
                 {desk && <Box k="Deal">{deal ? <Link to="/d/$dealershipId/deals/$dealId" params={{ dealershipId, dealId: deal.id }} className="font-semibold text-primary hover:underline">{label(deal.status)} · open deal</Link> : "No deal yet"}</Box>}
                 {desk && <Box k="Paperwork">{docs.length ? docs.map((d) => `${d.title}: ${label(d.status)}${d.sandbox ? " (TEST)" : ""}`).join(" · ") : "None started"}</Box>}
               </div>
             </section>
             <LeadSchedule dealershipId={dealershipId} customerId={c.id} nameOf={nameOf} />
             <LeadHistory dealershipId={dealershipId} customerId={c.id} nameOf={nameOf} createdAt={c.created_at} source={c.source} />
-            <CollapsiblePanel id="lead-dave" title={t("leads.facts")} icon={<Bot className="size-4" />} tone="teal" defaultOpen={false} summary={dave ? `Stage: ${label(dave.stage)}` : "No D.A.I.V.E. chat for this customer"}>
+            <CollapsiblePanel id="lead-dave" title={t("leads.facts")} icon={<Bot className="size-4" />} tone="teal" defaultOpen={false} summary={dave ? `Stage: ${label(dave.stage)}` : "No D.A.V.E. chat for this customer"}>
               {dave ? <dl className="grid gap-2 text-sm">
                 {daveFacts.map(([k, v]) => <div key={k} className="flex justify-between gap-3"><dt className="text-muted-foreground">{label(k)}</dt><dd className="text-right font-medium">{String(v)}</dd></div>)}
                 {!daveFacts.length && <p className="text-muted-foreground">No facts captured yet.</p>}
-                {dave.next_action && <p className="mt-1 rounded-md bg-muted/50 p-2 text-xs">D.A.I.V.E. suggests: {dave.next_action}</p>}
+                {dave.next_action && <p className="mt-1 rounded-md bg-muted/50 p-2 text-xs">D.A.V.E. suggests: {dave.next_action}</p>}
                 <p className="text-[11px] text-muted-foreground">Customer-stated, not verified. Confirm important details in person.</p>
-              </dl> : <p className="text-sm text-muted-foreground">D.A.I.V.E. hasn't chatted with this customer.</p>}
+              </dl> : <p className="text-sm text-muted-foreground">D.A.V.E. hasn't chatted with this customer.</p>}
             </CollapsiblePanel>
           </div>
         </div>

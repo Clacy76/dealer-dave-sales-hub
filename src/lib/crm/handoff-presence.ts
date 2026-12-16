@@ -1,4 +1,4 @@
-/** Shopper presence for D.A.I.V.E. handoffs. Entry channel and confirmed physical presence are tracked separately;
+/** Shopper presence for D.A.V.E. handoffs. Entry channel and confirmed physical presence are tracked separately;
  * a QR scan alone never asserts the shopper is on the lot. Pure — display only, never authorization. */
 export type Presence='on_lot'|'online'|'unconfirmed';
 export type StatedPresence='on_lot'|'online'|'unstated';

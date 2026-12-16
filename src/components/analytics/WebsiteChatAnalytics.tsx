@@ -16,7 +16,7 @@ export function WebsiteChatAnalytics({scope,dealershipId}:{scope:'platform'|'dea
   const t=q.data?.total;
   const stat=(label:string,v:number|undefined,hint?:string)=><div className="rounded-md border bg-card p-4"><p className="text-sm text-muted-foreground">{label}</p><p className="text-2xl font-bold">{v??'—'}</p>{hint&&<p className="text-xs text-muted-foreground">{hint}</p>}</div>;
   return <div className="space-y-5">
-    {dealer&&<Button asChild variant="outline"><Link to="/d/$dealershipId/conversations" params={{dealershipId:dealer}} search={{}}>Open D.A.I.V.E. sessions</Link></Button>}
+    {dealer&&<Button asChild variant="outline"><Link to="/d/$dealershipId/conversations" params={{dealershipId:dealer}} search={{}}>Open D.A.V.E. sessions</Link></Button>}
     <div className="flex flex-wrap items-end gap-3">
       {scope==='platform'&&<div><Label htmlFor="wca-dealer">Dealership</Label><select id="wca-dealer" className="block h-10 rounded-md border bg-background px-3 text-sm" value={dealer} onChange={e=>setDealer(e.target.value)}><option value="">All dealerships</option>{q.data?.dealers.map(d=><option key={d.id} value={d.id}>{d.name}</option>)}</select></div>}
       <div><Label htmlFor="wca-from">From</Label><Input id="wca-from" type="date" value={from} max={to} onChange={e=>setFrom(e.target.value)}/></div>

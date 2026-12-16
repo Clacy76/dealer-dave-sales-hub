@@ -10,10 +10,10 @@ export const Route = createFileRoute("/")({
     meta: [
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
-      { title: "DealerIQ Platform — Dealership operations powered by D.A.I.V.E." },
-      { name: "description", content: "Inventory, permanent vehicle QR codes, consultant cards, and D.A.I.V.E., the bilingual AI sales agent, in one dealership workspace." },
+      { title: "DealerIQ Platform — Dealership operations powered by D.A.V.E." },
+      { name: "description", content: "Inventory, permanent vehicle QR codes, consultant cards, and D.A.V.E., the bilingual AI sales agent, in one dealership workspace." },
       { property: "og:title", content: "DealerIQ Platform" },
-      { property: "og:description", content: "Scan a vehicle, talk with D.A.I.V.E., connect with a consultant, and move through the road to a sale." },
+      { property: "og:description", content: "Scan a vehicle, talk with D.A.V.E., connect with a consultant, and move through the road to a sale." },
     ],
   }),
   component: Index,

@@ -367,13 +367,13 @@ function DavePanel({ dealId, editable, hasPencil, onDone }: { dealId: string; ed
   }
   return (
     <section className="rounded-lg border bg-card p-3">
-      <h2 className="mb-1 text-xs font-semibold uppercase text-muted-foreground">D.A.I.V.E. · deal assistant</h2>
-      <p className="mb-2 text-xs text-muted-foreground">Ask for alternative pencils. D.A.I.V.E. only changes term, down payment and an APR you name, saves them as new pencils, and never edits approved terms or claims lender approval.</p>
+      <h2 className="mb-1 text-xs font-semibold uppercase text-muted-foreground">D.A.V.E. · deal assistant</h2>
+      <p className="mb-2 text-xs text-muted-foreground">Ask for alternative pencils. D.A.V.E. only changes term, down payment and an APR you name, saves them as new pencils, and never edits approved terms or claims lender approval.</p>
       <div className="mb-2 max-h-48 space-y-1 overflow-y-auto text-sm">
         {log.map((m, k) => <div key={k} className={`whitespace-pre-wrap rounded px-2 py-1 ${m.who === "dave" ? "bg-muted" : "text-right"}`}>{m.text}</div>)}
       </div>
       <form onSubmit={go} className="flex gap-2">
-        <Input aria-label="Ask D.A.I.V.E." value={text} onChange={(e) => setText(e.target.value)} maxLength={500} disabled={!editable || !hasPencil || busy}
+        <Input aria-label="Ask D.A.V.E." value={text} onChange={(e) => setText(e.target.value)} maxLength={500} disabled={!editable || !hasPencil || busy}
           placeholder={!editable ? "Locked while waiting or decided" : !hasPencil ? "Save a pencil first" : "60, 72, 84 months with $3,000 down"} />
         <Button type="submit" size="sm" disabled={!editable || !hasPencil || busy}>{busy ? "…" : "Ask"}</Button>
       </form>

@@ -69,11 +69,11 @@ function StipsPage() {
                 <label key={k} className="flex min-h-11 items-start gap-2 text-sm"><Checkbox className="mt-1" checked={form.kinds.includes(k)} onCheckedChange={(v) => setForm({ ...form, kinds: v ? [...form.kinds, k] : form.kinds.filter((x) => x !== k) })} /><span>{KIND_LABEL[k]}{KIND_NOTE[k] && <span className="block text-xs text-muted-foreground">{KIND_NOTE[k]}</span>}</span></label>))}</div>
             </fieldset>
             <div className="mt-3 grid gap-3 sm:grid-cols-3">
-              <div><Label htmlFor="s-h">D.A.I.V.E. reminders (hours after link)</Label><Input id="s-h" value={form.hours} onChange={(e) => setForm({ ...form, hours: e.target.value })} /></div>
+              <div><Label htmlFor="s-h">D.A.V.E. reminders (hours after link)</Label><Input id="s-h" value={form.hours} onChange={(e) => setForm({ ...form, hours: e.target.value })} /></div>
               <div><Label htmlFor="s-t">Link lifetime (hours)</Label><Input id="s-t" type="number" min={1} max={336} value={form.ttl} onChange={(e) => setForm({ ...form, ttl: Number(e.target.value) })} /></div>
               <div><Label htmlFor="s-r">Delete files after (days)</Label><Input id="s-r" type="number" min={30} max={3650} value={form.retention} onChange={(e) => setForm({ ...form, retention: Number(e.target.value) })} /></div>
             </div>
-            <p className="mt-2 text-xs text-muted-foreground">Reminders follow your D.A.I.V.E. Follow-Up quiet hours and consent rules and stop when everything is uploaded or the link is turned off. They will not send until an email/text provider is connected. Check retention against your state and lender record-keeping rules.</p>
+            <p className="mt-2 text-xs text-muted-foreground">Reminders follow your D.A.V.E. Follow-Up quiet hours and consent rules and stop when everything is uploaded or the link is turned off. They will not send until an email/text provider is connected. Check retention against your state and lender record-keeping rules.</p>
             <Button className="mt-3 min-h-11" onClick={save}>Save settings</Button>
           </CollapsiblePanel>
         )}

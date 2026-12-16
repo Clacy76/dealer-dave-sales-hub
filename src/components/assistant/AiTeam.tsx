@@ -53,7 +53,7 @@ export function AiTeam({ dealershipId, roles, compact = false }: { dealershipId:
       <div className="mt-3 space-y-2 text-sm text-muted-foreground">
         <p>AI usage and spend: unavailable. No measured monthly quota or spend ceiling is configured; this is not unlimited access.</p>
         <p>Voice, credit submission and automated SMS/email are not live. Service and finance specialist agents are not available.</p>
-        {manager && <p>D.A.I.V.E. configuration and marketing rules are available in their studios. Dealer-wide switches, agent permission editing and corporate-enforced budgets remain blocked pending isolated, audited controls.</p>}
+        {manager && <p>D.A.V.E. configuration and marketing rules are available in their studios. Dealer-wide switches, agent permission editing and corporate-enforced budgets remain blocked pending isolated, audited controls.</p>}
         <p>Ready means the in-app tool is available; it does not enable customer-facing publishing or outbound delivery. Subscription entitlements are not yet configured.</p>
       </div>
     </details>

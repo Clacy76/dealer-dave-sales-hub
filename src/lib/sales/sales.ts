@@ -22,7 +22,7 @@ export const PURPOSES = [
 ] as const;
 export type Purpose = (typeof PURPOSES)[number]["id"];
 
-/** The only product claims D.A.I.V.E. and templates may make about DealerIQ. */
+/** The only product claims D.A.V.E. and templates may make about DealerIQ. */
 export const PITCH_POINTS = [
   "A salesperson on every car: shoppers scan a car's QR code or open it online and get answers about that exact vehicle.",
   "Available 24/7, including after hours when the showroom is closed.",

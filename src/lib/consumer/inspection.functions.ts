@@ -30,7 +30,7 @@ export const assessInspection = createServerFn({ method: 'POST' }).middleware([r
 
 /** Follow-up questions grounded only in the shopper's saved report. */
 export const inspectionDave = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
-  .inputValidator(i => z.object({ vehicle, assessment: assessmentSchema, question: z.string().min(1).max(1500), history: z.array(z.object({ role: z.enum(['You', 'Dave', 'D.A.V.E.', 'D.A.I.V.E.']), text: z.string().max(4000) })).max(12) }).parse(i))
+  .inputValidator(i => z.object({ vehicle, assessment: assessmentSchema, question: z.string().min(1).max(1500), history: z.array(z.object({ role: z.enum(['You', 'Dave', 'D.A.V.E.']), text: z.string().max(4000) })).max(12) }).parse(i))
   .handler(async ({ data }) => {
     const report = await vinSpecifications(data.vehicle.vin);
     const specifications = specificationsMatch(report,data.vehicle) ? report : null;

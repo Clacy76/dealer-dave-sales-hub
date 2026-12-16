@@ -2,6 +2,7 @@ import {fitText,MIN_FIT_PT} from './fit';
 import QRCode from 'qrcode';
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 import { fieldText,paginate,validateTemplate,validateDesign,effectiveBleed,DESIGN_FIELDS,type PrintItem,type Template,type Snapshot,type Layout,type DesignElement } from './model';
+import { currentAssistantText } from '@/lib/assistant-brand';
 import { addendumTotals,CATEGORY_LABELS,type LineItem } from './addendum';
 const mm=72/25.4;
 const ink='#000000',paper='#ffffff'; // Fixed QR ink/paper contract: high contrast, no theming.
@@ -18,7 +19,10 @@ export async function qrPng(target:string,test=false):Promise<string> {
 }
 async function loadImage(src:string):Promise<HTMLImageElement>{return new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(Error('Image could not be rendered'));img.src=src;});}
 function wrap(ctx:CanvasRenderingContext2D,text:string,width:number):string[]{const lines:string[]=[];let line='';for(const word of text.split(' ')){if(ctx.measureText(line+(line?' ':'')+word).width<=width){line+=(line?' ':'')+word;continue;}if(line){lines.push(line);line='';}if(ctx.measureText(word).width<=width){line=word;continue;}for(const char of word){if(ctx.measureText(line+char).width>width&&line){lines.push(line);line=char;}else line+=char;}}if(line)lines.push(line);return lines;}
+/** Saved designs print the current assistant name; the stored template and snapshot are not rewritten. */
+export function currentName(t:Template):Template{return {...t,cta:currentAssistantText(t.cta),...(t.elements?{elements:t.elements.map(e=>e.text?{...e,text:currentAssistantText(e.text)}:e)}:{})};}
 export async function renderLabel(t:Template,item:PrintItem,test=false):Promise<HTMLCanvasElement>{
+ t=currentName(t);
  const errs=validateTemplate(t);if(test&&t.qrY+t.qrSize>t.height-8)errs.push('TEST footer requires 8 mm clear below QR.');if(errs.length)throw Error(errs.join(' '));
  await document.fonts.ready;
  const scale=300/25.4;const canvas=document.createElement('canvas');canvas.width=Math.round(t.width*scale);canvas.height=Math.round(t.height*scale);const ctx=canvas.getContext('2d');if(!ctx)throw Error('Canvas unavailable');
@@ -47,6 +51,7 @@ function fit(ctx:CanvasRenderingContext2D,lines:string[],x:number,y:number,w:num
 async function drawContain(ctx:CanvasRenderingContext2D,src:string,e:DesignElement){const img=await loadImage(src);const r=Math.min(e.w/img.width,e.h/img.height);const w=img.width*r,h=img.height*r;ctx.drawImage(img,e.x+(e.w-w)/2,e.y+(e.h-h)/2,w,h);}
 /** Draw a designed sticker/addendum at 300 DPI. Every overflow is an error, never silent clipping. */
 export async function renderDesign(t:Template,item:PrintItem,test=false,bleed=0):Promise<HTMLCanvasElement>{
+ t=currentName(t);
  const errs=validateDesign(t);if(errs.length)throw Error(errs.join(' '));await document.fonts.ready;
  const scale=300/25.4,b=bleed;const canvas=document.createElement('canvas');canvas.width=Math.round((t.width+2*b)*scale);canvas.height=Math.round((t.height+2*b)*scale);const ctx=canvas.getContext('2d');if(!ctx)throw Error('Canvas unavailable');
  ctx.scale(scale,scale);ctx.translate(b,b);ctx.fillStyle=paper;ctx.fillRect(-b,-b,t.width+2*b,t.height+2*b);ctx.textBaseline='top';

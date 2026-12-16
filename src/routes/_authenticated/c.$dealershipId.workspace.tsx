@@ -419,7 +419,7 @@ function Copilot({ dealershipId, me, customers, timezone, onChange }: { dealersh
           <Button size="sm" variant="outline" disabled={!!busy} onClick={() => go("schedule")}>Propose appointment</Button>
           <Button size="sm" variant="outline" disabled={!!busy} onClick={() => go("suggest_training")}>Suggest training</Button>
         </div>
-        <p className="text-[11px] text-muted-foreground">Payment scenarios: ask D.A.I.V.E. inside any deal. Training suggestions come only from real Academy courses.</p>
+        <p className="text-[11px] text-muted-foreground">Payment scenarios: ask D.A.V.E. inside any deal. Training suggestions come only from real Academy courses.</p>
       </div>
       {busy && <p role="status" className="mt-3 text-sm text-muted-foreground">Working…</p>}
       {out && (

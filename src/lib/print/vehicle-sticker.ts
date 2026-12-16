@@ -34,10 +34,10 @@ export function vehicleSticker(width = 101.6, height = 84.666, dealerName = '', 
     el('stock-number', 'field', small ? 2 : 5, small ? height * 0.47 : y - 5.5, tw, small ? height * 0.12 : 4.5, { field: 'stock_number', fontSize: small ? 6 : 10, bold: true, align: 'center' }),
     el('title', 'title', small ? 2 : 5, titleY, tw, small ? height * 0.15 : height * (photoAbove ? 0.09 : 0.10), { fontSize: small ? 7 : 16, bold: true, align: 'center' }),
     el('vehicle-cta-band', 'bar', small ? 2 : 5, ctaY, tw, height * (small ? 0.15 : showcase ? 0.12 : 0.075)),
-    el('cta', 'text', small ? 2 : 5, ctaY, tw, height * (small ? 0.15 : showcase ? 0.12 : 0.075), { text: 'Scan to Talk to D.A.I.V.E.', fontSize: small ? 5 : 10, bold: true, align: 'center', ink: 'paper' }),
+    el('cta', 'text', small ? 2 : 5, ctaY, tw, height * (small ? 0.15 : showcase ? 0.12 : 0.075), { text: 'Scan to Talk to D.A.V.E.', fontSize: small ? 5 : 10, bold: true, align: 'center', ink: 'paper' }),
     el('footer', 'text', small ? 2 : 5, showcase ? height * 0.89 : height - 1.5 - Math.max(2, height * 0.03), tw, Math.max(2, height * (showcase ? 0.08 : 0.03)), { text: 'Powered by DealerIQ', fontSize: 5, align: 'center' }),
   ];
-  return syncQr({ ...(stickerStyle ? { stickerStyle } : {}), kind: 'sticker', builtIn: 'vehicle-qr-v1', dealerDisplayName: dealerName, width, height, qrSize: q, qrX: x, qrY: y, textX: 2, textY: height * 0.73, textWidth: tw, font: 'Barlow', fontSize: 10, accent: 'blue', cta: 'Scan to Talk to D.A.I.V.E.', fields: [], elements, safeInset: 1, bleed: 0, backgroundPhoto: !small && (!clayCooley || photoBehind), ...(logo ? { logo } : {}), ...(poweredLogo ? { poweredLogo } : {}) });
+  return syncQr({ ...(stickerStyle ? { stickerStyle } : {}), kind: 'sticker', builtIn: 'vehicle-qr-v1', dealerDisplayName: dealerName, width, height, qrSize: q, qrX: x, qrY: y, textX: 2, textY: height * 0.73, textWidth: tw, font: 'Barlow', fontSize: 10, accent: 'blue', cta: 'Scan to Talk to D.A.V.E.', fields: [], elements, safeInset: 1, bleed: 0, backgroundPhoto: !small && (!clayCooley || photoBehind), ...(logo ? { logo } : {}), ...(poweredLogo ? { poweredLogo } : {}) });
 }
 /** Studio edits cease to be built-in. Saving/export remains subject to database authorization. */
 export function isVehicleSticker(t: Template): boolean {

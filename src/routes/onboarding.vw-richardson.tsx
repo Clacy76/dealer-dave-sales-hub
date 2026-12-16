@@ -10,7 +10,7 @@ export const Route = createFileRoute("/onboarding/vw-richardson")({
     { title: `${DEALER_NAME} onboarding — DealerIQ 2.0` },
     { name: "description", content: `Onboarding checklist and printable forms for ${DEALER_NAME} on DealerIQ 2.0.` },
     { property: "og:title", content: `${DEALER_NAME} — DealerIQ onboarding` },
-    { property: "og:description", content: "Agreement, inventory feed authorization, team, QR printing and D.A.I.V.E. testing steps." },
+    { property: "og:description", content: "Agreement, inventory feed authorization, team, QR printing and D.A.V.E. testing steps." },
     { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" },
     { name: "robots", content: "noindex, nofollow" },
   ] }),

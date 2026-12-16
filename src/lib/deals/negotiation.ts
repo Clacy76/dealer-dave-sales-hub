@@ -1,6 +1,6 @@
 import { isProgramLive, type Condition, type Program } from "./programs";
 
-/** Pure rules for what D.A.I.V.E. may do on price; the dealer sets the ceiling, never the model. */
+/** Pure rules for what D.A.V.E. may do on price; the dealer sets the ceiling, never the model. */
 export type DaveLimits = { maxDiscountPct: number; escalationRoles: string[] };
 export const DEFAULT_ESCALATION = ["sales_manager", "finance_manager", "general_sales_manager"];
 const ROLE_LABEL: Record<string, string> = { owner: "owner", general_manager: "general manager", general_sales_manager: "GSM", sales_manager: "sales manager", finance_manager: "finance manager" };

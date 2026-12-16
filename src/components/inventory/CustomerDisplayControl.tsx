@@ -23,7 +23,7 @@ export function CustomerDisplayControl({ dealershipId, vehicle, canChange, onSav
     <section id="customer-display" aria-labelledby="customer-display-title" className="mb-6 flex flex-wrap items-start justify-between gap-3 rounded-lg border bg-card p-4 text-sm">
       <div className="max-w-xl">
         <h2 id="customer-display-title" className="font-semibold">Show to customers</h2>
-        <p className="text-muted-foreground">{on ? "Price and approved photos appear on this car's customer QR page and in D.A.I.V.E. inventory." : "Off: the customer QR page hides price and photos, and D.A.I.V.E. won't suggest this car."}</p>
+        <p className="text-muted-foreground">{on ? "Price and approved photos appear on this car's customer QR page and in D.A.V.E. inventory." : "Off: the customer QR page hides price and photos, and D.A.V.E. won't suggest this car."}</p>
         {!canChange && <p className="mt-1 text-xs text-muted-foreground">Only a dealership owner can change this.</p>}
         {canChange && !on && blocker && <p className="mt-1 text-xs text-muted-foreground">{blocker}</p>}
       </div>

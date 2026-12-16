@@ -23,7 +23,7 @@ function CardsPage({ ctx }: { ctx: SalesCtx }) {
   const admin = useQuery({ queryKey: ["sales-card-admin", ctx.userId], queryFn: async () => !!(await supabase.rpc("diq_sales_card_admin", { _uid: ctx.userId })).data });
   return (
     <>
-      <PageHeader title="My Digital Card" description="Dealership owners scan your badge, save your contact, call or email you, or talk to D.A.I.V.E. about DealerIQ. Contact requests land in your My Leads." />
+      <PageHeader title="My Digital Card" description="Dealership owners scan your badge, save your contact, call or email you, or talk to D.A.V.E. about DealerIQ. Contact requests land in your My Leads." />
       {admin.data && <p className="mb-3 rounded-lg border border-primary/40 bg-primary/5 p-3 text-sm">This first form is <strong>your own</strong> card. To make a badge for someone else, use <strong>New person card</strong> under Team lanyard cards below.</p>}
       <SalesCardEditor key={ctx.userId} ownerId={ctx.userId} self fallbackEmail={user?.email ?? ""} />
       {admin.data && <TeamCards actorId={ctx.userId} />}

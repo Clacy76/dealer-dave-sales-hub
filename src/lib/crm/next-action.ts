@@ -5,7 +5,7 @@ export type SpotlightFacts = {
   dealStatus: string | null; hasVehicle: boolean; hasContact: boolean;
 };
 export function nextAction(f: SpotlightFacts): { key: string; text: string } {
-  if (f.handoffStatus === "requested") return { key: "accept_handoff", text: "Accept the D.A.I.V.E. handoff — the customer is waiting for a person." };
+  if (f.handoffStatus === "requested") return { key: "accept_handoff", text: "Accept the D.A.V.E. handoff — the customer is waiting for a person." };
   if (f.handoffStatus === "claimed" && f.handoffClaimedByMe) return { key: "ack_handoff", text: "Acknowledge the handoff and reply to the customer." };
   if (f.overdueTask) return { key: "overdue_task", text: `Overdue follow-up: ${f.overdueTask}` };
   if (f.dealStatus === "pending_approval") return { key: "deal_pending", text: "Deal is waiting on manager approval — check in with your manager." };

@@ -17,9 +17,9 @@ describe("sales digital card", () => {
     expect(v).not.toContain("TEL");
     expect(v).not.toContain("EMAIL");
   });
-  it("public assistant is about DealerIQ, not vehicle shopping, and spells D.A.I.V.E.", () => {
+  it("public assistant is about DealerIQ, not vehicle shopping, and spells D.A.V.E.", () => {
     const p = publicSalesPrompt({ display_name: "Curtis", title: null }, "es");
-    expect(p).toContain("D.A.I.V.E.");
+    expect(p).toContain("D.A.V.E.");
     expect(p).toContain("not a car shopping assistant");
     expect(p).toContain("Reply in Spanish");
   });
@@ -56,9 +56,9 @@ describe("website link", () => {
 });
 describe("card voice + VIN demo", () => {
   it("opening says the exact greeting and Dave pronunciation", () => {
-    expect(salesLiveOpening("en")).toContain("Welcome to DealerIQ. I'm D.A.I.V.E. How can I help you?");
+    expect(salesLiveOpening("en")).toContain("Welcome to DealerIQ. I'm D.A.V.E. How can I help you?");
     expect(salesLiveOpening("en")).toContain("as the name Dave");
-    expect(salesLiveOpening("es")).toContain("Bienvenido a DealerIQ. Soy D.A.I.V.E.");
+    expect(salesLiveOpening("es")).toContain("Bienvenido a DealerIQ. Soy D.A.V.E.");
   });
   it("demo context lists only decoded facts and states unknowns", () => {
     const c = demoVehicleContext({ vin: "3GCUYEED9KG199745", year: "2019", make: "Chevrolet", model: "Silverado 1500", trim: "RST", body: "Pickup", engine: "" });

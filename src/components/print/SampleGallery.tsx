@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger } from "@/components/ui/dialog";
 
 const SAMPLES = [
-  { src: sticker, w: 912, h: 912, title: "Photo QR window sticker", note: "Vehicle photo behind a large QR and a D.A.I.V.E. call-to-action." },
+  { src: sticker, w: 912, h: 912, title: "Photo QR window sticker", note: "Vehicle photo behind a large QR and a D.A.V.E. call-to-action." },
   { src: addendum, w: 720, h: 960, title: "Dealer window addendum", note: "Dealer-added items kept separate from manufacturer equipment, with a clear total." },
   { src: label, w: 992, h: 672, title: "Small stock QR label", note: "Compact label for keys, windows or label printers." },
 ];

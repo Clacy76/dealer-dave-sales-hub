@@ -4,7 +4,7 @@ import type { Program } from "./programs";
 
 const limits = { maxDiscountPct: 5, escalationRoles: ["sales_manager", "finance_manager", "general_sales_manager"] };
 
-describe("D.A.I.V.E. discount authority", () => {
+describe("D.A.V.E. discount authority", () => {
   it("a request within the dealer percentage stays with Dave", () => {
     const d = discountDecision(30000, parseDiscountRequest("Can you do $28,800?")!, limits);
     expect(d).toEqual({ outcome: "within", price: 28800, pct: 4 });

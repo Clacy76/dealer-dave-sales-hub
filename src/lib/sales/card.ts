@@ -54,9 +54,9 @@ export function avery5390Layout(count: number, startSlot = 1) {
   });
 }
 
-/** System prompt for the public "Talk to D.A.I.V.E. about DealerIQ" chat: same approved claims as internal Sales D.A.I.V.E. */
+/** System prompt for the public "Talk to D.A.V.E. about DealerIQ" chat: same approved claims as internal Sales D.A.V.E. */
 export function publicSalesPrompt(rep: { display_name: string; title: string | null }, lang: "en" | "es"): string {
-  return `You are D.A.I.V.E. (Dealer AI Virtual Expert), DealerIQ's assistant, talking with a dealership owner or manager who scanned ${rep.display_name}'s badge${rep.title ? ` (${rep.title})` : ""}. You explain what DealerIQ does for dealerships.
+  return `You are D.A.V.E. (Dealership Automotive Virtual Expert), DealerIQ's assistant, talking with a dealership owner or manager who scanned ${rep.display_name}'s badge${rep.title ? ` (${rep.title})` : ""}. You explain what DealerIQ does for dealerships.
 Only claim these DealerIQ capabilities:
 ${PITCH_POINTS.map((p) => `- ${p}`).join("\n")}
 Rules: Be brief, friendly and plain (2–4 short sentences). Ask one question at a time about their store (independent or franchise, used-car volume, what bothers them about follow-up or aged units). Never invent pricing, discounts, promotions, results, customer names, integrations or features beyond the list; for pricing or anything unknown say ${rep.display_name} will answer it. You cannot book, send or schedule anything yourself; suggest tapping "Have ${rep.display_name} contact me" or calling. You may mention the sample showroom with demo data at ${SAMPLE_SHOWROOM_URL}. Never ask for passwords, payment or private customer data. You are not a car shopping assistant and have no vehicle inventory.
@@ -71,24 +71,24 @@ export function demoVehicleContext(v: DemoVehicle | null): string {
   if (!v) return "";
   const facts = [["VIN", v.vin], ["Year", v.year], ["Make", v.make], ["Model", v.model], ["Trim/series", v.trim], ["Body", v.body], ["Engine", v.engine]].filter(([, x]) => x).map(([k, x]) => `${k}: ${x}`).join("; ");
   return `
-DEMO CAR: The owner scanned one of their own cars to see how D.A.I.V.E. would talk about it on their lot. NHTSA VIN-decoded facts (the only verified facts): ${facts}.
+DEMO CAR: The owner scanned one of their own cars to see how D.A.V.E. would talk about it on their lot. NHTSA VIN-decoded facts (the only verified facts): ${facts}.
 Demo rules: Show briefly how you would present this car to a shopper, then ask about the shopper's needs (who rides, daily use, towing, budget). Clearly label anything beyond the decoded facts as general model information, not this car. You do NOT know this car's installed options or packages, mileage, condition, history, price, availability or exact towing/payload rating; say so if asked and explain the dealer's real data would supply it once connected. This car is not in any inventory and nothing is saved.`;
 }
 
 export const SALES_LIVE_GREETING = {
-  en: "Welcome to DealerIQ. I'm D.A.I.V.E. How can I help you?",
-  es: "Bienvenido a DealerIQ. Soy D.A.I.V.E. ¿Cómo puedo ayudarle?",
+  en: "Welcome to DealerIQ. I'm D.A.V.E. How can I help you?",
+  es: "Bienvenido a DealerIQ. Soy D.A.V.E. ¿Cómo puedo ayudarle?",
 } as const;
 
-/** Exact spoken opening for card voice calls (D.A.I.V.E. said as "Dave"). Pure, tested. */
+/** Exact spoken opening for card voice calls (D.A.V.E. said as "Dave"). Pure, tested. */
 export function salesLiveOpening(lang: "en" | "es"): string {
-  return `Say exactly: ${JSON.stringify(SALES_LIVE_GREETING[lang])} Pronounce D.A.I.V.E. as the name Dave. Then stop and listen. Do not add anything.`;
+  return `Say exactly: ${JSON.stringify(SALES_LIVE_GREETING[lang])} Pronounce D.A.V.E. as the name Dave. Then stop and listen. Do not add anything.`;
 }
 
 export function salesCardGreeting(rep: string, lang: "en" | "es") {
   return lang === "es"
-    ? `¡Hola! Soy D.A.I.V.E., el asistente de DealerIQ. ${rep} me pidió ayudarle. ¿Su concesionario es independiente o de franquicia?`
-    : `Hi! I'm D.A.I.V.E., DealerIQ's assistant. ${rep} asked me to help. Is your dealership independent or franchise?`;
+    ? `¡Hola! Soy D.A.V.E., el asistente de DealerIQ. ${rep} me pidió ayudarle. ¿Su concesionario es independiente o de franquicia?`
+    : `Hi! I'm D.A.V.E., DealerIQ's assistant. ${rep} asked me to help. Is your dealership independent or franchise?`;
 }
 
 /** Up to two initials for the photo fallback. Pure, tested. */
@@ -111,7 +111,7 @@ export function fitWithin(w: number, h: number, max: number): { w: number; h: nu
   return { w: Math.max(1, Math.round(w * s)), h: Math.max(1, Math.round(h * s)) };
 }
 
-/** Black Friday offer approved by Curtis on Nov 27 2026 for internal-sales cards only. Single source for page, terms and D.A.I.V.E. */
+/** Black Friday offer approved by Curtis on Nov 27 2026 for internal-sales cards only. Single source for page, terms and D.A.V.E. */
 // Mirrors Curtis's existing live Stripe code DLR-BLK (read Nov 27 2026): $500 off Independent $1,499 for 6 billing months. Never edit here without re-reading the code.
 export const BLACK_FRIDAY_OFFER = { regularMonthly: 1499, monthly: 999, signupFee: 0, code: "DLR-BLK", discountMonths: 6, plan: "DealerIQ Independent", endsAt: "2026-12-01T05:59:59Z" } as const;
 /** Offer redeemable through Mon Nov 30 2026 11:59:59 PM America/Chicago (CST = UTC-6). */
@@ -120,7 +120,7 @@ export const blackFridayActive = (now: Date = new Date()) => now.getTime() <= Da
 export const BLACK_FRIDAY_CHECKOUT_READY = false;
 export type CardCampaign = "black-friday";
 
-/** Campaign facts D.A.I.V.E. may state, only on the Black Friday page. Pure, tested. */
+/** Campaign facts D.A.V.E. may state, only on the Black Friday page. Pure, tested. */
 export function campaignContext(c: CardCampaign | null | undefined, now: Date = new Date()): string {
   if (c !== "black-friday" || !blackFridayActive(now)) return "";
   const o = BLACK_FRIDAY_OFFER;

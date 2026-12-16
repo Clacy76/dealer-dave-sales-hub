@@ -21,7 +21,7 @@ export function InspectPage({ dealershipId, search }: { dealershipId: string; se
     dealer: { mode, vehicleId: search.vehicleId ?? null, tradeInId: search.tradeInId ?? null, candidate: false, notes: '', auction: mode === 'auction' ? emptyAuction() : null } });
   return <main className="mx-auto max-w-4xl px-4 py-6">
     <h1 className="mb-1 font-display text-2xl font-bold">{mode === 'auction' ? 'Auction / Wholesale Evaluation' : 'Inspect Vehicle'}</h1>
-    <p className="mb-5 text-sm text-muted-foreground">Saved privately for this dealership. Shopper inspections from Take D.A.I.V.E. never appear here.{search.vehicleId ? ' Linked to an inventory vehicle.' : search.tradeInId ? ' Linked to a trade-in.' : ''}</p>
+    <p className="mb-5 text-sm text-muted-foreground">Saved privately for this dealership. Shopper inspections from Take D.A.V.E. never appear here.{search.vehicleId ? ' Linked to an inventory vehicle.' : search.tradeInId ? ' Linked to a trade-in.' : ''}</p>
     <InspectCar principal={user?.id ?? null} signedIn={!!user} cars={[]} audience="dealer" store={store as never} newDraft={newDraft} autoStart={!!(search.vehicleId || search.tradeInId || search.mode)}
       extra={(cur, set, save) => { const d = cur.dealer as DealerFields | undefined; if (!d) return null; const upd = (n: Partial<DealerFields>) => set({ ...cur, dealer: { ...d, ...n } }); const a = d.auction; const w = a ? maxBidWorksheet(a) : null;
         return <section className="space-y-3 rounded-md border border-border bg-card p-4"><h3 className="font-semibold">Dealership details</h3>

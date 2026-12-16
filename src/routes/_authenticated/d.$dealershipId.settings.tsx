@@ -31,13 +31,13 @@ function AssistantNameSetting({ dealershipId, owner }: { dealershipId: string; o
     setSaving(true);
     const { error } = await supabase.rpc("set_assistant_name", { _dealership_id: dealershipId, _name: name });
     setSaving(false);
-    if (error) { toast.error(/check/i.test(error.message) ? "Use 1–40 letters, not \"D.A.I.V.E.\"." : error.message); return; }
+    if (error) { toast.error(/check/i.test(error.message) ? "Use 1–40 letters, not \"D.A.V.E.\"." : error.message); return; }
     toast.success(name.trim() ? `Your assistant is now ${name.trim()}` : "Name reset to Your Assistant"); setVal(null);
     qc.invalidateQueries({ queryKey: ["assistant-name", dealershipId] });
   };
   return <section className="mb-6 border-s-2 border-primary px-4 py-3">
     <h2 className="text-sm font-semibold">Assistant name</h2>
-    <p className="mt-1 text-xs text-muted-foreground">What everyone at this dealership sees on the dashboard and "Ask …" buttons. D.A.I.V.E. stays the customer-facing name.</p>
+    <p className="mt-1 text-xs text-muted-foreground">What everyone at this dealership sees on the dashboard and "Ask …" buttons. D.A.V.E. stays the customer-facing name.</p>
     {owner ? <form className="mt-3 flex max-w-md gap-2" onSubmit={e => { e.preventDefault(); void save(val ?? cur.data ?? ""); }}>
       <Input aria-label="Assistant name" placeholder="Your Assistant" maxLength={40} value={val ?? cur.data ?? ""} onChange={e => setVal(e.target.value)} />
       <Button type="submit" disabled={saving}>Save</Button>
@@ -93,10 +93,10 @@ function Settings() {
   const d = dealership;
   return (
     <>
-      <PageHeader title="Settings" description="Branding, contact details, D.A.I.V.E., lead routing, and print defaults." />
+      <PageHeader title="Settings" description="Branding, contact details, D.A.V.E., lead routing, and print defaults." />
       <AssistantNameSetting dealershipId={dealershipId} owner={isDealerOwner(roles)} />
-      <Link to="/d/$dealershipId/offers" params={{ dealershipId }} className="mb-3 block rounded-xl border bg-card p-4 text-sm shadow-card hover:border-primary"><span className="font-semibold">Rates, incentives & extended warranties →</span><span className="block text-muted-foreground">Rebates, special rates, giveaways, guarantees and protection products D.A.I.V.E. can offer.</span></Link>
-      <Link to="/d/$dealershipId/follow-up" params={{ dealershipId }} className="mb-6 block rounded-xl border bg-card p-4 text-sm shadow-card hover:border-primary"><span className="font-semibold">D.A.I.V.E. follow-up cadence & contact rules →</span><span className="block text-muted-foreground">Business hours, quiet hours, weekly limits, templates and cadences.</span></Link>
+      <Link to="/d/$dealershipId/offers" params={{ dealershipId }} className="mb-3 block rounded-xl border bg-card p-4 text-sm shadow-card hover:border-primary"><span className="font-semibold">Rates, incentives & extended warranties →</span><span className="block text-muted-foreground">Rebates, special rates, giveaways, guarantees and protection products D.A.V.E. can offer.</span></Link>
+      <Link to="/d/$dealershipId/follow-up" params={{ dealershipId }} className="mb-6 block rounded-xl border bg-card p-4 text-sm shadow-card hover:border-primary"><span className="font-semibold">D.A.V.E. follow-up cadence & contact rules →</span><span className="block text-muted-foreground">Business hours, quiet hours, weekly limits, templates and cadences.</span></Link>
       <form onSubmit={save} className="space-y-8">
         <fieldset disabled={!canEdit} className="grid gap-4 rounded-lg border bg-card p-6 shadow-card md:grid-cols-2">
           <legend className="px-1 font-bold">Dealership</legend>
@@ -123,9 +123,9 @@ function Settings() {
         </fieldset>
 
         <fieldset disabled={!canEdit} className="grid gap-4 rounded-lg border bg-card p-6 shadow-card md:grid-cols-2">
-          <legend className="px-1 font-bold">D.A.I.V.E. & leads</legend>
+          <legend className="px-1 font-bold">D.A.V.E. & leads</legend>
           <div className="space-y-1.5 md:col-span-2">
-            <Label htmlFor="dave_greeting">D.A.I.V.E.'s greeting</Label>
+            <Label htmlFor="dave_greeting">D.A.V.E.'s greeting</Label>
             <Textarea id="dave_greeting" name="dave_greeting" defaultValue={d.dave_greeting ?? ""} maxLength={300} />
           </div>
           <div className="space-y-1.5">

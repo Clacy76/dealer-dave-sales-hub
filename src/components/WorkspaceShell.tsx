@@ -88,7 +88,7 @@ export function WorkspaceShell({ title, subtitle, nav, children, salesperson, vi
             <li key={n.to}>
               {n.label === "Leads" && <p className="px-3 pb-2 pt-4 text-[10px] font-semibold uppercase text-sidebar-foreground">Customers</p>}
               {n.label === "Inventory" && <p className="px-3 pb-2 pt-4 text-[10px] font-semibold uppercase text-sidebar-foreground">Inventory & operations</p>}
-              {n.label === "D.A.I.V.E. Agent Studio" && <p className="px-3 pb-2 pt-4 text-[10px] font-semibold uppercase text-sidebar-foreground">Outreach & administration</p>}
+              {n.label === "D.A.V.E. Agent Studio" && <p className="px-3 pb-2 pt-4 text-[10px] font-semibold uppercase text-sidebar-foreground">Outreach & administration</p>}
               <Link
                 to={to}
                 search={navSearch as never}

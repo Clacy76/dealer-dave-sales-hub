@@ -13,7 +13,7 @@ export const CHECKLIST: ChecklistItem[] = [
   { id: "admin", group: "Dealer admin", title: "Create the dealership workspace and owner invite", detail: "DealerIQ creates the dealership after the agreement is signed and emails a single-use invite to the named dealer admin.", owner: "DealerIQ (Curtis)", status: "Blocked" },
   { id: "staff", group: "Staff", title: "Invite managers and salespeople", detail: "Dealer admin sends invites from Team. Each person signs in with their own email.", owner: "Dealer admin", status: "Blocked" },
   { id: "qr", group: "QR printing", title: "Print test QR stickers", detail: "After inventory loads, print one test sticker per printer (HP laser, Epson, Phomemo) and scan it.", owner: "Inventory manager", status: "Blocked" },
-  { id: "dave", group: "D.A.I.V.E. testing", title: "Run Test D.A.I.V.E.", detail: "Open Test D.A.I.V.E., scan a sticker, ask about the car, a different vehicle and an appointment. Confirm the dealership name is correct.", owner: "Sales manager", status: "Blocked" },
+  { id: "dave", group: "D.A.V.E. testing", title: "Run Test D.A.V.E.", detail: "Open Test D.A.V.E., scan a sticker, ask about the car, a different vehicle and an appointment. Confirm the dealership name is correct.", owner: "Sales manager", status: "Blocked" },
 ];
 
 const SIG = (role: string) => `\n\n${role}\nPrinted name: ______________________________   Title: ______________________\nSignature: _________________________________   Date: ___________________\nEmail: ____________________________________\n`;

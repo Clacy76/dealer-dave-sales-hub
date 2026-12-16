@@ -52,8 +52,8 @@ export function DealershipLifecycleDialog({ dealer, mode, onClose }: { dealer: D
       <DialogHeader>
         <DialogTitle>{mode === "delete" ? "Delete this dealership?" : "Restore this dealership?"}</DialogTitle>
         <DialogDescription>{mode === "delete"
-          ? "It will be hidden from active lists. Its staff lose access, its QR links, D.A.I.V.E. chats and business cards stop working, and its feeds stop importing. Cars, customers, users, feeds and history are kept, and you can restore it later."
-          : "Staff access, public QR links, D.A.I.V.E. chats, cards and approved feeds resume exactly as they were."}</DialogDescription>
+          ? "It will be hidden from active lists. Its staff lose access, its QR links, D.A.V.E. chats and business cards stop working, and its feeds stop importing. Cars, customers, users, feeds and history are kept, and you can restore it later."
+          : "Staff access, public QR links, D.A.V.E. chats, cards and approved feeds resume exactly as they were."}</DialogDescription>
       </DialogHeader>
       <div className="rounded-md border border-border bg-muted/40 p-4"><DealerFacts d={dealer} /></div>
       {mode === "delete" && <label className="block text-sm"><span className="font-medium">Reason (optional)</span><Textarea value={reason} maxLength={300} onChange={e => setReason(e.target.value)} placeholder="e.g. Duplicate of the main Hiline account" className="mt-1" /></label>}

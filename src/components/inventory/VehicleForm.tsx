@@ -113,7 +113,7 @@ export function VehicleForm({ initial, locations, onSubmit, submitLabel, readOnl
         </div>
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" name="specs_verified" defaultChecked={initial?.specs_verified ?? false} />
-          Specs verified by staff (only verified specs will be shown to customers or D.A.I.V.E.)
+          Specs verified by staff (only verified specs will be shown to customers or D.A.V.E.)
         </label>
       </fieldset>
       {err && <p role="alert" className="text-sm text-destructive">{err}</p>}

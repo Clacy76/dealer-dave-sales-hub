@@ -1,4 +1,4 @@
-HiLine Motors — DealerIQ D.A.I.V.E. website installation
+HiLine Motors — DealerIQ D.A.V.E. website installation
 
 Official approved origin: https://www.hilinemotorsinc.com
 Tenant: 18e41ad9-fe06-407b-9533-d02c7c1830b9

@@ -4,7 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 export type Alert = { id: string; kind: string; priority: string; title: string; body: string; link_path: string | null; entity: string | null; entity_id: string | null; event_at: string; read_at: string | null };
 
 export const KIND_LABEL: Record<string, string> = {
-  qr_scan: "Vehicle QR scans", dave_started: "D.A.I.V.E. conversations", lead: "New leads", customer_message: "Customer messages",
+  qr_scan: "Vehicle QR scans", dave_started: "D.A.V.E. conversations", lead: "New leads", customer_message: "Customer messages",
   handoff: "Handoff requests", handoff_escalation: "Unclaimed handoffs", appointment: "Appointments & test drives",
   followup_overdue: "Overdue follow-ups", deal_approval: "Deal approvals", manager_task: "Tasks from managers", stip_upload: "Stip uploads",
 };

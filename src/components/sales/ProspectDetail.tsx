@@ -139,9 +139,9 @@ function AskDaive({ prospectId }: { prospectId: string }) {
     if (task === "objection" && !q.trim()) { toast.error("Type the objection first"); return; }
     setLoading(true); setErr(null);
     try { const r = await ask({ data: { prospectId, task, ...(task === "objection" ? { question: q } : {}) } }); if (r.ok) setOut(r.body); else setErr(r.error); }
-    catch (e) { setErr(e instanceof Error ? e.message : "D.A.I.V.E. request failed"); } finally { setLoading(false); }
+    catch (e) { setErr(e instanceof Error ? e.message : "D.A.V.E. request failed"); } finally { setLoading(false); }
   };
-  return <section className="rounded-lg border bg-card p-4"><h2 className="mb-1 flex items-center gap-2 font-semibold"><Sparkles className="h-4 w-4 text-primary" />Ask D.A.I.V.E.</h2>
+  return <section className="rounded-lg border bg-card p-4"><h2 className="mb-1 flex items-center gap-2 font-semibold"><Sparkles className="h-4 w-4 text-primary" />Ask D.A.V.E.</h2>
     <p className="mb-2 text-xs text-muted-foreground">Uses only this prospect's saved details. Suggestions only — nothing is saved or sent.</p>
     <div className="flex flex-wrap gap-2"><Button size="sm" variant="outline" disabled={loading} onClick={() => run("prep")}>Prep my call</Button></div>
     <div className="mt-2 flex gap-2"><Input placeholder='Objection, e.g. "We already have a chat tool"' value={q} onChange={(e) => setQ(e.target.value)} aria-label="Objection" /><Button size="sm" disabled={loading} onClick={() => run("objection")}>Suggest answer</Button></div>
@@ -159,7 +159,7 @@ function Drafts({ ctx, prospect }: { ctx: SalesCtx; prospect: { id: string; stor
   const [busy, setBusy] = useState(false); const [err, setErr] = useState<string | null>(null);
   const me = ctx.staff.find((s) => s.user_id === ctx.userId)?.email;
   const useTemplate = () => { const t = templateDraft(cur.purpose, prospect, me ?? undefined); setCur({ ...cur, ...t, source: "template" }); };
-  const useAi = async () => { setBusy(true); setErr(null); try { const r = await ask({ data: { prospectId: prospect.id, task: "draft", purpose: cur.purpose } }); if (r.ok) setCur({ ...cur, subject: r.subject, body: r.body, source: "ai" }); else setErr(r.error); } catch (e) { setErr(e instanceof Error ? e.message : "D.A.I.V.E. request failed"); } finally { setBusy(false); } };
+  const useAi = async () => { setBusy(true); setErr(null); try { const r = await ask({ data: { prospectId: prospect.id, task: "draft", purpose: cur.purpose } }); if (r.ok) setCur({ ...cur, subject: r.subject, body: r.body, source: "ai" }); else setErr(r.error); } catch (e) { setErr(e instanceof Error ? e.message : "D.A.V.E. request failed"); } finally { setBusy(false); } };
   const save = async () => {
     if (!cur.subject.trim() && !cur.body.trim()) { toast.error("Draft is empty"); return; }
     setBusy(true);
@@ -175,7 +175,7 @@ function Drafts({ ctx, prospect }: { ctx: SalesCtx; prospect: { id: string; stor
     <div className="mb-2 flex flex-wrap items-end gap-2">
       <div className="grid gap-1"><Label htmlFor="purpose">Purpose</Label><select id="purpose" className={selectCls} value={cur.purpose} onChange={(e) => setCur({ ...cur, purpose: e.target.value as Purpose })}>{PURPOSES.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}</select></div>
       <Button size="sm" variant="outline" onClick={useTemplate}>Use template</Button>
-      <Button size="sm" variant="outline" disabled={busy} onClick={useAi}><Sparkles className="mr-1 h-3.5 w-3.5" />Draft with D.A.I.V.E.</Button>
+      <Button size="sm" variant="outline" disabled={busy} onClick={useAi}><Sparkles className="mr-1 h-3.5 w-3.5" />Draft with D.A.V.E.</Button>
       <Button size="sm" variant="ghost" onClick={() => setCur({ id: null, purpose: cur.purpose, source: "manual", subject: "", body: "" })}>New</Button>
     </div>
     {err && <p className="mb-2 text-sm text-destructive" role="alert">{err}</p>}

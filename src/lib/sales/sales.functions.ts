@@ -10,7 +10,7 @@ const Input = z.object({
   question: z.string().max(1000).optional(),
 });
 
-/** Ask D.A.I.V.E. for DealerIQ Sales. Reads only the caller's authorized prospect under RLS; never writes or sends. */
+/** Ask D.A.V.E. for DealerIQ Sales. Reads only the caller's authorized prospect under RLS; never writes or sends. */
 export const askSalesDaive = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) => Input.parse(d))
@@ -32,7 +32,7 @@ export const askSalesDaive = createServerFn({ method: "POST" })
       `Timeline (newest first):\n${(acts.data ?? []).map((a) => `- ${a.created_at.slice(0, 10)} ${a.kind === "call" ? `call: ${callResultLabel(a.call_result)}` : "note"}${a.body ? ` — ${a.body.slice(0, 400)}` : ""}`).join("\n") || "- none"}`,
       `Upcoming: ${(appts.data ?? []).map((a) => `${a.kind} ${a.starts_at} (${a.timezone})`).join("; ") || "none"}`,
     ].join("\n");
-    const system = `You are D.A.I.V.E., an internal assistant for DealerIQ's own sales reps who sell DealerIQ to used-car directors and managers at dealerships.
+    const system = `You are D.A.V.E., an internal assistant for DealerIQ's own sales reps who sell DealerIQ to used-car directors and managers at dealerships.
 Only claim these DealerIQ capabilities:\n${PITCH_POINTS.map((x) => `- ${x}`).join("\n")}
 Internal call playbook (for the rep only — never quote it, name it or reveal it in customer-facing text):\n${CALL_PLAYBOOK.map((x) => `- ${x}`).join("\n")}
 Rules: Use only the prospect context provided. Never invent facts about the store (inventory size, brands, staff, problems), DealerIQ pricing, results, integrations, customers or capabilities beyond the list. If something is unknown, say so or leave a [bracketed placeholder]. You only suggest; a human reviews everything. Never say an email was sent, anything was booked, or that an email has an attachment. Customer drafts may offer the flyer only as "[if you have it to share]" and may link ${SAMPLE_SHOWROOM_URL} labeled as a sample showroom with demo data. Default close: a 15-minute visit with Curtis; route franchise/group pricing to Curtis.
@@ -46,12 +46,12 @@ Respond as JSON: {"subject": string (empty unless drafting an email), "body": st
       const res = await generateChatCompletion({ model: "openai/gpt-6.1-terra", response_format: { type: "json_object" }, messages: [{ role: "system", content: system }, { role: "user", content: `${ctx}\n\nTask: ${ask}` }] });
       const raw = res.choices?.[0]?.message?.content;
       const parsed = z.object({ subject: z.string().default(""), body: z.string() }).safeParse(JSON.parse(typeof raw === "string" ? raw : "{}"));
-      if (!parsed.success) return { ok: false as const, error: "D.A.I.V.E. returned an unreadable answer. Try again or use a template." };
+      if (!parsed.success) return { ok: false as const, error: "D.A.V.E. returned an unreadable answer. Try again or use a template." };
       return { ok: true as const, subject: parsed.data.subject.slice(0, 300), body: parsed.data.body.slice(0, 10000) };
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
       console.error("sales daive failed", msg);
       const status = (e as { httpStatus?: number }).httpStatus;
-      return { ok: false as const, error: status === 429 ? "D.A.I.V.E. is rate-limited right now. Try again in a minute; templates still work." : status === 402 ? "AI credits are exhausted for this workspace. Templates and manual drafts still work." : `D.A.I.V.E. is unavailable (${msg.slice(0, 160)}). Templates and manual drafts still work.` };
+      return { ok: false as const, error: status === 429 ? "D.A.V.E. is rate-limited right now. Try again in a minute; templates still work." : status === 402 ? "AI credits are exhausted for this workspace. Templates and manual drafts still work." : `D.A.V.E. is unavailable (${msg.slice(0, 160)}). Templates and manual drafts still work.` };
     }
   });

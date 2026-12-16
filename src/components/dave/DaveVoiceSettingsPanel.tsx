@@ -24,7 +24,7 @@ export function DaveVoiceSettingsPanel() {
     await speaker.speak(SAMPLE[lang], async (chunk) => { const r = await preview({ data: { text: chunk, settings: { ...s, lang } } }); if (!first) { first = Math.round(performance.now() - t0); setStatus(r.ok ? `Premium voice (${r.provider}) · first audio in ${(first / 1000).toFixed(1)}s` : "Premium voice unavailable — playing your browser's built-in voice instead."); } return r; });
   }
   return <section className="mb-6 rounded-md border border-border bg-card p-4">
-    <h2 className="flex items-center gap-2 font-display text-lg font-semibold"><Volume2 className="size-5" />D.A.I.V.E.'s voice</h2>
+    <h2 className="flex items-center gap-2 font-display text-lg font-semibold"><Volume2 className="size-5" />D.A.V.E.'s voice</h2>
     <p className="mt-1 text-xs text-muted-foreground">Natural neural voices from Lovable AI. Choices are saved on this device and used when you open a vehicle QR page here. Customers' phones use the default (Puck, jovial) until dealership-wide voice saving is added.</p>
     <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
       <label className="text-sm">Voice<select className="mt-1 block w-full rounded-md border border-input bg-background px-2 py-2 text-sm" value={s.voice} onChange={(e) => update({ voice: e.target.value as DaveVoiceId })}>{DAVE_VOICES.map((v) => <option key={v.id} value={v.id}>{v.label}</option>)}</select></label>

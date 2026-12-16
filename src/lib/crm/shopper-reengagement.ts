@@ -38,7 +38,7 @@ export function reengagementNotification(event: ShopperEngagement, mapping: Veri
   if (!expectedSource) throw new Error('Entry source does not match session');
   const key = `shopper-engaged:${event.dealerId}:${event.kind}:${event.sessionId}:${event.episodeId}`;
   return { notify: true as const, key, dealershipId: event.dealerId, userId: contact.assignedTo,
-    kind: 'customer_message' as const, priority: 'normal' as const, title: 'Shopper resumed D.A.I.V.E.',
+    kind: 'customer_message' as const, priority: 'normal' as const, title: 'Shopper resumed D.A.V.E.',
     body: 'An assigned shopper is chatting. Open the saved conversation.',
     link: shopperSessionLink(event.dealerId, event.kind, event.sessionId), entity: 'conversation' as const, entityId: contact.conversationId };
 }

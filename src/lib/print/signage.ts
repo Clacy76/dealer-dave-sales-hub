@@ -16,10 +16,9 @@ export const CLAY_COOLEY_TABLETOP_PROMPT = 'Ask D.A.V.E. about vehicles,\nfeatur
 export const CLAY_COOLEY_TABLETOP_EXPLANATION = 'Dealership Automotive\nVirtual Expert';
 export const CLAY_COOLEY_TABLETOP_CTA_LINES = 'SCAN TO\nTALK TO\nD.A.V.E.';
 export const CLAY_COOLEY_WELCOME_HEADLINE = 'Meet D.A.V.E.';
-/** Keep the owner-supplied Richardson spelling in saved designs and the editor: these layouts never show the "I". */
+/** Saved designs keep their stored wording; every sign shows and prints the current assistant name instead of the retired spelling. */
 export function clayCooleySignText(s:SignDesign):SignDesign{
- if(!s.layout?.startsWith('clay-cooley-'))return s;
- const fix=(t:string)=>t.replace(/D\.A\.I\.V\.E\./g,CLAY_COOLEY_ASSISTANT_NAME);
+ const fix=(t:string)=>t.replace(/D\.A\.I\.V\.E\.?/g,CLAY_COOLEY_ASSISTANT_NAME);
  return {...s,dealer:fix(s.dealer),headline:fix(s.headline),cta:fix(s.cta)};
 }
 export const SIGN_PRESETS = [

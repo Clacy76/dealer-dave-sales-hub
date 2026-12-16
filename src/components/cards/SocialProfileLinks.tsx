@@ -23,7 +23,7 @@ export function SocialProfileLinks({ userId }: { userId: string }) {
   }, onSuccess: data => { setLinks(data); qc.setQueryData(["my-social-links", userId], data); } });
   return <section className="mt-6 rounded-xl border bg-card p-5" aria-labelledby="social-profile-heading">
     <h2 id="social-profile-heading" className="mb-2 font-semibold">Social Accounts & Profile Links</h2>
-    <p className="mb-4 text-sm text-muted-foreground">Save your own public profile links. These are saved privately to your DealerIQ profile, not added to your public business card. A link does not give D.A.I.V.E. permission to post.</p>
+    <p className="mb-4 text-sm text-muted-foreground">Save your own public profile links. These are saved privately to your DealerIQ profile, not added to your public business card. A link does not give D.A.V.E. permission to post.</p>
     {query.isPending ? <p role="status">Loading social links…</p> : query.isError ? <div role="alert">Unable to load social links. <Button variant="outline" onClick={() => void query.refetch()}>Retry social links</Button></div> :
       <form className="space-y-4" onSubmit={e => { e.preventDefault(); save.mutate(); }}>
         {SOCIAL_PLATFORMS.map(platform => <div key={platform}>

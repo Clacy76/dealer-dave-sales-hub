@@ -62,7 +62,7 @@ export function DealPaperwork({ dealershipId, dealId, manager }: { dealershipId:
           <ul className="grid gap-2 md:grid-cols-3">{NOTICES.map(([t, b]) => (
             <li data-crm-surface="entry" key={t} className="flex gap-2 rounded-xl border border-dashed p-3 text-xs"><ShieldAlert className="size-4 shrink-0 text-kpi-amber" /><span><b className="block text-sm">{t}</b>{b}</span></li>
           ))}</ul>
-          <p className="text-xs text-muted-foreground">D.A.I.V.E. can explain these steps to a customer but never fills in answers, submits credit, gives consent or signs.</p>
+          <p className="text-xs text-muted-foreground">D.A.V.E. can explain these steps to a customer but never fills in answers, submits credit, gives consent or signs.</p>
           <section><h3 className="mb-2 text-sm font-bold">Credit application</h3>
             {credit.length ? <ul className="space-y-2">{credit.map((d) => <Row key={d.id} d={d} />)}</ul> : <p className="text-sm text-muted-foreground">Not sent.</p>}</section>
           <section><h3 className="mb-2 text-sm font-bold">Contracts</h3>

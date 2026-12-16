@@ -16,7 +16,7 @@ import { DEFAULT_ESCALATION } from "@/lib/deals/negotiation";
 import { PROGRAM_KINDS, PROTECTION_CATEGORIES, describeProgram, describeProduct, isProgramLive, type Program, type ProtectionProduct } from "@/lib/deals/programs";
 
 export const Route = createFileRoute("/_authenticated/d/$dealershipId/offers")({
-  head: () => pageMeta("Rates, Incentives & Protection — DealerIQ", "Dealer rebates, special rates, incentives, giveaways, guarantees and extended warranty programs used by D.A.I.V.E."),
+  head: () => pageMeta("Rates, Incentives & Protection — DealerIQ", "Dealer rebates, special rates, incentives, giveaways, guarantees and extended warranty programs used by D.A.V.E."),
   component: OffersPage,
 });
 
@@ -30,7 +30,7 @@ function OffersPage() {
   const canEdit = isManager(roles);
   return (
     <>
-      <PageHeader title="Rates, Incentives & Protection" description="What D.A.I.V.E. and your team can offer: rebates, special rates, incentives, giveaways, guarantees and extended warranty programs." />
+      <PageHeader title="Rates, Incentives & Protection" description="What D.A.V.E. and your team can offer: rebates, special rates, incentives, giveaways, guarantees and extended warranty programs." />
       {!canEdit && <p className="mb-4 text-sm text-muted-foreground">View only — owners and store admins can make changes.</p>}
       <Programs dealershipId={dealershipId} canEdit={canEdit} userId={user.id} />
       <DaveAuthority dealershipId={dealershipId} canEdit={canEdit} userId={user.id} />
@@ -63,7 +63,7 @@ function Programs({ dealershipId, canEdit, userId }: { dealershipId: string; can
   return (
     <section className="mb-8 rounded-lg border bg-card p-6 shadow-card">
       <div className="mb-4 flex items-center justify-between gap-2">
-        <div><h2 className="font-bold">Rebates, rates, incentives & specials</h2><p className="text-xs text-muted-foreground">Expired or switched-off items are never shown to D.A.I.V.E.</p></div>
+        <div><h2 className="font-bold">Rebates, rates, incentives & specials</h2><p className="text-xs text-muted-foreground">Expired or switched-off items are never shown to D.A.V.E.</p></div>
         {canEdit && !editing && <Button size="sm" onClick={() => { setKind("rebate"); setEditing("new"); }}><Plus className="size-4" />Add</Button>}
       </div>
       {editing && (
@@ -72,7 +72,7 @@ function Programs({ dealershipId, canEdit, userId }: { dealershipId: string; can
           <div><Label>Title</Label><Input name="title" required maxLength={120} defaultValue={e?.title} placeholder="e.g. $1,500 Holiday Rebate" /></div>
           <div><Label>Amount ($)</Label><Input name="amount" type="number" min={0} step="0.01" defaultValue={e?.amount ?? ""} /></div>
           <div><Label>APR (%) {k === "special_rate" && "*"}</Label><Input name="apr_pct" type="number" min={0} max={36} step="0.01" required={k === "special_rate"} defaultValue={e?.apr_pct ?? ""} /></div>
-          <div><Label>Minimum self-reported credit score</Label><Input name="min_credit_score" type="number" min={300} max={900} defaultValue={e?.min_credit_score ?? ""} placeholder="e.g. 700 (optional)" /><p className="mt-1 text-xs text-muted-foreground">Only decides which specials D.A.I.V.E. lists to a shopper. Always shown “with approved credit”; never a credit decision.</p></div>
+          <div><Label>Minimum self-reported credit score</Label><Input name="min_credit_score" type="number" min={300} max={900} defaultValue={e?.min_credit_score ?? ""} placeholder="e.g. 700 (optional)" /><p className="mt-1 text-xs text-muted-foreground">Only decides which specials D.A.V.E. lists to a shopper. Always shown “with approved credit”; never a credit decision.</p></div>
           <div><Label>Shortest term (months)</Label><Input name="term_min" type="number" min={12} max={96} defaultValue={e?.term_min ?? ""} /></div>
           <div><Label>Longest term (months)</Label><Input name="term_max" type="number" min={12} max={96} defaultValue={e?.term_max ?? ""} /></div>
           <div><Label>Vehicles</Label><select name="vehicle_condition" className={sel} defaultValue={e?.vehicle_condition ?? "any"}><option value="any">New and used</option><option value="new">New only</option><option value="used">Used only</option><option value="certified">Certified only</option></select></div>
@@ -120,7 +120,7 @@ function Products({ dealershipId, canEdit, userId }: { dealershipId: string; can
   return (
     <section className="mb-8 rounded-lg border bg-card p-6 shadow-card">
       <div className="mb-4 flex items-center justify-between gap-2">
-        <div><h2 className="font-bold">Extended warranties & protection products</h2><p className="text-xs text-muted-foreground">D.A.I.V.E. only mentions products listed and active here.</p></div>
+        <div><h2 className="font-bold">Extended warranties & protection products</h2><p className="text-xs text-muted-foreground">D.A.V.E. only mentions products listed and active here.</p></div>
         {canEdit && !editing && <Button size="sm" onClick={() => setEditing("new")}><Plus className="size-4" />Add</Button>}
       </div>
       {editing && (
@@ -174,8 +174,8 @@ function DaveAuthority({ dealershipId, canEdit, userId }: { dealershipId: string
   const roles = q.data?.escalation_roles ?? DEFAULT_ESCALATION;
   return (
     <section className="mb-8 rounded-lg border bg-card p-6 shadow-card">
-      <h2 className="font-bold">D.A.I.V.E. discount authority</h2>
-      <p className="mb-4 text-xs text-muted-foreground">The most D.A.I.V.E. may work within off the listed price. Anything beyond it — or any car without a listed price — is escalated to the managers you pick. D.A.I.V.E. never tells shoppers this number.</p>
+      <h2 className="font-bold">D.A.V.E. discount authority</h2>
+      <p className="mb-4 text-xs text-muted-foreground">The most D.A.V.E. may work within off the listed price. Anything beyond it — or any car without a listed price — is escalated to the managers you pick. D.A.V.E. never tells shoppers this number.</p>
       {q.isLoading ? <p className="text-sm text-muted-foreground">Loading…</p> : (
         <form key={JSON.stringify(q.data ?? null)} onSubmit={save} className="grid gap-4 md:grid-cols-2">
           <div><Label htmlFor="max_discount_pct">Additional discount allowed (%)</Label><Input id="max_discount_pct" name="max_discount_pct" type="number" min={0} max={25} step="0.25" disabled={!canEdit} defaultValue={q.data?.max_discount_pct ?? 0} /><p className="mt-1 text-xs text-muted-foreground">0% means every price request goes to a manager.</p></div>

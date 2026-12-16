@@ -38,7 +38,7 @@ export function LeadFollowUpTimeline({ dealershipId, customerId }: { dealershipI
   return (
     <div className="space-y-3 text-sm">
       <div className="flex flex-wrap items-center gap-2">
-        {live ? <Badge variant="secondary">{live.followup_cadences?.name} · {live.status}</Badge> : <Badge variant="outline">Not in a D.A.I.V.E. follow-up</Badge>}
+        {live ? <Badge variant="secondary">{live.followup_cadences?.name} · {live.status}</Badge> : <Badge variant="outline">Not in a D.A.V.E. follow-up</Badge>}
         {next && <span className="text-xs text-muted-foreground">Next: {when(next.scheduled_for)} by {next.channel}</span>}
         {live && (live.status === "active"
           ? <Button size="sm" variant="outline" onClick={() => act(setStatus({ data: { dealershipId, enrollmentId: live.id, status: "paused" } }), "Follow-up paused")}><Pause className="size-3.5" />Pause</Button>
@@ -73,7 +73,7 @@ export function LeadFollowUpTimeline({ dealershipId, customerId }: { dealershipI
           ); })}
         </ol>
       )}
-      {d.lastDave && <p className="rounded-lg bg-muted/50 p-2 text-xs"><span className="font-semibold">Last D.A.I.V.E. message ({when(d.lastDave.created_at)}):</span> {d.lastDave.body}</p>}
+      {d.lastDave && <p className="rounded-lg bg-muted/50 p-2 text-xs"><span className="font-semibold">Last D.A.V.E. message ({when(d.lastDave.created_at)}):</span> {d.lastDave.body}</p>}
 
       <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (req.trim().length < 3) return; act(requestFn({ data: { dealershipId, customerId, request: req.trim() } }), "Request sent to your manager"); setReq(""); }}>
         <Input value={req} onChange={(e) => setReq(e.target.value)} placeholder="Ask manager to change this follow-up…" maxLength={500} aria-label="Follow-up change request" />

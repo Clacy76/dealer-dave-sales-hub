@@ -8,9 +8,9 @@ const KEY = "diq-public-trial-v1";
 export const Route = createFileRoute("/try")({
   head: () => ({ meta: [
     { title: "Try DealerIQ — Self-serve sample showroom" },
-    { name: "description", content: "Explore DealerIQ with synthetic used inventory, sample leads, D.A.I.V.E. vehicle chat and a CRM handoff — no sign-up, nothing real is sent." },
+    { name: "description", content: "Explore DealerIQ with synthetic used inventory, sample leads, D.A.V.E. vehicle chat and a CRM handoff — no sign-up, nothing real is sent." },
     { property: "og:title", content: "Try DealerIQ — Self-serve sample showroom" },
-    { property: "og:description", content: "Synthetic inventory, sample leads and a D.A.I.V.E. handoff scenario that stays in your browser." },
+    { property: "og:description", content: "Synthetic inventory, sample leads and a D.A.V.E. handoff scenario that stays in your browser." },
     { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" },
   ] }),
   component: TryPage,

@@ -25,7 +25,7 @@ function Page(){
       </section>
       <section className="rounded-xl border bg-card p-5 text-sm">
         <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Not included</h2>
-        <p className="mt-2 text-muted-foreground">Sales Desk / whiteboard / workbench themes, theme switcher, D.A.I.V.E. vehicle QR chat, virtual walkarounds, Take Dave With You, voice AI, website AI, autonomous follow-up, AI deal penciling/contracting, service AI, auction AI and advanced premium modules.</p>
+        <p className="mt-2 text-muted-foreground">Sales Desk / whiteboard / workbench themes, theme switcher, D.A.V.E. vehicle QR chat, virtual walkarounds, Take Dave With You, voice AI, website AI, autonomous follow-up, AI deal penciling/contracting, service AI, auction AI and advanced premium modules.</p>
       </section>
     </div>
   </WorkspaceShell></RequireTwoStep>;

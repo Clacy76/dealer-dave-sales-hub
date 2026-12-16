@@ -36,7 +36,7 @@ export const getSalesPublicCard = createServerFn({ method: "GET" })
     return { ...rest, photo };
   });
 
-/** Public, rate-limited "Talk to D.A.I.V.E. about DealerIQ". Grounded in the same approved pitch points as internal Sales D.A.I.V.E.; never writes CRM data. */
+/** Public, rate-limited "Talk to D.A.V.E. about DealerIQ". Grounded in the same approved pitch points as internal Sales D.A.V.E.; never writes CRM data. */
 export const salesCardChat = createServerFn({ method: "POST" })
   .inputValidator((d) => z.object({
     token: Token, visitor: Visitor, language: z.enum(["en", "es"]),
@@ -62,7 +62,7 @@ export const salesCardChat = createServerFn({ method: "POST" })
       return { ok: true as const, reply };
     } catch (e) {
       console.error("sales card chat failed", e instanceof Error ? e.message : String(e));
-      return { ok: false as const, error: data.language === "es" ? `D.A.I.V.E. no está disponible ahora. Llame o pida que ${card.display_name} le contacte.` : `D.A.I.V.E. is unavailable right now. Call or ask ${card.display_name} to contact you.` };
+      return { ok: false as const, error: data.language === "es" ? `D.A.V.E. no está disponible ahora. Llame o pida que ${card.display_name} le contacte.` : `D.A.V.E. is unavailable right now. Call or ask ${card.display_name} to contact you.` };
     }
   });
 

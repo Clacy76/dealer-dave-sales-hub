@@ -84,23 +84,23 @@ export function ConversationsPage({ dealershipId, search, scope = "d" }: { deale
     <>
       <PageHeader title="Conversations" description="Every customer conversation, its full history and who is handling it." />
       <Alert className="mb-4"><AlertDescription>
-        Texting and email are not connected. D.A.I.V.E. sessions show saved shopper turns before lead submission. Nothing is sent to the customer from this page.
+        Texting and email are not connected. D.A.V.E. sessions show saved shopper turns before lead submission. Nothing is sent to the customer from this page.
       </AlertDescription></Alert>
-      <section aria-label="Active D.A.I.V.E. shoppers" className="mb-4 border-b border-border pb-4">
-        <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-display text-lg font-semibold">Active D.A.I.V.E. shoppers <Badge variant="secondary">{recentSessions.length}</Badge></h2><Button variant="outline" size="sm" onClick={()=>setFilter('sessions')}>View shopper sessions</Button></div>
+      <section aria-label="Active D.A.V.E. shoppers" className="mb-4 border-b border-border pb-4">
+        <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-display text-lg font-semibold">Active D.A.V.E. shoppers <Badge variant="secondary">{recentSessions.length}</Badge></h2><Button variant="outline" size="sm" onClick={()=>setFilter('sessions')}>View shopper sessions</Button></div>
         <div className="mt-3 flex flex-wrap gap-2">{recentSessions.slice(0,6).map(s=><Button key={`${s.kind}:${s.id}`} variant="outline" className="h-auto min-h-11 max-w-full whitespace-normal text-left" onClick={()=>{setSessionKey(`${s.kind}:${s.id}`);setFilter('sessions');}}>{s.title} · {s.turns} turns</Button>)}</div>
         {!recentSessions.length&&<p className="mt-2 text-sm text-muted-foreground">No recently observed shopper turns. Saved sessions and historical conversations remain below.</p>}
       </section>
       <div className="grid gap-4 lg:grid-cols-[320px_1fr]">
         <div className="rounded-lg border bg-card">
           <div className="flex flex-wrap gap-1 border-b p-2">
-            <Button size="sm" variant={filter==='sessions'?'default':'ghost'} onClick={()=>setFilter('sessions')}>D.A.I.V.E. sessions ({sessionRows.length})</Button>
+            <Button size="sm" variant={filter==='sessions'?'default':'ghost'} onClick={()=>setFilter('sessions')}>D.A.V.E. sessions ({sessionRows.length})</Button>
             {["handoff", "open", "waiting", "closed", "mine", "all"].map((f) => (
               <Button key={f} size="sm" variant={filter === f ? "default" : "ghost"} onClick={() => setFilter(f)}>{f === "handoff" ? `Needs handoff (${(convs.data ?? []).filter(needsHandoff).length})` : label(f)}</Button>
             ))}
           </div>
           {filter==='sessions'?<div className="border-b p-2 text-xs text-muted-foreground">{sessions.isFetching?'Checking saved activity…':'Saved sessions'}{sessions.data?.capped?' · Latest 200 per source':''}</div>:<div className="border-b p-2"><select aria-label="Shopper location" value={where} onChange={(e) => setWhere(e.target.value as "" | Presence)} className={`${sel} w-full`}><option value="">All locations</option>{(Object.keys(PRESENCE_LABEL) as Presence[]).map((k) => <option key={k} value={k}>{PRESENCE_LABEL[k]}</option>)}</select></div>}
-          {filter==='sessions'?<ul aria-label="D.A.I.V.E. sessions" className="max-h-[70vh] overflow-y-auto">
+          {filter==='sessions'?<ul aria-label="D.A.V.E. sessions" className="max-h-[70vh] overflow-y-auto">
             {sessionRows.map(s=>{const key=`${s.kind}:${s.id}`;const activity=sessionActivity(s,observed[key]??null,Date.now());return <li key={key}><Button variant="ghost" className={`h-auto w-full justify-start whitespace-normal rounded-none border-b p-3 text-left ${currentSession?.id===s.id&&currentSession.kind===s.kind?'bg-muted':''}`} onClick={()=>setSessionKey(key)}><span className="min-w-0 space-y-1"><span className="block font-medium">{s.title}</span><span className="block text-xs text-muted-foreground">{s.kind==='vehicle'?'Vehicle QR · input unknown':'Website / showroom · source in transcript'} · {s.turns} turns {s.test?'· TEST':''}</span><span className="block text-xs">{activity.recent?'Recent activity':s.expired?'Expired session':'Activity unknown'} · {activity.lastAt?`${activity.observed?'Observed':'Last active'} ${new Date(activity.lastAt).toLocaleString()}`:`Started ${new Date(s.createdAt).toLocaleString()} · Last active unavailable`}</span><span className="block text-xs text-muted-foreground">{s.conversationId?'Linked to CRM':'No lead submitted'} · {s.id.slice(0,8)}</span></span></Button></li>;})}
             {sessions.isError&&<li role="alert" className="p-3 text-sm text-destructive">{sessions.error instanceof Error?sessions.error.message:'Sessions unavailable'}</li>}
             {!sessionRows.length&&!sessions.isError&&<li className="p-6 text-sm text-muted-foreground">{sessions.isPending?'Loading sessions…':'No saved sessions available in your dealership scope.'}</li>}
@@ -109,7 +109,7 @@ export function ConversationsPage({ dealershipId, search, scope = "d" }: { deale
               <li key={c.id}>
                 <button onClick={() => setSelected(c.id)} className={`w-full border-b p-3 text-left hover:bg-muted/50 ${selected === c.id ? "bg-muted" : ""}`}>
                   <div className="flex justify-between gap-2"><span className="font-medium">{customerName(c.customer)}</span><span className="text-xs text-muted-foreground">{new Date(c.last_message_at).toLocaleDateString()}</span></div>
-                  <div className="mt-1 flex gap-1 text-xs"><Badge variant="outline">{CHANNELS[c.channel]}</Badge>{c.handler === "dave" && <Badge variant="secondary">D.A.I.V.E.</Badge>}<PresenceBadge p={presenceOf(c)} />{c.handoff_status === "requested" && <Badge variant="destructive">Needs handoff</Badge>}</div>
+                  <div className="mt-1 flex gap-1 text-xs"><Badge variant="outline">{CHANNELS[c.channel]}</Badge>{c.handler === "dave" && <Badge variant="secondary">D.A.V.E.</Badge>}<PresenceBadge p={presenceOf(c)} />{c.handoff_status === "requested" && <Badge variant="destructive">Needs handoff</Badge>}</div>
                 </button>
               </li>
             ))}
@@ -157,7 +157,7 @@ function Thread({ conv, presence, customerTexts, userId, dealershipId, people, o
     const { error } = conv.handoff_status === "requested" ? await supabase.rpc("claim_handoff", { _conversation_id: conv.id }) : await supabase.from("conversations").update({ handler: "staff" }).eq("id", conv.id);
     setTaking(false);
     if (error) { toast.error(error.message); return; }
-    toast.success("You've taken over this shopper. D.A.I.V.E. has stepped back.");
+    toast.success("You've taken over this shopper. D.A.V.E. has stepped back.");
     qc.invalidateQueries({ queryKey: ["conversations", dealershipId] }); qc.invalidateQueries({ queryKey: ["messages", conv.id] });
   }
   const [body, setBody] = useState("");
@@ -194,7 +194,7 @@ function Thread({ conv, presence, customerTexts, userId, dealershipId, people, o
         {conv.handoff_status === "requested" && <HandoffControls dealershipId={conv.dealership_id} customerId={conv.customer_id} label="Accept handoff" />}
         {conv.handler === "dave" || conv.handoff_status === "requested"
           ? <Button size="sm" disabled={taking} onClick={takeOver}>{taking ? "Taking over…" : "Take over"}</Button>
-          : <Button size="sm" variant="outline" onClick={() => onPatch({ handler: "dave" })} title="D.A.I.V.E. replies are not switched on yet; this only records the handoff.">Hand back to D.A.I.V.E.</Button>}
+          : <Button size="sm" variant="outline" onClick={() => onPatch({ handler: "dave" })} title="D.A.V.E. replies are not switched on yet; this only records the handoff.">Hand back to D.A.V.E.</Button>}
       </div>
       <div className="space-y-2 border-b p-3 text-sm">
         <div className="flex flex-wrap items-center gap-2"><PresenceBadge p={presence} /><span className="text-muted-foreground">Entry: {CHANNELS[conv.channel]}</span></div>
@@ -205,7 +205,7 @@ function Thread({ conv, presence, customerTexts, userId, dealershipId, people, o
         {(msgs.data ?? []).map((m) => (
           <div key={m.id} className={`max-w-[80%] rounded-lg px-3 py-2 text-sm ${KIND_STYLE[m.kind]}`}>
             {m.kind !== "system" && <div className="mb-0.5 text-[11px] font-medium text-muted-foreground">
-              {m.kind === "customer" ? "Customer (logged)" : m.kind === "note" ? `Internal note · ${author(m.author_id)}` : m.kind === "dave" ? "D.A.I.V.E." : author(m.author_id)} · {new Date(m.created_at).toLocaleString()}
+              {m.kind === "customer" ? "Customer (logged)" : m.kind === "note" ? `Internal note · ${author(m.author_id)}` : m.kind === "dave" ? "D.A.V.E." : author(m.author_id)} · {new Date(m.created_at).toLocaleString()}
             </div>}
             <div className="whitespace-pre-wrap">{stripSelectionTag(m.body)}</div>
           </div>
