@@ -55,7 +55,7 @@ export function SftpFeedSetup({ dealershipId, provider = "custom", onChanged }: 
   const [transformed, setTransformed] = useState<Extract<Awaited<ReturnType<typeof testSftpConnection>>, { ok: true }> | null>(null);
   const savedCfg = { ...EMPTY, ...(existing?.sftp_config as Partial<SftpConfig> | undefined) };
   const connectionChanged = Boolean(password) || (Object.keys(EMPTY) as (keyof SftpConfig)[]).some(key => cfg[key] !== savedCfg[key]);
-  const hasVinOrStock = Boolean(mapping.vin || mapping.stock_number);
+  const hasVinOrStock = Boolean(mapping["vin"] || mapping["stock_number"]);
   const steps = [
     { id: "connection", label: "1. Connection", done: Boolean(existing?.id && existing.has_credential) },
     { id: "test", label: "2. Test fetch", done: Boolean(testMessage.startsWith("Connected") || existing?.last_success_at) },

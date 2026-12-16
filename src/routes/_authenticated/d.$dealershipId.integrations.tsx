@@ -194,7 +194,7 @@ function DealershipIntegrations({ dealershipId }: { dealershipId: string }) {
                     className="mt-1 block h-9 w-full rounded-md border bg-background px-2"
                     value={transport}
                     onChange={e => {
-                      const next = e.target.value as typeof transport;
+                      const next = e.target.value as Exclude<Transport, "manual_file">;
                       setTransport(next);
                       if (next === "sftp") setShowSftp(true);
                     }}
