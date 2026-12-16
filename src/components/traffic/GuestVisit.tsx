@@ -26,7 +26,7 @@ export const useGuestVisit = () => useContext(Ctx);
  * Counts one QR opening for the store that owns this link and keeps the visit alive while the page is in view.
  * `trackOnly` pages keep their existing chat rules untouched. Nothing is sent when the visitor has opted out.
  */
-export function GuestVisit({ source, token, dealer, policy = DEFAULT_POLICY, children }: { source: GuestSource; token: string; dealer: string; policy?: GuestPolicy; trackOnly?: boolean; children: ReactNode }) {
+export function GuestVisit({ source, token, dealer, policy = DEFAULT_POLICY, bottomBar = false, children }: { source: GuestSource; token: string; dealer: string; policy?: GuestPolicy; /** The page has a fixed bar at the bottom; keep the notice clear of it. */ bottomBar?: boolean; children: ReactNode }) {
   const open = useServerFn(lotGuestOpen), ping = useServerFn(lotGuestPing), trackFn = useServerFn(lotGuestTrack), optOutFn = useServerFn(lotGuestOptOut);
   const session = useRef<string | null>(null), opening = useRef<Promise<string | null> | null>(null);
   const [live, setLive] = useState<GuestPolicy>(policy), [opted, setOpted] = useState<boolean | null>(null), [lang, setLang] = useState<GuestLang>("en");
@@ -40,8 +40,11 @@ export function GuestVisit({ source, token, dealer, policy = DEFAULT_POLICY, chi
       .then((r) => {
         if (!r) return null;
         setLive({ mode: r.mode, limit: r.limit });
-        if (r.session) { session.current = r.session; if (!off) write(VISIT, r.session); }
-        if (r.device && !off) rememberBrowser(dealer, r.device, r.deviceDays);
+        // The visitor may have opted out while this was in flight: then nothing is kept unless they are saving.
+        const offNow = read(OPT) === "1";
+        if (r.session && (force || !offNow)) session.current = r.session;
+        if (r.session && !offNow) write(VISIT, r.session);
+        if (r.device && !offNow) rememberBrowser(dealer, r.device, r.deviceDays);
         return r.session;
       }).catch(() => null);
     return opening.current;
@@ -69,14 +72,16 @@ export function GuestVisit({ source, token, dealer, policy = DEFAULT_POLICY, chi
   }), [source, token, dealer, live, start, trackFn]);
 
   function optOut() {
-    const s = session.current; write(OPT, "1"); write(VISIT, null); write(BROWSER, null); session.current = null; opening.current = null; setOpted(true);
-    if (s) void optOutFn({ data: { session: s } }).catch(() => undefined);
+    const known = session.current, pending = opening.current;
+    write(OPT, "1"); write(VISIT, null); write(BROWSER, null); session.current = null; opening.current = null; setOpted(true);
+    // Also erase a visit whose opening was still on its way when the visitor opted out.
+    void Promise.resolve(pending).then((late) => { const s = known ?? late; session.current = null; if (s) return optOutFn({ data: { session: s } }); return undefined; }).catch(() => undefined);
   }
   function optIn() { write(OPT, null); setOpted(false); opening.current = null; void start(false); }
   const T = GUEST_COPY[lang];
   return <Ctx.Provider value={value}>
     {children}
-    {opted !== null && <aside lang={lang} aria-label="Visit counting" className="border-t border-border bg-card px-4 py-3 text-xs text-muted-foreground">
+    {opted !== null && <aside lang={lang} aria-label="Visit counting" className={`border-t border-border bg-card px-4 pt-3 text-xs text-muted-foreground ${bottomBar ? "pb-28" : "pb-3"}`}>
       <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-3 gap-y-1">
         <p className="min-w-0 flex-1 basis-64">{opted ? T.optedOut : T.notice(dealer)}</p>
         <button type="button" onClick={opted ? optIn : optOut} className="min-h-9 shrink-0 font-semibold text-foreground underline underline-offset-2">{opted ? T.optIn : T.optOut}</button>

@@ -51,6 +51,7 @@ function DealershipLayout() {
     { to: base, label: "Dashboard" },
     { to: `${base}/ai-team`, label: "AI Team" },
     { to: `${base}/leads`, label: "Leads" },
+    ...(isDealerManager(roles) || platformAdmin ? [{ to: `${base}/lot-traffic`, label: "Digital Lot Traffic" }] : []),
     { to: `${base}/conversations`, label: "Conversations" },
     { to: `${base}/internal-chat`, label: "Internal Chat" },
     { to: `${base}/calendar`, label: "Calendar" },

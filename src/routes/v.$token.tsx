@@ -37,7 +37,7 @@ function QrFallback() {
   if (r.found) { const screen = <CustomerVehicleScreen dealer={r.dealer} scannedId="scanned" token={token} available={d ? d.available && r.available : r.available}
     details={d ? { lines: detailLines(d), photos: d.photos, disclosure: PRICE_DISCLOSURE } : null}
     vehicles={[{ id: 'scanned', title: d ? [d.title, d.trim].filter(Boolean).join(" ") : r.title || 'Vehicle', price: d?.price ?? null, color: d?.color ?? null, mileage: d?.mileage ?? null, features: d?.options ?? [], ...(d?.photos[0] ? { photo: d.photos[0] } : {}) }]} />;
-    return <GuestVisit source="vehicle_qr" token={token} dealer={r.dealer} policy={r.policy}>
+    return <GuestVisit source="vehicle_qr" token={token} dealer={r.dealer} policy={r.policy} bottomBar>
       {r.policy.mode === 'strict' ? <QrShopperEntry entry={{kind:'vehicle',token}} dealer={r.dealer} vehicle={d ? exactVehicleTitle(d) : r.title||'Vehicle'} {...(d?.photos[0] ? { photo: d.photos[0] } : {})}>{screen}</QrShopperEntry> : screen}
     </GuestVisit>; }
   return (

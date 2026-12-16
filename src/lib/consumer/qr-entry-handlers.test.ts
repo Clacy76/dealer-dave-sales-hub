@@ -29,11 +29,17 @@ describe('actual QR server entry handlers are closed before legacy RPCs or paid 
   });
   it.each([
     ['vehicle start',vehicleChatStart,{token:'478afec8180147ba'}],['vehicle turn',vehicleChatTurn,{}],['vehicle submit',vehicleChatSubmit,{}],['legacy claim',claimVehicleChats,{secrets:[]}],
-    ['vehicle speech',daveSpeakChat,{}],['shared vehicle inventory',shoppingSearch,{entry:{kind:'vehicle',access:'a'.repeat(64)}}],
+    ['vehicle speech',daveSpeakChat,{}],
   ])('vehicle QR %s rejects a shopper without a verified email before any chat call',async(_name,fn,data)=>{
     mock.getUser.mockResolvedValue({error:null,data:{user:{id:'fixture',email:'shopper@example.test'}}});
     await expect((fn as unknown as Handler)({data,context})).rejects.toThrow('Verify your email');
     expect(mock.rpc).not.toHaveBeenCalled();
+  });
+  it('vehicle QR shared inventory still requires a verified email at a store whose guest setting is strict',async()=>{
+    mock.getUser.mockResolvedValue({error:null,data:{user:{id:'fixture',email:'shopper@example.test'}}});
+    mock.rpc.mockImplementation(async(name:string)=>({error:null,data:name==='vehicle_chat_get'?{token:'478afec8180147ba',turns:0,submitted:false}:{mode:'strict',limit:5}}));
+    await expect((shoppingSearch as unknown as Handler)({data:{entry:{kind:'vehicle',access:'a'.repeat(64)}},context})).rejects.toThrow('Verify your email');
+    expect(mock.rpc.mock.calls.map(c=>c[0])).toEqual(['vehicle_chat_get','lot_guest_policy']);
   });
   it('vehicle QR start reaches the chat only after the email is verified',async()=>{
     mock.rpc.mockResolvedValue({data:null,error:{message:'Chat unavailable'}});

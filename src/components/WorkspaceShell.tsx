@@ -5,7 +5,7 @@ import { PreferencesMenu } from "@/components/PreferencesMenu";
 import { usePrefs } from "@/lib/i18n";
 import { dealershipQuery, isPlatformAdminQuery } from "@/lib/queries";
 import { BrandLogo, BrandIcon } from "@/components/BrandLogo";
-import { ArrowLeftRight, Camera, BookOpen, LogOut, Menu, X, Gauge, Users, MessagesSquare, Calculator, Car, IdCard, GraduationCap, Printer, Settings, Plug, Landmark, LayoutDashboard, UsersRound, CircleDot, Megaphone, ShieldCheck, BellRing, BadgePercent, UserRound } from "lucide-react";
+import { ArrowLeftRight, Camera, BookOpen, LogOut, Menu, X, Gauge, Users, MessagesSquare, Calculator, Car, IdCard, GraduationCap, Printer, Settings, Plug, Landmark, LayoutDashboard, UsersRound, CircleDot, Megaphone, ShieldCheck, BellRing, BadgePercent, UserRound, Footprints } from "lucide-react";
 import { AlertBell } from "@/components/alerts/AlertBell";
 import { SupportHelp } from "@/components/support/SupportHelp";
 import { SupportBell, useSupportRealtime } from "@/components/support/SupportBell";
@@ -18,7 +18,7 @@ import { hasSalesNavigationAccess, withSalesCrmNav } from "@/lib/sales/navigatio
 import { ACADEMY_LAUNCH_URL } from "@/lib/academy/launch";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
-const ICONS: Record<string, typeof Gauge> = { "AI Team": UsersRound, "My Day": Gauge, Overview: LayoutDashboard, Dashboard: LayoutDashboard, Leads: Users, Conversations: MessagesSquare, "Deal Desk": Calculator, "Rates & incentives": BadgePercent, "Trade-Ins": Camera, Deals: Calculator, Inventory: Car, "Inventory & Print": Printer, Print: Printer, "My Card & Profile": IdCard, Academy: GraduationCap, Settings, Team: UsersRound, Integrations: Plug, Lenders: Landmark, Marketing: Megaphone, "HarborShield 360": ShieldCheck, Finance: Landmark, "Alert Routing": BellRing };
+const ICONS: Record<string, typeof Gauge> = { "Digital Lot Traffic": Footprints, "AI Team": UsersRound, "My Day": Gauge, Overview: LayoutDashboard, Dashboard: LayoutDashboard, Leads: Users, Conversations: MessagesSquare, "Deal Desk": Calculator, "Rates & incentives": BadgePercent, "Trade-Ins": Camera, Deals: Calculator, Inventory: Car, "Inventory & Print": Printer, Print: Printer, "My Card & Profile": IdCard, Academy: GraduationCap, Settings, Team: UsersRound, Integrations: Plug, Lenders: Landmark, Marketing: Megaphone, "HarborShield 360": ShieldCheck, Finance: Landmark, "Alert Routing": BellRing };
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
