@@ -10,6 +10,8 @@ import { useGarageCards, useVerifiedShopper } from "@/components/garage/Garage";
 import { askDavePath, canReopen, filterGarage, GARAGE_COPY, GARAGE_UI, garageInitials, type GarageLang } from "@/lib/garage/garage";
 import { PUBLIC_CHAT_LANGUAGE_KEY } from "@/lib/dave/public-chat-language";
 import { ExploreMoreStrip } from "@/components/explore/ExploreMoreStrip";
+import { CustomerWelcome, useCustomerWelcome } from "@/components/consumer/CustomerWelcome";
+import { WELCOME_COPY } from "@/lib/consumer/welcome";
 
 export const Route = createFileRoute("/my-garage")({
   ssr: false,
@@ -26,6 +28,7 @@ function MyGarage() {
   const query = useGarageCards(null);
   const [lang, setLang] = useState<GarageLang>("en"), [searching, setSearching] = useState(false), [q, setQ] = useState("");
   const searchRef = useRef<HTMLInputElement>(null);
+  const welcome = useCustomerWelcome();
   useEffect(() => { try { setLang((localStorage.getItem(PUBLIC_CHAT_LANGUAGE_KEY) ?? navigator.language ?? "en").toLowerCase().startsWith("es") ? "es" : "en"); } catch { /* English */ } }, []);
   useEffect(() => { if (searching) searchRef.current?.focus(); }, [searching]);
   const T = GARAGE_COPY[lang], U = GARAGE_UI[lang];
@@ -55,6 +58,7 @@ function MyGarage() {
               <DropdownMenuRadioItem value="es" className="min-h-11">Español</DropdownMenuRadioItem>
             </DropdownMenuRadioGroup>
             <DropdownMenuSeparator />
+            <DropdownMenuItem className="min-h-11" onSelect={welcome.show}>{WELCOME_COPY[lang].howItWorks}</DropdownMenuItem>
             <DropdownMenuItem asChild className="min-h-11"><Link to="/my-chats">{U.conversations}</Link></DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -87,6 +91,7 @@ function MyGarage() {
       </div>
     </main>
 
+    <CustomerWelcome open={welcome.open} onClose={welcome.close} language={lang} browseHref={stores[0] ? askDavePath(stores[0].token) : null} />
     {verified && <nav aria-label={U.navLabel} className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-background pb-[env(safe-area-inset-bottom)]">
       <div className="mx-auto grid w-full max-w-xl grid-cols-3">
         <button type="button" aria-pressed={searching} className={`${tab} ${searching ? "font-bold text-primary" : "text-muted-foreground"}`} onClick={() => { setSearching(true); top(); searchRef.current?.focus(); }}><Search className="size-7" aria-hidden />{U.search}</button>
