@@ -1,4 +1,5 @@
 import {HILINE_EMBED_SIGN} from './website-embed';
+import {tradeIntentReply} from './trade-intent';
 import {hiLineContactSchema} from '@/lib/consumer/hiline-intake';
 import {HILINE_WEBSITE_BINDING_READY,entryReady} from '@/lib/consumer/qr-entry';
 import {requireSupabaseAuth} from '@/integrations/supabase/auth-middleware';
@@ -72,7 +73,7 @@ export const qrChatTurn=createServerFn({method:'POST'}).inputValidator(d=>z.obje
  let discountText:string|null=null;
  if(discountAsk&&shop.active){const n=await import('@/lib/deals/negotiation');const limits=await (await import('./shopping.server')).daveLimits(ctx.dealerId);const d=n.discountDecision(shop.active.price,discountAsk,limits);discountText=n.discountReply(d,shop.active.price,shop.active.title,limits);
   if(d.outcome==='beyond'||d.outcome==='no_price'){const f=(typeof prior?.data?.facts==='object'&&prior.data.facts&&!Array.isArray(prior.data.facts)?prior.data.facts:{}) as Record<string,Json>;await a.from('dave_qr_chats').update({facts:{...f,priceEscalation:{requested:d.outcome==='beyond'?d.price:null,pct:d.outcome==='beyond'?d.pct:null,vehicle:shop.active.token,roles:limits.escalationRoles,at:new Date().toISOString()}} as NonNullable<Json>}).eq('id',ctx.signChatId);}}
- const service=priceReply??rateText??discountText??acquisitionReply??serviceDiscovery(data.message)??colorPivotReply(shop.preferences.hasColorAlternatives,false);
+ const service=priceReply??rateText??discountText??acquisitionReply??tradeIntentReply(data.message,data.language)??serviceDiscovery(data.message)??colorPivotReply(shop.preferences.hasColorAlternatives,false);
  const intel=selected&&!priceReply?await (await import('./vehicle-intel.server')).vehicleIntel(selected):null;
  if(!service)await (await import('./shopping.server')).admitPublicAi(entry,'text');
  const ai=service?null:await generateResponse({model:'openai/gpt-6-astra',reasoning:{effort:'low'},instructions:daveSalesPrompt(ctx.dealer,data.language)+'\n'+liveLanguageInstruction(data.language)+(data.language==='es'?' Reply only in Spanish; the follow-up button is labeled "Pedir seguimiento del equipo".':'')+'\nShopping requests (body style, budget as a price ceiling) are filters: suggest matching SHOPPING vehicles with their listed price, or ask one short clarifier; never treat a budget as a financing question. After giving value, or when the shopper shows clear intent (availability, test drive, follow-up), offer once to connect them with the team and point to the "Request team follow-up" button to share name and preferred contact with consent. Never ask for contact details in chat or claim a request was sent.',input:JSON.stringify({ENTRY:'dealership signage',VEHICLE:shop.active,INTEL:intel,SHOPPING:shop.vehicles,PREFERENCES:shop.preferences,NEEDS:needsContext(needsFromMessages(messages),shop.active,shop.vehicles,true),recent:ctx.transcript.slice(-16),shopper:redactCreditScore(data.message)})});

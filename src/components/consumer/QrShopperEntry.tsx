@@ -1,8 +1,9 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
-import { ArrowRight, Car, Check, ChevronDown, Mail, MessageSquare, ShieldCheck, Sparkles } from 'lucide-react';
+import { ArrowRight, Car, Check, ChevronDown, Mail, MessageSquare, Repeat, ShieldCheck, Sparkles } from 'lucide-react';
+import { loadQrIntent, saveQrIntent, withQrIntent, type QrIntent } from '@/lib/consumer/qr-intent';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/lib/auth';
 import { Button } from '@/components/ui/button';
@@ -29,6 +30,9 @@ export function QrShopperEntry({ entry, dealer, vehicle, photo, returnSite, chil
   const identity = useQuery({ queryKey: ['qr-verified-identity', user?.id, entry.kind, entry.token, entry.source], queryFn: () => check({ data: { kind: entry.kind, token: entry.token, ...(entry.source ? {source:entry.source} : {}) } }), enabled: !loading && !!user, retry: false, staleTime: 0, refetchOnWindowFocus: true });
   const [name, setName] = useState(''), [email, setEmail] = useState(''), [sent, setSent] = useState(false), [busy, setBusy] = useState(false), [error, setError] = useState(''), [code, setCode] = useState('');
   const path = qrEntryPath(entry);
+  const [intent, setIntent] = useState<QrIntent | null>(null), verifyCard = useRef<HTMLElement | null>(null);
+  useEffect(() => { setIntent(loadQrIntent(entry.token)); }, [entry.token]);
+  function chooseTrade() { const next = intent === 'trade' ? null : 'trade'; setIntent(next); saveQrIntent(entry.token, next); if (next) verifyCard.current?.scrollIntoView({ block: 'nearest' }); }
   useEffect(() => { rememberQrReturn(entry, dealer, vehicle); }, [path, dealer, vehicle]);
   useEffect(() => {
     const metadataName: unknown = user?.user_metadata?.['full_name'];
@@ -44,7 +48,7 @@ export function QrShopperEntry({ entry, dealer, vehicle, photo, returnSite, chil
       if (website) setAccepted(hiLineContactSchema.parse({name, phone, consent}));
       if (user && identity.data?.id === user.id) return;
       try { sessionStorage.setItem(`dealeriq.qr-name:${entry.token}`, name.trim()); } catch { /* optional continuity */ }
-      const { error: authError } = await supabase.auth.signInWithOtp({ email: email.trim(), options: { emailRedirectTo: `${window.location.origin}${path}`, data: { full_name: name.trim() } } });
+      const { error: authError } = await supabase.auth.signInWithOtp({ email: email.trim(), options: { emailRedirectTo: `${window.location.origin}${withQrIntent(path, intent)}`, data: { full_name: name.trim() } } });
       if (authError) throw new Error(T.errSend);
       setSent(true);
     } catch (reason) { setError(reason instanceof Error ? (reason.name === 'ZodError' ? T.errContact : reason.message) : T.errGeneric); }
@@ -65,6 +69,7 @@ export function QrShopperEntry({ entry, dealer, vehicle, photo, returnSite, chil
   const contact = identity.data?.websiteContact ?? accepted;
   if (user && identity.data?.id === user.id && identity.data.ready && name.trim() && (!website || contact)) return <div key={`${user.id}:${entry.kind}:${entry.token}`}><div className="mx-auto max-w-xl px-4"><ChatDeliveryChoice scope={`${user.id}:${entry.kind}:${entry.token}`} draftScope={`${entry.kind}:${entry.token}`} /></div>{website && contact && websiteChat ? websiteChat(contact) : children}</div>;
   const isVehicle = entry.kind === 'vehicle' || !!entry.selected;
+  const tradeAction = entry.kind === 'sign' && !entry.selected && entry.source !== 'website';
   return <main lang={lang} className="qr-welcome min-h-screen text-foreground">
     {<div className="mx-auto flex max-w-6xl justify-end px-5 pt-3 sm:px-8"><WebsiteLanguageToggle lang={lang} onChange={setLang} label={T.languageLabel} /></div>}
     <header className="border-b border-border">
@@ -84,14 +89,16 @@ export function QrShopperEntry({ entry, dealer, vehicle, photo, returnSite, chil
           <p className="mt-1 text-sm text-muted-foreground">{T.meetSub}</p>
           <p className="mt-3 max-w-lg text-sm leading-relaxed text-muted-foreground">{isVehicle ? T.vehicleIntro : T.showroomIntro}</p>
         </div>
-        <ul aria-label={T.topics} className="mt-4 flex flex-wrap gap-2 text-xs">
+        {tradeAction && <p className="mt-4 text-sm font-semibold">{T.tradePrompt}</p>}
+        <ul aria-label={T.topics} className={`${tradeAction ? 'mt-2' : 'mt-4'} flex flex-wrap items-center gap-2 text-xs`}>
           <li className="qr-welcome-chip"><MessageSquare className="size-3.5" />{T.chipQuestions}</li>
           <li className="qr-welcome-chip"><Car className="size-3.5" />{T.chipWalk}</li>
           <li className="qr-welcome-chip"><Sparkles className="size-3.5" />{T.chipCompare}</li>
+          {tradeAction && <li><button type="button" aria-pressed={intent === 'trade'} onClick={chooseTrade} className={`qr-welcome-chip min-h-11 cursor-pointer px-3 font-semibold focus-visible:outline-2 focus-visible:outline-ring ${intent === 'trade' ? 'border-primary bg-primary text-primary-foreground' : 'border-primary text-foreground'}`}>{intent === 'trade' ? <Check className="size-3.5" /> : <Repeat className="size-3.5" />}{T.chipTrade}</button></li>}
         </ul>
         <p className="mt-3 hidden text-xs leading-relaxed text-muted-foreground lg:block">{T.testDrive}</p>
       </section>
-      <section className="qr-welcome-status min-w-0 rounded-lg border border-border bg-card p-5 sm:p-7" aria-label={T.verifyRegion}>
+      <section ref={verifyCard} className="qr-welcome-status min-w-0 scroll-mt-3 rounded-lg border border-border bg-card p-5 sm:p-7" aria-label={T.verifyRegion}>
         {loading || (user && identity.isPending) ? <div role="status" className="py-5"><ShieldCheck className="mb-4 size-7 text-primary" /><h2 className="font-display text-xl font-bold">{T.checking}</h2></div> : user && identity.data && (!website || !identity.data.ready) ? <div>
           <p className="mb-3 flex items-center gap-2 text-sm font-semibold text-primary"><ShieldCheck className="size-5 shrink-0" />Email verified</p>
           <h2 className="font-display text-2xl font-bold">You’re verified.</h2>
@@ -105,6 +112,7 @@ export function QrShopperEntry({ entry, dealer, vehicle, photo, returnSite, chil
           <p className="mb-3 flex items-center gap-2 text-xs font-semibold text-primary"><ShieldCheck className="size-4" />{T.privateLink}</p>
           <h2 className="font-display text-2xl font-bold">{T.heading}</h2>
           <p className="mt-2 text-sm text-muted-foreground">{T.verifyFirst}</p>
+          {tradeAction && intent === 'trade' && <p role="status" className="mt-3 flex items-center gap-2 text-sm font-semibold text-primary"><Repeat className="size-4 shrink-0" />{T.tradeChosen}</p>}
           <form onSubmit={verify} className="mt-5 space-y-4">
             <label className="block text-sm font-medium">{T.name}<Input className="mt-1.5 h-11" autoComplete="name" required maxLength={80} value={name} onChange={event => setName(event.target.value)} /></label>
             <label className="block text-sm font-medium">{T.email}<Input className="mt-1.5 h-11" type="email" autoComplete="email" required maxLength={200} value={email} onChange={event => setEmail(event.target.value)} /></label>
