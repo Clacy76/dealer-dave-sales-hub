@@ -21,6 +21,8 @@ import showroom from "@/assets/showroom-hero.jpg";
 import { STATUS_TONE } from "@/components/workspace/LeadsPage";
 import { latestInquiryVehicle } from "@/lib/crm/inquiry-context";
 import { canDeskDeals } from "@/lib/workspace-access";
+import { lastLeadSearch } from "@/lib/crm/lead-progression";
+import { LeadHistory, LeadNotes, LeadSchedule, LeadTranscripts } from "@/components/workspace/LeadRecord";
 
 const sel = "h-10 rounded-md border border-input bg-background px-2 text-sm";
 
@@ -69,7 +71,7 @@ export function LeadDetailPage({ dealershipId, customerId, scope = "d" }: { deal
   }
 
   const t = useT();
-  const back = <Link to={scope === "c" ? "/c/$dealershipId/leads" : "/d/$dealershipId/leads"} params={{ dealershipId }} className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary"><ArrowLeft className="size-4 rtl:rotate-180" />{t("leads.back")}</Link>;
+  const back = <Link to={scope === "c" ? "/c/$dealershipId/leads" : "/d/$dealershipId/leads"} params={{ dealershipId }} search={lastLeadSearch(`${scope}:${dealershipId}`)} className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary"><ArrowLeft className="size-4 rtl:rotate-180" />{t("leads.back")}</Link>;
   if (q.isLoading) return <div className="mx-auto max-w-[1400px]">{back}<p role="status" className="text-muted-foreground">Loading…</p></div>;
   if (!q.data) return <div className="mx-auto max-w-[1400px]">{back}<p className="text-muted-foreground">This lead wasn't found, or you don't have access to it.</p></div>;
   const { c, convs, appts, deals, dave, msgs, trades, docs, veh, photoUrl, synthetic } = q.data;
@@ -148,6 +150,8 @@ export function LeadDetailPage({ dealershipId, customerId, scope = "d" }: { deal
               </ul>
               <Link to={scope === "c" ? "/c/$dealershipId/conversations" : "/d/$dealershipId/conversations"} params={{ dealershipId }} search={convs[0] ? { conversation: convs[0].id } : {}} className="mt-2 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary">Open conversations <ChevronRight className="size-4" /></Link>
             </CollapsiblePanel>
+            <LeadNotes dealershipId={dealershipId} customerId={c.id} nameOf={nameOf} userId={user.id} assignee={c.assigned_to} />
+            <LeadTranscripts dealershipId={dealershipId} customerId={c.id} nameOf={nameOf} />
           </div>
 
           <div className="space-y-4">
@@ -161,6 +165,8 @@ export function LeadDetailPage({ dealershipId, customerId, scope = "d" }: { deal
                 {desk && <Box k="Paperwork">{docs.length ? docs.map((d) => `${d.title}: ${label(d.status)}${d.sandbox ? " (TEST)" : ""}`).join(" · ") : "None started"}</Box>}
               </div>
             </section>
+            <LeadSchedule dealershipId={dealershipId} customerId={c.id} nameOf={nameOf} />
+            <LeadHistory dealershipId={dealershipId} customerId={c.id} nameOf={nameOf} createdAt={c.created_at} source={c.source} />
             <CollapsiblePanel id="lead-dave" title={t("leads.facts")} icon={<Bot className="size-4" />} tone="teal" defaultOpen={false} summary={dave ? `Stage: ${label(dave.stage)}` : "No D.A.I.V.E. chat for this customer"}>
               {dave ? <dl className="grid gap-2 text-sm">
                 {daveFacts.map(([k, v]) => <div key={k} className="flex justify-between gap-3"><dt className="text-muted-foreground">{label(k)}</dt><dd className="text-right font-medium">{String(v)}</dd></div>)}
