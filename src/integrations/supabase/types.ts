@@ -3875,6 +3875,182 @@ export type Database = {
           },
         ]
       }
+      lot_guest_events: {
+        Row: {
+          created_at: string
+          dealership_id: string
+          detail: NonNullable<Json>
+          id: number
+          kind: string
+          session_id: string
+          vehicle_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          dealership_id: string
+          detail?: NonNullable<Json>
+          id?: never
+          kind: string
+          session_id: string
+          vehicle_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          dealership_id?: string
+          detail?: NonNullable<Json>
+          id?: never
+          kind?: string
+          session_id?: string
+          vehicle_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lot_guest_events_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lot_guest_events_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "lot_guest_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      lot_guest_sessions: {
+        Row: {
+          card_id: string | null
+          conversation_id: string | null
+          customer_id: string | null
+          dealership_id: string
+          device_expires_at: string | null
+          device_hash: string | null
+          engaged_ms: number
+          first_vehicle_id: string | null
+          gate_shown_at: string | null
+          id: string
+          identified_at: string | null
+          language: string
+          last_seen_at: string
+          last_vehicle_id: string | null
+          questions: number
+          salesperson_id: string | null
+          salesperson_requested_at: string | null
+          secret_hash: string
+          sign_id: string | null
+          source: string
+          started_at: string
+          vehicles_viewed: number
+          verified_user_id: string | null
+          visit_number: number
+        }
+        ComputedFields: never
+        Insert: {
+          card_id?: string | null
+          conversation_id?: string | null
+          customer_id?: string | null
+          dealership_id: string
+          device_expires_at?: string | null
+          device_hash?: string | null
+          engaged_ms?: number
+          first_vehicle_id?: string | null
+          gate_shown_at?: string | null
+          id?: string
+          identified_at?: string | null
+          language?: string
+          last_seen_at?: string
+          last_vehicle_id?: string | null
+          questions?: number
+          salesperson_id?: string | null
+          salesperson_requested_at?: string | null
+          secret_hash: string
+          sign_id?: string | null
+          source: string
+          started_at?: string
+          vehicles_viewed?: number
+          verified_user_id?: string | null
+          visit_number?: number
+        }
+        Update: {
+          card_id?: string | null
+          conversation_id?: string | null
+          customer_id?: string | null
+          dealership_id?: string
+          device_expires_at?: string | null
+          device_hash?: string | null
+          engaged_ms?: number
+          first_vehicle_id?: string | null
+          gate_shown_at?: string | null
+          id?: string
+          identified_at?: string | null
+          language?: string
+          last_seen_at?: string
+          last_vehicle_id?: string | null
+          questions?: number
+          salesperson_id?: string | null
+          salesperson_requested_at?: string | null
+          secret_hash?: string
+          sign_id?: string | null
+          source?: string
+          started_at?: string
+          vehicles_viewed?: number
+          verified_user_id?: string | null
+          visit_number?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lot_guest_sessions_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lot_guest_sessions_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      lot_guest_settings: {
+        Row: {
+          dealership_id: string
+          limits: NonNullable<Json>
+          mode: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          dealership_id: string
+          limits?: NonNullable<Json>
+          mode?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          dealership_id?: string
+          limits?: NonNullable<Json>
+          mode?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lot_guest_settings_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: true
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       marketing_accounts: {
         Row: {
           allowed: boolean
@@ -7263,6 +7439,70 @@ export type Database = {
       lead_restore: {
         Args: { _customer: string; _dealership: string }
         Returns: undefined
+      }
+      lot_guest_attach: {
+        Args: {
+          _action: string
+          _chat: string
+          _first_name: string
+          _marketing: boolean
+          _phone: string
+          _session: string
+        }
+        Returns: Json
+      }
+      lot_guest_exchange: {
+        Args: { _chat: string; _session: string; _topics: string[] }
+        Returns: boolean
+      }
+      lot_guest_hash: { Args: { _s: string }; Returns: string }
+      lot_guest_limit: {
+        Args: { _dealership: string; _source: string }
+        Returns: Json
+      }
+      lot_guest_open: {
+        Args: {
+          _device: string
+          _lang: string
+          _session: string
+          _source: string
+          _token: string
+        }
+        Returns: Json
+      }
+      lot_guest_opt_out: { Args: { _session: string }; Returns: boolean }
+      lot_guest_ping: {
+        Args: { _ms: number; _session: string }
+        Returns: boolean
+      }
+      lot_guest_policy: {
+        Args: { _source: string; _token: string }
+        Returns: Json
+      }
+      lot_guest_resolve: {
+        Args: { _source: string; _token: string }
+        Returns: {
+          card_id: string
+          dealer_name: string
+          dealership_id: string
+          salesperson_id: string
+          sign_id: string
+          vehicle_id: string
+        }[]
+      }
+      lot_guest_secret: { Args: Record<PropertyKey, never>; Returns: string }
+      lot_guest_settings_save: {
+        Args: { _dealership: string; _limits: Json; _mode: string }
+        Returns: undefined
+      }
+      lot_guest_track: {
+        Args: { _kind: string; _session: string }
+        Returns: boolean
+      }
+      lot_traffic_can_view: { Args: { _dealership: string }; Returns: boolean }
+      lot_traffic_summary: {
+        Args: { _dealership: string; _from: string; _to: string }
+        Returns: Json
       }
       marketing_transition: {
         Args: {

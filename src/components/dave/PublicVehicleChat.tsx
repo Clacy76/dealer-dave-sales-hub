@@ -21,6 +21,12 @@ import { initialPublicChatLanguage, PUBLIC_CHAT_LANGUAGE_KEY, type PublicChatLan
 import { downloadShopperTranscript, hasShopperExchange, shopperTranscript } from '@/lib/dave/shopper-transcript';
 import { readWalkaround, type WalkaroundState } from '@/lib/dave/walkaround';
 import { WalkaroundPanel } from './WalkaroundPanel';
+import { guestVehicleChatStart, guestVehicleChatTurn } from "@/lib/dave/vehicle-chat.functions";
+import { useAuth } from '@/lib/auth';
+import { useGuestVisit } from '@/components/traffic/GuestVisit';
+import { SaveConversationGate, type GateReason } from '@/components/traffic/SaveConversationGate';
+import { gateDecision } from '@/lib/traffic/traffic';
+import { GUEST_COPY } from '@/lib/traffic/guest-copy';
 
 const LOCALE = { en: "en-US", es: "es-US" } as const;
 const T = {
@@ -39,6 +45,13 @@ const T = {
 /** Public customer chat on the vehicle QR page. Contact details are collected only by explicit submission. */
 export function PublicVehicleChat({ token, vehicleTitle, hasPrice = false, approvedPhotos = [], vehiclePrice = null }: { token: string; vehicleTitle?: string; hasPrice?: boolean; approvedPhotos?: string[]; vehiclePrice?: number|null }) {
   const start = useServerFn(vehicleChatStart), turn = useServerFn(vehicleChatTurn), submit = useServerFn(vehicleChatSubmit);
+  // Guest Mode: where the store allows it, an unverified visitor chats through the guest entry points until the store's limit.
+  const gStart = useServerFn(guestVehicleChatStart), gTurn = useServerFn(guestVehicleChatTurn);
+  const visit = useGuestVisit(); const { user } = useAuth();
+  const [saved, setSaved] = useState(false), [replyCount, setReplyCount] = useState(0), [limitReached, setLimitReached] = useState(false), [askedTeam, setAskedTeam] = useState(false);
+  const [gate, setGate] = useState<{ reason: GateReason; pending: string | null } | null>(null);
+  const guest = !!visit && visit.policy.mode !== 'strict' && !saved && !(user?.email && user.email_confirmed_at && user.is_anonymous !== true);
+  function openGate(reason: GateReason, pending: string | null) { setGate({ reason, pending }); if (reason === 'limit') setLimitReached(true); if (pending) setText(''); visit?.track('gate_shown'); }
   const [lang, setLang] = useState<"en" | "es">("en");
   const [secret, setSecret] = useState<string | null>(null), [msgs, setMsgs] = useState<VehicleChatMsg[]>([]), [text, setText] = useState("");
   const [activeToken,setActiveToken] = useState(token);
@@ -114,14 +127,14 @@ export function PublicVehicleChat({ token, vehicleTitle, hasPrice = false, appro
 
   function say(s: string, sec = secret) {
     const listenAfter = () => { if (handsFreeRef.current && mic.supported) mic.start("", LOCALE[lang]); };
-    if (!speak || !sec) return listenAfter();
+    if (!speak || !sec || guest) return listenAfter();
     speaker.speak(s, (chunk) => tts({ data: { secret: sec, text: chunk, settings: { ...voice, lang } } }), listenAfter);
   }
   const handsFreeRef = useRef(false);
   useEffect(() => { handsFreeRef.current = handsFreeOn; }, [handsFreeOn]);
   async function ensureChat(): Promise<{ secret: string; greeting: string } | null> {
     if (secretRef.current) return { secret: secretRef.current, greeting: "" };
-    const r = await start({ data: { token, lang } });
+    const r = guest ? await gStart({ data: { token, lang } }) : await start({ data: { token, lang } });
     secretRef.current = r.secret; setSecret(r.secret); rememberChatSecret(r.secret);
     return r;
   }
@@ -150,12 +163,20 @@ export function PublicVehicleChat({ token, vehicleTitle, hasPrice = false, appro
   function endVoice() {
     live.stop(); setHandsFree(false); handsFreeRef.current = false; mic.stop(); speaker.stop(); setFallback(false); setPhase("idle");
   }
-  async function send(explicit?: string) {
-    const secret = secretRef.current; const m = (explicit??text).trim(); if (!m || !secret || busy) return; mic.stop(); speaker.stop(); speaker.unlock(); setBusy(true); setErr(""); setMsgs((x) => [...x, { role: "customer", body: m }]); setText("");
-    try { const r = await turn({ data: { secret, message: m, lang } }); setActiveToken(r.activeToken); setMsgs((x) => [...x, { role: "dave", body: r.reply }]);
+  async function send(explicit?: string, asVerified = false) {
+    const secret = secretRef.current; const m = (explicit??text).trim(); if (!m || !secret || busy) return;
+    const asGuest = guest && !asVerified;
+    if (asGuest && visit) { const over = limitReached || replyCount >= visit.policy.limit; if (over || gateDecision(visit.policy, replyCount, false, m) === 'save_prompt') { openGate(over ? 'limit' : 'action', m); return; } } mic.stop(); speaker.stop(); speaker.unlock(); setBusy(true); setErr(""); setMsgs((x) => [...x, { role: "customer", body: m }]); setText("");
+    try { const session = visit?.session() ?? null;
+      const raw = asGuest ? await gTurn({ data: { secret, message: m, lang, ...(session ? { session } : {}) } }) : { gate: null, ...(await turn({ data: { secret, message: m, lang, ...(session ? { session } : {}) } })) };
+      const reply = raw.reply, active = raw.activeToken;
+      // The server counts replies too: if it stops the guest, the question is kept and the save prompt opens.
+      if (raw.gate || reply === null || active === null) { setMsgs((x) => x.slice(0, -1)); openGate(raw.gate === 'save_prompt' && replyCount < (visit?.policy.limit ?? 0) ? 'action' : 'limit', m); return; }
+      const r = { reply, activeToken: active }; setReplyCount((n) => n + 1);
+      setActiveToken(r.activeToken); setMsgs((x) => [...x, { role: "dave", body: r.reply }]);
       const tour=readWalkaround([{role:'dave',body:r.reply}]);if(tour)setLiveWalkaround(tour);else if(/^(?:Walkaround ended|Recorrido terminado)/.test(r.reply))setLiveWalkaround(null);
       say(r.reply);
-      if (/test drive|prueba de manejo|appointment|cita|person|persona|salesperson|vendedor|buy|comprar/i.test(m)) setShowForm(true); }
+      if (!asGuest && /test drive|prueba de manejo|appointment|cita|person|persona|salesperson|vendedor|buy|comprar/i.test(m)) setShowForm(true); }
     catch (e) { setErr(e instanceof Error ? e.message : "D.A.V.E. couldn't answer. Try again."); setMsgs((x) => x.slice(0, -1)); setText(m); } finally { setBusy(false); }
   }
   async function askStarter(q: string) {
@@ -186,9 +207,10 @@ export function PublicVehicleChat({ token, vehicleTitle, hasPrice = false, appro
     <audio ref={live.audioRef} autoPlay playsInline hidden />
     <p className="text-xs text-muted-foreground">{lang==='es'?'Los mensajes se guardan para revisión del personal autorizado de este concesionario, incluso durante la conversación. DealerIQ no guarda grabaciones del micrófono. Compartir contacto y solicitar seguimiento requiere su consentimiento por separado.':'Messages are saved for authorized staff at this dealership to review, including while you chat. DealerIQ does not store microphone recordings. Sharing contact details and requesting follow-up require your separate consent.'}</p>
     <div className="grid grid-cols-2 gap-2" role="group" aria-label="How to chat with D.A.V.E.">
-      <Button size="lg" variant={mode === "text" ? "outline" : "default"} disabled={busy || mode === "voice"} onClick={beginVoice}><Mic className="size-5" />{t.start}</Button>
+      <Button size="lg" variant={mode === "text" ? "outline" : "default"} disabled={busy || mode === "voice" || guest} onClick={beginVoice}><Mic className="size-5" />{t.start}</Button>
       <Button size="lg" variant={mode === "text" ? "default" : "outline"} disabled={busy || mode === "text"} onClick={beginText}><Keyboard className="size-5" />{lang === "es" ? "Chat de texto" : "Text chat"}</Button>
     </div>
+    {guest && <p className="text-xs text-muted-foreground">{GUEST_COPY[lang].voiceLater}</p>}
     {!guided&&<Button type="button" variant="outline" className="h-auto w-full whitespace-normal py-3" disabled={busy||liveOn} onClick={()=>void askStarter(lang==='es'?'Iniciar recorrido guiado de este vehículo':'Walk me around this vehicle')}><Footprints className="size-4 shrink-0"/>{lang==='es'?'Guíeme por este vehículo':'Walk me around this vehicle'}</Button>}
     {guided&&<WalkaroundPanel state={guided} lang={lang} title={guidedTitle} price={guidedPrice} photos={guidedPhotos} disabled={busy||liveOn} onCommand={q=>void askStarter(q)}/>}
     {vehicleTitle && !liveOn && msgs.filter(m => m.role === "customer").length === 0 && <div className="space-y-1.5" data-testid="starter-prompts">
@@ -231,7 +253,12 @@ export function PublicVehicleChat({ token, vehicleTitle, hasPrice = false, appro
         <Button type="button" size="icon" variant={mic.listening ? "default" : "outline"} aria-label={mic.listening ? (lang === 'es' ? 'Detener micrófono' : 'Stop microphone') : (lang === 'es' ? 'Dictar mensaje' : 'Speak your message')} disabled={!mic.supported} onClick={() => (mic.listening ? mic.stop() : mic.start(text, LOCALE[lang]))}>{mic.listening ? <MicOff className="size-4" /> : <Mic className="size-4" />}</Button>
         <Button type="submit" size="icon" aria-label={lang === 'es' ? 'Enviar mensaje' : 'Send message'} disabled={busy || !text.trim()}><Send className="size-4" /></Button>
       </form>}
-      {!sent && !showForm && <Button variant="outline" className="w-full" onClick={() => setShowForm(true)}><UserRound className="size-4" />{t.team}</Button>}
+      {guest && visit && !gate && <p role="status" className="text-xs text-muted-foreground">{GUEST_COPY[lang].remaining(limitReached ? 0 : Math.max(0, visit.policy.limit - replyCount), visit.policy.mode)}</p>}
+      {gate && visit && <SaveConversationGate lang={lang} reason={gate.reason} pending={gate.pending} chatSecret={secret} salespersonAsked={askedTeam}
+        onSaved={() => { const p = gate.pending; setSaved(true); setGate(null); setLimitReached(false); setMsgs((x) => [...x, { role: 'dave', body: GUEST_COPY[lang].saved }]); if (p) void send(p, true); }}
+        onKeepBrowsing={() => { const p = gate.pending; visit.track('keep_browsing'); setGate(null); if (p) setText(p); }}
+        onSalesperson={() => { visit.track('salesperson_request'); setAskedTeam(true); }} />}
+      {!sent && !showForm && !gate && <Button variant="outline" className="w-full" onClick={() => guest ? openGate('team', null) : setShowForm(true)}><UserRound className="size-4" />{t.team}</Button>}
       <ShoppingPanel entry={{kind:'vehicle',access:secret}} activeToken={activeToken} onSelect={selectCar} onActive={setActiveVehicle} disabled={busy||liveOn}/>
       {showForm && !sent && <form className="space-y-3 rounded-md border border-border bg-card p-4" onSubmit={(e) => { e.preventDefault(); onSubmit(new FormData(e.currentTarget)); }}>
         <h3 className="font-semibold">{t.formTitle}</h3>

@@ -6,6 +6,9 @@ import { detailLines, PRICE_DISCLOSURE } from "@/lib/qr/vehicle-public-display";
 import { CustomerVehicleScreen } from '@/components/dave/CustomerVehicleScreen';
 import { QrShopperEntry } from '@/components/consumer/QrShopperEntry';
 import { exactVehicleTitle } from '@/lib/consumer/qr-welcome';
+import { GuestVisit } from '@/components/traffic/GuestVisit';
+import { lotGuestPolicy } from '@/lib/traffic/traffic.functions';
+import type { GuestPolicy } from '@/lib/traffic/traffic';
 
 export const Route = createFileRoute("/v/$token")({
   validateSearch: z.object({ src: z.string().optional(), ref: z.string().optional() }),
@@ -14,7 +17,10 @@ export const Route = createFileRoute("/v/$token")({
     const r = await resolveQr({ data: { token: params.token, src: deps.src, ref: deps.ref } });
     if (r.target) throw redirect({ href: r.target });
     const details = r.found ? await qrVehicleDetails({ data: { token: params.token } }).catch(() => null) : null;
-    return { ...r, details };
+    // Guest Mode: the store's own setting decides whether this page verifies first (strict) or lets guests chat. Unknown = strict.
+    const strict: GuestPolicy = { mode: 'strict', limit: 1 };
+    const policy = r.found ? await lotGuestPolicy({ data: { source: 'vehicle_qr', token: params.token } }).catch(() => strict) : strict;
+    return { ...r, details, policy };
   },
   head: () => ({ meta: [
     { title: "Vehicle — DealerIQ" }, { name: "description", content: "Vehicle information from your DealerIQ dealership." },
@@ -28,9 +34,12 @@ function QrFallback() {
   const r = Route.useLoaderData();
   const { token } = Route.useParams();
   const d = r.details;
-  if (r.found) return <QrShopperEntry entry={{kind:'vehicle',token}} dealer={r.dealer} vehicle={d ? exactVehicleTitle(d) : r.title||'Vehicle'} {...(d?.photos[0] ? { photo: d.photos[0] } : {})}><CustomerVehicleScreen dealer={r.dealer} scannedId="scanned" token={token} available={d ? d.available && r.available : r.available}
+  if (r.found) { const screen = <CustomerVehicleScreen dealer={r.dealer} scannedId="scanned" token={token} available={d ? d.available && r.available : r.available}
     details={d ? { lines: detailLines(d), photos: d.photos, disclosure: PRICE_DISCLOSURE } : null}
-    vehicles={[{ id: 'scanned', title: d ? [d.title, d.trim].filter(Boolean).join(" ") : r.title || 'Vehicle', price: d?.price ?? null, color: d?.color ?? null, mileage: d?.mileage ?? null, features: d?.options ?? [], ...(d?.photos[0] ? { photo: d.photos[0] } : {}) }]} /></QrShopperEntry>;
+    vehicles={[{ id: 'scanned', title: d ? [d.title, d.trim].filter(Boolean).join(" ") : r.title || 'Vehicle', price: d?.price ?? null, color: d?.color ?? null, mileage: d?.mileage ?? null, features: d?.options ?? [], ...(d?.photos[0] ? { photo: d.photos[0] } : {}) }]} />;
+    return <GuestVisit source="vehicle_qr" token={token} dealer={r.dealer} policy={r.policy}>
+      {r.policy.mode === 'strict' ? <QrShopperEntry entry={{kind:'vehicle',token}} dealer={r.dealer} vehicle={d ? exactVehicleTitle(d) : r.title||'Vehicle'} {...(d?.photos[0] ? { photo: d.photos[0] } : {})}>{screen}</QrShopperEntry> : screen}
+    </GuestVisit>; }
   return (
     <main className="flex min-h-screen items-center justify-center p-6">
       <div className="max-w-md text-center">

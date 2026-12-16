@@ -11,7 +11,7 @@ const entry = z.discriminatedUnion('kind', [z.object({kind:z.literal('vehicle'),
 export const shoppingFilterSchema = z.object({ text:z.string().max(200),minSeats:z.number().int().min(1).max(50).nullable(),body:z.string().max(40),maxPrice:z.number().finite().nonnegative().max(10000000).nullable(),maxMileage:z.number().finite().nonnegative().max(2000000).nullable(),sort:z.enum(['recommended','price_asc','price_desc','aged']).optional(),color:z.string().max(40).optional(),colorFlexible:z.boolean().optional(),requiredFeatures:z.array(z.string().max(80)).max(24).optional(),towRequired:z.boolean().optional() });
 export const shoppingSearch = createServerFn({method:'POST'}).inputValidator(d=>z.object({entry,filters:shoppingFilterSchema,selected:z.string().regex(/^[a-f0-9]{16}$/).nullable().optional()}).parse(d)).handler(async({data})=>{
   if(data.entry.kind==='sign') await (await import('@/lib/consumer/qr-entry.server')).requireSignAccess(data.entry.access,data.entry.guest);
-  else if(data.entry.kind==='vehicle') await (await import('@/lib/consumer/qr-entry.server')).requireQrShopperRequest();
+  else if(data.entry.kind==='vehicle') await (await import('@/lib/traffic/guest.server')).requireVehicleShopper(data.entry.access);
   requireReleaseGate(CUSTOMER_QR_SUBMISSION_ENABLED,'Customer chat');
   const {shoppingInventory}=await import('./shopping.server');
   const {ctx,...r}=await shoppingInventory(data.entry,data.filters,data.selected);

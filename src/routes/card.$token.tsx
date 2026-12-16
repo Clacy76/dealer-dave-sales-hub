@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import {CardShoppingChat} from '@/components/dave/CardShoppingChat';
+import { GuestVisit } from '@/components/traffic/GuestVisit';
 
 export const Route = createFileRoute("/card/$token")({
   loader: ({ params }) => (/^[a-z0-9]{8,32}$/.test(params.token) ? getPublicCard({ data: { token: params.token } }) : null),
@@ -19,7 +20,7 @@ export const Route = createFileRoute("/card/$token")({
   component: CardPage,
 });
 
-function CardPage() {
+function CardInner() {
   const card = Route.useLoaderData();
   const { token } = Route.useParams();
   const submit = useServerFn(submitCardLead);
@@ -78,4 +79,11 @@ function CardPage() {
       <CardShoppingChat token={token} dealer={card.dealership_name} salesperson={card.display_name} onTranscript={setTranscript}/>
     </main>
   );
+}
+
+/** Lanyard and card QR openings are counted for the store and credited to this salesperson; the card's own sign-up rules are unchanged. */
+function CardPage() {
+  const card = Route.useLoaderData();
+  const { token } = Route.useParams();
+  return card ? <GuestVisit source="lanyard_qr" token={token} dealer={card.dealership_name}><CardInner /></GuestVisit> : <CardInner />;
 }
