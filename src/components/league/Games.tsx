@@ -1,11 +1,11 @@
 import { Link } from "@tanstack/react-router";
 import type { LeagueBoard, LeagueMatchup, LeagueScore } from "@/lib/league/queries";
-import { COMPARE_ORDER, LOOKS, POINTS, STAT_NAMES, badges, byeOutcome, closestFirst, firstName, forecast, gameStanding, standingText, weekLabel, type LeagueSearch, type Sport } from "@/lib/league/rules";
+import { COMPARE_ORDER, LOOKS, POINTS, STAT_NAMES, badges, byeOutcome, closestFirst, firstName, forecast, gameStanding, standingText, weekLabel, type HelmetPicks, type LeagueSearch, type Sport } from "@/lib/league/rules";
 import { FootballField } from "./Football";
 
 export const ZERO: Omit<LeagueScore, "user_id"> = { ab: 0, onb: 0, hr: 0, fouls: 0, outs: 0, lob: 0, calls: 0, csi: 0, dave: 0, scans: 0, today_pts: 0, pts: 0, max_day_hr: 0, sat_appts: 0, weekend_appts: 0 };
 export type LeagueTo = "/d/$dealershipId/league" | "/c/$dealershipId/league";
-type Ctx = { b: LeagueBoard; sport: Sport; dealershipId: string; to: LeagueTo; search: LeagueSearch };
+type Ctx = { b: LeagueBoard; sport: Sport; dealershipId: string; to: LeagueTo; search: LeagueSearch; picks?: HelmetPicks };
 
 const nameOf = (b: LeagueBoard, id: string) => b.names[id] ?? "Team member";
 const scoreOf = (b: LeagueBoard, id: string): LeagueScore => b.scores.find((s) => s.user_id === id) ?? { user_id: id, ...ZERO };
@@ -22,7 +22,7 @@ const byeLine = (pts: number, target: number | null, final: boolean, beaten: boo
 const withGame = (search: LeagueSearch, game?: string): LeagueSearch => ({ ...(search.week ? { week: search.week } : {}), ...(search.sort ? { sort: search.sort } : {}), ...(game ? { game } : {}) });
 
 /** Manager's list: every game of the week as a real link, with its margin and status, optionally closest first. */
-export function GameList({ b, sport, dealershipId, to, search, onSearch }: Ctx & { onSearch: (next: LeagueSearch) => void }) {
+export function GameList({ b, sport, dealershipId, to, search, onSearch, picks }: Ctx & { onSearch: (next: LeagueSearch) => void }) {
   const final = b.status === "final";
   const rows = b.matchups.map((m, i) => { const p = points(b, m); return { m, n: i + 1, p, margin: p.away === null ? null : Math.abs(p.home - p.away) }; });
   const shown = search.sort === "close" ? closestFirst(rows) : rows;
@@ -45,7 +45,7 @@ export function GameList({ b, sport, dealershipId, to, search, onSearch }: Ctx &
               <Link to={to} params={{ dealershipId }} search={withGame(search, m.id)} className="league-gamecard" aria-label={`${title}: ${home} ${p.home}${away ? `, ${away} ${p.away}` : ""}. ${status}. Open this game`}>
                 <span className="league-gamecard-top"><b>{title}</b><span className={`league-chip${final ? " final" : ""}`}>{final ? "Final" : "In play"}</span></span>
                 {sport === "football"
-                  ? <FootballField home={{ id: m.home_user, name: home, pts: p.home }} away={m.away_user && away && p.away !== null ? { id: m.away_user, name: away, pts: p.away } : null} byeNote={m.bye_target === null ? "First week baseline" : `Beat ${m.bye_target}`} />
+                  ? <FootballField {...(picks ? { picks } : {})} home={{ id: m.home_user, name: home, pts: p.home }} away={m.away_user && away && p.away !== null ? { id: m.away_user, name: away, pts: p.away } : null} byeNote={m.bye_target === null ? "First week baseline" : `Beat ${m.bye_target}`} />
                   : <span className="league-duel"><span><b>{home}</b><strong>{p.home}</strong></span>{away && p.away !== null ? <><i>vs</i><span><strong>{p.away}</strong><b>{away}</b></span></> : <><i>vs</i><span><strong>{m.bye_target ?? "—"}</strong><b>Own average</b></span></>}</span>}
                 <span className="league-gamecard-foot"><span>{status}</span>{margin !== null && <span className="league-margin">Margin {margin}</span>}<span className="league-open">Open game →</span></span>
               </Link>
@@ -57,7 +57,7 @@ export function GameList({ b, sport, dealershipId, to, search, onSearch }: Ctx &
 }
 
 /** One game only. `m` always comes from the board the database returned for this person, dealership and week. */
-export function GameDetail({ b, sport, dealershipId, m, n }: Ctx & { m: LeagueMatchup; n: number }) {
+export function GameDetail({ b, sport, dealershipId, m, n, picks }: Ctx & { m: LeagueMatchup; n: number }) {
   const look = LOOKS[sport];
   const final = b.status === "final";
   const p = points(b, m);
@@ -74,7 +74,7 @@ export function GameDetail({ b, sport, dealershipId, m, n }: Ctx & { m: LeagueMa
         <h2>{title}: {away ? `${home} vs ${away}` : home}</h2>
         <p className="league-detail-status" role="status">{status}</p>
         {sport === "football"
-          ? <div className="league-fields solo"><FootballField label={title} home={{ id: m.home_user, name: home, pts: p.home }} away={m.away_user && away && p.away !== null ? { id: m.away_user, name: away, pts: p.away } : null} byeNote={m.bye_target === null ? "First week baseline" : `Beat ${m.bye_target}`} /></div>
+          ? <div className="league-fields solo"><FootballField {...(picks ? { picks } : {})} label={title} home={{ id: m.home_user, name: home, pts: p.home }} away={m.away_user && away && p.away !== null ? { id: m.away_user, name: away, pts: p.away } : null} byeNote={m.bye_target === null ? "First week baseline" : `Beat ${m.bye_target}`} /></div>
           : <div className="league-duel big"><span><b>{home}</b><strong>{p.home}</strong></span><i>vs</i>{away && p.away !== null ? <span><strong>{p.away}</strong><b>{away}</b></span> : <span><strong>{m.bye_target ?? "—"}</strong><b>Own average</b></span>}</div>}
       </section>
 

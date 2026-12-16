@@ -11,6 +11,11 @@ vi.mock("@tanstack/react-router", () => ({
     return <a href={Object.entries(params).reduce((p, [k, v]) => p.replace(`$${k}`, v), to) + (query ? `?${query}` : "")} {...rest}>{children}</a>;
   },
 }));
+const locker = vi.hoisted(() => ({ picks: {} as Record<string, { shell: string; grill: string }>, save: vi.fn(async () => {}), schedule: [] as unknown[] }));
+vi.mock("@/lib/league/locker", () => ({
+  useHelmetPicks: () => locker.picks, useSaveHelmet: () => locker.save,
+  leagueScheduleQuery: (d: string, w: string | null) => ({ queryKey: ["league-schedule", d, w], queryFn: async () => locker.schedule }),
+}));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock("@/lib/league/queries", () => ({
   leagueBoardQuery: (d: string, w: string | null = null) => ({ queryKey: ["league-board", d, w], queryFn: async () => api.board }),

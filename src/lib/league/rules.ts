@@ -111,18 +111,47 @@ export const LOOKS: Record<Sport, Look> = {
   },
 };
 
-/** The four helmets in the owner's artwork (`assets/league/helmets.webp`, a 2×2 atlas), in tile order. */
-export type Team = { tile: 0 | 1 | 2 | 3; name: string; color: string };
-export const TEAMS: readonly Team[] = [
-  { tile: 0, name: "Crimson", color: "#a3122b" }, { tile: 1, name: "Blue", color: "#1b3fc4" },
-  { tile: 2, name: "Gold", color: "#b98a12" }, { tile: 3, name: "Emerald", color: "#0f8a3c" },
+/**
+ * Helmets come from the owner's artwork (`assets/league/helmets.webp`, a 2×2 atlas). The four painted shells are
+ * used as supplied; the other shell colours are those same tiles shifted with a display filter. The face mask
+ * (grill) is tinted separately through `helmet-grills.webp`, cut from the same artwork.
+ */
+export type Shell = { key: string; name: string; tile: 0 | 1 | 2 | 3; color: string; filter?: string };
+export const SHELLS: readonly Shell[] = [
+  { key: "crimson", name: "Crimson", tile: 0, color: "#a3122b" }, { key: "blue", name: "Blue", tile: 1, color: "#1b3fc4" },
+  { key: "gold", name: "Gold", tile: 2, color: "#b98a12" }, { key: "emerald", name: "Emerald", tile: 3, color: "#0f8a3c" },
+  { key: "orange", name: "Orange", tile: 2, color: "#d2560f", filter: "hue-rotate(-22deg) saturate(1.5)" },
+  { key: "purple", name: "Purple", tile: 1, color: "#6a24b8", filter: "hue-rotate(42deg)" },
+  { key: "teal", name: "Teal", tile: 3, color: "#0c8a8a", filter: "hue-rotate(48deg)" },
+  { key: "black", name: "Black", tile: 1, color: "#1c1f26", filter: "saturate(0) brightness(0.5) contrast(1.35)" },
+  { key: "white", name: "White", tile: 1, color: "#8c95a3", filter: "saturate(0) brightness(1.9) contrast(0.85)" },
 ];
+export type Grill = { key: string; name: string; color: string };
+export const GRILLS: readonly Grill[] = [
+  { key: "steel", name: "Steel", color: "#b9bec6" }, { key: "black", name: "Black", color: "#30333a" }, { key: "white", name: "White", color: "#ffffff" },
+  { key: "gold", name: "Gold", color: "#f2b632" }, { key: "red", name: "Red", color: "#e0222f" }, { key: "blue", name: "Blue", color: "#2f6bff" },
+];
+export type HelmetPick = { shell: string; grill: string };
+export type HelmetPicks = Record<string, HelmetPick | undefined>;
+export type Team = { shell: Shell; grill: Grill; picked: boolean };
 const hash = (id: string) => [...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
-/** Stable from league data: a rep's own id picks their team; an opponent who would share it takes the next one. */
-export function jerseys(home: string, away: string | null): [Team, Team] {
-  const a = hash(home) % TEAMS.length; let b = away ? hash(away) % TEAMS.length : (a + 1) % TEAMS.length;
-  if (b === a) b = (a + 1) % TEAMS.length;
-  return [TEAMS[a]!, TEAMS[b]!];
+const AUTO = 4; // only the four painted shells are handed out automatically
+/**
+ * A rep's own choice always wins. Without one, their id picks one of the four painted helmets, stable from league
+ * data; an automatic helmet that would match the opponent's moves to the next colour. Unknown saved keys count as no choice.
+ */
+export function jerseys(home: string, away: string | null, picks: HelmetPicks = {}): [Team, Team] {
+  const chosen = (id: string | null): Team | null => {
+    const p = id ? picks[id] : undefined; const shell = p && SHELLS.find((x) => x.key === p.shell);
+    return shell ? { shell, grill: GRILLS.find((x) => x.key === p.grill) ?? GRILLS[0]!, picked: true } : null;
+  };
+  const auto = (i: number): Team => ({ shell: SHELLS[i % AUTO]!, grill: GRILLS[0]!, picked: false });
+  const a = chosen(home), b = chosen(away);
+  let ai = hash(home) % AUTO, bi = away ? hash(away) % AUTO : (ai + 1) % AUTO;
+  if (!a && b && SHELLS[ai]!.key === b.shell.key) ai = (ai + 1) % AUTO;
+  const first = a ?? auto(ai);
+  if (!b && SHELLS[bi]!.key === first.shell.key) bi = (bi + 1) % AUTO;
+  return [first, b ?? auto(bi)];
 }
 
 /** What the game page reads from its address: a week, one game, and how the manager's list is ordered. */

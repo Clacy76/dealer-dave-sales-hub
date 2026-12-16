@@ -1282,7 +1282,10 @@ html[data-dash-style="tower"] .workspace-frame { border-color: var(--tw-chrome-e
 .fb-field .fb-yard i { font: 800 clamp(8px, 2.3cqw, 24px)/1 "Roboto Slab", serif; font-style: normal; color: oklch(1 0 0 / 0.8) !important; letter-spacing: 0.04em; }
 .fb-field .fb-yard i:first-child { transform: rotate(180deg); }
 .fb-field .fb-mid { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 1.5%; }
-.fb-field .fb-helmet { flex: 0 0 43%; aspect-ratio: 360 / 260; background-size: 200% 200%; background-repeat: no-repeat; filter: drop-shadow(0 0.6cqw 0.5cqw oklch(0 0 0 / 0.6)); }
+.fb-helmet { position: relative; display: block; aspect-ratio: 360 / 260; filter: drop-shadow(0 0.6cqw 0.5cqw oklch(0 0 0 / 0.6)); }
+.fb-helmet > i { position: absolute; inset: 0; background-size: 200% 200%; background-repeat: no-repeat; }
+.fb-helmet .fb-grill { background-blend-mode: multiply; mask-size: 200% 200%; mask-repeat: no-repeat; }
+.fb-field .fb-helmet { flex: 0 0 43%; }
 .fb-field .fb-ball { flex: 0 0 8%; filter: drop-shadow(0 4px 3px oklch(0 0 0 / 0.55)); }
 .fb-field .fb-mid em { flex: 0 0 40%; padding: 4px 6px; border-radius: 6px; background: oklch(0.13 0.02 250 / 0.82); font: 700 clamp(10px, 2.6cqw, 18px)/1.25 "Barlow", sans-serif; font-style: normal; text-align: center; color: oklch(0.97 0.02 95) !important; }
 .fb-game .fb-score { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
@@ -1345,3 +1348,29 @@ html[data-dash-style="tower"] .workspace-frame { border-color: var(--tw-chrome-e
 .workspace-content .league-park.league-park .league-challenge dd { font: 800 22px/1.2 "Roboto Slab", serif; color: var(--lg-gold); }
 .workspace-content .league-park.league-park .league-empty .league-back { margin-top: 14px; }
 @media (prefers-reduced-motion: reduce) { .workspace-content .league-park.league-park .league-gamecard { transition: none; } .workspace-content .league-park.league-park .league-gamecard:hover, .workspace-content .league-park.league-park .league-gamecard:focus-visible { transform: none; } }
+
+/* Sales League: salesperson's page (preview bar, helmet picker, names-only matchups) */
+.workspace-content .league-park.league-park .league-preview { display: grid; gap: 4px; padding: 10px 14px; border-radius: 12px; background: oklch(0.87 0.15 90 / 0.14); border: 1px dashed var(--lg-gold); }
+.workspace-content .league-park.league-park .league-preview label { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font: 700 16px "Barlow", sans-serif; }
+.workspace-content .league-park.league-park .league-preview select { min-height: 44px; max-width: 100%; padding: 0 10px; border-radius: 8px; background: var(--lg-chalk); color: oklch(0.18 0.05 255) !important; font: 700 16px "Barlow", sans-serif; }
+.workspace-content .league-park.league-park .league-preview small { font-size: 14px; color: oklch(0.85 0.03 150); }
+.workspace-content .league-park.league-park .league-helmet { display: grid; grid-template-columns: minmax(160px, 300px) minmax(0, 1fr); gap: 18px; align-items: center; padding: 16px; border-radius: 14px; background: oklch(0.17 0.05 255 / 0.9); border: 1px solid oklch(0.5 0.08 250 / 0.6); }
+.workspace-content .league-park.league-park .league-helmet-art { container-type: inline-size; padding: 10px; border-radius: 12px; background: repeating-linear-gradient(90deg, oklch(0.5 0.15 145) 0 25%, oklch(0.44 0.14 146) 25% 50%); border: 3px solid oklch(0.97 0 0); }
+.workspace-content .league-park.league-park .league-helmet h2, .workspace-content .league-park.league-park .league-schedule h2 { font: 800 24px "Roboto Slab", serif; color: var(--lg-gold); }
+.workspace-content .league-park.league-park .league-helmet p, .workspace-content .league-park.league-park .league-schedule p { font-size: 16px; }
+.workspace-content .league-park.league-park .league-helmet fieldset { margin-top: 10px; border: 0; padding: 0; min-width: 0; }
+.workspace-content .league-park.league-park .league-helmet legend { font: 700 14px "Barlow", sans-serif; letter-spacing: 0.12em; text-transform: uppercase; color: oklch(0.85 0.03 150); }
+.workspace-content .league-park.league-park .league-swatches { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.workspace-content .league-park.league-park .league-swatches label { position: relative; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 12px 4px 6px; border-radius: 999px; border: 2px solid oklch(0.5 0.06 250 / 0.7); cursor: pointer; }
+.workspace-content .league-park.league-park .league-swatches input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.workspace-content .league-park.league-park .league-swatches span { width: 30px; height: 30px; border-radius: 50%; border: 2px solid oklch(1 0 0 / 0.85); }
+.workspace-content .league-park.league-park .league-swatches b { font: 700 15px "Barlow", sans-serif; }
+.workspace-content .league-park.league-park .league-swatches label:has(input:checked) { border-color: var(--lg-gold); background: oklch(0.87 0.15 90 / 0.18); }
+.workspace-content .league-park.league-park .league-swatches label:has(input:focus-visible) { outline: 3px solid var(--lg-gold); outline-offset: 2px; }
+.workspace-content .league-park.league-park .league-schedule { padding: 16px; border-radius: 14px; background: oklch(0.17 0.05 255 / 0.9); border: 1px solid oklch(0.5 0.08 250 / 0.6); }
+.workspace-content .league-park.league-park .league-schedule ol { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 8px; margin: 10px 0; }
+.workspace-content .league-park.league-park .league-schedule li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 8px 12px; border-radius: 10px; background: oklch(0.12 0.03 255 / 0.85); font-size: 17px; }
+.workspace-content .league-park.league-park .league-schedule li span { font: 700 13px "Barlow", sans-serif; letter-spacing: 0.12em; text-transform: uppercase; color: oklch(0.85 0.03 150); }
+.workspace-content .league-park.league-park .league-schedule li.mine { outline: 2px solid var(--lg-gold); }
+.workspace-content .league-park.league-park .league-schedule li em { padding: 1px 8px; border-radius: 999px; background: var(--lg-gold); color: oklch(0.2 0.04 80) !important; font: 800 12px "Barlow", sans-serif; font-style: normal; text-transform: uppercase; }
+@media (max-width: 640px) { .workspace-content .league-park.league-park .league-helmet { grid-template-columns: minmax(0, 1fr); } .workspace-content .league-park.league-park .league-helmet-art { max-width: 260px; margin: 0 auto; width: 100%; } }

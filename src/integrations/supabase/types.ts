@@ -3861,6 +3861,39 @@ export type Database = {
           },
         ]
       }
+      league_helmets: {
+        Row: {
+          dealership_id: string
+          grill: string
+          shell: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          dealership_id: string
+          grill: string
+          shell: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          dealership_id?: string
+          grill?: string
+          shell?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "league_helmets_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       league_matchups: {
         Row: {
           away_points: number | null
@@ -7768,6 +7801,11 @@ export type Database = {
           _user: string
         }
         Returns: string
+      }
+      league_schedule: { Args: { _d: string; _week?: string }; Returns: Json }
+      league_set_helmet: {
+        Args: { _d: string; _grill: string; _shell: string }
+        Returns: undefined
       }
       league_void_entry: {
         Args: { _id: string; _reason: string }

@@ -5,8 +5,10 @@ import { ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
 import park from "@/assets/league/ballpark.jpg.asset.json";
 import { finalizeLeagueWeek, leagueBoardQuery, recordLeagueEntry, voidLeagueEntry, type LeagueBoard, type LeagueScore } from "@/lib/league/queries";
-import { LOOKS, POINTS, addDays, firstName, fmtPct, forecast, sortStandings, weekLabel, winPct, type LeagueSearch, type Sport } from "@/lib/league/rules";
+import { LOOKS, POINTS, addDays, firstName, fmtPct, forecast, sortStandings, weekLabel, winPct, type HelmetPicks, type LeagueSearch, type Sport } from "@/lib/league/rules";
 import { useLeagueSport } from "@/lib/league/sport";
+import { leagueScheduleQuery, useHelmetPicks } from "@/lib/league/locker";
+import { HelmetPicker } from "./HelmetPicker";
 import { FootballField, SportSwitch } from "./Football";
 import { GameDetail, GameList, MatchupRows, ZERO, type LeagueTo } from "./Games";
 
@@ -14,7 +16,16 @@ const PENNANTS = ["#c8102e", "#f2a900", "#1f6feb", "#1a936f", "#7b2cbf", "#e3641
 const message = (e: unknown) => (e && typeof e === "object" && "message" in e && typeof e.message === "string" ? e.message : "Something went wrong. Nothing was changed.");
 
 /** The game page. Everything shown comes from `league_board`, which already limits a rep to their own game. */
-export function Ballpark({ dealershipId, back, scope = "d", search: fromAddress, onSearch }: {
+/** What one rep is sent: their own game and scores, nothing to manage. Used when a manager looks at the salesperson's page. */
+function repBoard(b: LeagueBoard, who: string): LeagueBoard {
+  const matchups = b.matchups.filter((m) => m.home_user === who || m.away_user === who);
+  const ids = new Set(matchups.flatMap((m) => [m.home_user, m.away_user]));
+  return { ...b, is_manager: false, me: who, can_finalize: false, matchups, scores: b.scores.filter((s) => ids.has(s.user_id)), entries: [] };
+}
+
+export function Ballpark({ dealershipId, back, scope = "d", search: fromAddress, onSearch, repView = false }: {
+  /** The salesperson's page: own game, standings, legend and forecast only, even for a manager looking at it. */
+  repView?: boolean;
   dealershipId: string; back: { to: "/d/$dealershipId" | "/c/$dealershipId/leads"; label: string }; scope?: "d" | "c";
   /** Week, game and list order from the page address; without them the page keeps the week itself. */
   search?: LeagueSearch; onSearch?: (next: LeagueSearch) => void;
@@ -26,7 +37,14 @@ export function Ballpark({ dealershipId, back, scope = "d", search: fromAddress,
   const { sport, setSport } = useLeagueSport(dealershipId);
   const q = useQuery(leagueBoardQuery(dealershipId, week));
   const qc = useQueryClient();
-  const b = q.data;
+  const all = q.data;
+  const picks = useHelmetPicks(dealershipId);
+  // A manager on the salesperson's page sees exactly what one rep sees; they may choose which rep to look at.
+  const [asRep, setAsRep] = useState<string | null>(null);
+  const lineup = all ? [...new Set(all.matchups.flatMap((m) => (m.away_user ? [m.home_user, m.away_user] : [m.home_user])))] : [];
+  const preview = Boolean(repView && all?.is_manager);
+  const focus = all && preview ? (asRep && lineup.includes(asRep) ? asRep : lineup.includes(all.me) ? all.me : lineup[0] ?? all.me) : null;
+  const b = all && focus ? repBoard(all, focus) : all;
   const refresh = () => qc.invalidateQueries({ queryKey: ["league-board", dealershipId] });
 
   // Celebrate a new delivery when a refreshed score shows more home runs than the last one for the same week.
@@ -61,13 +79,17 @@ export function Ballpark({ dealershipId, back, scope = "d", search: fromAddress,
         {b && <p className="league-sub">{weekLabel(b.week_start)} · {b.status === "final" ? "Final" : b.status === "open" ? "In play" : "No games"}</p>}
       </header>
       </div>
+      {all && preview && lineup.length > 0 && <div className="league-preview">
+        <label>Salesperson view · showing<select value={focus ?? ""} onChange={(e) => setAsRep(e.target.value)}>{lineup.map((id) => <option key={id} value={id}>{all.names[id] ?? "Team member"}</option>)}</select></label>
+        <small>Only managers get this picker. A salesperson sees only their own game. Scores are managed from the Manager view.</small>
+      </div>}
       {homer && <div className="league-homer" role="status"><span aria-hidden className="league-burst" /><strong>{LOOKS[sport].delivery}</strong> {homer} delivered one.</div>}
       {q.error && (search.game || search.week) ? <Unavailable dealershipId={dealershipId} to={to} what={search.game ? "game" : "week"} />
         : q.error ? <p role="alert" className="league-empty">Couldn't load the league. <button type="button" onClick={() => void q.refetch()}>Try again</button></p>
         : !b ? <p role="status" className="league-empty">Loading the lineup…</p>
         : search.game ? (() => { const n = b.matchups.findIndex((m) => m.id === search.game); const m = b.matchups[n];
-            return m ? <GameDetail b={b} sport={sport} dealershipId={dealershipId} to={to} search={search} m={m} n={n + 1} /> : <Unavailable dealershipId={dealershipId} to={to} what="game" />; })()
-        : <Game b={b} sport={sport} dealershipId={dealershipId} onChanged={refresh} to={to} search={search} onSearch={go} />}
+            return m ? <GameDetail b={b} sport={sport} dealershipId={dealershipId} to={to} search={search} m={m} n={n + 1} picks={picks} /> : <Unavailable dealershipId={dealershipId} to={to} what="game" />; })()
+        : <Game b={b} sport={sport} dealershipId={dealershipId} onChanged={refresh} to={to} search={search} onSearch={go} picks={picks} self={repView && all ? all.me : null} />}
     </div>
   );
 }
@@ -83,7 +105,7 @@ function Unavailable({ dealershipId, to, what }: { dealershipId: string; to: Lea
   );
 }
 
-function Game({ b, sport, dealershipId, onChanged, to, search, onSearch }: { b: LeagueBoard; sport: Sport; dealershipId: string; onChanged: () => Promise<void>; to: LeagueTo; search: LeagueSearch; onSearch: (next: LeagueSearch) => void }) {
+function Game({ b, sport, dealershipId, onChanged, to, search, onSearch, picks, self }: { picks: HelmetPicks; /** Set on the salesperson's page: the signed-in person, who may pick their own helmet. */ self: string | null; b: LeagueBoard; sport: Sport; dealershipId: string; onChanged: () => Promise<void>; to: LeagueTo; search: LeagueSearch; onSearch: (next: LeagueSearch) => void }) {
   const look = LOOKS[sport];
   const name = (id: string) => b.names[id] ?? "Team member";
   const score = (id: string): LeagueScore => b.scores.find((s) => s.user_id === id) ?? { user_id: id, ...ZERO };
@@ -111,12 +133,12 @@ function Game({ b, sport, dealershipId, onChanged, to, search, onSearch }: { b: 
       {sport === "baseball" ? <ul className="league-pennants" aria-label="This week's lineup">
         {roster.map((id, i) => <li key={id} style={{ ["--pennant" as string]: PENNANTS[i % PENNANTS.length] }}><span>{firstName(name(id))}</span></li>)}
       </ul> : !b.is_manager && b.matchups.length > 0 && <div className={`league-fields${b.matchups.length === 1 ? " solo" : ""}`} aria-label="This week's games">
-        {b.matchups.map((m, i) => <FootballField key={m.id} label={m.away_user ? `Game ${i + 1}` : "Saturday Challenge"} home={{ id: m.home_user, name: name(m.home_user), pts: score(m.home_user).pts }}
+        {b.matchups.map((m, i) => <FootballField key={m.id} picks={picks} label={m.away_user ? `Game ${i + 1}` : "Saturday Challenge"} home={{ id: m.home_user, name: name(m.home_user), pts: score(m.home_user).pts }}
           away={m.away_user ? { id: m.away_user, name: name(m.away_user), pts: score(m.away_user).pts } : null}
           byeNote={m.bye_target === null ? "First week baseline" : `Beat ${m.bye_target}`} />)}
       </div>}
 
-      {b.is_manager && b.matchups.length > 0 && <GameList b={b} sport={sport} dealershipId={dealershipId} to={to} search={search} onSearch={onSearch} />}
+      {b.is_manager && b.matchups.length > 0 && <GameList b={b} sport={sport} dealershipId={dealershipId} to={to} search={search} onSearch={onSearch} picks={picks} />}
 
       <section className="league-board" aria-label="Line score">
         <div className="league-board-cap"><span>{final ? "Final" : "Line score"}</span><span>{b.is_manager ? "All matchups" : mine ? "My matchup" : "This week"}</span></div>
@@ -155,10 +177,26 @@ function Game({ b, sport, dealershipId, onChanged, to, search, onSearch }: { b: 
         </section>
       </div>
 
+      {self && <HelmetPicker dealershipId={dealershipId} userId={self} picks={picks} />}
+      {self && <WeekMatchups dealershipId={dealershipId} week={b.week_start === b.current_week ? null : b.week_start} me={b.me} />}
       <Standings rows={standings} name={name} />
       {b.is_manager && <ManagerDesk b={b} dealershipId={dealershipId} roster={roster} name={name} onChanged={onChanged} />}
       {!b.is_manager && <p className="league-foot">Scores come from verified dealership records. Only a manager can add calls or CSI, correct an entry or finalize the week.</p>}
     </>
+  );
+}
+
+/** Who plays whom this week, for a salesperson. Names only; other games' points and detail stay with managers. */
+function WeekMatchups({ dealershipId, week, me }: { dealershipId: string; week: string | null; me: string }) {
+  const games = useQuery(leagueScheduleQuery(dealershipId, week)).data;
+  if (!games?.length) return null;
+  return (
+    <section className="league-schedule" aria-label="This week's matchups">
+      <h2>This Week's Matchups</h2>
+      <ol>{games.map((g, i) => { const mine = g.home === me || g.away === me; return (
+        <li key={g.home} className={mine ? "mine" : undefined}><span>{g.away ? `Game ${i + 1}` : "Bye"}</span><b>{g.away_name ? `${g.home_name} vs ${g.away_name}` : `${g.home_name} · Saturday Challenge`}</b>{mine && <em>Your game</em>}</li>); })}</ol>
+      <p>Other games' scores stay with your managers. Results show in the standings once the week is final.</p>
+    </section>
   );
 }
 

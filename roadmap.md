@@ -231,3 +231,7 @@
 - [x] Dec16 Baseball Sales League: My Matchup card on the Sales Tower (under Today's Appointments), ballpark game page at /d and /c `…/league`, weekly round robin with rotating bye, live line score from appointments/sold/lost/handoffs/card shoppers, manager finalize and audited call/CSI entries (migration 0138). Preview only, not published.
 - [ ] League follow-ups: connected calls and qualifying CSI need a manager entry (no connected source); salesperson-only accounts have no menu link to the game page (the eight-tool sidebar rule was kept) — owner decides; delivery celebration and a real finalized week not seen live; the week is scheduled the first time anyone opens the card or page.
 - [x] Dec16 Sales League Football look: Football / Baseball switch on the game page, saved per person per dealership, shown on the My Matchup card; drawn turf with yard numbers, hash marks, rep-coloured end zones, facing helmets and ball; football stat labels. Same data and scoring, no database change. Preview only.
+
+## Sales League — Dec 16 follow-ups (done in preview)
+- [x] Each salesperson picks their own helmet colour and grill (face mask) colour; picker lives on the salesperson's game page.
+- [x] Salesperson's game page: own game only, standings, scoring legend, weekend forecast; no Manager's Desk and no opening other people's games, even for a manager using Salesperson view. This week's matchups listed with the standings.
