@@ -25,21 +25,25 @@ export function useVerifiedShopper() {
   const { user, loading } = useAuth();
   return { loading, user, verified: !!(user?.email && user.email_confirmed_at && user.is_anonymous !== true) };
 }
-export function useGarageCards(store: string | null) {
+export function useGarageCards(store: string | null, enabled = true) {
   const { user, verified } = useVerifiedShopper();
   const list = useServerFn(garageList);
-  return useQuery({ queryKey: ["garage", user?.id ?? null, store], queryFn: () => list({ data: { store } }), enabled: verified, retry: false, staleTime: 30_000 });
+  return useQuery({ queryKey: ["garage", user?.id ?? null, store], queryFn: () => list({ data: { store } }), enabled: verified && enabled, retry: false, staleTime: 30_000 });
 }
 
 /**
  * My Garage on a store's vehicle page: Save buttons, the saved-cars panel and the inline email-code step.
  * A car chosen before verifying is carried through the code step and saved exactly once afterwards.
  */
-export function GarageProvider({ storeToken, dealer, children }: { storeToken: string; dealer: string; children: ReactNode }) {
+/**
+ * `storeToken` null (a website chat before any of the store's cars is known) keeps saving available and shows no list.
+ * `onAsk` lets a page take Ask DAVE itself; `newTab` opens garage links outside a framed page.
+ */
+export function GarageProvider({ storeToken, dealer, children, onAsk, newTab = false }: { storeToken: string | null; dealer: string; children: ReactNode; onAsk?: (card: GarageCard) => void; newTab?: boolean }) {
   const { verified, loading } = useVerifiedShopper();
   const qc = useQueryClient();
   const saveFn = useServerFn(garageSave);
-  const query = useGarageCards(storeToken);
+  const query = useGarageCards(storeToken, storeToken !== null);
   const [lang, setLang] = useState<GarageLang>("en"), [panel, setPanel] = useState(false), [pending, setPending] = useState<{ token: string; title: string } | null>(null), [savingToken, setSavingToken] = useState<string | null>(null);
   const [justSaved, setJustSaved] = useState<string[]>([]);
   const inFlight = useRef<Set<string>>(new Set());
@@ -92,12 +96,13 @@ export function GarageProvider({ storeToken, dealer, children }: { storeToken: s
           <SheetDescription>{verified ? T.privacy : dealer}</SheetDescription></SheetHeader>
         <div className="mt-4 space-y-4">
           {!verified ? <GarageVerify lang={lang} pendingTitle={pending?.title ?? null} />
+            : storeToken === null ? <p className="text-sm text-muted-foreground">{T.emptyStore(dealer)}</p>
             : query.isPending ? <p role="status" className="text-sm text-muted-foreground">{T.loading}</p>
             : query.error ? <div className="space-y-2"><p role="alert" className="text-sm text-destructive">{T.errLoad}</p><Button variant="outline" onClick={() => void query.refetch()}>{T.retry}</Button></div>
             : cards.length === 0 ? <p className="text-sm text-muted-foreground">{T.emptyStore(dealer)}</p>
-            : <GarageList cards={cards} lang={lang} currentToken={storeToken} onReopenHere={() => { setPanel(false); setTimeout(() => document.getElementById("daive-chat")?.scrollIntoView({ block: "start" }), 50); }} />}
+            : <GarageList cards={cards} lang={lang} currentToken={storeToken} newTab={newTab} {...(onAsk ? { onAsk: (card: GarageCard) => { setPanel(false); onAsk(card); } } : {})} onReopenHere={() => { setPanel(false); setTimeout(() => document.getElementById("daive-chat")?.scrollIntoView({ block: "start" }), 50); }} />}
           {verified && <ExploreMoreStrip language={lang} prominent />}
-          {verified && <Button asChild variant="link" className="h-auto px-0"><a href="/my-garage">{T.all}</a></Button>}
+          {verified && <Button asChild variant="link" className="h-auto px-0"><a href="/my-garage" {...(newTab ? { target: "_blank", rel: "noopener noreferrer" } : {})}>{T.all}</a></Button>}
         </div>
       </SheetContent>
     </Sheet>

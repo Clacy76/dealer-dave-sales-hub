@@ -25,6 +25,18 @@ async function embedVehicle(s:string,raw:string){
 }
 export const websiteEmbedContext=createServerFn({method:'GET'}).inputValidator(d=>z.object({slug}).parse(d)).handler(({data})=>embedContext(data.slug));
 export const websiteEmbedVehicle=createServerFn({method:'GET'}).inputValidator(d=>z.object({slug,vin:z.string().max(17)}).parse(d)).handler(({data})=>embedVehicle(data.slug,data.vin));
+const browseInput=z.object({slug,offset:z.number().int().min(0).max(5000).default(0),selected:z.string().regex(/^[a-f0-9]{16}$/).nullable().default(null),
+ filters:z.object({text:z.string().max(200),body:z.string().max(40),maxPrice:z.number().finite().nonnegative().max(10000000).nullable(),sort:z.enum(['recommended','price_asc','price_desc']).default('recommended')}).strict()}).strict();
+/** Public browse for a reviewed embed; refused (null) unless its sign is active for that embed's own store. Rules: website-embed.server.ts. */
+async function embedInventory(input:z.infer<typeof browseInput>){
+ const embed=websiteEmbed(input.slug);if(!embed)return null;
+ const context=await embedContext(input.slug);if(!context||context.test)return null;
+ return (await import('./website-embed.server')).publicStoreInventory(embed,context.maxAgeHours,{offset:input.offset,selected:input.selected,filters:input.filters});
+}
+export const websiteEmbedInventory=createServerFn({method:'POST'}).inputValidator(d=>browseInput.parse(d)).handler(async({data})=>{
+ const {setResponseHeader}=await import('@tanstack/react-start/server');setResponseHeader('Cache-Control','no-store');
+ return embedInventory(data);
+});
 /** Legacy Hi Line names kept for existing callers. */
 export const hilineWebsiteContext=createServerFn({method:'GET'}).handler(()=>embedContext('hiline'));
 export const hilineWebsiteVehicle=createServerFn({method:'GET'}).inputValidator(d=>z.object({vin:z.string().max(17)}).parse(d)).handler(({data})=>embedVehicle('hiline',data.vin));

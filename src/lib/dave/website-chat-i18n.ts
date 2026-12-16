@@ -117,3 +117,31 @@ export const CHAT_COPY = {
     consent: 'Doy mi consentimiento para compartir esta conversación y los datos enviados con el equipo de ventas/BDC de este concesionario y pedir una respuesta sobre esta consulta.', submit: 'Enviar solicitud de seguimiento', consentErr: 'Marque su consentimiento antes de enviar.', requestErr: 'Solicitud no disponible',
   },
 } as const;
+
+/** Website browse-first entry (reviewed dealer website embeds): one copy for every store, English and Spanish. */
+export const BROWSE_COPY = {
+  en: {
+    title: (d: string) => `Browse ${d} inventory`, sub: (a: string) => `Pick a car to ask ${a} about it, or save it to My Garage.`,
+    searchLabel: 'Search inventory', searchHint: 'Make, model, VIN or stock number', search: 'Search', body: 'Body style', any: 'Any', maxPrice: 'Maximum price', sort: 'Sort', recommended: 'Recommended', low: 'Price: low to high', high: 'Price: high to low', clear: 'Clear',
+    bodies: { SUV: 'SUV', Sedan: 'Sedan', Truck: 'Truck', Minivan: 'Minivan', Coupe: 'Coupe', Convertible: 'Convertible', Wagon: 'Wagon' } as Record<string, string>,
+    count: (n: number) => `${n.toLocaleString('en-US')} ${n === 1 ? 'vehicle' : 'vehicles'}`, none: 'No vehicles match. Try a different search.',
+    saved: 'Saved dealership inventory. Please confirm availability with the dealership before visiting.', live: 'Inventory recently confirmed by the dealership feed.',
+    ask: (a: string) => `Ask ${a} about this one`, askAria: (a: string, t: string) => `Ask ${a} about the ${t}`, chat: (a: string) => `Chat with ${a}`,
+    more: 'Show more vehicles', loading: 'Loading inventory…', error: 'Inventory is unavailable right now.', retry: 'Try again',
+    noPrice: 'Price not published', miles: (n: number) => `${n.toLocaleString('en-US')} mi`, stock: 'Stock', noPhoto: 'Photo unavailable', viewing: 'The car you’re viewing',
+    gate: (a: string, d: string) => `Browsing is open to everyone. Before a chat with ${a} starts, ${d} asks for your name, an email code and a contact phone.`,
+    back: 'Back to inventory', results: 'Vehicles',
+  },
+  es: {
+    title: (d: string) => `Explore el inventario de ${d}`, sub: (a: string) => `Elija un auto para preguntarle a ${a}, o guárdelo en Mi garaje.`,
+    searchLabel: 'Buscar en el inventario', searchHint: 'Marca, modelo, VIN o número de inventario', search: 'Buscar', body: 'Tipo de carrocería', any: 'Cualquiera', maxPrice: 'Precio máximo', sort: 'Ordenar', recommended: 'Recomendados', low: 'Precio: de menor a mayor', high: 'Precio: de mayor a menor', clear: 'Borrar',
+    bodies: { SUV: 'SUV', Sedan: 'Sedán', Truck: 'Camioneta', Minivan: 'Minivan', Coupe: 'Cupé', Convertible: 'Convertible', Wagon: 'Familiar' } as Record<string, string>,
+    count: (n: number) => `${n.toLocaleString('es-US')} ${n === 1 ? 'vehículo' : 'vehículos'}`, none: 'Ningún vehículo coincide. Pruebe con otra búsqueda.',
+    saved: 'Inventario guardado del concesionario. Confirme la disponibilidad con el concesionario antes de visitarlo.', live: 'Inventario confirmado recientemente por el concesionario.',
+    ask: (a: string) => `Preguntar a ${a} por este`, askAria: (a: string, t: string) => `Preguntar a ${a} por el ${t}`, chat: (a: string) => `Chatear con ${a}`,
+    more: 'Mostrar más vehículos', loading: 'Cargando inventario…', error: 'El inventario no está disponible en este momento.', retry: 'Intentar de nuevo',
+    noPrice: 'Precio no publicado', miles: (n: number) => `${n.toLocaleString('es-US')} mi`, stock: 'Inventario', noPhoto: 'Foto no disponible', viewing: 'El auto que está viendo',
+    gate: (a: string, d: string) => `Explorar está abierto a todos. Antes de iniciar un chat con ${a}, ${d} le pide su nombre, un código por correo y un teléfono de contacto.`,
+    back: 'Volver al inventario', results: 'Vehículos',
+  },
+} as const;

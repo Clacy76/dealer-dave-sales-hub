@@ -12,14 +12,14 @@ import { GarageCompare } from "./GarageCompare";
 
 
 /** Saved vehicle cards and the compare view. Notes and removal go through the shopper-only server functions; nothing here reaches the dealership or D.A.V.E. */
-export function GarageList({ cards, lang, showDealer = false, currentToken, onReopenHere }: { cards: GarageCard[]; lang: GarageLang; showDealer?: boolean; currentToken?: string; onReopenHere?: () => void }) {
+export function GarageList({ cards, lang, showDealer = false, currentToken, onReopenHere, onAsk, newTab = false }: { cards: GarageCard[]; lang: GarageLang; showDealer?: boolean; currentToken?: string; onReopenHere?: () => void; onAsk?: (card: GarageCard) => void; newTab?: boolean }) {
   return <>
-    <ul className="space-y-4">{cards.map((c) => <GarageItem key={c.id} card={c} lang={lang} showDealer={showDealer} here={c.token === currentToken} {...(onReopenHere ? { onReopenHere } : {})} />)}</ul>
-    <GarageCompare cards={cards} lang={lang} {...(currentToken ? { currentToken } : {})} {...(onReopenHere ? { onReopenHere } : {})} />
+    <ul className="space-y-4">{cards.map((c) => <GarageItem key={c.id} card={c} lang={lang} showDealer={showDealer} here={c.token === currentToken} newTab={newTab} {...(onAsk ? { onAsk } : {})} {...(onReopenHere ? { onReopenHere } : {})} />)}</ul>
+    <GarageCompare cards={cards} lang={lang} newTab={newTab} {...(currentToken ? { currentToken } : {})} {...(onReopenHere ? { onReopenHere } : {})} />
   </>;
 }
 
-function GarageItem({ card, lang, showDealer, here, onReopenHere }: { card: GarageCard; lang: GarageLang; showDealer: boolean; here: boolean; onReopenHere?: () => void }) {
+function GarageItem({ card, lang, showDealer, here, onReopenHere, onAsk, newTab }: { card: GarageCard; lang: GarageLang; showDealer: boolean; here: boolean; onReopenHere?: () => void; onAsk?: (card: GarageCard) => void; newTab: boolean }) {
   const T = GARAGE_COPY[lang], U = GARAGE_UI[lang];
   const qc = useQueryClient();
   const noteFn = useServerFn(garageNote), removeFn = useServerFn(garageRemove);
@@ -48,8 +48,9 @@ function GarageItem({ card, lang, showDealer, here, onReopenHere }: { card: Gara
     <div className="m-2 grid grid-cols-[minmax(0,1fr)_auto_auto] items-center rounded-xl bg-secondary text-sm">
       <p className="flex min-w-0 items-center gap-2 px-3 py-2"><Pencil className="size-4 shrink-0" aria-hidden /><span className={`truncate ${savedNote ? "" : "text-muted-foreground"}`}>{savedNote || U.addNote}</span></p>
       {!canReopen(card.state) ? <span />
+        : onAsk && card.state === "available" ? <button type="button" className={action} aria-label={U.askDaveAbout(card.title)} onClick={() => onAsk(card)}>{U.askDave}</button>
         : here && onReopenHere ? <button type="button" className={action} aria-label={U.askDaveAbout(card.title)} onClick={onReopenHere}>{U.askDave}</button>
-        : <a className={action} aria-label={U.askDaveAbout(card.title)} href={askDavePath(card.token)}>{U.askDave}</a>}
+        : <a className={action} aria-label={U.askDaveAbout(card.title)} href={askDavePath(card.token)} {...(newTab ? { target: "_blank", rel: "noopener noreferrer" } : {})}>{U.askDave}</a>}
       <button type="button" className={`${action} font-medium`} aria-expanded={editing} aria-controls={`${noteId}-panel`} aria-label={U.editNoteFor(card.title)} onClick={() => { setEditing((x) => !x); setStatus(""); }}>{U.editNote}</button>
     </div>
     {editing && <div id={`${noteId}-panel`} className="space-y-2 px-3 pb-3">

@@ -56,7 +56,11 @@ export async function authorizeShopping(entry: ShoppingEntry) {
 }
 
 export async function shoppingInventory(entry: ShoppingEntry, filters: ShoppingFilters, selected?: string | null) {
-  const ctx = await authorizeShopping(entry);
+  return storeInventory(await authorizeShopping(entry), filters, selected);
+}
+export type ShoppingScope = { dealerId: string; dealer: string; originalToken: string | null; transcript: { role: string; body: string }[]; salesperson: string | null; maxAge: number; test: boolean; signChatId: string | null };
+/** One store's customer-visible inventory (available, shown to customers, not missing). The caller supplies an already-authorized scope; `offset` pages the matches. */
+export async function storeInventory(ctx: ShoppingScope, filters: ShoppingFilters, selected?: string | null, offset = 0) {
   const { supabaseAdmin: a } = await import('@/integrations/supabase/client.server');
   const config = await a.from('dave_agent_versions').select('config').eq('dealership_id', ctx.dealerId).eq('state', 'published').maybeSingle();
   const threshold = agingThreshold(config.data?.config);
@@ -87,7 +91,7 @@ export async function shoppingInventory(entry: ShoppingEntry, filters: ShoppingF
   // Other colors are possibilities only until shopper explicitly relaxes that preference.
   const colorAlternatives = filters.color && !filters.colorFlexible && !match.length ? filterShoppingInventory(rows, ctx.dealerId, { ...filters, colorFlexible: true }, threshold).slice(0, 12) : [];
   const preferences = { colorUnavailable: !!filters.color && !match.length, hasColorAlternatives: colorAlternatives.length > 0, colorAlternatives: colorAlternatives.map(v => ({ token: v.token, title: v.title, color: v.color })), savingsVerified: false };
-  const choices = match.slice(0, 12);
+  const choices = match.slice(offset, offset + 12);
   const storeCounts = storeBodyCounts(rows, ctx.dealerId);
   const activeToken = selected ?? ctx.originalToken;
   let active: ShoppingVehicle | null = activeToken ? rows.find(v => v.token === activeToken) ?? null : null;

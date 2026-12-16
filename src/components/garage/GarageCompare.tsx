@@ -9,7 +9,7 @@ import { askDavePath, canReopen, comparePair, GARAGE_COPY, GARAGE_DOT, GARAGE_UI
  * Side-by-side comparison of two saved cars. With more than two saved, the shopper picks exactly two first.
  * Private notes are shown to the shopper only; Ask DAVE opens the car's own page and carries nothing but its public link code.
  */
-export function GarageCompare({ cards, lang, currentToken, onReopenHere }: { cards: GarageCard[]; lang: GarageLang; currentToken?: string; onReopenHere?: () => void }) {
+export function GarageCompare({ cards, lang, currentToken, onReopenHere, newTab = false }: { cards: GarageCard[]; lang: GarageLang; currentToken?: string; onReopenHere?: () => void; newTab?: boolean }) {
   const T = GARAGE_COPY[lang], U = GARAGE_UI[lang];
   const [open, setOpen] = useState(false), [chosen, setChosen] = useState<string[]>([]), [picking, setPicking] = useState(false);
   if (cards.length < 2) return null;
@@ -33,7 +33,7 @@ export function GarageCompare({ cards, lang, currentToken, onReopenHere }: { car
           })}</ul>
           <Button type="button" className="min-h-12 w-full" disabled={!pair} onClick={() => setPicking(false)}>{U.showCompare}</Button>
         </div> : pair && <>
-          <div className="grid grid-cols-2 gap-3">{pair.map((c) => <CompareColumn key={c.id} card={c} lang={lang} here={c.token === currentToken} {...(onReopenHere ? { onReopenHere: () => { setOpen(false); onReopenHere(); } } : {})} />)}</div>
+          <div className="grid grid-cols-2 gap-3">{pair.map((c) => <CompareColumn key={c.id} card={c} lang={lang} newTab={newTab} here={c.token === currentToken} {...(onReopenHere ? { onReopenHere: () => { setOpen(false); onReopenHere(); } } : {})} />)}</div>
           {!both && <Button type="button" variant="outline" className="min-h-11 w-full" onClick={() => setPicking(true)}>{U.change}</Button>}
         </>}
       </DialogContent>
@@ -41,7 +41,7 @@ export function GarageCompare({ cards, lang, currentToken, onReopenHere }: { car
   </>;
 }
 
-function CompareColumn({ card, lang, here, onReopenHere }: { card: GarageCard; lang: GarageLang; here: boolean; onReopenHere?: () => void }) {
+function CompareColumn({ card, lang, here, onReopenHere, newTab }: { card: GarageCard; lang: GarageLang; here: boolean; onReopenHere?: () => void; newTab: boolean }) {
   const T = GARAGE_COPY[lang], U = GARAGE_UI[lang];
   const [photoFailed, setPhotoFailed] = useState(false);
   const row = "border-t border-border py-2";
@@ -60,6 +60,6 @@ function CompareColumn({ card, lang, here, onReopenHere }: { card: GarageCard; l
     </dl>
     {canReopen(card.state) && (here && onReopenHere
       ? <Button type="button" className="mt-2 min-h-11 w-full" aria-label={U.askDaveAbout(card.title)} onClick={onReopenHere}>{U.askDave}</Button>
-      : <Button asChild className="mt-2 min-h-11 w-full"><a href={askDavePath(card.token)} aria-label={U.askDaveAbout(card.title)}>{U.askDave}</a></Button>)}
+      : <Button asChild className="mt-2 min-h-11 w-full"><a href={askDavePath(card.token)} aria-label={U.askDaveAbout(card.title)} {...(newTab ? { target: "_blank", rel: "noopener noreferrer" } : {})}>{U.askDave}</a></Button>)}
   </article>;
 }
