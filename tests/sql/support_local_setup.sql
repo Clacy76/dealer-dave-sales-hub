@@ -17,3 +17,8 @@ CREATE FUNCTION public.has_role(_user_id uuid, _role public.app_role) RETURNS bo
   select exists (select 1 from public.user_roles where user_id = _user_id and role = _role)
     and (auth.uid() is null or _user_id = auth.uid() or exists (select 1 from public.user_roles where user_id = auth.uid() and role = 'platform_admin')) $$;
 CREATE PUBLICATION supabase_realtime;
+-- Mirror the hosted platform: new public tables, sequences and functions are granted to these roles by default,
+-- so the fixture proves the migrations themselves remove what must not be reachable.
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO anon, authenticated, service_role;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON SEQUENCES TO anon, authenticated, service_role;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT EXECUTE ON FUNCTIONS TO anon, authenticated, service_role;

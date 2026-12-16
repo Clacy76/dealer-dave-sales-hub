@@ -177,5 +177,19 @@ DO $$ DECLARE t uuid := current_setting('fx.t1')::uuid; BEGIN
 END $$;
 RESET ROLE;
 DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_publication_tables WHERE pubname='supabase_realtime' AND tablename='support_alerts') THEN RAISE EXCEPTION 'alerts not published for live updates'; END IF; END $$;
+-- Table permissions themselves: read-only for signed-in users, nothing for signed-out visitors, no direct use of the number sequence or internal fan-out.
+DO $$ DECLARE tbl text; priv text; BEGIN
+ FOREACH tbl IN ARRAY ARRAY['support_tickets','support_ticket_messages','support_alerts'] LOOP
+  IF NOT has_table_privilege('authenticated','public.'||tbl,'SELECT') THEN RAISE EXCEPTION 'signed-in read missing on %', tbl; END IF;
+  FOREACH priv IN ARRAY ARRAY['INSERT','UPDATE','DELETE','TRUNCATE'] LOOP
+   IF has_table_privilege('authenticated','public.'||tbl,priv) THEN RAISE EXCEPTION 'signed-in % allowed on %', priv, tbl; END IF;
+  END LOOP;
+  FOREACH priv IN ARRAY ARRAY['SELECT','INSERT','UPDATE','DELETE','TRUNCATE'] LOOP
+   IF has_table_privilege('anon','public.'||tbl,priv) THEN RAISE EXCEPTION 'signed-out % allowed on %', priv, tbl; END IF;
+  END LOOP;
+ END LOOP;
+ IF has_sequence_privilege('authenticated','public.support_ticket_number_seq','USAGE') OR has_sequence_privilege('anon','public.support_ticket_number_seq','USAGE') THEN RAISE EXCEPTION 'ticket number sequence reachable'; END IF;
+ IF has_function_privilege('authenticated','public.support_notify(public.support_tickets,text,text,text,text,uuid)','EXECUTE') OR has_function_privilege('anon','public.support_ticket_create(uuid,text,text,text,text,uuid)','EXECUTE') OR has_function_privilege('anon','public.support_ticket_queue(text,text,uuid)','EXECUTE') THEN RAISE EXCEPTION 'function reachable by the wrong role'; END IF;
+END $$;
 SELECT 'SUPPORT TICKET AUTHORIZATION PASSED' AS result;
 ROLLBACK;
