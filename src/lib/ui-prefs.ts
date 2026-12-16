@@ -60,7 +60,7 @@ export const dirOf = (l: LangId) => LANGS.find((x) => x.id === l)?.dir ?? "ltr";
 
 export type DashboardTheme = "modern" | "tower";
 export type CustomColors = { main: string; second: string };
-export type UiPrefs = { theme?: ThemeMode; palette?: PaletteId | "custom"; custom?: CustomColors; lang?: LangId; dashboardTheme?: DashboardTheme; dashboardLayouts?: Record<string, DashLayout> };
+export type UiPrefs = { theme?: ThemeMode; palette?: PaletteId | "custom"; custom?: CustomColors; lang?: LangId; dashboardTheme?: DashboardTheme; dashboardLayouts?: Record<string, DashLayout>; /** Sales League look, per dealership id. Presentation only. */ leagueSport?: Record<string, "football" | "baseball">; /** When each look was chosen (ms), so the newest choice wins across devices. */ leagueSportAt?: Record<string, number> };
 const KEY = "diq-ui-prefs";
 
 export function readLocal(): UiPrefs {
@@ -78,6 +78,14 @@ export function sanitize(v: unknown): UiPrefs {
   const layouts = o["dashboardLayouts"];
   if (layouts && typeof layouts === "object" && !Array.isArray(layouts)) {
     out.dashboardLayouts = Object.fromEntries(Object.entries(layouts).filter(([scope, value]) => (scope === "c" || scope === "d") && value && typeof value === "object").map(([scope, value]) => [scope, normalizeLayout(value)]));
+  }
+  const sport = o["leagueSport"];
+  if (sport && typeof sport === "object" && !Array.isArray(sport)) {
+    const kept = Object.entries(sport).filter(([id, v]) => /^[0-9a-f-]{36}$/i.test(id) && (v === "football" || v === "baseball")).slice(0, 50) as [string, "football" | "baseball"][];
+    if (kept.length) out.leagueSport = Object.fromEntries(kept);
+    const at = o["leagueSportAt"];
+    const times = at && typeof at === "object" && !Array.isArray(at) ? Object.entries(at).filter(([id, v]) => kept.some(([k]) => k === id) && typeof v === "number" && Number.isFinite(v) && v > 0) as [string, number][] : [];
+    if (times.length) out.leagueSportAt = Object.fromEntries(times);
   }
   return out;
 }

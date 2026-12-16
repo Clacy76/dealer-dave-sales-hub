@@ -5,7 +5,9 @@ import { ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
 import park from "@/assets/league/ballpark.jpg.asset.json";
 import { finalizeLeagueWeek, leagueBoardQuery, recordLeagueEntry, voidLeagueEntry, type LeagueBoard, type LeagueMatchup, type LeagueScore } from "@/lib/league/queries";
-import { LEGEND, POINTS, addDays, badges, byeOutcome, firstName, fmtPct, forecast, sortStandings, weekLabel, winPct } from "@/lib/league/rules";
+import { LOOKS, POINTS, addDays, badges, byeOutcome, firstName, fmtPct, forecast, sortStandings, weekLabel, winPct, type Sport } from "@/lib/league/rules";
+import { useLeagueSport } from "@/lib/league/sport";
+import { FootballField, SportSwitch } from "./Football";
 
 const ZERO: Omit<LeagueScore, "user_id"> = { ab: 0, onb: 0, hr: 0, fouls: 0, outs: 0, lob: 0, calls: 0, csi: 0, dave: 0, scans: 0, today_pts: 0, pts: 0, max_day_hr: 0, sat_appts: 0, weekend_appts: 0 };
 const PENNANTS = ["#c8102e", "#f2a900", "#1f6feb", "#1a936f", "#7b2cbf", "#e36414", "#0aa1a1"];
@@ -14,6 +16,7 @@ const message = (e: unknown) => (e && typeof e === "object" && "message" in e &&
 /** The game page. Everything shown comes from `league_board`, which already limits a rep to their own game. */
 export function Ballpark({ dealershipId, back }: { dealershipId: string; back: { to: "/d/$dealershipId" | "/c/$dealershipId/leads"; label: string } }) {
   const [week, setWeek] = useState<string | null>(null);
+  const { sport, setSport } = useLeagueSport(dealershipId);
   const q = useQuery(leagueBoardQuery(dealershipId, week));
   const qc = useQueryClient();
   const b = q.data;
@@ -32,10 +35,11 @@ export function Ballpark({ dealershipId, back }: { dealershipId: string; back: {
   useEffect(() => { if (!homer) return; const t = setTimeout(() => setHomer(null), 6000); return () => clearTimeout(t); }, [homer]);
 
   return (
-    <div className="league-park">
-      <div className="league-sky" style={{ backgroundImage: `linear-gradient(oklch(0.1 0.04 255 / 0.45), oklch(0.1 0.04 255 / 0.1) 45%, oklch(0.14 0.04 255 / 0) 78%, oklch(0.14 0.04 255) 100%), url(${park.url})` }}>
+    <div className={`league-park sport-${sport}`}>
+      <div className="league-sky" style={sport === "baseball" ? { backgroundImage: `linear-gradient(oklch(0.1 0.04 255 / 0.45), oklch(0.1 0.04 255 / 0.1) 45%, oklch(0.14 0.04 255 / 0) 78%, oklch(0.14 0.04 255) 100%), url(${park.url})` } : undefined}>
       <div className="league-top">
         <Link to={back.to} params={{ dealershipId }} className="league-back"><ArrowLeft className="size-5" aria-hidden />{back.label}</Link>
+        <SportSwitch sport={sport} onChange={setSport} />
         {b && b.weeks.length > 0 && <label className="league-week">Week
           <select value={b.week_start} onChange={(e) => setWeek(e.target.value === b.current_week ? null : e.target.value)}>
             {!b.weeks.some((w) => w.week_start === b.week_start) && <option value={b.week_start}>{weekLabel(b.week_start)}</option>}
@@ -44,19 +48,20 @@ export function Ballpark({ dealershipId, back }: { dealershipId: string; back: {
       </div>
       <header className="league-title">
         <p>Dealer IQ</p>
-        <h1>Baseball Sales League</h1>
+        <h1>{LOOKS[sport].name} Sales League</h1>
         {b && <p className="league-sub">{weekLabel(b.week_start)} · {b.status === "final" ? "Final" : b.status === "open" ? "In play" : "No games"}</p>}
       </header>
       </div>
-      {homer && <div className="league-homer" role="status"><span aria-hidden className="league-burst" /><strong>Home run!</strong> {homer} delivered one.</div>}
+      {homer && <div className="league-homer" role="status"><span aria-hidden className="league-burst" /><strong>{LOOKS[sport].delivery}</strong> {homer} delivered one.</div>}
       {q.error ? <p role="alert" className="league-empty">Couldn't load the league. <button type="button" onClick={() => void q.refetch()}>Try again</button></p>
         : !b ? <p role="status" className="league-empty">Loading the lineup…</p>
-        : <Game b={b} dealershipId={dealershipId} onChanged={refresh} />}
+        : <Game b={b} sport={sport} dealershipId={dealershipId} onChanged={refresh} />}
     </div>
   );
 }
 
-function Game({ b, dealershipId, onChanged }: { b: LeagueBoard; dealershipId: string; onChanged: () => Promise<void> }) {
+function Game({ b, sport, dealershipId, onChanged }: { b: LeagueBoard; sport: Sport; dealershipId: string; onChanged: () => Promise<void> }) {
+  const look = LOOKS[sport];
   const name = (id: string) => b.names[id] ?? "Team member";
   const score = (id: string): LeagueScore => b.scores.find((s) => s.user_id === id) ?? { user_id: id, ...ZERO };
   const final = b.status === "final";
@@ -80,32 +85,36 @@ function Game({ b, dealershipId, onChanged }: { b: LeagueBoard; dealershipId: st
 
   return (
     <>
-      <ul className="league-pennants" aria-label="This week's lineup">
+      {sport === "baseball" ? <ul className="league-pennants" aria-label="This week's lineup">
         {roster.map((id, i) => <li key={id} style={{ ["--pennant" as string]: PENNANTS[i % PENNANTS.length] }}><span>{firstName(name(id))}</span></li>)}
-      </ul>
+      </ul> : b.matchups.length > 0 && <div className={`league-fields${b.matchups.length === 1 ? " solo" : ""}`} aria-label="This week's games">
+        {b.matchups.map((m, i) => <FootballField key={m.id} label={m.away_user ? `Game ${i + 1}` : "Saturday Challenge"} home={{ id: m.home_user, name: name(m.home_user), pts: score(m.home_user).pts }}
+          away={m.away_user ? { id: m.away_user, name: name(m.away_user), pts: score(m.away_user).pts } : null}
+          byeNote={m.bye_target === null ? "First week baseline" : `Beat ${m.bye_target}`} />)}
+      </div>}
 
       <section className="league-board" aria-label="Line score">
         <div className="league-board-cap"><span>{final ? "Final" : "Line score"}</span><span>{b.is_manager ? "All matchups" : mine ? "My matchup" : "This week"}</span></div>
         <div className="league-board-scroll">
           <table>
-            <thead><tr><th scope="col" className="league-rep">Rep</th>{["AB", "ON", "HR", "TODAY", "F", "OUT", "LOB", "PTS"].map((h) => <th key={h} scope="col">{h}</th>)}</tr></thead>
-            {b.matchups.map((m, i) => <MatchupRows key={m.id} m={m} n={i + 1} name={name} score={score} final={final} />)}
+            <thead><tr><th scope="col" className="league-rep">Rep</th>{look.columns.map((c) => <th key={c.label} scope="col">{c.label}</th>)}</tr></thead>
+            {b.matchups.map((m, i) => <MatchupRows key={m.id} m={m} n={i + 1} name={name} score={score} final={final} sport={sport} />)}
           </table>
         </div>
         {!b.matchups.length && <p className="league-board-note">You're not in this week's lineup. League standings are below.</p>}
-        <p className="league-board-note">AB confirmed appointment · ON arrived · HR delivery · F missed appointment · OUT closed lost · LOB checked in and still open</p>
+        <p className="league-board-note">{look.note}</p>
       </section>
 
       {b.matchups.length > 0 && <ul className="league-strip" aria-label={b.is_manager ? "League activity this week" : "My activity this week"}>
-        {([["Calls", sum("calls")], ["CSI", sum("csi")], ["D.A.V.E. handoffs", sum("dave")], ["Card scans", sum("scans")]] as const).map(([k, v]) => <li key={k}><strong>{v}</strong><span>{k}</span></li>)}
+        {look.strip.map((x) => <li key={x.label}><strong>{sum(x.key)}</strong><span>{x.label}</span></li>)}
       </ul>}
 
       <div className="league-clips">
         {b.matchups.length > 0 && <section className="league-clip" aria-label="Saturday pipeline">
           <h2>Saturday Pipeline</h2>
           <p className="league-clip-big"><strong>{sum("sat_appts")}</strong> {sum("sat_appts") === 1 ? "appointment" : "appointments"} due Saturday</p>
-          <p className="league-clip-big"><strong>{sum("lob")}</strong> active {sum("lob") === 1 ? "runner" : "runners"} on base</p>
-          <p>Runners are shoppers who checked in this week and are still open. Bring them home.</p>
+          <p className="league-clip-big"><strong>{sum("lob")}</strong> active {look.runners[sum("lob") === 1 ? 0 : 1]}</p>
+          <p>These are shoppers who checked in this week and are still open. Bring them home.</p>
           <Link to="/c/$dealershipId/calendar" params={{ dealershipId }} className="league-clip-link">Open appointments →</Link>
         </section>}
         {!final && b.matchups.length > 0 && <section className="league-clip" aria-label="Weekend forecast">
@@ -116,7 +125,7 @@ function Game({ b, dealershipId, onChanged }: { b: LeagueBoard; dealershipId: st
         </section>}
         <section className="league-clip" aria-label="Scoring legend">
           <h2>Scoring Legend</h2>
-          <ul>{LEGEND.map((l) => <li key={l.play}><span>{l.play}<small>{l.means}</small></span><span>{l.pts}</span></li>)}</ul>
+          <ul>{look.legend.map((l) => <li key={l.play}><span>{l.play}<small>{l.means}</small></span><span>{l.pts}</span></li>)}</ul>
           <p>Hat Trick: 3 deliveries in one day. Grand Slam: 4 in the week. Badges only, no bonus points.</p>
         </section>
       </div>
@@ -128,19 +137,20 @@ function Game({ b, dealershipId, onChanged }: { b: LeagueBoard; dealershipId: st
   );
 }
 
-function MatchupRows({ m, n, name, score, final }: { m: LeagueMatchup; n: number; name: (id: string) => string; score: (id: string) => LeagueScore; final: boolean }) {
+function MatchupRows({ m, n, name, score, final, sport }: { m: LeagueMatchup; n: number; name: (id: string) => string; score: (id: string) => LeagueScore; final: boolean; sport: Sport }) {
+  const cols = LOOKS[sport].columns;
   const ids = m.away_user ? [m.home_user, m.away_user] : [m.home_user];
   const top = m.away_user ? Math.max(...ids.map((id) => score(id).pts)) : null;
   const tie = m.away_user ? score(m.home_user).pts === score(m.away_user).pts : false;
   const bye = !m.away_user ? byeOutcome(score(m.home_user).pts, m.bye_target) : null;
   return (
     <tbody>
-      <tr className="league-game"><th colSpan={9} scope="rowgroup">{m.away_user ? `Game ${n}${final ? (tie ? " · Tie" : "") : ""}`
+      <tr className="league-game"><th colSpan={cols.length + 1} scope="rowgroup">{m.away_user ? `Game ${n}${final ? (tie ? " · Tie" : "") : ""}`
         : `Saturday Challenge · ${bye === "baseline" ? "first week, setting a baseline" : `beat ${m.bye_target} (own average)`}${bye === "beaten" ? " · Challenge badge" : ""}`}</th></tr>
       {ids.map((id) => { const s = score(id); const bd = badges(s); return (
         <tr key={id} className={final && top !== null && !tie && s.pts === top ? "league-win" : undefined}>
           <th scope="row" className="league-rep">{name(id)}{bd.hatTrick && <em>Hat Trick</em>}{bd.grandSlam && <em>Grand Slam</em>}{final && top !== null && !tie && s.pts === top && <em>W</em>}</th>
-          <td>{s.ab}</td><td>{s.onb}</td><td className={s.hr ? "league-hr" : undefined}>{s.hr}</td><td>{final ? "—" : s.today_pts}</td><td>{s.fouls}</td><td>{s.outs}</td><td>{s.lob}</td><td className="league-pts">{s.pts}</td>
+          {cols.map((c) => <td key={c.label} className={c.key === "pts" ? "league-pts" : c.key === "hr" && s.hr ? "league-hr" : undefined}>{c.key === "today_pts" && final ? "—" : s[c.key]}</td>)}
         </tr>); })}
     </tbody>
   );

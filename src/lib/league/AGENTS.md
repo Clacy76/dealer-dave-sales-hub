@@ -5,3 +5,4 @@
 - Scores are computed live from existing records (appointments, customers sold/lost, acknowledged web-chat handoffs, verified card shoppers) and frozen into `league_scores` only at finalization, which takes a row lock so repeated or concurrent requests are idempotent.
 - Activity with no connected source (connected calls, qualifying CSI) enters only through audited manager entries with a unique source reference; never invent a live source or fake data.
 - Point values live in the SQL `league_week_stats` and in `POINTS`/`LEGEND`; keep them equal.
+- Football and Baseball are looks only (`LOOKS` in `rules.ts`, `Football.tsx`): both render the same `league_board` rows, so a new look adds labels and drawing, never a query, table or scoring path. The choice is per person and dealership (`sport.ts`: device copy plus `profiles.ui_prefs.leagueSport`, newest timestamp wins).

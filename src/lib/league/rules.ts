@@ -68,3 +68,54 @@ export const addDays = (iso: string, days: number) => { const d = new Date(`${is
 const md = (iso: string) => { const [, m, d] = iso.split("-").map(Number); return `${MON[(m ?? 1) - 1]} ${d}`; };
 export const weekLabel = (weekStart: string) => `${md(weekStart)} – ${md(addDays(weekStart, 6))}`;
 export const firstName = (name: string) => name.trim().split(/\s+/)[0] || "Rep";
+
+/**
+ * Football and Baseball are two looks for the same league. Both read the same score rows, so switching can
+ * never change a point, a schedule, a bye target, a final or the standings.
+ */
+export type Sport = "baseball" | "football";
+export const SPORTS: readonly Sport[] = ["football", "baseball"];
+export const isSport = (v: unknown): v is Sport => v === "football" || v === "baseball";
+export type StatKey = "ab" | "onb" | "hr" | "today_pts" | "fouls" | "outs" | "lob" | "calls" | "csi" | "dave" | "scans" | "pts";
+type Look = {
+  name: string; columns: readonly { label: string; key: StatKey }[]; note: string; delivery: string; runners: [string, string];
+  strip: readonly { label: string; key: StatKey }[]; legend: readonly { play: string; means: string; pts: string }[];
+};
+const pt = (i: number) => LEGEND[i]!.pts;
+export const LOOKS: Record<Sport, Look> = {
+  baseball: {
+    name: "Baseball", delivery: "Home run!", runners: ["runner on base", "runners on base"],
+    columns: [{ label: "AB", key: "ab" }, { label: "ON", key: "onb" }, { label: "HR", key: "hr" }, { label: "TODAY", key: "today_pts" }, { label: "F", key: "fouls" }, { label: "OUT", key: "outs" }, { label: "LOB", key: "lob" }, { label: "PTS", key: "pts" }],
+    note: "AB confirmed appointment · ON arrived · HR delivery · F missed appointment · OUT closed lost · LOB checked in and still open",
+    strip: [{ label: "Calls", key: "calls" }, { label: "CSI", key: "csi" }, { label: "D.A.V.E. handoffs", key: "dave" }, { label: "Card scans", key: "scans" }],
+    legend: LEGEND,
+  },
+  football: {
+    name: "Football", delivery: "Touchdown!", runners: ["drive still alive", "drives still alive"],
+    columns: [{ label: "SNAP", key: "calls" }, { label: "1ST", key: "ab" }, { label: "RZ", key: "onb" }, { label: "TD", key: "hr" }, { label: "XP", key: "csi" }, { label: "HO", key: "dave" }, { label: "CMP", key: "scans" }, { label: "TODAY", key: "today_pts" }, { label: "PTS", key: "pts" }],
+    note: "SNAP connected calls · 1ST appointment set · RZ appointment shown · TD delivery · XP qualifying CSI · HO D.A.V.E. handoff · CMP verified card scan",
+    strip: [{ label: "Snaps · calls", key: "calls" }, { label: "1st downs · appts set", key: "ab" }, { label: "Red zone · appts shown", key: "onb" }, { label: "Touchdowns · deliveries", key: "hr" }, { label: "Extra points · CSI", key: "csi" }, { label: "Handoffs · D.A.V.E.", key: "dave" }, { label: "Completions · scans", key: "scans" }],
+    legend: [
+      { play: "Snap (SNAP)", means: "Connected call, up to 10 a day", pts: pt(0) },
+      { play: "First down (1ST)", means: "Appointment set, once", pts: pt(1) },
+      { play: "Red zone (RZ)", means: "Appointment shown", pts: pt(2) },
+      { play: "Touchdown (TD)", means: "Delivery", pts: pt(3) },
+      { play: "Extra point (XP)", means: "Qualifying CSI", pts: pt(4) },
+      { play: "Handoff (HO)", means: "D.A.V.E. handoff accepted, once", pts: pt(5) },
+      { play: "Completion (CMP)", means: "Verified card scan, once a week", pts: pt(6) },
+      { play: "Incomplete", means: "Missed appointment", pts: pt(7) },
+      { play: "Drive alive", means: "Checked in, still open", pts: pt(8) },
+      { play: "Turnover", means: "Closed lost", pts: pt(9) },
+      { play: "D.A.V.E. chats", means: "Raw interactions", pts: pt(10) },
+    ],
+  },
+};
+
+const JERSEYS = ["#c8102e", "#1f6feb", "#f2a900", "#1a936f", "#7b2cbf", "#e36414", "#0aa1a1"];
+const hash = (id: string) => [...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
+/** A rep keeps the same colour everywhere; an opponent who would share it takes the next one. */
+export function jerseys(home: string, away: string | null): [string, string] {
+  const a = hash(home) % JERSEYS.length; let b = away ? hash(away) % JERSEYS.length : (a + 1) % JERSEYS.length;
+  if (b === a) b = (a + 1) % JERSEYS.length;
+  return [JERSEYS[a]!, JERSEYS[b]!];
+}
