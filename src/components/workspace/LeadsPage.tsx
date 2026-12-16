@@ -17,6 +17,8 @@ import { isDealerManager } from "@/lib/team/roles";
 import { CHANNELS, LEAD_SOURCES, LEAD_STATUSES, label } from "@/lib/crm/queries";
 import { elapsed, leadProgressionQuery, rememberLeadSearch, type LeadActivity, type LeadSearch } from "@/lib/crm/lead-progression";
 import { cn } from "@/lib/utils";
+import { DeletedLeadsButton } from "@/components/workspace/LeadDelete";
+import { canDeleteLeads } from "@/lib/crm/lead-delete";
 
 const sel = "h-10 rounded-md border border-input bg-background px-2 text-sm";
 export const STATUS_TONE: Record<string, string> = {
@@ -117,6 +119,7 @@ export function LeadsPage({ dealershipId, scope = "d", search = {} }: { dealersh
             <Button type="button" variant="ghost" aria-pressed={!board} onClick={() => go({ view: "table" })} className={cn("min-h-10 px-3 text-xs font-semibold", !board && "bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground")}><List className="size-4" /> Table</Button>
             <Button type="button" variant="ghost" aria-pressed={board} onClick={() => go({ view: "board" })} className={cn("min-h-10 px-3 text-xs font-semibold", board && "bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground")}><Columns3 className="size-4" /> Board</Button>
           </div>
+          {canDeleteLeads(roles, platformAdmin) && <DeletedLeadsButton dealershipId={dealershipId} nameOf={nameOf} />}
           <Button onClick={() => setOpen(true)} className="min-h-11"><Plus className="size-4" /> {t("leads.add")}</Button>
         </div>
       </header>

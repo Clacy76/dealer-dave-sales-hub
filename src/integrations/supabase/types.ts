@@ -626,6 +626,9 @@ export type Database = {
           created_at: string
           created_by: string
           dealership_id: string
+          delete_reason: string | null
+          deleted_at: string | null
+          deleted_by: string | null
           email: string | null
           first_name: string
           id: string
@@ -653,6 +656,9 @@ export type Database = {
           created_at?: string
           created_by?: string
           dealership_id: string
+          delete_reason?: string | null
+          deleted_at?: string | null
+          deleted_by?: string | null
           email?: string | null
           first_name: string
           id?: string
@@ -679,6 +685,9 @@ export type Database = {
           created_at?: string
           created_by?: string
           dealership_id?: string
+          delete_reason?: string | null
+          deleted_at?: string | null
+          deleted_by?: string | null
           email?: string | null
           first_name?: string
           id?: string
@@ -7229,6 +7238,31 @@ export type Database = {
       is_member: {
         Args: { _dealership_id: string; _user_id: string }
         Returns: boolean
+      }
+      lead_can_delete: { Args: { _dealership: string }; Returns: boolean }
+      lead_delete: {
+        Args: { _customer: string; _dealership: string; _reason?: string }
+        Returns: undefined
+      }
+      lead_deleted_list: {
+        Args: { _dealership: string }
+        Returns: {
+          assigned_to: string
+          delete_reason: string
+          deleted_at: string
+          deleted_by: string
+          email: string
+          first_name: string
+          id: string
+          last_name: string
+          phone: string
+          status: string
+        }[]
+      }
+      lead_is_deleted: { Args: { _customer: string }; Returns: boolean }
+      lead_restore: {
+        Args: { _customer: string; _dealership: string }
+        Returns: undefined
       }
       marketing_transition: {
         Args: {

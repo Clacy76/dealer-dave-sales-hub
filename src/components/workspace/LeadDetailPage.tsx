@@ -1,5 +1,5 @@
 import { useT } from "@/lib/i18n";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -22,12 +22,15 @@ import { STATUS_TONE } from "@/components/workspace/LeadsPage";
 import { latestInquiryVehicle } from "@/lib/crm/inquiry-context";
 import { canDeskDeals } from "@/lib/workspace-access";
 import { lastLeadSearch } from "@/lib/crm/lead-progression";
+import { DeleteLeadButton } from "@/components/workspace/LeadDelete";
+import { canDeleteLeads } from "@/lib/crm/lead-delete";
 import { LeadHistory, LeadNotes, LeadSchedule, LeadTranscripts } from "@/components/workspace/LeadRecord";
 
 const sel = "h-10 rounded-md border border-input bg-background px-2 text-sm";
 
 export function LeadDetailPage({ dealershipId, customerId, scope = "d" }: { dealershipId: string; customerId: string; scope?: "c" | "d" }) {
-  const { user, roles } = useWorkspace(dealershipId);
+  const { user, roles, platformAdmin } = useWorkspace(dealershipId);
+  const navigate = useNavigate();
   const desk = canDeskDeals(roles);
   const qc = useQueryClient();
   const team = useQuery(teamQuery(dealershipId));
@@ -109,6 +112,7 @@ export function LeadDetailPage({ dealershipId, customerId, scope = "d" }: { deal
             <HandoffControls dealershipId={dealershipId} customerId={c.id} />
             <AskAssistantButton focus={{ type: "lead", id: c.id, label: customerName(c) }} />
             {c.status === "sold" && <Hs36GiftButton dealershipId={dealershipId} customerId={c.id} dealId={deal?.id ?? null} size="sm" />}
+            {canDeleteLeads(roles, platformAdmin) && <DeleteLeadButton dealershipId={dealershipId} customerId={c.id} name={customerName(c)} onDeleted={() => void navigate({ to: scope === "c" ? "/c/$dealershipId/leads" : "/d/$dealershipId/leads", params: { dealershipId }, search: lastLeadSearch(`${scope}:${dealershipId}`) })} />}
           </div>
         </div>
         <div className={cn("mt-4 flex flex-wrap items-center gap-3 rounded-md border p-3", next?.urgent ? "border-destructive/50 bg-destructive/5" : "border-primary/40 bg-primary/5")}>
