@@ -24,15 +24,15 @@ import { WalkaroundPanel } from './WalkaroundPanel';
 
 const LOCALE = { en: "en-US", es: "es-US" } as const;
 const T = {
-  en: { start: "Talk to D.A.I.V.E.", starting: "Connecting…", you: "You", ph: "Ask about this car, a trade-in or a test drive…", team: "Talk to the team", typing: "D.A.I.V.E. is typing…",
+  en: { start: "Talk to D.A.V.E.", starting: "Connecting…", you: "You", ph: "Ask about this car, a trade-in or a test drive…", team: "Talk to the team", typing: "D.A.V.E. is typing…",
     formTitle: "Share your details with the team", name: "Name", email: "Email", phone: "Phone", want: "I'd like", none: "Questions answered", td: "A test drive", appr: "A trade-in appraisal",
     when: "Preferred day/time (optional)", trade: "Your trade-in: year, make, model, miles (optional)", consent: "I agree to share my details and this conversation with the dealership team so they can contact me about this vehicle.",
-    follow: "D.A.I.V.E. may follow up with me only about the vehicles I asked about. No unrelated promotions.", send: "Send to the team", sent: "Sent! The team has your details and this conversation. Nobody has booked anything yet; a team member will confirm with you.",
+    follow: "D.A.V.E. may follow up with me only about the vehicles I asked about. No unrelated promotions.", send: "Send to the team", sent: "Sent! The team has your details and this conversation. Nobody has booked anything yet; a team member will confirm with you.",
     account: "Save your chat transcripts", accountBody: "Use your email to sign in and see this conversation anytime.", accountCta: "Get my transcripts" },
-  es: { start: "Hablar con D.A.I.V.E.", starting: "Conectando…", you: "Usted", ph: "Pregunte sobre este auto, su intercambio o una prueba de manejo…", team: "Hablar con el equipo", typing: "D.A.I.V.E. está escribiendo…",
+  es: { start: "Hablar con D.A.V.E.", starting: "Conectando…", you: "Usted", ph: "Pregunte sobre este auto, su intercambio o una prueba de manejo…", team: "Hablar con el equipo", typing: "D.A.V.E. está escribiendo…",
     formTitle: "Comparta sus datos con el equipo", name: "Nombre", email: "Correo", phone: "Teléfono", want: "Me gustaría", none: "Respuestas a mis preguntas", td: "Una prueba de manejo", appr: "Una tasación de mi intercambio",
     when: "Día/hora preferida (opcional)", trade: "Su intercambio: año, marca, modelo, millas (opcional)", consent: "Acepto compartir mis datos y esta conversación con el equipo del concesionario para que me contacten sobre este vehículo.",
-    follow: "D.A.I.V.E. puede darme seguimiento solo sobre los vehículos que pregunté. Sin promociones ajenas.", send: "Enviar al equipo", sent: "¡Enviado! El equipo tiene sus datos y esta conversación. Aún no se ha reservado nada; un miembro del equipo lo confirmará.",
+    follow: "D.A.V.E. puede darme seguimiento solo sobre los vehículos que pregunté. Sin promociones ajenas.", send: "Enviar al equipo", sent: "¡Enviado! El equipo tiene sus datos y esta conversación. Aún no se ha reservado nada; un miembro del equipo lo confirmará.",
     account: "Guarde sus conversaciones", accountBody: "Use su correo para iniciar sesión y ver esta conversación cuando quiera.", accountCta: "Ver mis conversaciones" },
 };
 
@@ -128,7 +128,7 @@ export function PublicVehicleChat({ token, vehicleTitle, hasPrice = false, appro
   async function beginText() {
     setMode("text"); setBusy(true); setErr(""); endVoice();
     try { const r = await ensureChat(); if (r?.greeting) setMsgs((x) => [...x, { role: "dave", body: r.greeting }]); }
-    catch (e) { setErr(e instanceof Error ? e.message : "D.A.I.V.E. couldn't start. Try again."); } finally { setBusy(false); }
+    catch (e) { setErr(e instanceof Error ? e.message : "D.A.V.E. couldn't start. Try again."); } finally { setBusy(false); }
   }
   async function beginVoice() {
     setMode("voice"); setBusy(true); setErr(""); setFallback(false); speaker.unlock(); mic.stop(); speaker.stop();
@@ -136,7 +136,7 @@ export function PublicVehicleChat({ token, vehicleTitle, hasPrice = false, appro
       const r = await ensureChat();
       if (typeof RTCPeerConnection === "undefined" || !navigator.mediaDevices?.getUserMedia) startFallback(r?.greeting);
       else { setPhase("connecting"); live.start(); }
-    } catch (e) { setErr(e instanceof Error ? e.message : "D.A.I.V.E. couldn't start. Try again."); setMode(null); } finally { setBusy(false); }
+    } catch (e) { setErr(e instanceof Error ? e.message : "D.A.V.E. couldn't start. Try again."); setMode(null); } finally { setBusy(false); }
   }
   function startFallback(greeting?: string) {
     if (!mic.supported) { setErr(lang === "es" ? "La voz no está disponible en este navegador. Use el chat de texto." : "Voice isn't available in this browser. Please use Text chat."); setMode("text"); return; }
@@ -156,12 +156,12 @@ export function PublicVehicleChat({ token, vehicleTitle, hasPrice = false, appro
       const tour=readWalkaround([{role:'dave',body:r.reply}]);if(tour)setLiveWalkaround(tour);else if(/^(?:Walkaround ended|Recorrido terminado)/.test(r.reply))setLiveWalkaround(null);
       say(r.reply);
       if (/test drive|prueba de manejo|appointment|cita|person|persona|salesperson|vendedor|buy|comprar/i.test(m)) setShowForm(true); }
-    catch (e) { setErr(e instanceof Error ? e.message : "D.A.I.V.E. couldn't answer. Try again."); setMsgs((x) => x.slice(0, -1)); setText(m); } finally { setBusy(false); }
+    catch (e) { setErr(e instanceof Error ? e.message : "D.A.V.E. couldn't answer. Try again."); setMsgs((x) => x.slice(0, -1)); setText(m); } finally { setBusy(false); }
   }
   async function askStarter(q: string) {
     if (busy) return; endVoice(); setMode("text"); setBusy(true); setErr("");
     try { const r = await ensureChat(); if (r?.greeting) setMsgs((x) => [...x, { role: "dave", body: r.greeting }]); }
-    catch (e) { setErr(e instanceof Error ? e.message : "D.A.I.V.E. couldn't start. Try again."); setBusy(false); return; }
+    catch (e) { setErr(e instanceof Error ? e.message : "D.A.V.E. couldn't start. Try again."); setBusy(false); return; }
     setBusy(false); await send(q);
   }
   function selectCar(v:ShoppingVehicle) {
@@ -185,7 +185,7 @@ export function PublicVehicleChat({ token, vehicleTitle, hasPrice = false, appro
     </div>
     <audio ref={live.audioRef} autoPlay playsInline hidden />
     <p className="text-xs text-muted-foreground">{lang==='es'?'Los mensajes se guardan para revisión del personal autorizado de este concesionario, incluso durante la conversación. DealerIQ no guarda grabaciones del micrófono. Compartir contacto y solicitar seguimiento requiere su consentimiento por separado.':'Messages are saved for authorized staff at this dealership to review, including while you chat. DealerIQ does not store microphone recordings. Sharing contact details and requesting follow-up require your separate consent.'}</p>
-    <div className="grid grid-cols-2 gap-2" role="group" aria-label="How to chat with D.A.I.V.E.">
+    <div className="grid grid-cols-2 gap-2" role="group" aria-label="How to chat with D.A.V.E.">
       <Button size="lg" variant={mode === "text" ? "outline" : "default"} disabled={busy || mode === "voice"} onClick={beginVoice}><Mic className="size-5" />{t.start}</Button>
       <Button size="lg" variant={mode === "text" ? "default" : "outline"} disabled={busy || mode === "text"} onClick={beginText}><Keyboard className="size-5" />{lang === "es" ? "Chat de texto" : "Text chat"}</Button>
     </div>
@@ -199,9 +199,9 @@ export function PublicVehicleChat({ token, vehicleTitle, hasPrice = false, appro
       <div className="flex items-center gap-3">
         <span aria-hidden className={`size-4 shrink-0 rounded-full ${phase === "listening" ? "animate-pulse bg-primary" : phase === "speaking" ? "animate-pulse bg-accent" : phase === "thinking" ? "animate-spin border-2 border-primary border-t-transparent" : "bg-muted-foreground/40"}`} />
         <p role="status" aria-live="polite" className="text-sm font-semibold">{
-          busy || phase === "connecting" ? (lang === "es" ? "Conectando con D.A.I.V.E.…" : "Connecting to D.A.I.V.E.…")
-          : speaker.speaking || phase === "speaking" ? (lang === "es" ? "D.A.I.V.E. está hablando — hable para interrumpir" : "D.A.I.V.E. is speaking — just talk to interrupt")
-          : phase === "thinking" || (fallback && busy) ? (lang === "es" ? "D.A.I.V.E. está pensando…" : "D.A.I.V.E. is thinking…")
+          busy || phase === "connecting" ? (lang === "es" ? "Conectando con D.A.V.E.…" : "Connecting to D.A.V.E.…")
+          : speaker.speaking || phase === "speaking" ? (lang === "es" ? "D.A.V.E. está hablando — hable para interrumpir" : "D.A.V.E. is speaking — just talk to interrupt")
+          : phase === "thinking" || (fallback && busy) ? (lang === "es" ? "D.A.V.E. está pensando…" : "D.A.V.E. is thinking…")
           : mic.error && !liveOn ? (lang === "es" ? "Micrófono no disponible — escriba abajo" : "Mic unavailable — type below")
           : live.muted ? (lang === "es" ? "Micrófono silenciado" : "Mic muted")
           : phase === "listening" || mic.listening ? (lang === "es" ? "Escuchando… hable cuando quiera" : "Listening… just talk")
@@ -213,21 +213,21 @@ export function PublicVehicleChat({ token, vehicleTitle, hasPrice = false, appro
           <Button type="button" size="sm" variant="destructive" onClick={endVoice}><PhoneOff className="size-4" />{lang === "es" ? "Terminar" : "End"}</Button>
           {live.status === "connected" && <Button type="button" size="sm" variant="outline" onClick={() => live.setMuted(!live.muted)}>{live.muted ? <MicOff className="size-4" /> : <Mic className="size-4" />}{live.muted ? (lang === "es" ? "Activar" : "Unmute") : (lang === "es" ? "Silenciar" : "Mute")}</Button>}
           {fallback && speaker.speaking && <Button type="button" size="sm" variant="outline" onClick={() => { speaker.stop(); mic.start("", LOCALE[lang]); }}>{lang === "es" ? "Interrumpir" : "Interrupt"}</Button>}
-          {live.playbackBlocked && <Button type="button" size="sm" variant="outline" onClick={live.resumePlayback}><Volume2 className="size-4" />{lang === "es" ? "Toque para oír a D.A.I.V.E." : "Tap to hear D.A.I.V.E."}</Button>}
+          {live.playbackBlocked && <Button type="button" size="sm" variant="outline" onClick={live.resumePlayback}><Volume2 className="size-4" />{lang === "es" ? "Toque para oír a D.A.V.E." : "Tap to hear D.A.V.E."}</Button>}
         </> : <Button type="button" size="sm" onClick={beginVoice}><Mic className="size-4" />{lang === "es" ? "Reconectar" : "Reconnect"}</Button>}
       </div>
-      {fallback && <p className="text-xs text-muted-foreground">{lang === "es" ? "Modo de voz básico: D.A.I.V.E. escucha, responde y vuelve a escuchar solo." : "Basic voice mode: D.A.I.V.E. listens, replies, then listens again on his own."}</p>}
+      {fallback && <p className="text-xs text-muted-foreground">{lang === "es" ? "Modo de voz básico: D.A.V.E. escucha, responde y vuelve a escuchar solo." : "Basic voice mode: D.A.V.E. listens, replies, then listens again on his own."}</p>}
       {live.error && !fallback && <p role="alert" className="text-xs text-destructive">{live.error}</p>}
     </div>}
     {secret && <>
       <div aria-live="polite" className="max-h-[28rem] space-y-3 overflow-y-auto">
-        {msgs.map((m, i) => <div key={i} className={`rounded-md p-3 text-sm ${m.role === "dave" ? "border border-border bg-card" : "ml-6 bg-primary/10"}`}><p className="mb-1 text-xs font-bold text-primary">{m.role === "dave" ? "D.A.I.V.E." : t.you}</p><p className="whitespace-pre-line">{m.body}</p></div>)}
+        {msgs.map((m, i) => <div key={i} className={`rounded-md p-3 text-sm ${m.role === "dave" ? "border border-border bg-card" : "ml-6 bg-primary/10"}`}><p className="mb-1 text-xs font-bold text-primary">{m.role === "dave" ? "D.A.V.E." : t.you}</p><p className="whitespace-pre-line">{m.body}</p></div>)}
         {busy && !showForm && <p role="status" className="text-xs text-muted-foreground">{t.typing}</p>}<div ref={endRef} />
       </div>
       {guided&&guided.step<7&&!guided.paused&&<Button type="button" className="w-full" disabled={busy||liveOn} onClick={()=>void askStarter(lang==='es'?'Siguiente':'Next')}>{lang==='es'?'Continuar recorrido':'Continue walkaround'}<ArrowRight className="size-4"/></Button>}
       {hasShopperExchange(msgs) && <Button type="button" variant="outline" className="w-full" onClick={() => void downloadShopperTranscript(shopperTranscript(msgs, vehicleTitle ?? 'Vehicle', lang)).catch(() => setErr(lang === 'es' ? 'No se pudo descargar. Inténtelo de nuevo.' : 'Download failed. Please try again.'))}><Download className="size-4" />{lang === 'es' ? 'Descargar conversación' : 'Download transcript'}</Button>}
       {mode === "text" && <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); send(); }}>
-        <Input aria-label="Message D.A.I.V.E." placeholder={t.ph} maxLength={1000} value={mic.interim ? `${text} ${mic.interim}` : text} onChange={(e) => { speaker.stop(); setText(e.target.value); }} />
+        <Input aria-label="Message D.A.V.E." placeholder={t.ph} maxLength={1000} value={mic.interim ? `${text} ${mic.interim}` : text} onChange={(e) => { speaker.stop(); setText(e.target.value); }} />
         <Button type="button" size="icon" variant={mic.listening ? "default" : "outline"} aria-label={mic.listening ? (lang === 'es' ? 'Detener micrófono' : 'Stop microphone') : (lang === 'es' ? 'Dictar mensaje' : 'Speak your message')} disabled={!mic.supported} onClick={() => (mic.listening ? mic.stop() : mic.start(text, LOCALE[lang]))}>{mic.listening ? <MicOff className="size-4" /> : <Mic className="size-4" />}</Button>
         <Button type="submit" size="icon" aria-label={lang === 'es' ? 'Enviar mensaje' : 'Send message'} disabled={busy || !text.trim()}><Send className="size-4" /></Button>
       </form>}
@@ -250,6 +250,6 @@ export function PublicVehicleChat({ token, vehicleTitle, hasPrice = false, appro
     </>}
     {mic.error && <p role="alert" className="text-xs text-destructive">{mic.error}</p>}
     {err && <p role="alert" className="text-sm text-destructive">{err}</p>}
-    <p className="text-xs text-muted-foreground">{lang === 'es' ? 'D.A.I.V.E. es un asistente de IA. Solo el personal del concesionario confirma precios, disponibilidad, valor de intercambio, tasas y aprobaciones. D.A.I.V.E. no aprueba crédito ni fija tasas de interés.' : 'D.A.I.V.E. is an AI assistant. Price, availability, trade value, rates and approvals are confirmed only by dealership staff. D.A.I.V.E. does not approve credit or set interest rates.'} {lang === "es" ? "Hablar con D.A.I.V.E. pide permiso de micrófono; puede cambiar al chat de texto." : "Talk to D.A.I.V.E. asks for microphone permission; you can switch to Text chat anytime."} {speaker.mode === "browser" ? (lang === 'es' ? 'La voz premium no está disponible; se usa la voz del teléfono.' : "Premium voice unavailable right now; using your phone's built-in voice.") : ""}</p>
+    <p className="text-xs text-muted-foreground">{lang === 'es' ? 'D.A.V.E. es un asistente de IA. Solo el personal del concesionario confirma precios, disponibilidad, valor de intercambio, tasas y aprobaciones. D.A.V.E. no aprueba crédito ni fija tasas de interés.' : 'D.A.V.E. is an AI assistant. Price, availability, trade value, rates and approvals are confirmed only by dealership staff. D.A.V.E. does not approve credit or set interest rates.'} {lang === "es" ? "Hablar con D.A.V.E. pide permiso de micrófono; puede cambiar al chat de texto." : "Talk to D.A.V.E. asks for microphone permission; you can switch to Text chat anytime."} {speaker.mode === "browser" ? (lang === 'es' ? 'La voz premium no está disponible; se usa la voz del teléfono.' : "Premium voice unavailable right now; using your phone's built-in voice.") : ""}</p>
   </div>;
 }

@@ -17,5 +17,5 @@ export function liveLanguageInstruction(lang: PublicChatLanguage) {
 
 export function liveOpeningInstruction(dealer: string, lang: PublicChatLanguage, context: Omit<WelcomeContext, 'dealer'> = {}) {
   const greeting = shopperGreeting({ ...context, dealer }, lang);
-  return `Say exactly: ${JSON.stringify(greeting)} Say the dealership name exactly as written. Pronounce D.A.I.V.E. as Dave. Then stop and listen. Do not add anything.`;
+  return `Say exactly: ${JSON.stringify(greeting)} Say the dealership name exactly as written. Pronounce D.A.V.E. as Dave. Then stop and listen. Do not add anything.`;
 }

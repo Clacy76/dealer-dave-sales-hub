@@ -16,8 +16,8 @@ import { safeQrReturn, qrReturnLabel } from '@/lib/consumer/qr-return';
 export const Route = createFileRoute("/my-chats")({
   validateSearch: z.object({ email: z.string().max(200).optional(), chatId:z.string().uuid().optional(), returnTo: z.unknown().optional().transform(value => safeQrReturn(value) ?? undefined) }),
   head: () => ({ meta: [
-    { title: "My D.A.I.V.E. conversations — DealerIQ" }, { name: "description", content: "Sign in with your email to see your vehicle conversations with D.A.I.V.E." },
-    { property: "og:title", content: "My D.A.I.V.E. conversations — DealerIQ" }, { property: "og:description", content: "Your saved vehicle chat transcripts." },
+    { title: "My D.A.V.E. conversations — DealerIQ" }, { name: "description", content: "Sign in with your email to see your vehicle conversations with D.A.V.E." },
+    { property: "og:title", content: "My D.A.V.E. conversations — DealerIQ" }, { property: "og:description", content: "Your saved vehicle chat transcripts." },
     { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" },
   ] }),
   component: MyChats,
@@ -45,7 +45,7 @@ function MyChats() {
 
   return <main className="mx-auto min-h-screen w-full max-w-xl px-4 py-8">
     <p className="font-display text-lg font-extrabold">Dealer<span className="text-primary">IQ</span></p>
-    <h1 className="mt-6 font-display text-2xl font-bold">My D.A.I.V.E. conversations</h1>
+    <h1 className="mt-6 font-display text-2xl font-bold">My D.A.V.E. conversations</h1>
     {returnTo && <Button asChild variant="outline" className="mt-4 h-auto min-h-11 w-full justify-start whitespace-normal py-3 text-left"><Link to={returnTo}><ArrowLeft /><span>Back to {returnLabel}</span></Link></Button>}
     {user&&<ChatDeliveryChoice scope={`${user.id}:app`} />}
     {loading ? <p className="mt-4 text-sm text-muted-foreground">Loading…</p> : !user ? (
@@ -61,10 +61,10 @@ function MyChats() {
     ) : <ul className="mt-4 space-y-3">{chats.map((c) => <li key={c.id} className="rounded-md border border-border bg-card p-4">
       <Button variant="ghost" className="flex h-auto w-full items-start justify-start gap-3 whitespace-normal text-left" onClick={() => setOpen(open === c.id ? null : c.id)} aria-expanded={open === c.id}>
         <MessageCircle className="mt-0.5 size-5 text-primary" /><span><span className="block font-semibold">{c.vehicle_title}</span><span className="text-xs text-muted-foreground">{c.dealer_name} · {new Date(c.created_at).toLocaleString()}</span></span></Button>
-      {open === c.id && <div className="mt-3 space-y-2">{c.transcript.map((m, i) => <div key={i} className={`rounded-md p-2 text-sm ${m.role === "dave" ? "bg-muted" : "ml-6 bg-primary/10"}`}><p className="text-xs font-bold text-primary">{m.role === "dave" ? "D.A.I.V.E." : "You"}</p><p>{m.body}</p></div>)}</div>}
+      {open === c.id && <div className="mt-3 space-y-2">{c.transcript.map((m, i) => <div key={i} className={`rounded-md p-2 text-sm ${m.role === "dave" ? "bg-muted" : "ml-6 bg-primary/10"}`}><p className="text-xs font-bold text-primary">{m.role === "dave" ? "D.A.V.E." : "You"}</p><p>{m.body}</p></div>)}</div>}
       {open===c.id&&<div className="mt-3 flex flex-wrap gap-2"><Button variant="outline" onClick={()=>void downloadShopperTranscript(shopperTranscript(c.transcript,c.vehicle_title,'en')).catch(()=>setDelivery('Download failed. Please try again.'))}><Download/>Download transcript</Button><Button variant="outline" disabled={mailBusy} onClick={()=>void sendChatLink(c.id)}><Mail/>Email my chat link</Button></div>}
     </li>)}</ul>}
     {delivery&&<p role="status" className="mt-4 text-sm">{delivery}</p>}
-    <p className="mt-8 text-xs text-muted-foreground">Your conversations are visible to you and to the dealership you contacted. <Link to="/take-dave" className="underline">Take D.A.I.V.E. With You</Link></p>
+    <p className="mt-8 text-xs text-muted-foreground">Your conversations are visible to you and to the dealership you contacted. <Link to="/take-dave" className="underline">Take D.A.V.E. With You</Link></p>
   </main>;
 }

@@ -66,10 +66,10 @@ export function CardShoppingChat({ token, dealer, salesperson, onTranscript }: {
     <CardShopperGate key={token} token={token} dealer={dealer} salesperson={salesperson} lang={lang} onReady={startChat}>
       {started ? <>
         <div aria-live="polite" className="max-h-80 space-y-2 overflow-y-auto">
-          {messages.map((m, i) => <p key={i} className="rounded-md bg-card p-3 text-sm"><b>{m.role === 'dave' ? 'D.A.I.V.E.' : T.you}: </b>{m.body}</p>)}
+          {messages.map((m, i) => <p key={i} className="rounded-md bg-card p-3 text-sm"><b>{m.role === 'dave' ? 'D.A.V.E.' : T.you}: </b>{m.body}</p>)}
         </div>
         <form className="flex gap-2" onSubmit={e => { e.preventDefault(); void send(); }}>
-          <Input aria-label={T.message('D.A.I.V.E.')} maxLength={1000} value={text} onChange={e => setText(e.target.value)} />
+          <Input aria-label={T.message('D.A.V.E.')} maxLength={1000} value={text} onChange={e => setText(e.target.value)} />
           <Button type="submit" size="icon" aria-label={T.send} disabled={busy || !text.trim()}><Send className="size-4" /></Button>
         </form>
         <ShoppingPanel entry={{ kind: 'card', access: token }} activeToken={selected} onSelect={choose} disabled={busy} />

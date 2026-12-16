@@ -1,4 +1,4 @@
-/** Device-local continuity for "Take D.A.I.V.E. With You". Stores only the printed QR token, dealer and vehicle labels — never chat secrets or auth tokens. */
+/** Device-local continuity for "Take D.A.V.E. With You". Stores only the printed QR token, dealer and vehicle labels — never chat secrets or auth tokens. */
 export type RecentVisit = { token: string; dealer: string; vehicle: string; at: number; kind?: 'vehicle'|'sign'; selected?: string; source?: 'website'|'qr' };
 const KEY = "dealeriq.dave.recentVisits", INSTALLED = "dealeriq.dave.installed";
 const TOKEN = /^(?:[A-Za-z0-9_-]{6,32})$/;

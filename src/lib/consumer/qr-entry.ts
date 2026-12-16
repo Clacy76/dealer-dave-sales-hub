@@ -20,7 +20,7 @@ export const QR_SIGN_BINDING_READY: boolean = false;
 /** Website-only release gate: requires proposals 10 + 11 and the reviewed typed-code email template. */
 export const HILINE_WEBSITE_BINDING_READY: boolean = true;
 export const entryReady = (kind: QrEntry['kind'], signReady = QR_SIGN_BINDING_READY, website = false) => kind === 'sign' ? website ? HILINE_WEBSITE_BINDING_READY : signReady : QR_VERIFIED_CONTRACT_READY;
-export const QR_VERIFICATION_PENDING = 'Verified dealership chat setup is pending. You can still open My Chats or install D.A.I.V.E.';
+export const QR_VERIFICATION_PENDING = 'Verified dealership chat setup is pending. You can still open My Chats or install D.A.V.E.';
 /** Never enable from a browser setting or secret. Isolated database enforcement must pass first. */
 export function requireQrVerifiedContract() {
   if (!QR_VERIFIED_CONTRACT_READY) throw new Error(QR_VERIFICATION_PENDING);

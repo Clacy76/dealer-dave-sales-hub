@@ -5,15 +5,15 @@ export function hasShopperExchange(turns: readonly VisibleTurn[]) {
   return customer >= 0 && turns.slice(customer + 1).some(turn => turn.role === 'dave' && turn.body.trim());
 }
 export function shopperTranscript(turns: readonly VisibleTurn[], vehicle: string, language: 'en' | 'es') {
-  return ['D.A.I.V.E. — ' + vehicle, ...turns.filter(turn => (turn.role === 'customer' || turn.role === 'dave') && turn.body.trim())
-    .map(turn => `${turn.role === 'dave' ? 'D.A.I.V.E.' : language === 'es' ? 'Usted' : 'You'}: ${turn.body}`)].join('\n\n');
+  return ['D.A.V.E. — ' + vehicle, ...turns.filter(turn => (turn.role === 'customer' || turn.role === 'dave') && turn.body.trim())
+    .map(turn => `${turn.role === 'dave' ? 'D.A.V.E.' : language === 'es' ? 'Usted' : 'You'}: ${turn.body}`)].join('\n\n');
 }
 /** Synchronous generation retains phone user activation; iOS offers Save to Files in the share sheet. */
 export async function downloadShopperTranscript(text: string) {
-  const filename = 'DAIVE-transcript.txt';
+  const filename = 'DAVE-transcript.txt';
   const file = new File([text], filename, { type: 'text/plain;charset=utf-8' });
   if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
-    try { await navigator.share({ files: [file], title: 'D.A.I.V.E.' }); return; }
+    try { await navigator.share({ files: [file], title: 'D.A.V.E.' }); return; }
     catch (error) { if (error instanceof DOMException && error.name === 'AbortError') return; }
   }
   const url = URL.createObjectURL(file);

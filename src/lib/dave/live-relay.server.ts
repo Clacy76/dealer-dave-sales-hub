@@ -424,7 +424,7 @@ export function bindLiveConnection(
         backendMessages.push(...updates.map(({ role, text }) => ({ role, content: text })));
         transcriptCursor = transcripts.length;
         taskRevision = revision;
-        const answer = await salesCardReply(s.card, s.language, backendMessages.slice(-24), s.vehicle, s.promo + " You are speaking out loud on a live call: plain spoken sentences, no lists, links or markdown; pronounce D.A.I.V.E. as Dave.", controller.signal);
+        const answer = await salesCardReply(s.card, s.language, backendMessages.slice(-24), s.vehicle, s.promo + " You are speaking out loud on a live call: plain spoken sentences, no lists, links or markdown; pronounce D.A.V.E. as Dave.", controller.signal);
         if (closing || controller.signal.aborted || taskRevision !== revision) return;
         deliverResult(id, answer.trim());
         return;
@@ -649,7 +649,7 @@ export function bindLiveConnection(
     accessTimer = setInterval(() => { emit({ type: "app.error", error: { message: "Voice calls are limited to 10 minutes. Start a new call to continue." } }); stop(); }, 10 * 60_000);
     if (closing || setupAbort.signal.aborted) return;
     await openGateway(sdp, `${publicSalesPrompt(sales.card, language)}${demoVehicleContext(vehicle)}${promo}
-You are on a live voice call. Pronounce D.A.I.V.E. as the name Dave. For every answer about DealerIQ, the demo car or pricing, delegate to the client backend and speak its answer naturally; keep small talk very short.`);
+You are on a live voice call. Pronounce D.A.V.E. as the name Dave. For every answer about DealerIQ, the demo car or pricing, delegate to the client backend and speak its answer naturally; keep small talk very short.`);
   }
 
   browser.onMessage((data) => {

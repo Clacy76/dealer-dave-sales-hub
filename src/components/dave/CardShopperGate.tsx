@@ -14,14 +14,14 @@ import type { PublicChatLanguage } from '@/lib/dave/public-chat-language';
 
 const COPY = {
   en: {
-    title: 'Verify to chat with D.A.I.V.E.',
+    title: 'Verify to chat with D.A.V.E.',
     intro: (salesperson: string) => `Confirm your email with a code and provide your contact phone. Your inquiry goes to ${salesperson}.`,
     consent: (dealer: string, salesperson: string) => `I agree to share my name, verified email and contact phone with ${dealer} so ${salesperson} can respond about this inquiry. This is not consent for marketing or automated texts.`,
     note: (salesperson: string) => `A scan alone creates no lead. After verification and your agreement, an inquiry is created for ${salesperson}. Chat stays on this page unless you choose to share it with the contact form.`,
     finishError: 'We could not finish your verified sign-up. Please try again.',
   },
   es: {
-    title: 'Verifique para chatear con D.A.I.V.E.',
+    title: 'Verifique para chatear con D.A.V.E.',
     intro: (salesperson: string) => `Confirme su correo con un código y proporcione su teléfono de contacto. Su consulta será para ${salesperson}.`,
     consent: (dealer: string, salesperson: string) => `Acepto compartir mi nombre, correo verificado y teléfono de contacto con ${dealer} para que ${salesperson} responda a esta consulta. No autorizo mercadeo ni mensajes de texto automáticos.`,
     note: (salesperson: string) => `Escanear por sí solo no crea un cliente potencial. Después de verificar y con su autorización, se crea una consulta para ${salesperson}. El chat queda en esta página a menos que decida compartirlo con el formulario de contacto.`,

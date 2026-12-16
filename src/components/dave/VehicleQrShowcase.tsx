@@ -37,7 +37,7 @@ export function VehicleQrShowcase({ dealer, vehicle, photos, lines, disclosure, 
             {facts.map(([Icon, k, v]) => <div key={k} className="rounded-lg border border-border bg-muted/60 p-3"><dt className="flex items-center gap-1 text-[11px] font-semibold uppercase text-muted-foreground"><Icon className="size-3.5" aria-hidden />{k}</dt><dd className="mt-1 break-words text-sm font-semibold">{v ?? '—'}</dd></div>)}
           </dl>
           <div className="grid gap-2 sm:grid-cols-2 lg:hidden">
-            <Button asChild size="lg" className="qr-showroom-cta"><a href="#daive-chat">Talk to D.A.I.V.E.<ChevronRight className="size-4" /></a></Button>
+            <Button asChild size="lg" className="qr-showroom-cta"><a href="#daive-chat">Talk to D.A.V.E.<ChevronRight className="size-4" /></a></Button>
           </div>
           {chatReady && <Button asChild variant="outline" className="w-full"><a href="#daive-chat">See other vehicles at {dealer}<ChevronRight className="size-4" /></a></Button>}
           {vehicle.features.length > 0 && <div><h2 className="mb-2 text-sm font-semibold">Listed features</h2><ul className="flex flex-wrap gap-2">{vehicle.features.slice(0, 12).map(f => <li key={f} className="rounded-full bg-muted px-3 py-1 text-xs font-medium">{f}</li>)}</ul></div>}
@@ -46,14 +46,14 @@ export function VehicleQrShowcase({ dealer, vehicle, photos, lines, disclosure, 
         </section>
         <aside id="daive-chat" className="min-w-0 scroll-mt-4 lg:sticky lg:top-6 lg:self-start" aria-labelledby="daive-title">
           <div className="qr-showroom-card rounded-2xl p-4 sm:p-5">
-            <div className="flex items-center gap-3"><span className="flex size-11 items-center justify-center rounded-full bg-primary text-primary-foreground"><ShieldCheck className="size-5" aria-hidden /></span><div><h2 id="daive-title" className="font-display text-xl font-bold">Meet D.A.I.V.E.</h2><p className="text-xs text-muted-foreground">Dealer AI Virtual Expert</p></div></div>
+            <div className="flex items-center gap-3"><span className="flex size-11 items-center justify-center rounded-full bg-primary text-primary-foreground"><ShieldCheck className="size-5" aria-hidden /></span><div><h2 id="daive-title" className="font-display text-xl font-bold">Meet D.A.V.E.</h2><p className="text-xs text-muted-foreground">Dealership Automotive Virtual Expert</p></div></div>
             <p className="mt-3 text-sm">Ask about this {vehicle.title}, or tell me what you need and I'll help you explore what's here.</p>
             {chatReady ? <PublicVehicleChat token={token} vehicleTitle={vehicle.title} hasPrice={vehicle.price != null} approvedPhotos={photos} vehiclePrice={vehicle.price} />
               : <p className="mt-5 text-sm text-muted-foreground">Chat isn't available for this vehicle right now. Please ask a member of the dealership team for help.</p>}
           </div>
         </aside>
       </div>
-      <div className="mx-auto max-w-6xl px-4 pb-28 pt-2 sm:px-6"><Button asChild variant="link" className="h-auto whitespace-normal text-left"><Link to="/take-dave">Take D.A.I.V.E. With You — your personal car shortlist<ChevronRight /></Link></Button></div>
+      <div className="mx-auto max-w-6xl px-4 pb-28 pt-2 sm:px-6"><Button asChild variant="link" className="h-auto whitespace-normal text-left"><Link to="/take-dave">Take D.A.V.E. With You — your personal car shortlist<ChevronRight /></Link></Button></div>
       {token && <TakeDaveBar token={token} dealer={dealer} vehicle={vehicle.title} />}
     </main>);
 }

@@ -17,8 +17,8 @@ it('actual Scan row-style decode exposes all sourced fields',async()=>{
  vi.stubGlobal('fetch',vi.fn(async()=>new Response(JSON.stringify({Results:[{Variable:'Model Year',Value:'2019'},{Variable:'Make',Value:'CHEVROLET'},{Variable:'Model',Value:'Silverado'},{Variable:'Series',Value:'1500'},{Variable:'Engine Model',Value:'L84'},{Variable:'Displacement (L)',Value:'5.3'},{Variable:'Engine Number of Cylinders',Value:'8'},{Variable:'Number of Seats',Value:'6'}]}))));
  const r=await decodeVin({data:{vin}});expect(r.car?.specifications?.oem[0]?.value).toBe('355');expect(r.car?.specifications?.vpic.find(f=>f.field==='Seats')?.value).toBe('6');
 });
-it('actual Inspect follow-up accepts completed D.A.I.V.E. history and re-reads sourced facts for text/device speech',async()=>{
- const r=await inspectionDave({data:{vehicle,assessment,question:'What horsepower and torque?',history:[{role:'You',text:'Tell me about it'},{role:'D.A.I.V.E.',text:'What would you like to know?'}]}});expect(r.reply).toContain('355 hp');expect(r.reply).toContain('GM Customer Care');expect(r.reply).not.toContain('420');expect(ai).not.toHaveBeenCalled();
+it('actual Inspect follow-up accepts completed D.A.V.E. history and re-reads sourced facts for text/device speech',async()=>{
+ const r=await inspectionDave({data:{vehicle,assessment,question:'What horsepower and torque?',history:[{role:'You',text:'Tell me about it'},{role:'D.A.V.E.',text:'What would you like to know?'}]}});expect(r.reply).toContain('355 hp');expect(r.reply).toContain('GM Customer Care');expect(r.reply).not.toContain('420');expect(ai).not.toHaveBeenCalled();
 });
 it('shopping handler does not trust shopper-supplied fake specification badges',async()=>{
  const car={...emptyCar(),...vehicle,id:'fixture',confirmed:true,source:'vin' as const};

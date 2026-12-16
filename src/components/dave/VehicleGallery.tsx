@@ -11,7 +11,7 @@ export function VehicleGallery({ title, photos }: { title: string; photos: strin
   const go = (d: number) => list.length > 1 && setIdx((i + d + list.length) % list.length);
   if (!list.length) return (
     <div data-testid="gallery-fallback" className="flex aspect-[4/3] flex-col items-center justify-center rounded-xl border border-dashed border-border bg-muted/60 text-muted-foreground">
-      <Car className="size-12" aria-hidden /><p className="mt-2 text-sm font-semibold">Photos coming soon</p><p className="mt-1 px-6 text-center text-xs">Ask D.A.I.V.E. or the dealership team about this vehicle.</p>
+      <Car className="size-12" aria-hidden /><p className="mt-2 text-sm font-semibold">Photos coming soon</p><p className="mt-1 px-6 text-center text-xs">Ask D.A.V.E. or the dealership team about this vehicle.</p>
     </div>);
   const cur = list[i]!;
   return (

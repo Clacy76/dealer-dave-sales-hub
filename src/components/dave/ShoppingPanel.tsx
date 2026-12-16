@@ -23,7 +23,7 @@ export function ShoppingPanel({ entry, activeToken, pendingToken, onSelect, onAc
   const active = result?.active;
   useEffect(()=>{if(active)onActive?.(active);},[active?.token,active?.photo]);
   const comparison = result?.vehicles.filter(v=>compare.includes(v.token)) ?? [];
-  return <section className="min-w-0 space-y-3 border-t pt-4" aria-label="Shop with D.A.I.V.E.">
+  return <section className="min-w-0 space-y-3 border-t pt-4" aria-label="Shop with D.A.V.E.">
     <div className="flex items-center justify-between gap-2"><h3 className="font-semibold">Browse inventory</h3><Button variant="ghost" size="icon" aria-label="Refresh dealer inventory" disabled={busy} onClick={()=>refresh()}><RefreshCw className="size-4"/></Button></div>
     
     <form className="space-y-2" onSubmit={e=>{e.preventDefault();void refresh();}}><div className="flex gap-2"><Input className="min-w-0 flex-1" aria-label="Shopping keywords" placeholder="Search — e.g. SUV under $20k, Lexus, third row" value={filters.text} maxLength={200} onChange={e=>setFilters({...filters,text:e.target.value})}/><Button type="submit" disabled={busy}>Search</Button></div><details className="rounded-md border border-border px-3 py-2"><summary className="cursor-pointer text-sm font-semibold">Filters</summary><div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
