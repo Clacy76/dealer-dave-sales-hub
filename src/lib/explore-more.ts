@@ -11,6 +11,7 @@ export const EXPLORE_PARTNERS = [
 export const EXPLORE_MORE_COPY = {
   en: {
     title: "Explore More",
+    garageTitle: "Explore more",
     subtitle: "More from our family of brands",
     details: (name: string) => `${name} details`,
     close: (name: string) => `Close ${name} details`,
@@ -25,6 +26,7 @@ export const EXPLORE_MORE_COPY = {
   },
   es: {
     title: "Explora más",
+    garageTitle: "Explora más",
     subtitle: "Más de nuestra familia de marcas",
     details: (name: string) => `Detalles de ${name}`,
     close: (name: string) => `Cerrar detalles de ${name}`,

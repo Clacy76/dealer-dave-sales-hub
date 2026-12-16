@@ -13,7 +13,7 @@ export async function listGarage(sb: SupabaseClient<Database>, store: string | n
   if (r.error) throw new Error(r.error.message);
   const rows = readGarageRows(r.data);
   const live = rows.filter((x) => x.state !== "removed");
-  if (!live.length) return rows.map((x) => ({ ...x, price: null, photo: null }));
+  if (!live.length) return rows.map((x) => ({ ...x, price: null, photo: null, mileage: null }));
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { publicVehicleView, vehiclePhotosVisible } = await import("@/lib/qr/vehicle-public");
   const { vehicleFeedPhotos } = await import("@/lib/qr/vehicle-feed-photos");
@@ -31,7 +31,7 @@ export async function listGarage(sb: SupabaseClient<Database>, store: string | n
       first.set(id, path);
     }
   }
-  const extra = new Map<string, { price: number | null; photo: string | null }>();
+  const extra = new Map<string, { price: number | null; photo: string | null; mileage: number | null }>();
   await Promise.all(live.map(async (row) => {
     const v = byToken.get(row.token);
     if (!v) return;
@@ -39,8 +39,9 @@ export async function listGarage(sb: SupabaseClient<Database>, store: string | n
       const approved = await printedVehiclePriceApproved(row.token, v);
       const path = vehiclePhotosVisible(v) ? first.get(String(v["id"])) : undefined;
       const signed = path ? (await a.storage.from("vehicle-photos").createSignedUrl(path, 3600)).data?.signedUrl : null;
-      extra.set(row.token, { price: garagePrice(row.state, publicVehicleView(v, [], approved).price), photo: typeof signed === "string" ? signed : vehicleFeedPhotos(v)[0] ?? null });
+      const view = publicVehicleView(v, [], approved);
+      extra.set(row.token, { price: garagePrice(row.state, view.price), photo: typeof signed === "string" ? signed : vehicleFeedPhotos(v)[0] ?? null, mileage: view.mileage != null && view.mileage > 0 ? view.mileage : null });
     } catch { /* the card still shows without a price or photo */ }
   }));
-  return rows.map((x) => ({ ...x, price: extra.get(x.token)?.price ?? null, photo: extra.get(x.token)?.photo ?? null }));
+  return rows.map((x) => ({ ...x, price: extra.get(x.token)?.price ?? null, photo: extra.get(x.token)?.photo ?? null, mileage: extra.get(x.token)?.mileage ?? null }));
 }

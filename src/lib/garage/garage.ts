@@ -1,7 +1,7 @@
 /** My Garage: a verified shopper's private saved vehicles. Pure helpers shared by the server functions and the screens. */
 export type GarageState = "available" | "sold" | "unavailable" | "removed";
 export type GarageRow = { id: string; token: string; savedAt: string; notes: string; dealer: string; title: string; stock: string | null; state: GarageState };
-export type GarageCard = GarageRow & { price: number | null; photo: string | null };
+export type GarageCard = GarageRow & { price: number | null; photo: string | null; mileage?: number | null };
 export type GarageLang = "en" | "es";
 
 export const GARAGE_NOTE_MAX = 2000;
@@ -77,3 +77,50 @@ export const GARAGE_COPY = {
     all: "Ver todos mis autos guardados", noPhoto: "Foto no disponible", signedInAs: (e: string) => `Verificado como ${e}`,
   },
 } as const;
+
+/** Opens the car's own page at its D.A.V.E. chat. Only the public link code travels; a private note is never part of the link or the chat. */
+export const askDavePath = (token: string) => `/v/${token}#daive-chat`;
+/** Initials for the header: from the account's name when it has one, otherwise the first letter of the email. */
+export function garageInitials(name: unknown, email: string | null | undefined): string {
+  const words = typeof name === "string" ? name.trim().split(/\s+/).filter(Boolean) : [];
+  if (words.length) return ((words[0]?.[0] ?? "") + (words.length > 1 ? words[words.length - 1]?.[0] ?? "" : "")).toUpperCase();
+  return (email?.trim()[0] ?? "").toUpperCase();
+}
+/** Search inside the shopper's own saved cars: every typed word must appear in the title, stock number or dealership. Notes are not searched. */
+export function filterGarage<T extends Pick<GarageRow, "title" | "stock" | "dealer">>(cards: T[], query: string): T[] {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) return cards;
+  return cards.filter((c) => { const hay = `${c.title} ${c.stock ?? ""} ${c.dealer}`.toLowerCase(); return words.every((w) => hay.includes(w)); });
+}
+/** The two cars to compare: both when the garage holds exactly two, otherwise exactly the two the shopper picked. */
+export function comparePair<T extends { id: string }>(cards: T[], chosen: string[]): [T, T] | null {
+  const pool = cards.length === 2 ? cards : cards.filter((c) => chosen.includes(c.id));
+  const a = pool[0], b = pool[1];
+  return pool.length === 2 && a && b ? [a, b] : null;
+}
+/** At most two picks: tapping a picked car drops it, and a third pick is ignored until one is dropped. */
+export const toggleCompare = (chosen: string[], id: string) => (chosen.includes(id) ? chosen.filter((x) => x !== id) : chosen.length >= 2 ? chosen : [...chosen, id]);
+
+export const GARAGE_UI = {
+  en: {
+    count: (n: number) => (n === 1 ? "1 saved vehicle" : `${n} saved vehicles`), privateNotes: "Private notes", miles: (n: number) => `${n.toLocaleString("en-US")} mi`,
+    askDave: "Ask DAVE", askDaveAbout: (t: string) => `Ask DAVE about ${t}`, editNote: "Edit note", editNoteFor: (t: string) => `Edit note for ${t}`, addNote: "Add a private note", noNote: "No note yet",
+    removeAria: (t: string) => `Remove ${t} from My Garage`, compareBoth: "Compare both vehicles", compare: "Compare vehicles", chooseTwo: "Choose two vehicles to compare", chosen: (n: number) => `${n} of 2 chosen`,
+    showCompare: "Compare these two", change: "Choose different vehicles", price: "Price", mileage: "Mileage", availability: "Availability", note: "My private note", unknown: "Not listed",
+    notePrivate: "Your notes stay private. They are never sent to DAVE or the dealership.", navLabel: "My Garage navigation", search: "Search", dave: "DAVE",
+    searchLabel: "Search your saved vehicles", searchPh: "Year, make, model or stock number", searchNone: "No saved vehicle matches that search.", browse: (d: string) => `Search more vehicles at ${d}`,
+    account: "Account and language", language: "Language", conversations: "My D.A.V.E. conversations",
+  },
+  es: {
+    count: (n: number) => (n === 1 ? "1 vehículo guardado" : `${n} vehículos guardados`), privateNotes: "Notas privadas", miles: (n: number) => `${n.toLocaleString("en-US")} mi`,
+    askDave: "Preguntar a DAVE", askDaveAbout: (t: string) => `Preguntar a DAVE sobre ${t}`, editNote: "Editar nota", editNoteFor: (t: string) => `Editar nota de ${t}`, addNote: "Agregar una nota privada", noNote: "Aún sin nota",
+    removeAria: (t: string) => `Quitar ${t} de Mi garaje`, compareBoth: "Comparar ambos vehículos", compare: "Comparar vehículos", chooseTwo: "Elija dos vehículos para comparar", chosen: (n: number) => `${n} de 2 elegidos`,
+    showCompare: "Comparar estos dos", change: "Elegir otros vehículos", price: "Precio", mileage: "Millaje", availability: "Disponibilidad", note: "Mi nota privada", unknown: "No publicado",
+    notePrivate: "Sus notas son privadas. Nunca se envían a DAVE ni al concesionario.", navLabel: "Navegación de Mi garaje", search: "Buscar", dave: "DAVE",
+    searchLabel: "Buscar en sus vehículos guardados", searchPh: "Año, marca, modelo o número de inventario", searchNone: "Ningún vehículo guardado coincide con esa búsqueda.", browse: (d: string) => `Buscar más vehículos en ${d}`,
+    account: "Cuenta e idioma", language: "Idioma", conversations: "Mis conversaciones con D.A.V.E.",
+  },
+} as const;
+
+export const garageMoney = (n: number) => n.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+export const GARAGE_DOT: Record<GarageState, string> = { available: "bg-success", sold: "bg-destructive", unavailable: "bg-muted-foreground", removed: "bg-muted-foreground" };

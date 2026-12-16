@@ -4,3 +4,5 @@
 - `garage_list` given a store's link token returns only that store's cars; `/my-garage` lists all. Current price and photo come from the same public-safe rules as the vehicle QR page (`garage.server.ts`); price shows only while the car is available.
 - A car chosen before verifying is held in tab session storage only as a public vehicle token and saved once after the existing email-code sign-in; that label never authorizes anything.
 - Database rules are verified by `tests/sql/garage_local_test.sh` with `authorization.fixture.sql` on a throwaway PostgreSQL; update the fixture with any function or policy change.
+- The approved My Garage look (navy header, horizontal cards, note strip, Compare, bottom bar) is scoped by `.garage-light` so device theme and dealership palettes never restyle it; portaled dialogs and menus carry the class too.
+- Ask DAVE and the bottom-bar DAVE link use `askDavePath` (public vehicle token only) and Compare renders notes from the shopper's own list; notes are never sent to D.A.V.E., a link or search, and Search filters saved cars locally while more inventory stays behind the store's own vehicle page gates.

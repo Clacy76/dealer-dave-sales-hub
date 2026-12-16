@@ -87,7 +87,7 @@ export function GarageProvider({ storeToken, dealer, children }: { storeToken: s
   return <Ctx.Provider value={value}>
     {children}
     <Sheet open={panel} onOpenChange={close}>
-      <SheetContent side="right" lang={lang} className="w-full overflow-y-auto sm:max-w-md">
+      <SheetContent side="right" lang={lang} className="garage-light w-full overflow-y-auto sm:max-w-md">
         <SheetHeader className="text-left"><SheetTitle className="flex items-center gap-2 font-display"><Warehouse className="size-5 text-primary" aria-hidden />{verified ? T.garage : T.verifyTitle}</SheetTitle>
           <SheetDescription>{verified ? T.privacy : dealer}</SheetDescription></SheetHeader>
         <div className="mt-4 space-y-4">
@@ -96,7 +96,7 @@ export function GarageProvider({ storeToken, dealer, children }: { storeToken: s
             : query.error ? <div className="space-y-2"><p role="alert" className="text-sm text-destructive">{T.errLoad}</p><Button variant="outline" onClick={() => void query.refetch()}>{T.retry}</Button></div>
             : cards.length === 0 ? <p className="text-sm text-muted-foreground">{T.emptyStore(dealer)}</p>
             : <GarageList cards={cards} lang={lang} currentToken={storeToken} onReopenHere={() => { setPanel(false); setTimeout(() => document.getElementById("daive-chat")?.scrollIntoView({ block: "start" }), 50); }} />}
-          {verified && <ExploreMoreStrip language={lang} />}
+          {verified && <ExploreMoreStrip language={lang} prominent />}
           {verified && <Button asChild variant="link" className="h-auto px-0"><a href="/my-garage">{T.all}</a></Button>}
         </div>
       </SheetContent>
