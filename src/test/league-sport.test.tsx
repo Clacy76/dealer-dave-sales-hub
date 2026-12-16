@@ -8,7 +8,10 @@ import type { UiPrefs } from "@/lib/ui-prefs";
 const api = vi.hoisted(() => ({ board: null as unknown, calls: [] as (string | null)[], finalize: vi.fn(), record: vi.fn(), voidEntry: vi.fn() }));
 const store = vi.hoisted(() => ({ prefs: {} as Record<string, unknown>, listeners: new Set<() => void>() }));
 vi.mock("@tanstack/react-router", () => ({
-  Link: ({ to, params, children, ...rest }: { to: string; params: Record<string, string>; children: ReactNode }) => <a href={Object.entries(params).reduce((p, [k, v]) => p.replace(`$${k}`, v), to)} {...rest}>{children}</a>,
+  Link: ({ to, params, search, children, ...rest }: { to: string; params: Record<string, string>; search?: Record<string, string>; children: ReactNode }) => {
+    const query = new URLSearchParams(search ?? {}).toString();
+    return <a href={Object.entries(params).reduce((p, [k, v]) => p.replace(`$${k}`, v), to) + (query ? `?${query}` : "")} {...rest}>{children}</a>;
+  },
 }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock("@/lib/league/queries", () => ({

@@ -124,3 +124,36 @@ export function jerseys(home: string, away: string | null): [Team, Team] {
   if (b === a) b = (a + 1) % TEAMS.length;
   return [TEAMS[a]!, TEAMS[b]!];
 }
+
+/** What the game page reads from its address: a week, one game, and how the manager's list is ordered. */
+export type LeagueSearch = { week?: string; game?: string; sort?: "close" };
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** Shape only. Whether the week and game are real and visible is decided by `league_board` for the signed-in person. */
+export function leagueSearch(s: Record<string, unknown>): LeagueSearch {
+  const week = s["week"], game = s["game"];
+  return {
+    ...(typeof week === "string" && /^\d{4}-\d{2}-\d{2}$/.test(week) ? { week } : {}),
+    // A game that was asked for but is not a real id still counts as asked for, so the page says it is unavailable.
+    ...(game === undefined || game === "" ? {} : { game: typeof game === "string" && UUID.test(game) ? game : "unavailable" }),
+    ...(s["sort"] === "close" ? { sort: "close" as const } : {}),
+  };
+}
+
+/** Where a head-to-head game stands, from its two verified scores. */
+export type GameStanding = { final: boolean; margin: number; leader: "home" | "away" | null };
+export const gameStanding = (home: number, away: number, final: boolean): GameStanding => ({ final, margin: Math.abs(home - away), leader: home === away ? null : home > away ? "home" : "away" });
+export function standingText(g: GameStanding, home: string, away: string, tiedAt: number): string {
+  const who = g.leader === "home" ? firstName(home) : firstName(away);
+  if (g.final) return g.leader ? `Final · ${who} won by ${g.margin}` : `Final · Tie at ${tiedAt}`;
+  return g.leader ? `${who} leads by ${g.margin}` : `Tied at ${tiedAt}`;
+}
+/** Closest games first for a manager's comparison; a bye has no opponent, so it always goes last. Schedule order breaks ties. */
+export function closestFirst<T extends { margin: number | null }>(games: readonly T[]): T[] {
+  return games.map((g, i) => ({ g, i })).sort((a, b) => (a.g.margin === null ? 1 : 0) - (b.g.margin === null ? 1 : 0) || (a.g.margin ?? 0) - (b.g.margin ?? 0) || a.i - b.i).map((x) => x.g);
+}
+/** Plain names for every stat, so a side-by-side comparison reads the same in either look. */
+export const STAT_NAMES: Record<StatKey, string> = {
+  calls: "Connected calls", ab: "Appointments set", onb: "Appointments shown", hr: "Deliveries", csi: "Qualifying CSI", dave: "D.A.V.E. handoffs",
+  scans: "Verified card scans", fouls: "Missed appointments", outs: "Closed lost", lob: "Checked in, still open", today_pts: "Points today", pts: "Total points",
+};
+export const COMPARE_ORDER: readonly StatKey[] = ["pts", "today_pts", "calls", "ab", "onb", "hr", "csi", "dave", "scans", "fouls", "lob", "outs"];

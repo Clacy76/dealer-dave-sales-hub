@@ -1302,3 +1302,46 @@ html[data-dash-style="tower"] .workspace-frame { border-color: var(--tw-chrome-e
 .workspace-content .league-park.league-park.sport-football .league-board { --lg-board: oklch(0.19 0.05 255); border-color: oklch(0.12 0.03 255); }
 .workspace-content .league-park.league-park.sport-football .league-board-cap, .workspace-content .league-park.league-park.sport-football .league-game th { background: oklch(0.13 0.03 255); }
 @media (max-width: 640px) { .workspace-content .league-park.league-park .league-switch { width: 100%; } .workspace-content .league-park.league-park .league-switch button { flex: 1; min-width: 0; } }
+
+/* Sales League: clickable games and the single-game view */
+.workspace-content .league-park.league-park .league-games { display: grid; gap: 12px; }
+.workspace-content .league-park.league-park .league-games-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.workspace-content .league-park.league-park .league-games-head h2, .workspace-content .league-park.league-park .league-detail-head h2, .workspace-content .league-park.league-park .league-compare h2, .workspace-content .league-park.league-park .league-challenge h2 { font: 800 24px "Roboto Slab", serif; color: var(--lg-gold); }
+.workspace-content .league-park.league-park .league-sort { display: inline-flex; padding: 4px; gap: 4px; border-radius: 12px; background: oklch(0.12 0.03 255 / 0.85); border: 1px solid oklch(0.6 0.06 250 / 0.7); }
+.workspace-content .league-park.league-park .league-sort button { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 8px; font: 700 16px "Barlow", sans-serif; color: var(--lg-chalk) !important; }
+.workspace-content .league-park.league-park .league-sort button[aria-pressed="true"] { background: var(--lg-chalk); color: oklch(0.18 0.05 255) !important; }
+.workspace-content .league-park.league-park .league-gamecards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); gap: 16px; }
+.workspace-content .league-park.league-park .league-gamecard { display: grid; gap: 10px; height: 100%; padding: 12px; border-radius: 14px; background: oklch(0.19 0.05 255 / 0.92); border: 2px solid oklch(0.5 0.08 250 / 0.6); color: var(--lg-chalk) !important; transition: border-color 0.15s, transform 0.15s; }
+.workspace-content .league-park.league-park .league-gamecard:hover, .workspace-content .league-park.league-park .league-gamecard:focus-visible { border-color: var(--lg-gold); transform: translateY(-2px); }
+.workspace-content .league-park.league-park .league-gamecard:focus-visible, .workspace-content .league-park.league-park .league-sort button:focus-visible { outline: 3px solid var(--lg-gold); outline-offset: 2px; }
+.workspace-content .league-park.league-park .league-gamecard-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; font: 800 15px "Barlow", sans-serif; letter-spacing: 0.14em; text-transform: uppercase; color: var(--lg-gold); }
+.workspace-content .league-park.league-park .league-chip { display: inline-block; padding: 2px 10px; border-radius: 999px; background: oklch(0.55 0.15 150); color: oklch(1 0 0) !important; font: 800 12px "Barlow", sans-serif; letter-spacing: 0.08em; text-transform: uppercase; }
+.workspace-content .league-park.league-park .league-chip.final { background: var(--lg-gold); color: oklch(0.2 0.04 80) !important; }
+.workspace-content .league-park.league-park .league-gamecard-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; font: 700 17px "Barlow", sans-serif; }
+.workspace-content .league-park.league-park .league-gamecard-foot .league-margin { padding: 1px 10px; border-radius: 999px; border: 1px solid oklch(0.8 0.03 250 / 0.7); font-size: 14px; }
+.workspace-content .league-park.league-park .league-gamecard-foot .league-open { margin-left: auto; color: var(--lg-gold); text-decoration: underline; }
+.workspace-content .league-park.league-park .league-duel { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 10px; padding: 12px; border-radius: 10px; background: var(--lg-board); border: 3px solid oklch(0.12 0.02 155); }
+.workspace-content .league-park.league-park .league-duel > span { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+.workspace-content .league-park.league-park .league-duel > span:last-child { justify-content: flex-end; text-align: right; }
+.workspace-content .league-park.league-park .league-duel b { min-width: 0; overflow-wrap: anywhere; font: 700 clamp(16px, 1.6vw, 20px)/1.2 "Roboto Slab", serif; }
+.workspace-content .league-park.league-park .league-duel strong { flex: none; font: 800 clamp(26px, 3vw, 38px)/1 "Roboto Slab", serif; color: var(--lg-gold); font-variant-numeric: tabular-nums; }
+.workspace-content .league-park.league-park .league-duel i { font: 700 14px "Barlow", sans-serif; font-style: normal; letter-spacing: 0.14em; text-transform: uppercase; color: oklch(0.85 0.03 150); }
+.workspace-content .league-park.league-park .league-duel.big { padding: clamp(14px, 3vw, 28px); } .workspace-content .league-park.league-park .league-duel.big b { font-size: clamp(18px, 2.6vw, 30px); } .workspace-content .league-park.league-park .league-duel.big strong { font-size: clamp(36px, 6vw, 72px); }
+.workspace-content .league-park.league-park .league-detail-head { display: grid; gap: 10px; }
+.workspace-content .league-park.league-park .league-detail-kicker { font: 700 15px "Barlow", sans-serif; letter-spacing: 0.14em; text-transform: uppercase; }
+.workspace-content .league-park.league-park .league-detail-head h2 { font-size: clamp(22px, 3vw, 32px); overflow-wrap: anywhere; }
+.workspace-content .league-park.league-park .league-detail-status { font: 800 clamp(19px, 2.2vw, 24px) "Barlow", sans-serif; }
+.workspace-content .league-park.league-park .league-compare, .workspace-content .league-park.league-park .league-challenge { padding: 16px; border-radius: 14px; background: oklch(0.17 0.05 255 / 0.9); border: 1px solid oklch(0.5 0.08 250 / 0.6); }
+.workspace-content .league-park.league-park .league-compare table { min-width: 0; margin: 8px 0; }
+.workspace-content .league-park.league-park .league-compare thead th { text-align: right; } .workspace-content .league-park.league-park .league-compare thead th:first-child { text-align: left; }
+.workspace-content .league-park.league-park .league-compare tbody th { padding: 8px; text-align: left; font: 700 17px "Barlow", sans-serif; border-bottom: 1px solid oklch(0.5 0.06 250 / 0.5); }
+.workspace-content .league-park.league-park .league-compare tbody th small { margin-left: 8px; font: 800 12px "Barlow", sans-serif; letter-spacing: 0.1em; color: var(--lg-gold); }
+.workspace-content .league-park.league-park .league-compare tbody td { text-align: right; font-size: clamp(20px, 2.2vw, 28px); border-left: 0; border-bottom: 1px solid oklch(0.5 0.06 250 / 0.5); }
+.workspace-content .league-park.league-park .league-compare tbody td.ahead { color: var(--lg-gold); }
+.workspace-content .league-park.league-park .league-compare p, .workspace-content .league-park.league-park .league-challenge p { font-size: 16px; }
+.workspace-content .league-park.league-park .league-challenge dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin: 10px 0; }
+.workspace-content .league-park.league-park .league-challenge dl div { padding: 10px 12px; border-radius: 10px; background: oklch(0.12 0.03 255 / 0.85); }
+.workspace-content .league-park.league-park .league-challenge dt { font: 700 13px "Barlow", sans-serif; letter-spacing: 0.12em; text-transform: uppercase; color: oklch(0.85 0.03 150); }
+.workspace-content .league-park.league-park .league-challenge dd { font: 800 22px/1.2 "Roboto Slab", serif; color: var(--lg-gold); }
+.workspace-content .league-park.league-park .league-empty .league-back { margin-top: 14px; }
+@media (prefers-reduced-motion: reduce) { .workspace-content .league-park.league-park .league-gamecard { transition: none; } .workspace-content .league-park.league-park .league-gamecard:hover, .workspace-content .league-park.league-park .league-gamecard:focus-visible { transform: none; } }
