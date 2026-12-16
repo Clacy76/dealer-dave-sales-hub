@@ -25,3 +25,10 @@ export function centralDeliveryDay(iso: string, now = new Date()) {
   const modified = new Date(iso);
   return Number.isFinite(modified.getTime()) && modified <= now && fmt.format(modified) === fmt.format(now);
 }
+
+/** Status shown while the bridge reports an older file: what it saw and when, so a stalled upstream delivery is visible. Signed values only. */
+export function waitingNote(iso: string, bytes: number, now = new Date()) {
+  const modified = new Date(iso);
+  const seen = Number.isFinite(modified.getTime()) && modified <= now ? `file on the DealerSync receiving server last changed ${modified.toISOString().slice(0, 19)}Z (${bytes.toLocaleString("en-US")} bytes)` : "file time not readable";
+  return `Waiting for today's Central-time DealerSync delivery; ${seen}; bridge checked ${now.toISOString().slice(0, 19)}Z; no inventory changed`;
+}

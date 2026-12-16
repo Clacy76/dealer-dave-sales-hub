@@ -4,7 +4,7 @@ import { HILINE_PHOTO_DEALERSHIP } from "./photo-csv";
 import { PHOTO_UPLOAD_BYTES, jpegDimensions, photoReceiptSchema } from "./photo-ingestion";
 import { persistSanitizedPhoto, type PhotoIntakePorts } from "./photo-ingestion.server";
 import { verifyPhotoSource } from "./photo-source";
-import { centralDeliveryDay, prepareDailyRows } from "./daily-sync";
+import { centralDeliveryDay, prepareDailyRows, waitingNote } from "./daily-sync";
 import { BRIDGE_OPS, BRIDGE_SANITIZER, bridgeCanonical, bridgePhaseAllowed, parseBridgeHeaders, sha256Hex, verifyBridgeSignature, type BridgeOp } from "./photo-bridge";
 
 export const HILINE_PHOTO_SOURCE_ID = "b263d5d7-9659-488f-939d-7d558c1d2297";
@@ -96,7 +96,7 @@ export async function handlePhotoBridge(request: Request, rawOp: string) {
       if (policy.error) throw new Error("Daily policy unavailable");
       if (!policy.data?.enabled) return Response.json({ state: "disabled" });
       if (!centralDeliveryDay(extra)) {
-        await admin.from("feed_daily_policies").update({ last_error: "Waiting for today's Central-time DealerSync delivery; no inventory changed" }).eq("source_id", HILINE_PHOTO_SOURCE_ID);
+        await admin.from("feed_daily_policies").update({ last_error: waitingNote(extra, body.length) }).eq("source_id", HILINE_PHOTO_SOURCE_ID);
         return Response.json({ state: "waiting_for_delivery" });
       }
       if (!request.headers.get("content-type")?.startsWith("text/csv")) throw new Error("CSV required");
