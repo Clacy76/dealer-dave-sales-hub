@@ -111,11 +111,16 @@ export const LOOKS: Record<Sport, Look> = {
   },
 };
 
-const JERSEYS = ["#c8102e", "#1f6feb", "#f2a900", "#1a936f", "#7b2cbf", "#e36414", "#0aa1a1"];
+/** The four helmets in the owner's artwork (`assets/league/helmets.webp`, a 2×2 atlas), in tile order. */
+export type Team = { tile: 0 | 1 | 2 | 3; name: string; color: string };
+export const TEAMS: readonly Team[] = [
+  { tile: 0, name: "Crimson", color: "#a3122b" }, { tile: 1, name: "Blue", color: "#1b3fc4" },
+  { tile: 2, name: "Gold", color: "#b98a12" }, { tile: 3, name: "Emerald", color: "#0f8a3c" },
+];
 const hash = (id: string) => [...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
-/** A rep keeps the same colour everywhere; an opponent who would share it takes the next one. */
-export function jerseys(home: string, away: string | null): [string, string] {
-  const a = hash(home) % JERSEYS.length; let b = away ? hash(away) % JERSEYS.length : (a + 1) % JERSEYS.length;
-  if (b === a) b = (a + 1) % JERSEYS.length;
-  return [JERSEYS[a]!, JERSEYS[b]!];
+/** Stable from league data: a rep's own id picks their team; an opponent who would share it takes the next one. */
+export function jerseys(home: string, away: string | null): [Team, Team] {
+  const a = hash(home) % TEAMS.length; let b = away ? hash(away) % TEAMS.length : (a + 1) % TEAMS.length;
+  if (b === a) b = (a + 1) % TEAMS.length;
+  return [TEAMS[a]!, TEAMS[b]!];
 }
