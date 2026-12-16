@@ -42,7 +42,7 @@ describe("My Garage on a vehicle page", () => {
     render(<Page />);
     await waitFor(() => expect(m.save).toHaveBeenCalledWith({ data: { token: OTHER } }));
     expect(m.save).toHaveBeenCalledTimes(1);
-    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("2024 Fixture Truck is saved in My Garage."));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("2024 Fixture Truck is saved in My Garage.", { description: "Explore More is waiting below your saved cars in My Garage." }));
   });
 
   it("drops the chosen car when the guest closes the verification step", async () => {
@@ -60,5 +60,15 @@ describe("My Garage on a vehicle page", () => {
     expect(m.save).not.toHaveBeenCalled();
     expect(await screen.findByText("Sold")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "My Garage (1)", hidden: true })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Explore More" })).toBeInTheDocument();
+  });
+
+  it("keeps Explore More visible when a verified shopper's garage is empty", async () => {
+    m.user = verified;
+    render(<Page />);
+    fireEvent.click(await screen.findByRole("button", { name: "My Garage" }));
+    expect(await screen.findByText("No saved cars at Fixture Store yet. Tap Save to My Garage on any car to keep it here.")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Explore More" })).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "TableSynq details" })).not.toBeInTheDocument();
   });
 });

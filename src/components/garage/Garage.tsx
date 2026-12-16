@@ -11,6 +11,8 @@ import { garageList, garageSave } from "@/lib/garage/garage.functions";
 import { clearPendingSave, GARAGE_COPY, GARAGE_TOKEN, rememberPendingSave, takePendingSave, type GarageCard, type GarageLang } from "@/lib/garage/garage";
 import { GarageList } from "./GarageList";
 import { GarageVerify } from "./GarageVerify";
+import { ExploreMoreStrip } from "@/components/explore/ExploreMoreStrip";
+import { EXPLORE_MORE_COPY } from "@/lib/explore-more";
 
 type Garage = { lang: GarageLang; verified: boolean; count: number; isSaved: (token: string) => boolean; savingToken: string | null; save: (token: string, title: string) => void; open: () => void };
 const Ctx = createContext<Garage | null>(null);
@@ -52,7 +54,8 @@ export function GarageProvider({ storeToken, dealer, children }: { storeToken: s
     try {
       const r = await saveFn({ data: { token } });
       setJustSaved((x) => (x.includes(token) ? x : [...x, token]));
-      toast.success(r.created ? copy.savedToast(title) : copy.already(title));
+      if (r.created) toast.success(copy.savedToast(title), { description: EXPLORE_MORE_COPY[readLang()].reminder });
+      else toast.success(copy.already(title));
       await qc.invalidateQueries({ queryKey: ["garage"] });
     } catch (e) { toast.error(e instanceof Error && e.message ? e.message : copy.errSave); }
     finally { inFlight.current.delete(token); setSavingToken(null); }
@@ -93,6 +96,7 @@ export function GarageProvider({ storeToken, dealer, children }: { storeToken: s
             : query.error ? <div className="space-y-2"><p role="alert" className="text-sm text-destructive">{T.errLoad}</p><Button variant="outline" onClick={() => void query.refetch()}>{T.retry}</Button></div>
             : cards.length === 0 ? <p className="text-sm text-muted-foreground">{T.emptyStore(dealer)}</p>
             : <GarageList cards={cards} lang={lang} currentToken={storeToken} onReopenHere={() => { setPanel(false); setTimeout(() => document.getElementById("daive-chat")?.scrollIntoView({ block: "start" }), 50); }} />}
+          {verified && <ExploreMoreStrip language={lang} />}
           {verified && <Button asChild variant="link" className="h-auto px-0"><a href="/my-garage">{T.all}</a></Button>}
         </div>
       </SheetContent>

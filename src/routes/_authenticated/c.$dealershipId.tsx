@@ -7,6 +7,7 @@ import { isDealerManager } from "@/lib/team/roles";
 import { canOpenDealerPath, salespersonNav } from "@/lib/workspace-access";
 import { managementNav, managementSubtitle } from "@/lib/workspace-nav";
 import { isManagementView, managementPath } from "@/lib/workspace-viewpoint";
+import { ExploreMoreStrip } from "@/components/explore/ExploreMoreStrip";
 
 export const Route = createFileRoute("/_authenticated/c/$dealershipId")({
   head: () => ({
@@ -47,6 +48,7 @@ function ConsultantLayout() {
     <WorkspaceShell title={dealership.name} subtitle="Salesperson workspace" nav={salespersonNav(dealershipId)} salesperson={{ dealershipId, canManage: isDealerManager(roles) || platformAdmin }} {...(view ? { view } : {})}>
       {!isDealerManager(roles) && !platformAdmin && <p role="status" className="mb-4 text-sm text-muted-foreground">Salesperson view. Your account has no management access at this dealership; Team management is unavailable. Roles at other dealerships do not apply here.</p>}
       <AssistantDock dealershipId={dealershipId} roles={roles}><Outlet /></AssistantDock>
+      <ExploreMoreStrip />
     </WorkspaceShell>
   );
 }

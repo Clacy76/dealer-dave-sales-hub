@@ -56,6 +56,7 @@ describe("destination workspace navigation", () => {
     state.roles = ["consultant", "sales_manager"]; state.pathname = "/c/richardson/profile"; choose("salesperson"); mount(Consultant);
     expect(screen.getByText("Salesperson workspace")).toBeInTheDocument();
     expectExactSalespersonNav();
+    expect(screen.getByRole("heading", { name: "Explore More" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "My Card & Profile" })).toHaveAttribute("href", "/c/richardson/profile");
     expect(screen.getByRole("link", { name: "Management workspace" })).toHaveAttribute("href", "/d/richardson/team");
     expect(screen.queryByRole("link", { name: "Sales CRM" })).not.toBeInTheDocument();
@@ -83,6 +84,7 @@ describe("destination workspace navigation", () => {
     state.roles = ["consultant"]; state.pathname = "/d/richardson/inspect"; mount(Dealer);
     expectExactSalespersonNav();
     expect(screen.getByText("Destination page")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Explore More" })).toBeInTheDocument();
   });
   it("sends a salesperson's legacy inventory links to the view-only salesperson inventory", () => {
     state.roles = ["consultant"]; state.pathname = "/d/richardson/inventory"; mount(Dealer);

@@ -39,6 +39,9 @@
   --color-kpi-amber: var(--kpi-amber);
   --color-kpi-green: var(--kpi-green);
   --color-kpi-purple: var(--kpi-purple);
+  --color-partner-orange: var(--partner-orange);
+  --color-partner-teal: var(--partner-teal);
+  --color-partner-purple: var(--partner-purple);
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
@@ -81,6 +84,9 @@
   --kpi-orange: oklch(0.68 0.12 190);
   --kpi-green: oklch(0.58 0.15 152);
   --kpi-purple: oklch(0.52 0.19 295);
+  --partner-orange: oklch(0.62 0.19 48);
+  --partner-teal: oklch(0.58 0.12 190);
+  --partner-purple: oklch(0.52 0.19 295);
   --font-display: "Archivo", ui-sans-serif, system-ui, sans-serif;
   --font-sans: "Barlow", ui-sans-serif, system-ui, sans-serif;
   --background: oklch(0.98 0.002 250);
@@ -606,6 +612,9 @@
   --kpi-teal: oklch(0.8 0.1 190);
   --kpi-green: oklch(0.8 0.1 152);
   --kpi-purple: oklch(0.8 0.1 295);
+  --partner-orange: oklch(0.8 0.14 65);
+  --partner-teal: oklch(0.8 0.1 190);
+  --partner-purple: oklch(0.8 0.1 295);
 }
 .workspace-content { color: var(--foreground); }
 .dashboard-photo-canvas .workspace-content { background: transparent; }

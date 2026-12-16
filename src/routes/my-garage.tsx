@@ -7,6 +7,7 @@ import { GarageVerify } from "@/components/garage/GarageVerify";
 import { useGarageCards, useVerifiedShopper } from "@/components/garage/Garage";
 import { GARAGE_COPY, type GarageLang } from "@/lib/garage/garage";
 import { PUBLIC_CHAT_LANGUAGE_KEY } from "@/lib/dave/public-chat-language";
+import { ExploreMoreStrip } from "@/components/explore/ExploreMoreStrip";
 
 export const Route = createFileRoute("/my-garage")({
   ssr: false,
@@ -42,6 +43,7 @@ function MyGarage() {
             : query.error ? <div className="space-y-2"><p role="alert" className="text-sm text-destructive">{T.errLoad}</p><Button variant="outline" onClick={() => void query.refetch()}>{T.retry}</Button></div>
             : cards.length === 0 ? <p className="text-sm text-muted-foreground">{T.empty}</p>
             : <GarageList cards={cards} lang={lang} showDealer />}
+          <ExploreMoreStrip language={lang} />
         </>}
     </div>
     <p className="mt-8 text-xs text-muted-foreground"><Link to="/my-chats" className="underline">My D.A.V.E. conversations</Link></p>

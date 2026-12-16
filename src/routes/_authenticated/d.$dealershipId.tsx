@@ -7,6 +7,7 @@ import { useViewpoint } from "@/lib/use-viewpoint";
 import { canOpenDealerPath, isConsultantDealerPath, salespersonInventoryRedirect, salespersonNav } from "@/lib/workspace-access";
 import { managementNav, managementSubtitle } from "@/lib/workspace-nav";
 import { salespersonCanStay, salespersonPath } from "@/lib/workspace-viewpoint";
+import { ExploreMoreStrip } from "@/components/explore/ExploreMoreStrip";
 
 export const Route = createFileRoute("/_authenticated/d/$dealershipId")({
   head: () => ({
@@ -54,6 +55,7 @@ function DealershipLayout() {
       <WorkspaceShell title={dealership.name} subtitle="Salesperson workspace" nav={salespersonNav(dealershipId)} salesperson={{ dealershipId, canManage: false }} {...(view ? { view } : {})}>
         {shared ? <AssistantDock dealershipId={dealershipId} roles={roles}><Outlet /></AssistantDock>
           : <ManagementPageNotice dealershipId={dealershipId} allowed={viewpoints} onSelect={selectViewpoint} />}
+        <ExploreMoreStrip />
       </WorkspaceShell>
     );
   }

@@ -65,5 +65,6 @@
 - Support ticket rules: `src/lib/support/AGENTS.md`.
 - Digital Lot Traffic and D.A.V.E. Guest Mode rules: `src/lib/traffic/AGENTS.md`.
 - My Garage (verified shopper's private saved vehicles) rules: `src/lib/garage/AGENTS.md`.
+- Explore More is the shared bilingual `ExploreMoreStrip`; its fixed partner URLs never carry shopper, garage, dealership or session data, cards open only on explicit tile taps, and garage saves never auto-open the panel.
 
 - Dealership badge design choices and scoping live in src/lib/cards/lanyard-template.ts; the shared print renderer consumes presentation-only fields, preserving existing card identity, permissions and Avery geometry.
