@@ -5,6 +5,7 @@ import { BrandLogo } from '@/components/BrandLogo';
 import { PublicVehicleChat } from '@/components/dave/PublicVehicleChat';
 import { TakeDaveBar } from '@/components/consumer/TakeDaveBar';
 import { VehicleGallery } from '@/components/dave/VehicleGallery';
+import { GarageButton, SaveToGarageButton } from '@/components/garage/Garage';
 
 const money = (n: number) => n.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
 
@@ -32,6 +33,7 @@ export function VehicleQrShowcase({ dealer, vehicle, photos, lines, disclosure, 
               ? <p className="mt-2 font-display text-3xl font-extrabold text-primary">{money(vehicle.price)}<span className="ml-2 align-middle text-xs font-medium text-muted-foreground">listed price</span></p>
               : <p className="mt-2 text-base font-semibold text-muted-foreground">Price available from the dealership</p>}
             {!available && <p role="status" className="mt-2 text-sm font-semibold text-destructive">This vehicle is no longer available. Ask the dealership about alternatives.</p>}
+            <div className="mt-3 flex flex-wrap gap-2"><SaveToGarageButton token={token} title={vehicle.title} /><GarageButton /></div>
           </div>
           <dl className="grid grid-cols-3 gap-2">
             {facts.map(([Icon, k, v]) => <div key={k} className="rounded-lg border border-border bg-muted/60 p-3"><dt className="flex items-center gap-1 text-[11px] font-semibold uppercase text-muted-foreground"><Icon className="size-3.5" aria-hidden />{k}</dt><dd className="mt-1 break-words text-sm font-semibold">{v ?? '—'}</dd></div>)}

@@ -946,6 +946,13 @@
       "when": 1797445534731,
       "tag": "0134_lot_traffic_guest_mode",
       "breakpoints": true
+    },
+    {
+      "idx": 135,
+      "version": "7",
+      "when": 1797447051139,
+      "tag": "0135_shopper_garage",
+      "breakpoints": true
     }
   ]
 }

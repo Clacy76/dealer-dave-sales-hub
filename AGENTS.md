@@ -64,5 +64,6 @@
 - Tenant package rules: `src/lib/packages/AGENTS.md`.
 - Support ticket rules: `src/lib/support/AGENTS.md`.
 - Digital Lot Traffic and D.A.V.E. Guest Mode rules: `src/lib/traffic/AGENTS.md`.
+- My Garage (verified shopper's private saved vehicles) rules: `src/lib/garage/AGENTS.md`.
 
 - Dealership badge design choices and scoping live in src/lib/cards/lanyard-template.ts; the shared print renderer consumes presentation-only fields, preserving existing card identity, permissions and Avery geometry.

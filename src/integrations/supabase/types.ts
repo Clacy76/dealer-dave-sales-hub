@@ -5465,6 +5465,61 @@ export type Database = {
           },
         ]
       }
+      shopper_garage_vehicles: {
+        Row: {
+          dealership_id: string
+          id: string
+          notes: string
+          notes_updated_at: string | null
+          saved_at: string
+          stock_number: string | null
+          title: string
+          user_id: string
+          vehicle_id: string | null
+          vehicle_token: string
+        }
+        ComputedFields: never
+        Insert: {
+          dealership_id: string
+          id?: string
+          notes?: string
+          notes_updated_at?: string | null
+          saved_at?: string
+          stock_number?: string | null
+          title: string
+          user_id: string
+          vehicle_id?: string | null
+          vehicle_token: string
+        }
+        Update: {
+          dealership_id?: string
+          id?: string
+          notes?: string
+          notes_updated_at?: string | null
+          saved_at?: string
+          stock_number?: string | null
+          title?: string
+          user_id?: string
+          vehicle_id?: string | null
+          vehicle_token?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shopper_garage_vehicles_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shopper_garage_vehicles_vehicle_id_fkey"
+            columns: ["vehicle_id"]
+            isOneToOne: false
+            referencedRelation: "vehicles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       signage_destinations: {
         Row: {
           approved: boolean
@@ -7285,6 +7340,11 @@ export type Database = {
         Returns: string
       }
       game_plan_visible: { Args: { _p: string }; Returns: boolean }
+      garage_list: { Args: { _token: string }; Returns: Json }
+      garage_note: { Args: { _id: string; _note: string }; Returns: boolean }
+      garage_remove: { Args: { _id: string }; Returns: boolean }
+      garage_save: { Args: { _token: string }; Returns: Json }
+      garage_shopper: { Args: Record<PropertyKey, never>; Returns: string }
       handoff_queue: {
         Args: { _dealership_id: string }
         Returns: {

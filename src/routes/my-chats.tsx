@@ -65,6 +65,6 @@ function MyChats() {
       {open===c.id&&<div className="mt-3 flex flex-wrap gap-2"><Button variant="outline" onClick={()=>void downloadShopperTranscript(shopperTranscript(c.transcript,c.vehicle_title,'en')).catch(()=>setDelivery('Download failed. Please try again.'))}><Download/>Download transcript</Button><Button variant="outline" disabled={mailBusy} onClick={()=>void sendChatLink(c.id)}><Mail/>Email my chat link</Button></div>}
     </li>)}</ul>}
     {delivery&&<p role="status" className="mt-4 text-sm">{delivery}</p>}
-    <p className="mt-8 text-xs text-muted-foreground">Your conversations are visible to you and to the dealership you contacted. <Link to="/take-dave" className="underline">Take D.A.V.E. With You</Link></p>
+    <p className="mt-8 text-xs text-muted-foreground">Your conversations are visible to you and to the dealership you contacted. <Link to="/take-dave" className="underline">Take D.A.V.E. With You</Link> · <Link to="/my-garage" className="underline">My Garage</Link></p>
   </main>;
 }

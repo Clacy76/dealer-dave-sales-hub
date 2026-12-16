@@ -7,6 +7,7 @@ import { CustomerVehicleScreen } from '@/components/dave/CustomerVehicleScreen';
 import { QrShopperEntry } from '@/components/consumer/QrShopperEntry';
 import { exactVehicleTitle } from '@/lib/consumer/qr-welcome';
 import { GuestVisit } from '@/components/traffic/GuestVisit';
+import { GarageProvider } from '@/components/garage/Garage';
 import { lotGuestPolicy } from '@/lib/traffic/traffic.functions';
 import type { GuestPolicy } from '@/lib/traffic/traffic';
 
@@ -38,7 +39,7 @@ function QrFallback() {
     details={d ? { lines: detailLines(d), photos: d.photos, disclosure: PRICE_DISCLOSURE } : null}
     vehicles={[{ id: 'scanned', title: d ? [d.title, d.trim].filter(Boolean).join(" ") : r.title || 'Vehicle', price: d?.price ?? null, color: d?.color ?? null, mileage: d?.mileage ?? null, features: d?.options ?? [], ...(d?.photos[0] ? { photo: d.photos[0] } : {}) }]} />;
     return <GuestVisit source="vehicle_qr" token={token} dealer={r.dealer} policy={r.policy} bottomBar>
-      {r.policy.mode === 'strict' ? <QrShopperEntry entry={{kind:'vehicle',token}} dealer={r.dealer} vehicle={d ? exactVehicleTitle(d) : r.title||'Vehicle'} {...(d?.photos[0] ? { photo: d.photos[0] } : {})}>{screen}</QrShopperEntry> : screen}
+      <GarageProvider storeToken={token} dealer={r.dealer}>{r.policy.mode === 'strict' ? <QrShopperEntry entry={{kind:'vehicle',token}} dealer={r.dealer} vehicle={d ? exactVehicleTitle(d) : r.title||'Vehicle'} {...(d?.photos[0] ? { photo: d.photos[0] } : {})}>{screen}</QrShopperEntry> : screen}</GarageProvider>
     </GuestVisit>; }
   return (
     <main className="flex min-h-screen items-center justify-center p-6">

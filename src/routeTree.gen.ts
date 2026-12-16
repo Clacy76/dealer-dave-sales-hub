@@ -14,6 +14,7 @@ import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as GetAppRouteImport } from './routes/get-app'
 import { Route as MyChatsRouteImport } from './routes/my-chats'
+import { Route as MyGarageRouteImport } from './routes/my-garage'
 import { Route as PoliciesRouteImport } from './routes/policies'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
@@ -148,6 +149,11 @@ const GetAppRoute = GetAppRouteImport.update({
 const MyChatsRoute = MyChatsRouteImport.update({
   id: '/my-chats',
   path: '/my-chats',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MyGarageRoute = MyGarageRouteImport.update({
+  id: '/my-garage',
+  path: '/my-garage',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PoliciesRoute = PoliciesRouteImport.update({
@@ -788,6 +794,7 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/get-app': typeof GetAppRoute
   '/my-chats': typeof MyChatsRoute
+  '/my-garage': typeof MyGarageRoute
   '/policies': typeof PoliciesRoute
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -905,6 +912,7 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/get-app': typeof GetAppRoute
   '/my-chats': typeof MyChatsRoute
+  '/my-garage': typeof MyGarageRoute
   '/policies': typeof PoliciesRoute
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -1022,6 +1030,7 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/get-app': typeof GetAppRoute
   '/my-chats': typeof MyChatsRoute
+  '/my-garage': typeof MyGarageRoute
   '/policies': typeof PoliciesRoute
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -1141,6 +1150,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/get-app'
     | '/my-chats'
+    | '/my-garage'
     | '/policies'
     | '/privacy'
     | '/reset-password'
@@ -1258,6 +1268,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/get-app'
     | '/my-chats'
+    | '/my-garage'
     | '/policies'
     | '/privacy'
     | '/reset-password'
@@ -1374,6 +1385,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/get-app'
     | '/my-chats'
+    | '/my-garage'
     | '/policies'
     | '/privacy'
     | '/reset-password'
@@ -1493,6 +1505,7 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   GetAppRoute: typeof GetAppRoute
   MyChatsRoute: typeof MyChatsRoute
+  MyGarageRoute: typeof MyGarageRoute
   PoliciesRoute: typeof PoliciesRoute
   PrivacyRoute: typeof PrivacyRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
@@ -1566,6 +1579,13 @@ declare module '@tanstack/react-router' {
       path: '/my-chats'
       fullPath: '/my-chats'
       preLoaderRoute: typeof MyChatsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/my-garage': {
+      id: '/my-garage'
+      path: '/my-garage'
+      fullPath: '/my-garage'
+      preLoaderRoute: typeof MyGarageRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/policies': {
@@ -2590,6 +2610,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   GetAppRoute: GetAppRoute,
   MyChatsRoute: MyChatsRoute,
+  MyGarageRoute: MyGarageRoute,
   PoliciesRoute: PoliciesRoute,
   PrivacyRoute: PrivacyRoute,
   ResetPasswordRoute: ResetPasswordRoute,

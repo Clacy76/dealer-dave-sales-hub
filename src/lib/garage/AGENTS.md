@@ -1,0 +1,6 @@
+# My Garage (shopper's private saved vehicles)
+- Saved cars and notes live in `shopper_garage_vehicles`, keyed to the verified account, so they follow the shopper across devices; the table grants SELECT only with one own-rows policy and no staff, manager or administrator policy, because notes are the shopper's private journal and must never appear in the CRM.
+- Every write goes through `garage_save/note/remove`, which require a confirmed, non-anonymous account (`garage_shopper`) and take the store from the vehicle's own public token; saving is idempotent per shopper and vehicle. Garage activity creates no lead, conversation, alert or lot-traffic record.
+- `garage_list` given a store's link token returns only that store's cars; `/my-garage` lists all. Current price and photo come from the same public-safe rules as the vehicle QR page (`garage.server.ts`); price shows only while the car is available.
+- A car chosen before verifying is held in tab session storage only as a public vehicle token and saved once after the existing email-code sign-in; that label never authorizes anything.
+- Database rules are verified by `tests/sql/garage_local_test.sh` with `authorization.fixture.sql` on a throwaway PostgreSQL; update the fixture with any function or policy change.
