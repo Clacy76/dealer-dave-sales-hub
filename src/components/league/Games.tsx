@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import type { LeagueBoard, LeagueMatchup, LeagueScore } from "@/lib/league/queries";
 import { COMPARE_ORDER, LOOKS, POINTS, STAT_NAMES, badges, byeOutcome, closestFirst, firstName, forecast, gameStanding, standingText, weekLabel, type HelmetPicks, type LeagueSearch, type Sport } from "@/lib/league/rules";
-import { FootballField } from "./Football";
+import { BattingDuel, FootballField } from "./Football";
 
 export const ZERO: Omit<LeagueScore, "user_id"> = { ab: 0, onb: 0, hr: 0, fouls: 0, outs: 0, lob: 0, calls: 0, csi: 0, dave: 0, scans: 0, today_pts: 0, pts: 0, max_day_hr: 0, sat_appts: 0, weekend_appts: 0 };
 export type LeagueTo = "/d/$dealershipId/league" | "/c/$dealershipId/league";
@@ -75,7 +75,7 @@ export function GameDetail({ b, sport, dealershipId, m, n, picks }: Ctx & { m: L
         <p className="league-detail-status" role="status">{status}</p>
         {sport === "football"
           ? <div className="league-fields solo"><FootballField {...(picks ? { picks } : {})} label={title} home={{ id: m.home_user, name: home, pts: p.home }} away={m.away_user && away && p.away !== null ? { id: m.away_user, name: away, pts: p.away } : null} byeNote={m.bye_target === null ? "First week baseline" : `Beat ${m.bye_target}`} /></div>
-          : <div className="league-duel big"><span><b>{home}</b><strong>{p.home}</strong></span><i>vs</i>{away && p.away !== null ? <span><strong>{p.away}</strong><b>{away}</b></span> : <span><strong>{m.bye_target ?? "—"}</strong><b>Own average</b></span>}</div>}
+          : <div className="league-fields solo"><BattingDuel {...(picks ? { picks } : {})} label={title} home={{ id: m.home_user, name: home, pts: p.home }} away={m.away_user && away && p.away !== null ? { id: m.away_user, name: away, pts: p.away } : null} byeNote={m.bye_target === null ? "First week baseline" : `Beat own average ${m.bye_target}`} /></div>}
       </section>
 
       {!away && <section className="league-challenge" aria-label="Saturday Challenge">

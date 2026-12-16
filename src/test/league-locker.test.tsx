@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import type { LeagueBoard, LeagueScore } from "@/lib/league/queries";
 
 const api = vi.hoisted(() => ({ board: null as unknown }));
-const locker = vi.hoisted(() => ({ picks: {} as Record<string, { shell: string; grill: string }>, save: vi.fn(async (_user: string, _pick: { shell: string; grill: string }) => {}), schedule: [] as unknown[] }));
+const locker = vi.hoisted(() => ({ picks: {} as Record<string, { shell: string; grill: string; logo?: string; logoPath?: string }>, save: vi.fn(async (_user: string, _pick: { shell: string; grill: string }, _logo?: unknown) => {}), schedule: [] as unknown[] }));
 vi.mock("@tanstack/react-router", () => ({
   Link: ({ to, params, search, children, ...rest }: { to: string; params: Record<string, string>; search?: Record<string, string>; children: ReactNode }) => {
     const query = new URLSearchParams(search ?? {}).toString();
@@ -23,8 +23,8 @@ vi.mock("@/lib/league/locker", () => ({
 }));
 import { Ballpark } from "@/components/league/Ballpark";
 import { HelmetPicker } from "@/components/league/HelmetPicker";
-import { FootballField } from "@/components/league/Football";
-import { GRILLS, SHELLS, jerseys } from "@/lib/league/rules";
+import { BattingDuel, FootballField } from "@/components/league/Football";
+import { GRILLS, SHELLS, jerseys, logoProblem, previewPicks } from "@/lib/league/rules";
 
 const s = (user_id: string, over: Partial<LeagueScore> = {}): LeagueScore => ({ user_id, ab: 0, onb: 0, hr: 0, fouls: 0, outs: 0, lob: 0, calls: 0, csi: 0, dave: 0, scans: 0, today_pts: 0, pts: 0, max_day_hr: 0, sat_appts: 0, weekend_appts: 0, ...over });
 const g = (id: string, home_user: string, away_user: string | null) => ({ id, home_user, away_user, home_points: null, away_points: null, bye_target: null, bye_beaten: null });
@@ -62,15 +62,59 @@ describe("helmet and grill choice", () => {
     expect(left).toHaveAttribute("data-shell", "black"); expect(left).toHaveAttribute("data-grill", "red");
     expect(left!.style.transform).toBe(""); expect(right!.style.transform).toBe("scaleX(-1)");
   });
-  it("saves only the signed-in person's own choice, changing helmet and grill independently", () => {
+  it("keeps choices as a draft until Save is pressed, then saves only the signed-in person's own helmet and confirms it", async () => {
     locker.picks = { ana: { shell: "blue", grill: "steel" } };
-    render(<HelmetPicker dealershipId="store-1" userId="ana" picks={locker.picks} />);
+    const { container } = render(<HelmetPicker dealershipId="store-1" userId="ana" picks={locker.picks} />);
     expect(screen.getAllByRole("radio")).toHaveLength(SHELLS.length + GRILLS.length);
-    expect(within(screen.getByRole("group", { name: "Helmet color" })).getByRole("radio", { name: "Blue" })).toBeChecked();
+    const saveBtn = screen.getByRole("button", { name: "Save helmet" });
+    expect(saveBtn).toBeDisabled();
     fireEvent.click(within(screen.getByRole("group", { name: "Helmet color" })).getByRole("radio", { name: "Orange" }));
-    expect(locker.save).toHaveBeenLastCalledWith("ana", { shell: "orange", grill: "steel" });
     fireEvent.click(within(screen.getByRole("group", { name: "Grill color" })).getByRole("radio", { name: "Gold" }));
-    expect(locker.save).toHaveBeenLastCalledWith("ana", { shell: "blue", grill: "gold" });
+    expect(locker.save).not.toHaveBeenCalled();
+    expect(container.querySelector(".fb-helmet")).toHaveAttribute("data-shell", "orange");
+    expect(screen.getByRole("status")).toHaveTextContent("Not saved yet.");
+    fireEvent.click(saveBtn);
+    expect(await screen.findByText("Saved. Your helmet is on your game.")).toBeInTheDocument();
+    expect(locker.save).toHaveBeenCalledTimes(1);
+    expect(locker.save).toHaveBeenLastCalledWith("ana", { shell: "orange", grill: "gold" }, undefined);
+  });
+  it("takes a saved logo off only on Save, and refuses pictures that are the wrong kind or too large", async () => {
+    locker.picks = { ana: { shell: "blue", grill: "steel", logo: "https://files.example/ana.png", logoPath: "store-1/ana/logo-1.png" } };
+    const { container } = render(<HelmetPicker dealershipId="store-1" userId="ana" picks={locker.picks} />);
+    expect(container.querySelector(".fb-logo")).toHaveAttribute("src", "https://files.example/ana.png");
+    fireEvent.click(screen.getByRole("button", { name: "Remove logo" }));
+    expect(container.querySelector(".fb-logo")).toBeNull(); expect(locker.save).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Save helmet" }));
+    await screen.findByText("Saved. Your helmet is on your game.");
+    expect(locker.save).toHaveBeenLastCalledWith("ana", { shell: "blue", grill: "steel" }, "remove");
+    expect(logoProblem({ type: "image/png", size: 5000 })).toBeNull();
+    expect(logoProblem({ type: "image/svg+xml", size: 5000 })).toMatch(/PNG, JPG or WebP/);
+    expect(logoProblem({ type: "image/jpeg", size: 9 * 1024 * 1024 })).toMatch(/too large/);
+  });
+  it("puts a rep's logo on their helmet and never mirrors it backwards on the right-hand helmet", () => {
+    locker.picks = { ben: { shell: "teal", grill: "white", logo: "https://files.example/ben.png" } };
+    const { container } = render(<FootballField picks={locker.picks} home={{ id: "ana", name: "Ana Lopez", pts: 1 }} away={{ id: "ben", name: "Ben Carter", pts: 2 }} />);
+    const logos = [...container.querySelectorAll<HTMLElement>(".fb-logo")];
+    expect(logos).toHaveLength(1);
+    expect(logos[0]!.closest(".fb-helmet")).toHaveAttribute("data-shell", "teal");
+    expect(logos[0]!.style.transform).toContain("scaleX(-1)");
+  });
+  it("uses baseball batting helmets on the Baseball side, facing each other in the rep's chosen colors", () => {
+    locker.picks = { ana: { shell: "purple", grill: "red" } };
+    const { container } = render(<BattingDuel picks={locker.picks} home={{ id: "ana", name: "Ana Lopez", pts: 12 }} away={{ id: "ben", name: "Ben Carter", pts: 7 }} />);
+    const [left, right] = [...container.querySelectorAll<HTMLElement>(".fb-helmet")];
+    expect(left).toHaveAttribute("data-kind", "baseball"); expect(right).toHaveAttribute("data-kind", "baseball");
+    expect(left).toHaveAttribute("data-shell", "purple");
+    expect(left!.style.transform).toBe(""); expect(right!.style.transform).toBe("scaleX(-1)");
+    expect(screen.getByRole("img", { name: "Ana Lopez 12, Ben Carter 7" })).toBeInTheDocument();
+  });
+  it("shows a manager with no game their own saved helmet on the rep they preview, without changing anyone's saved helmet", () => {
+    const picks = { boss: { shell: "orange", grill: "black" }, ana: { shell: "blue", grill: "steel" } };
+    expect(previewPicks(picks, "boss", "ana", ["ana", "ben"])["ana"]).toEqual(picks.boss);
+    expect(picks.ana).toEqual({ shell: "blue", grill: "steel" });
+    expect(previewPicks(picks, "boss", "ana", ["ana", "boss"])).toBe(picks);
+    expect(previewPicks(picks, "ana", "ana", ["ana", "ben"])).toBe(picks);
+    expect(previewPicks({ ana: picks.ana }, "boss", "ana", ["ana"])).toEqual({ ana: picks.ana });
   });
 });
 

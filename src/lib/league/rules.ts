@@ -131,9 +131,10 @@ export const GRILLS: readonly Grill[] = [
   { key: "steel", name: "Steel", color: "#b9bec6" }, { key: "black", name: "Black", color: "#30333a" }, { key: "white", name: "White", color: "#ffffff" },
   { key: "gold", name: "Gold", color: "#f2b632" }, { key: "red", name: "Red", color: "#e0222f" }, { key: "blue", name: "Blue", color: "#2f6bff" },
 ];
-export type HelmetPick = { shell: string; grill: string };
+/** `logo` is a short-lived display link to the person's own uploaded logo; `logoPath` is where it is kept. */
+export type HelmetPick = { shell: string; grill: string; logo?: string; logoPath?: string };
 export type HelmetPicks = Record<string, HelmetPick | undefined>;
-export type Team = { shell: Shell; grill: Grill; picked: boolean };
+export type Team = { shell: Shell; grill: Grill; picked: boolean; logo?: string };
 const hash = (id: string) => [...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
 const AUTO = 4; // only the four painted shells are handed out automatically
 /**
@@ -143,7 +144,7 @@ const AUTO = 4; // only the four painted shells are handed out automatically
 export function jerseys(home: string, away: string | null, picks: HelmetPicks = {}): [Team, Team] {
   const chosen = (id: string | null): Team | null => {
     const p = id ? picks[id] : undefined; const shell = p && SHELLS.find((x) => x.key === p.shell);
-    return shell ? { shell, grill: GRILLS.find((x) => x.key === p.grill) ?? GRILLS[0]!, picked: true } : null;
+    return shell ? { shell, grill: GRILLS.find((x) => x.key === p.grill) ?? GRILLS[0]!, picked: true, ...(p.logo ? { logo: p.logo } : {}) } : null;
   };
   const auto = (i: number): Team => ({ shell: SHELLS[i % AUTO]!, grill: GRILLS[0]!, picked: false });
   const a = chosen(home), b = chosen(away);
@@ -156,6 +157,23 @@ export function jerseys(home: string, away: string | null, picks: HelmetPicks = 
 
 /** What the game page reads from its address: a week, one game, and how the manager's list is ordered. */
 export type LeagueSearch = { week?: string; game?: string; sort?: "close" };
+/**
+ * A manager looking at the salesperson's page who has no game of their own sees their saved helmet on the rep
+ * they are looking at, so they can check their own choice. Display only: the rep's saved helmet is untouched.
+ */
+export function previewPicks(picks: HelmetPicks, me: string, focus: string | null, lineup: readonly string[]): HelmetPicks {
+  const mine = picks[me];
+  return focus && focus !== me && mine && !lineup.includes(me) ? { ...picks, [focus]: mine } : picks;
+}
+/** Uploaded logos are redrawn to a small square-bounded PNG before they are stored. */
+export const LOGO_MAX_PX = 256;
+export const LOGO_MAX_SOURCE_BYTES = 8 * 1024 * 1024;
+export const LOGO_TYPES = ["image/png", "image/jpeg", "image/webp"] as const;
+export function logoProblem(file: { type: string; size: number }): string | null {
+  if (!(LOGO_TYPES as readonly string[]).includes(file.type)) return "Use a PNG, JPG or WebP picture for the logo.";
+  if (file.size > LOGO_MAX_SOURCE_BYTES) return "That picture is too large. Use one under 8 MB.";
+  return null;
+}
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** Shape only. Whether the week and game are real and visible is decided by `league_board` for the signed-in person. */
 export function leagueSearch(s: Record<string, unknown>): LeagueSearch {

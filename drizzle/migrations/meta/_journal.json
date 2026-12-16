@@ -981,6 +981,13 @@
       "when": 1797454892695,
       "tag": "0139_league_helmets_and_schedule",
       "breakpoints": true
+    },
+    {
+      "idx": 140,
+      "version": "7",
+      "when": 1797455964479,
+      "tag": "0140_league_helmet_logos",
+      "breakpoints": true
     }
   ]
 }

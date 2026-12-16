@@ -3865,6 +3865,7 @@ export type Database = {
         Row: {
           dealership_id: string
           grill: string
+          logo_path: string | null
           shell: string
           updated_at: string
           user_id: string
@@ -3873,6 +3874,7 @@ export type Database = {
         Insert: {
           dealership_id: string
           grill: string
+          logo_path?: string | null
           shell: string
           updated_at?: string
           user_id: string
@@ -3880,6 +3882,7 @@ export type Database = {
         Update: {
           dealership_id?: string
           grill?: string
+          logo_path?: string | null
           shell?: string
           updated_at?: string
           user_id?: string
@@ -7805,6 +7808,10 @@ export type Database = {
       league_schedule: { Args: { _d: string; _week?: string }; Returns: Json }
       league_set_helmet: {
         Args: { _d: string; _grill: string; _shell: string }
+        Returns: undefined
+      }
+      league_set_helmet_logo: {
+        Args: { _d: string; _path: string }
         Returns: undefined
       }
       league_void_entry: {

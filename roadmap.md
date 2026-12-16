@@ -235,3 +235,10 @@
 ## Sales League — Dec 16 follow-ups (done in preview)
 - [x] Each salesperson picks their own helmet colour and grill (face mask) colour; picker lives on the salesperson's game page.
 - [x] Salesperson's game page: own game only, standings, scoring legend, weekend forecast; no Manager's Desk and no opening other people's games, even for a manager using Salesperson view. This week's matchups listed with the standings.
+
+## Sales League helmets (Dec 16 follow-ups)
+- [x] Helmet picker: explicit Save button with confirmation; saved helmet shows in the game
+- [x] Helmet logo: upload own logo, shown on the helmet
+- [x] Baseball side shows a baseball batting helmet instead of the football helmet
+- [x] Baseball side: two batting helmets facing each other featured at the top, like the football field
+- [x] Fix logo placement on the helmet (Curtis: placement is bad)

@@ -5,11 +5,11 @@ import { ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
 import park from "@/assets/league/ballpark.jpg.asset.json";
 import { finalizeLeagueWeek, leagueBoardQuery, recordLeagueEntry, voidLeagueEntry, type LeagueBoard, type LeagueScore } from "@/lib/league/queries";
-import { LOOKS, POINTS, addDays, firstName, fmtPct, forecast, sortStandings, weekLabel, winPct, type HelmetPicks, type LeagueSearch, type Sport } from "@/lib/league/rules";
+import { LOOKS, POINTS, addDays, firstName, fmtPct, forecast, previewPicks, sortStandings, weekLabel, winPct, type HelmetPicks, type LeagueSearch, type Sport } from "@/lib/league/rules";
 import { useLeagueSport } from "@/lib/league/sport";
 import { leagueScheduleQuery, useHelmetPicks } from "@/lib/league/locker";
 import { HelmetPicker } from "./HelmetPicker";
-import { FootballField, SportSwitch } from "./Football";
+import { BattingDuel, FootballField, SportSwitch } from "./Football";
 import { GameDetail, GameList, MatchupRows, ZERO, type LeagueTo } from "./Games";
 
 const PENNANTS = ["#c8102e", "#f2a900", "#1f6feb", "#1a936f", "#7b2cbf", "#e36414", "#0aa1a1"];
@@ -38,13 +38,15 @@ export function Ballpark({ dealershipId, back, scope = "d", search: fromAddress,
   const q = useQuery(leagueBoardQuery(dealershipId, week));
   const qc = useQueryClient();
   const all = q.data;
-  const picks = useHelmetPicks(dealershipId);
+  const savedPicks = useHelmetPicks(dealershipId);
   // A manager on the salesperson's page sees exactly what one rep sees; they may choose which rep to look at.
   const [asRep, setAsRep] = useState<string | null>(null);
   const lineup = all ? [...new Set(all.matchups.flatMap((m) => (m.away_user ? [m.home_user, m.away_user] : [m.home_user])))] : [];
   const preview = Boolean(repView && all?.is_manager);
   const focus = all && preview ? (asRep && lineup.includes(asRep) ? asRep : lineup.includes(all.me) ? all.me : lineup[0] ?? all.me) : null;
   const b = all && focus ? repBoard(all, focus) : all;
+  const picks = all && preview ? previewPicks(savedPicks, all.me, focus, lineup) : savedPicks;
+  const borrowed = picks !== savedPicks;
   const refresh = () => qc.invalidateQueries({ queryKey: ["league-board", dealershipId] });
 
   // Celebrate a new delivery when a refreshed score shows more home runs than the last one for the same week.
@@ -82,6 +84,7 @@ export function Ballpark({ dealershipId, back, scope = "d", search: fromAddress,
       {all && preview && lineup.length > 0 && <div className="league-preview">
         <label>Salesperson view · showing<select value={focus ?? ""} onChange={(e) => setAsRep(e.target.value)}>{lineup.map((id) => <option key={id} value={id}>{all.names[id] ?? "Team member"}</option>)}</select></label>
         <small>Only managers get this picker. A salesperson sees only their own game. Scores are managed from the Manager view.</small>
+        {borrowed && focus && <small role="note">You have no game this week, so your saved helmet is shown on {all.names[focus] ?? "this rep"}'s side as a preview. Their own helmet is not changed.</small>}
       </div>}
       {homer && <div className="league-homer" role="status"><span aria-hidden className="league-burst" /><strong>{LOOKS[sport].delivery}</strong> {homer} delivered one.</div>}
       {q.error && (search.game || search.week) ? <Unavailable dealershipId={dealershipId} to={to} what={search.game ? "game" : "week"} />
@@ -89,7 +92,7 @@ export function Ballpark({ dealershipId, back, scope = "d", search: fromAddress,
         : !b ? <p role="status" className="league-empty">Loading the lineup…</p>
         : search.game ? (() => { const n = b.matchups.findIndex((m) => m.id === search.game); const m = b.matchups[n];
             return m ? <GameDetail b={b} sport={sport} dealershipId={dealershipId} to={to} search={search} m={m} n={n + 1} picks={picks} /> : <Unavailable dealershipId={dealershipId} to={to} what="game" />; })()
-        : <Game b={b} sport={sport} dealershipId={dealershipId} onChanged={refresh} to={to} search={search} onSearch={go} picks={picks} self={repView && all ? all.me : null} />}
+        : <Game b={b} sport={sport} dealershipId={dealershipId} onChanged={refresh} to={to} search={search} onSearch={go} picks={picks} ownPicks={savedPicks} self={repView && all ? all.me : null} />}
     </div>
   );
 }
@@ -105,8 +108,9 @@ function Unavailable({ dealershipId, to, what }: { dealershipId: string; to: Lea
   );
 }
 
-function Game({ b, sport, dealershipId, onChanged, to, search, onSearch, picks, self }: { picks: HelmetPicks; /** Set on the salesperson's page: the signed-in person, who may pick their own helmet. */ self: string | null; b: LeagueBoard; sport: Sport; dealershipId: string; onChanged: () => Promise<void>; to: LeagueTo; search: LeagueSearch; onSearch: (next: LeagueSearch) => void }) {
+function Game({ b, sport, dealershipId, onChanged, to, search, onSearch, picks, ownPicks, self }: { picks: HelmetPicks; /** Helmets exactly as saved, for the person's own picker. */ ownPicks: HelmetPicks; /** Set on the salesperson's page: the signed-in person, who may pick their own helmet. */ self: string | null; b: LeagueBoard; sport: Sport; dealershipId: string; onChanged: () => Promise<void>; to: LeagueTo; search: LeagueSearch; onSearch: (next: LeagueSearch) => void }) {
   const look = LOOKS[sport];
+  const Field = sport === "football" ? FootballField : BattingDuel;
   const name = (id: string) => b.names[id] ?? "Team member";
   const score = (id: string): LeagueScore => b.scores.find((s) => s.user_id === id) ?? { user_id: id, ...ZERO };
   const final = b.status === "final";
@@ -130,10 +134,11 @@ function Game({ b, sport, dealershipId, onChanged, to, search, onSearch, picks, 
 
   return (
     <>
-      {sport === "baseball" ? <ul className="league-pennants" aria-label="This week's lineup">
+      {sport === "baseball" && <ul className="league-pennants" aria-label="This week's lineup">
         {roster.map((id, i) => <li key={id} style={{ ["--pennant" as string]: PENNANTS[i % PENNANTS.length] }}><span>{firstName(name(id))}</span></li>)}
-      </ul> : !b.is_manager && b.matchups.length > 0 && <div className={`league-fields${b.matchups.length === 1 ? " solo" : ""}`} aria-label="This week's games">
-        {b.matchups.map((m, i) => <FootballField key={m.id} picks={picks} label={m.away_user ? `Game ${i + 1}` : "Saturday Challenge"} home={{ id: m.home_user, name: name(m.home_user), pts: score(m.home_user).pts }}
+      </ul>}
+      {!b.is_manager && b.matchups.length > 0 && <div className={`league-fields${b.matchups.length === 1 ? " solo" : ""}`} aria-label="This week's games">
+        {b.matchups.map((m, i) => <Field key={m.id} picks={picks} label={m.away_user ? `Game ${i + 1}` : "Saturday Challenge"} home={{ id: m.home_user, name: name(m.home_user), pts: score(m.home_user).pts }}
           away={m.away_user ? { id: m.away_user, name: name(m.away_user), pts: score(m.away_user).pts } : null}
           byeNote={m.bye_target === null ? "First week baseline" : `Beat ${m.bye_target}`} />)}
       </div>}
@@ -177,7 +182,7 @@ function Game({ b, sport, dealershipId, onChanged, to, search, onSearch, picks, 
         </section>
       </div>
 
-      {self && <HelmetPicker dealershipId={dealershipId} userId={self} picks={picks} />}
+      {self && <HelmetPicker dealershipId={dealershipId} userId={self} picks={ownPicks} sport={sport} />}
       {self && <WeekMatchups dealershipId={dealershipId} week={b.week_start === b.current_week ? null : b.week_start} me={b.me} />}
       <Standings rows={standings} name={name} />
       {b.is_manager && <ManagerDesk b={b} dealershipId={dealershipId} roster={roster} name={name} onChanged={onChanged} />}
