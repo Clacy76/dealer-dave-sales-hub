@@ -23,6 +23,8 @@ export function useWorkspace(dealershipId: string) {
     roles,
     dealership: dealership.data,
     loading: memberships.isLoading || dealership.isLoading || (needsPlatformCheck && platform.isPending),
+    /** Live roles are known: memberships loaded successfully and, where needed, the platform check answered. */
+    ready: memberships.isSuccess && !dealership.isLoading && (!needsPlatformCheck || platform.isSuccess),
     platformAdmin: needsPlatformCheck && platform.data?.allowed === true,
     platformReason: needsPlatformCheck ? platform.data?.reason ?? null : null,
   };

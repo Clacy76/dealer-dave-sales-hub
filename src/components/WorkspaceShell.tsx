@@ -14,7 +14,8 @@ import canvasShowroom from "@/assets/dashboard-showroom-watermark.jpg";
 import { useAuth } from "@/lib/auth";
 import { workspaceKey } from "@/lib/dashboard-navigation";
 import { isSalesNext } from "@/lib/sales/login";
-import { hasSalesNavigationAccess, withSalesCrmNav } from "@/lib/sales/navigation";
+import { ViewpointSwitcher, type WorkspaceView } from "@/components/workspace/ViewpointSwitcher";
+import { VIEWPOINT_LABEL, isManagementView } from "@/lib/workspace-viewpoint";
 import { ACADEMY_LAUNCH_URL } from "@/lib/academy/launch";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
@@ -28,22 +29,18 @@ import { DashboardClock } from '@/components/tower/DashboardClock';
 
 export type NavItem = { to: string; label: string; badge?: string | undefined };
 
-export function WorkspaceShell({ title, subtitle, nav, children, salesperson }: { title: string; subtitle: string; nav: NavItem[]; children: ReactNode; salesperson?: { dealershipId: string; canManage: boolean } }) {
+export function WorkspaceShell({ title, subtitle, nav, children, salesperson, view }: { title: string; subtitle: string; nav: NavItem[]; children: ReactNode; salesperson?: { dealershipId: string; canManage: boolean }; /** Dealership workspaces only: the active viewpoint and the ones this person may switch to. */ view?: WorkspaceView }) {
   const [open, setOpen] = useState(false);
   const manualsDealer = /^\/[dc]\/([0-9a-f-]{36})/.exec(nav[0]?.to ?? "")?.[1];
   const manualsSearch = manualsDealer ? { d: manualsDealer } : {};
   const { pathname, searchStr } = useLocation();
   const { user } = useAuth();
-  const salesRole = useQuery({ queryKey: ["sales-navigation-role", user?.id], enabled: !!user, staleTime: 60_000, queryFn: async () => {
-    if (!user) return null;
-    const result = await supabase.rpc("diq_sales_role", { _uid: user.id });
-    if (result.error) throw result.error;
-    return result.data;
-  } });
   const platformAdmin = useQuery({ ...isPlatformAdminQuery(user?.id ?? ""), enabled: !!user });
   useSupportRealtime(user?.id);
-  const salesCrmAllowed = hasSalesNavigationAccess(salesRole.data) || platformAdmin.data === true;
-  const visibleNav = salesperson ? nav : withSalesCrmNav(nav, salesRole.data, platformAdmin.data === true);
+  // DealerIQ's internal Sales CRM is never listed in a dealership workspace, whatever the person's other access.
+  const visibleNav = nav;
+  const managementView = view?.allowed.find(isManagementView);
+  const toManagement = salesperson && view && managementView ? () => { view.onSelect(managementView, `/d/${salesperson.dealershipId}`); } : null;
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   async function signOut() {
@@ -102,7 +99,7 @@ export function WorkspaceShell({ title, subtitle, nav, children, salesperson }: 
                   active && "bg-sidebar-primary font-semibold text-sidebar-primary-foreground",
                 )}
               >
-                <span className="flex items-center gap-3">{(() => { const I = n.label === "Sales CRM" ? Users : ICONS[n.label] ?? CircleDot; return <I className={cn("size-4", !active && "opacity-70")} />; })()}{navT(n.label)}</span>
+                <span className="flex items-center gap-3">{(() => { const I = ICONS[n.label] ?? CircleDot; return <I className={cn("size-4", !active && "opacity-70")} />; })()}{navT(n.label)}</span>
                 {n.badge && <span className="text-[10px] uppercase tracking-wide opacity-60">{n.badge}</span>}
               </Link>
             </li>
@@ -139,7 +136,7 @@ export function WorkspaceShell({ title, subtitle, nav, children, salesperson }: 
         <Link to={home} aria-label="DealerIQ home" className="hidden w-[216px] shrink-0 items-center md:flex" translate="no"><BrandLogo className="h-auto w-[204px]" /></Link>
         <Link to={home} aria-label="DealerIQ home" className="flex shrink-0 items-center md:hidden" translate="no"><BrandIcon className="h-8" /></Link>
         <Link to={home} aria-label="Dashboard shortcut" className="min-w-0 flex-1 truncate py-3 text-sm font-semibold">{title}</Link>
-        {salesperson?.canManage && <Button asChild variant="outline" className="workspace-toolbar-control hidden shrink-0 px-2 sm:inline-flex"><Link to="/d/$dealershipId" params={{ dealershipId: salesperson.dealershipId }}><LayoutDashboard className="size-4" />Back to dashboard</Link></Button>}
+        {view && <ViewpointSwitcher view={view} workspace={title} className="workspace-toolbar-control hidden shrink-0 sm:inline-flex" />}
         <div role="toolbar" aria-label={t("prefs.title")} className="flex shrink-0 items-center gap-0.5">
           {!salesperson && <Button asChild variant="ghost" className="workspace-toolbar-control gap-2 px-2" aria-label="DealerIQ Academy"><a href={ACADEMY_LAUNCH_URL} target="_blank" rel="noopener noreferrer"><GraduationCap className="size-5"/><span className="hidden lg:inline">DealerIQ Academy</span></a></Button>}
           {dealershipId && !pathname.endsWith("/demo") && <AlertBell dealershipId={dealershipId} />}
@@ -152,10 +149,8 @@ export function WorkspaceShell({ title, subtitle, nav, children, salesperson }: 
             <DropdownMenuTrigger asChild><Button variant="ghost" className="workspace-toolbar-control gap-2 px-2" aria-label="Account and workspace"><UserRound className="size-5" /><span className="hidden lg:inline">Account</span></Button></DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-64">
               <DropdownMenuLabel>{title}</DropdownMenuLabel>
-              {salesperson.canManage && <DropdownMenuItem asChild><Link to="/d/$dealershipId" params={{ dealershipId: salesperson.dealershipId }}><LayoutDashboard />Back to dashboard</Link></DropdownMenuItem>}
+              {toManagement && managementView && <DropdownMenuItem onSelect={toManagement}><LayoutDashboard />Switch to {VIEWPOINT_LABEL[managementView]} view</DropdownMenuItem>}
               <DropdownMenuItem asChild><Link to="/c/$dealershipId/profile" params={{ dealershipId: salesperson.dealershipId }}><IdCard />My Card &amp; Profile</Link></DropdownMenuItem>
-              {salesperson.canManage && <DropdownMenuItem asChild><Link to="/d/$dealershipId/team" params={{ dealershipId: salesperson.dealershipId }}><UsersRound />Management workspace</Link></DropdownMenuItem>}
-              {salesCrmAllowed && <DropdownMenuItem asChild><Link to="/sales"><Users />Sales CRM</Link></DropdownMenuItem>}
               <DropdownMenuSeparator />
               <DropdownMenuItem asChild><a href={ACADEMY_LAUNCH_URL} target="_blank" rel="noopener noreferrer"><GraduationCap />DealerIQ Academy</a></DropdownMenuItem>
               <DropdownMenuItem asChild><Link to="/manuals" search={manualsSearch}><BookOpen />Tools &amp; Manuals</Link></DropdownMenuItem>
@@ -166,7 +161,7 @@ export function WorkspaceShell({ title, subtitle, nav, children, salesperson }: 
           </DropdownMenu>}
         </div>
       </header>
-      {salesperson?.canManage && <div className="border-b border-border px-3 py-2 sm:hidden"><Button asChild variant="outline" className="w-full"><Link to="/d/$dealershipId" params={{ dealershipId: salesperson.dealershipId }}><LayoutDashboard className="size-4" />Back to dashboard</Link></Button></div>}
+      {view && <div className="flex items-center justify-between gap-2 border-b border-border px-3 py-2 sm:hidden"><span className="min-w-0 truncate text-xs text-muted-foreground">{title}</span><ViewpointSwitcher view={view} workspace={title} className="shrink-0" /></div>}
       <div className="flex min-w-0">
       <aside className="workspace-desktop-sidebar sticky top-16 hidden w-60 shrink-0 md:block">{sidebar}</aside>
       {open && (

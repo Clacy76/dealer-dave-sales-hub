@@ -1,6 +1,5 @@
 import { pageMeta } from "@/lib/route-meta";
-import { isDealerOwner } from "@/lib/team/roles";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, Navigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { teamQuery } from "@/lib/queries";
 import { useSpotlightPreview } from "@/components/home/useSpotlightPreview";
@@ -11,7 +10,9 @@ import { ArrangeableDashboard } from "@/components/home/ArrangeableDashboard";
 import { useT, usePrefs } from "@/lib/i18n";
 import { SalesTower } from "@/components/tower/SalesTower";
 import { RecentActivity } from "@/components/activity/RecentActivity";
-import { useWorkspace } from "@/lib/use-workspace";
+import { useViewpoint } from "@/lib/use-viewpoint";
+import { VIEWPOINT_LABEL } from "@/lib/workspace-viewpoint";
+import type { ViewAs } from "@/lib/tower/view-as";
 import { isManager } from "@/lib/modules";
 import { supabase } from "@/integrations/supabase/client";
 import { CollapsiblePanel, PanelPrefsProvider } from "@/components/dashboard/CollapsiblePanel";
@@ -27,7 +28,8 @@ export const Route = createFileRoute("/_authenticated/d/$dealershipId/")({
 function Dashboard() {
   const { previewConv, setPreviewConv, preview } = useSpotlightPreview();
   const { dealershipId } = Route.useParams();
-  const { dealership, roles, user } = useWorkspace(dealershipId);
+  const { dealership, roles, user, viewpoint, viewpoints, selectViewpoint } = useViewpoint(dealershipId);
+  const towerView: ViewAs | undefined = viewpoint === "owner" || viewpoint === "manager" || viewpoint === "salesperson" ? viewpoint : undefined;
   const team = useQuery(teamQuery(dealershipId));
   const t = useT();
   const context = useQuery({ queryKey: ["dealer-home-context", dealershipId], refetchInterval: 60000, queryFn: async () => {
@@ -53,19 +55,20 @@ function Dashboard() {
 
   const { prefs } = usePrefs();
   const style = prefs.dashboardTheme ?? "modern";
+  // The modern dashboard is a management page; in Salesperson view the person's work starts at Leads, as before.
+  if (style !== "tower" && viewpoint === "salesperson") return <Navigate to="/c/$dealershipId/leads" params={{ dealershipId }} replace />;
   return (
     <DashboardAssistant dealershipId={dealershipId} roles={roles}>
     {style === "tower" ? (
 <div className="pb-24">
-      <SalesTower dealershipId={dealershipId} dealershipName={dealership?.name ?? "Dealership"} roles={roles} me={user.id} scope="d" />
+      <SalesTower dealershipId={dealershipId} dealershipName={dealership?.name ?? "Dealership"} roles={roles} me={user.id} scope="d" {...(towerView ? { viewAs: towerView, onViewAs: (v: ViewAs) => { selectViewpoint(v, `/d/${dealershipId}`); } } : {})} />
     </div>
     ) : (
     <div className="dashboard-home editorial-home mx-auto max-w-[1400px] space-y-6">
       <header className="pt-3">
         <div className="flex flex-wrap justify-end gap-2">
           <div role="radiogroup" aria-label="View as" className="dash-style-toggle">
-            <button type="button" role="radio" aria-checked>{isDealerOwner(roles) ? "Owner / Manager" : "Manager"}</button>
-            <Link to="/c/$dealershipId/leads" params={{ dealershipId }} role="radio" aria-checked={false}>Salesperson</Link>
+            {viewpoints.map((v) => <button key={v} type="button" role="radio" aria-checked={v === viewpoint} onClick={() => { if (v !== viewpoint) selectViewpoint(v); }}>{VIEWPOINT_LABEL[v]}</button>)}
           </div>
         </div>
         <p className="text-xs text-muted-foreground">DealerIQ 2.0 · {dealership?.name}</p>

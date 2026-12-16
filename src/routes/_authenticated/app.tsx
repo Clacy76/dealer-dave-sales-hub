@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useDashboardPath } from "@/lib/use-dashboard-path";
+import { allowedViewpoints, isManagementView, writeViewpoint } from "@/lib/workspace-viewpoint";
 import { parseSetupPrefill, type SetupPrefill } from "@/lib/onboarding/setup-prefill";
 import { WebsiteAutofill } from "@/components/onboarding/WebsiteAutofill";
 import { stayOnSetup } from "@/lib/onboarding/setup-routing";
@@ -53,6 +54,13 @@ function WorkspacePicker() {
   const [creating, setCreating] = useState(prefill.setup);
   const [busy, setBusy] = useState(false);
 
+  // Opening a workspace from this list is an explicit choice of viewpoint, limited to what these roles authorize.
+  const chooseView = (id: string, roles: DealershipRole[], salesperson: boolean) => {
+    if (!user) return;
+    const allowed = allowedViewpoints(roles);
+    const v = salesperson ? allowed.find((x) => x === "salesperson") : allowed.find(isManagementView);
+    if (v) writeViewpoint(user.id, id, v);
+  };
   const grouped = new Map<string, { name: string; roles: DealershipRole[] }>();
   for (const m of memberships.data ?? []) {
     const g = grouped.get(m.dealership_id) ?? { name: m.dealerships?.name ?? "Dealership", roles: [] };
@@ -134,13 +142,13 @@ function WorkspacePicker() {
                   <div className="mt-4 flex flex-wrap gap-2">
                     {staff && (
                       <Button asChild size="sm">
-                        <Link to={dashboardPath(memberships.data ?? [], id)}>
+                        <Link to={dashboardPath(memberships.data ?? [], id)} onClick={() => chooseView(id, g.roles, false)}>
                           <Building2 /> Dashboard
                         </Link>
                       </Button>
                     )}
                     <Button asChild size="sm" variant={staff ? "outline" : "default"}>
-                      <Link to="/c/$dealershipId/leads" params={{ dealershipId: id }}>
+                      <Link to="/c/$dealershipId/leads" params={{ dealershipId: id }} onClick={() => chooseView(id, g.roles, true)}>
                         <UserRound /> {staff ? "Salesperson view" : "Leads"}
                       </Link>
                     </Button>
@@ -158,7 +166,7 @@ function WorkspacePicker() {
 
         {(salesAccess.data || admin.data) && (
           <Button asChild className="mt-6 mr-2">
-            <Link to="/sales">Sales CRM</Link>
+            <Link to="/sales">DealerIQ Internal Sales CRM</Link>
           </Button>
         )}
         {admin.data && (

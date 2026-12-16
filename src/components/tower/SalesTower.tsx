@@ -30,11 +30,13 @@ const dayWord = (s: string) => { const d = new Date(s); const t = new Date(); co
 const daysSince = (s: string) => Math.max(0, Math.floor((Date.now() - new Date(s).getTime()) / 864e5));
 
 /** Optional "Sales Tower" dashboard. Every read runs under RLS as the signed-in user; salespeople are additionally filtered to their own records. */
-export function SalesTower({ dealershipId, dealershipName, roles, me, scope }: { dealershipId: string; dealershipName: string; roles: DealershipRole[]; me: string; scope: "c" | "d" }) {
+export function SalesTower({ dealershipId, dealershipName, roles, me, scope, viewAs: chosenView, onViewAs }: { dealershipId: string; dealershipName: string; roles: DealershipRole[]; me: string; scope: "c" | "d"; /** The person's saved viewpoint for this dealership; without it the board keeps its own choice for this visit. */ viewAs?: ViewAs; onViewAs?: (v: ViewAs) => void }) {
   const realManager = isManager(roles);
   const now = new Date();
   const qc = useQueryClient();
-  const [viewAs, setViewAs] = useState<ViewAs>(() => viewOptions(roles)[0]!);
+  const [localView, setLocalView] = useState<ViewAs>(() => viewOptions(roles)[0]!);
+  const viewAs = chosenView ?? localView;
+  const setViewAs = (v: ViewAs) => { if (onViewAs) onViewAs(v); else setLocalView(v); };
   const [previewUser, setPreviewUser] = useState<string | null>(null);
   const [profileUser, setProfileUser] = useState<{ id: string; name: string } | null>(null);
   const vs = viewScope(roles, viewAs, me, previewUser);

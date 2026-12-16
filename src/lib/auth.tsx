@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import type { Session, User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { clearCacheOnIdentityChange } from "./auth-cache";
+import { clearAllViewpoints } from "./workspace-viewpoint";
 
 type AuthState = { session: Session | null; user: User | null; loading: boolean };
 const AuthContext = createContext<AuthState>({ session: null, user: null, loading: true });
@@ -19,6 +20,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!active) return;
       const next = session?.user.id ?? null;
       clearCacheOnIdentityChange(queryClient, principal.current, next);
+      // Sign-out or a different account forgets every saved dealership viewpoint; first load of the same person keeps it.
+      if (principal.current !== null && principal.current !== next) clearAllViewpoints();
       principal.current = next;
       setState({ session, user: session?.user ?? null, loading: false });
     };
