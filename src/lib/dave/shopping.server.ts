@@ -58,6 +58,8 @@ export async function authorizeShopping(entry: ShoppingEntry) {
 export async function shoppingInventory(entry: ShoppingEntry, filters: ShoppingFilters, selected?: string | null) {
   return storeInventory(await authorizeShopping(entry), filters, selected);
 }
+/** Same life as the public vehicle page and My Garage links for these approved pictures; screens renew a failed one (photo-renewal.ts). */
+const PHOTO_LINK_SECONDS = 3600;
 export type ShoppingScope = { dealerId: string; dealer: string; originalToken: string | null; transcript: { role: string; body: string }[]; salesperson: string | null; maxAge: number; test: boolean; signChatId: string | null };
 /** One store's customer-visible inventory (available, shown to customers, not missing). The caller supplies an already-authorized scope; `offset` pages the matches. */
 export async function storeInventory(ctx: ShoppingScope, filters: ShoppingFilters, selected?: string | null, offset = 0) {
@@ -110,7 +112,7 @@ export async function storeInventory(ctx: ShoppingScope, filters: ShoppingFilter
     if (!v.data) continue;
     const p = await a.from('vehicle_photos').select('storage_path').eq('dealership_id', ctx.dealerId).eq('vehicle_id', v.data.id).eq('approved', true).order('position').limit(1).maybeSingle();
     if (!p.data?.storage_path || !p.data.storage_path.startsWith(`${ctx.dealerId}/${v.data.id}/`)) continue;
-    const signed = await a.storage.from('vehicle-photos').createSignedUrl(p.data.storage_path, 300);
+    const signed = await a.storage.from('vehicle-photos').createSignedUrl(p.data.storage_path, PHOTO_LINK_SECONDS);
     const choice = choices.find(v => v.token === token);
     if (choice) choice.photo = signed.data?.signedUrl ?? null;
     if (active && active.token === token) active.photo = signed.data?.signedUrl ?? null;

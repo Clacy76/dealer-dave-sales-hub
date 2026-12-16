@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useServerFn } from '@tanstack/react-start';
 import { RefreshCw, Calculator, ArrowRight, GitCompareArrows, Check, Loader2 } from 'lucide-react';
 import { ShoppingVehiclePhoto } from './ShoppingVehiclePhoto';
@@ -6,21 +6,39 @@ import { SaveToGarageButton } from '@/components/garage/Garage';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { shoppingSearch } from '@/lib/dave/shopping.functions';
+import { usePhotoRenewal } from '@/lib/dave/photo-renewal';
 import { ratesForBand, type PublicRateOption } from '@/lib/deals/negotiation';
 import { emptyShoppingFilters, paymentScenario, maxScenarioPrice, PAYMENT_DISCLOSURE, type PaymentAssumptions, type ShoppingEntry, type ShoppingVehicle, type ShoppingFilters } from '@/lib/dave/shopping';
 
-export function ShoppingPanel({ entry, activeToken, pendingToken, onSelect, onActive, disabled = false }: { entry: ShoppingEntry; activeToken?: string | null; pendingToken?: string | null; onSelect: (v: ShoppingVehicle) => void; onActive?: (v: ShoppingVehicle) => void; disabled?: boolean }) {
+export function ShoppingPanel({ entry, activeToken, pendingToken, onSelect, onActive, renewFor, disabled = false }: { entry: ShoppingEntry; activeToken?: string | null; pendingToken?: string | null; onSelect: (v: ShoppingVehicle) => void; onActive?: (v: ShoppingVehicle) => void; /** A car whose picture failed outside this panel (the pinned car) and needs a fresh link. */ renewFor?: { token: string; at: number } | null; disabled?: boolean }) {
   const search = useServerFn(shoppingSearch);
   const [filters,setFilters] = useState<ShoppingFilters>({...emptyShoppingFilters});
   const [result,setResult] = useState<Awaited<ReturnType<typeof shoppingSearch>> | null>(null);
   const [busy,setBusy] = useState(false),[error,setError] = useState(''),[compare,setCompare] = useState<string[]>([]);
+  const applied = useRef<ShoppingFilters>(filters), broken = useRef(new Set<string>());
   async function refresh(f=filters) {
-    setBusy(true);setError('');
+    applied.current=f;setBusy(true);setError('');
     try {setResult(await search({data:{entry,filters:f,selected:activeToken}}));}
     catch(e){setError(e instanceof Error?e.message:'Inventory unavailable');}
     finally{setBusy(false);}
   }
   useEffect(()=>{void refresh();},[entry.kind,entry.access,activeToken]);
+  /** Fresh links only for the pictures that failed; every other card keeps the picture it already shows. */
+  async function renewPhotos() {
+    if(!broken.current.size)return;
+    try {
+      const r=await search({data:{entry,filters:applied.current,selected:activeToken}});
+      const want=broken.current;broken.current=new Set();
+      const fresh=new Map<string,string|null>();
+      for(const v of r.vehicles)fresh.set(v.token,v.photo);
+      if(r.active)fresh.set(r.active.token,r.active.photo);
+      const swap=<T extends {token:string;photo:string|null}>(v:T):T=>{const p=want.has(v.token)?fresh.get(v.token):null;return p?{...v,photo:p}:v;};
+      setResult(cur=>cur?{...cur,vehicles:cur.vehicles.map(swap),active:cur.active?swap(cur.active):cur.active}:cur);
+    } catch { /* the card keeps its "Photo unavailable" note */ }
+  }
+  const askRenew = usePhotoRenewal(()=>{void renewPhotos();});
+  const failed = (token:string)=>{broken.current.add(token);askRenew(token);};
+  useEffect(()=>{if(renewFor)failed(renewFor.token);},[renewFor?.token,renewFor?.at]);
   const active = result?.active;
   useEffect(()=>{if(active)onActive?.(active);},[active?.token,active?.photo]);
   const comparison = result?.vehicles.filter(v=>compare.includes(v.token)) ?? [];
@@ -40,7 +58,7 @@ export function ShoppingPanel({ entry, activeToken, pendingToken, onSelect, onAc
     {result&&!busy&&<p className="text-xs">{result.total} matches{filters.minSeats?' with verified seating':''}</p>}
     <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2">
       {result?.vehicles.map(v=><article key={v.token} aria-current={activeToken===v.token?'true':undefined} className={`w-64 shrink-0 snap-start overflow-hidden rounded-md border bg-card ${activeToken===v.token?'border-primary ring-2 ring-primary':'border-border'}`}>
-        <ShoppingVehiclePhoto vehicle={v}/>
+        <ShoppingVehiclePhoto vehicle={v} onFail={()=>failed(v.token)}/>
         <div className="space-y-2 p-3"><h4 className="min-h-10 text-sm font-semibold">{v.title}</h4><p className="text-sm">{v.price===null?'Price not published':`Listed $${v.price.toLocaleString()}`}</p><p className="text-xs text-muted-foreground">{v.seats===null?'Seats unverified':`${v.seats} seats`} · {v.mileage===null?'Mileage unavailable':`${v.mileage.toLocaleString()} mi`}</p><p className="text-xs">Stock: {v.stock??'Not provided'}</p><Button size="sm" variant={activeToken===v.token?'outline':'default'} aria-pressed={activeToken===v.token} className={`w-full font-semibold focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:opacity-70 ${activeToken===v.token?'border-2 border-primary bg-background text-foreground hover:bg-muted':''}`} disabled={disabled&&activeToken!==v.token} onClick={()=>onSelect(v)}>{pendingToken===v.token?<><Loader2 className="size-4 animate-spin"/>Opening…</>:activeToken===v.token?<><Check className="size-4"/>Talking about this one</>:<><ArrowRight className="size-4"/>Talk about this one</>}</Button><Button size="sm" variant="ghost" className="w-full" aria-pressed={compare.includes(v.token)} onClick={()=>setCompare(c=>c.includes(v.token)?c.filter(t=>t!==v.token):[...c.slice(-1),v.token])}><GitCompareArrows className="size-4"/>{compare.includes(v.token)?'Remove comparison':'Compare'}</Button><SaveToGarageButton compact className="w-full" token={v.token} title={v.title}/></div>
       </article>)}
     </div>

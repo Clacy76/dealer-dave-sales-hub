@@ -7,6 +7,7 @@ import { GarageButton, SaveToGarageButton } from '@/components/garage/Garage';
 import { WebsiteLanguageToggle } from './WebsiteLanguageToggle';
 import { websiteEmbedInventory } from '@/lib/dave/website-embed.functions';
 import { BROWSE_COPY, ENTRY_COPY, useWebsiteChatLanguage } from '@/lib/dave/website-chat-i18n';
+import { usePhotoRenewal } from '@/lib/dave/photo-renewal';
 
 export type BrowseVehicle = { token: string; title: string; vin: string | null; stock: string | null; price: number | null; mileage: number | null; photo: string | null };
 type Filters = { text: string; body: string; maxPrice: number | null; sort: 'recommended' | 'price_asc' | 'price_desc' };
@@ -23,9 +24,9 @@ export function WebsiteBrowse({ slug, dealer, assistant, initialText = '', featu
   const T = BROWSE_COPY[lang];
   const [filters, setFilters] = useState<Filters>({ text: initialText, body: '', maxPrice: null, sort: 'recommended' });
   const [items, setItems] = useState<BrowseVehicle[]>([]), [featured, setFeatured] = useState<BrowseVehicle | null>(null), [total, setTotal] = useState<number | null>(null), [live, setLive] = useState(false), [busy, setBusy] = useState(true), [error, setError] = useState(false);
-  const latest = useRef(0);
+  const latest = useRef(0), applied = useRef<Filters>(filters), broken = useRef(new Set<string>());
   async function load(f: Filters, offset: number) {
-    const n = ++latest.current; setBusy(true); setError(false);
+    const n = ++latest.current; applied.current = f; setBusy(true); setError(false);
     try {
       const r = await browse({ data: { slug, filters: f, offset, selected: featuredToken } });
       if (n !== latest.current) return;
@@ -38,9 +39,24 @@ export function WebsiteBrowse({ slug, dealer, assistant, initialText = '', featu
     finally { if (n === latest.current) setBusy(false); }
   }
   useEffect(() => { void load(filters, 0); }, [slug, featuredToken]);
+  /** Fresh links only for the pictures that failed (a window left open past the link's life); the list itself is untouched. */
+  async function renewPhotos() {
+    const n = latest.current, pages = Math.min(10, Math.ceil(items.length / 12));
+    if (!pages || !broken.current.size) return;
+    try {
+      const read = await Promise.all(Array.from({ length: pages }, (_, i) => browse({ data: { slug, filters: applied.current, offset: i * 12, selected: featuredToken } })));
+      if (n !== latest.current) return;
+      const want = broken.current; broken.current = new Set();
+      const fresh = new Map<string, string | null>();
+      for (const r of read) { if (!r) continue; for (const v of r.vehicles) fresh.set(v.token, v.photo); if (r.featured) fresh.set(r.featured.token, r.featured.photo); }
+      const swap = (v: BrowseVehicle) => { const p = want.has(v.token) ? fresh.get(v.token) : null; return p ? { ...v, photo: p } : v; };
+      setItems(prev => prev.map(swap)); setFeatured(f => f ? swap(f) : f);
+    } catch { /* the card keeps its no-photo note */ }
+  }
+  const askRenew = usePhotoRenewal(() => { void renewPhotos(); });
   const clear = () => { const f: Filters = { text: '', body: '', maxPrice: null, sort: 'recommended' }; setFilters(f); void load(f, 0); };
   const card = (v: BrowseVehicle, viewing = false) => <li key={v.token} className={`flex min-w-0 flex-col overflow-hidden rounded-lg border bg-card text-card-foreground ${viewing ? 'border-2 border-primary' : 'border-border'}`}>
-    <Photo key={`${v.token}:${v.photo ?? ''}`} vehicle={v} fallback={T.noPhoto} />
+    <Photo key={`${v.token}:${v.photo ?? ''}`} vehicle={v} fallback={T.noPhoto} onFail={() => { broken.current.add(v.token); askRenew(v.token); }} />
     <div className="flex flex-1 flex-col gap-2 p-3">
       {viewing && <p className="text-xs font-semibold uppercase tracking-wide text-primary">{T.viewing}</p>}
       <h3 className="break-words font-display text-base font-bold leading-tight">{v.title}</h3>
@@ -79,10 +95,10 @@ export function WebsiteBrowse({ slug, dealer, assistant, initialText = '', featu
 }
 
 /** Only the approved photo the server returned for this car; a failed image shows the fallback, never another car. */
-function Photo({ vehicle, fallback }: { vehicle: BrowseVehicle; fallback: string }) {
+function Photo({ vehicle, fallback, onFail }: { vehicle: BrowseVehicle; fallback: string; onFail: () => void }) {
   const [failed, setFailed] = useState(false);
   return <div className="flex aspect-[16/10] items-center justify-center overflow-hidden bg-muted">
-    {vehicle.photo && !failed ? <img src={vehicle.photo} alt={vehicle.title} loading="lazy" className="h-full w-full object-cover" onError={() => setFailed(true)} />
+    {vehicle.photo && !failed ? <img src={vehicle.photo} alt={vehicle.title} loading="lazy" className="h-full w-full object-cover" onError={() => { setFailed(true); onFail(); }} />
       : <div className="text-center text-xs text-muted-foreground"><Car className="mx-auto mb-1 size-7" aria-hidden />{fallback}</div>}
   </div>;
 }
