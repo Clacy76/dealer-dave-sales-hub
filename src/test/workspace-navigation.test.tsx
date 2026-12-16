@@ -32,9 +32,9 @@ const expectedSalespersonNav = [
   ["Inventory", "/c/richardson/inventory"],
   ["My Profile & Card", "/c/richardson/profile"],
 ] as const;
-function expectExactSalespersonNav() {
+function expectExactSalespersonNav(dashboard = false) {
   const links = within(screen.getByRole("navigation", { name: "Workspace" })).getAllByRole("link");
-  expect(links.map(link => [link.textContent, link.getAttribute("href")])).toEqual(expectedSalespersonNav);
+  expect(links.map(link => [link.textContent, link.getAttribute("href")])).toEqual([...(dashboard ? [["Dashboard", "/d/richardson"]] : []), ...expectedSalespersonNav]);
 }
 describe("destination workspace navigation", () => {
   it.each(["owner", "sales_manager", "general_manager", "general_sales_manager", "finance_manager"])("retains full management navigation and destination paths for %s", role => {
@@ -55,7 +55,8 @@ describe("destination workspace navigation", () => {
   it("keeps exactly the eight salesperson tools and an authorized management return for a dual-role manager", () => {
     state.roles = ["consultant", "sales_manager"]; state.pathname = "/c/richardson/profile"; choose("salesperson"); mount(Consultant);
     expect(screen.getByText("Salesperson workspace")).toBeInTheDocument();
-    expectExactSalespersonNav();
+    // A manager working in the salesperson view keeps a way back to the dashboard, above the eight tools.
+    expectExactSalespersonNav(true);
     expect(screen.getByRole("heading", { name: "Explore More" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "My Card & Profile" })).toHaveAttribute("href", "/c/richardson/profile");
     expect(screen.getByRole("link", { name: "Management workspace" })).toHaveAttribute("href", "/d/richardson/team");
@@ -116,7 +117,7 @@ describe("explicit dealership viewpoint", () => {
   it.each(["/d/richardson/leads", "/d/richardson/leads/0b6f7d1e-1111-4222-8333-944455556666", "/d/richardson/conversations", "/d/richardson"])("keeps a manager's chosen Salesperson view on %s instead of following the address", path => {
     state.roles = ["general_manager"]; state.pathname = path; choose("salesperson"); mount(Dealer);
     expect(view()).toBe("salesperson|owner,manager,salesperson");
-    expectExactSalespersonNav();
+    expectExactSalespersonNav(true);
     expect(screen.getByText("Destination page")).toBeInTheDocument();
     expect(chosen()).toBe("salesperson");
   });
@@ -137,7 +138,7 @@ describe("explicit dealership viewpoint", () => {
     state.roles = ["owner"]; state.pathname = "/d/richardson/team"; choose("salesperson"); mount(Dealer);
     expect(screen.getByRole("status")).toHaveTextContent("This page is part of the management workspace");
     expect(screen.queryByText("Destination page")).not.toBeInTheDocument();
-    expectExactSalespersonNav();
+    expectExactSalespersonNav(true);
     expect(chosen()).toBe("salesperson");
   });
   it("sends Salesperson view to the view-only inventory, calendar and profile", () => {

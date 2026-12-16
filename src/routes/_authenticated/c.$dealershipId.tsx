@@ -45,7 +45,7 @@ function ConsultantLayout() {
     </WorkspaceShell>
   );
   return (
-    <WorkspaceShell title={dealership.name} subtitle="Salesperson workspace" nav={salespersonNav(dealershipId)} salesperson={{ dealershipId, canManage: isDealerManager(roles) || platformAdmin }} {...(view ? { view } : {})}>
+    <WorkspaceShell title={dealership.name} subtitle="Salesperson workspace" nav={salespersonNav(dealershipId, canOpenDealerPath(roles, `/d/${dealershipId}`, `/d/${dealershipId}`, platformAdmin))} salesperson={{ dealershipId, canManage: isDealerManager(roles) || platformAdmin }} {...(view ? { view } : {})}>
       {!isDealerManager(roles) && !platformAdmin && <p role="status" className="mb-4 text-sm text-muted-foreground">Salesperson view. Your account has no management access at this dealership; Team management is unavailable. Roles at other dealerships do not apply here.</p>}
       <AssistantDock dealershipId={dealershipId} roles={roles}><Outlet /></AssistantDock>
       <ExploreMoreStrip />

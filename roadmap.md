@@ -227,4 +227,4 @@
 - [ ] VW Richardson MP14690: the source file itself is 1,048,576 bytes; needs a fresh complete export (or owner opt-in to complete rows only). Not published: the pending release also contains earlier unpublished features.
 - [x] Dec16 Hi Line website chat browse-first: public store inventory before verification, choose car → Hi Line name/email-code/phone step → chat on that car, Save to My Garage in the widget; preview only, verified chat start not run live (would create a real Hi Line lead).
 - [ ] Hi Line website chat release blocker: store inventory last refreshed Nov 19 2026 (0 of 236 public cars inside the 48h freshness window); owner decides whether to publish browse on saved inventory or refresh the feed first.
-- [ ] Dec16 salesperson view: add a way back to the dashboard from /c pages (Leads); remove the white board background on Leads and keep the wood background
+- [x] Dec16 salesperson view: Dashboard button for people allowed to open the dashboard; dashboard keeps its wood background (no white board) in salesperson view. Leads and other tool pages keep their paper surface.
