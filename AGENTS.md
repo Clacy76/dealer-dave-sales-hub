@@ -63,6 +63,7 @@
 - DealerIQ Sales internal CRM rules: `src/lib/sales/AGENTS.md`.
 - Tenant package rules: `src/lib/packages/AGENTS.md`.
 - Support ticket rules: `src/lib/support/AGENTS.md`.
+- Baseball Sales League rules: `src/lib/league/AGENTS.md`.
 - Digital Lot Traffic and D.A.V.E. Guest Mode rules: `src/lib/traffic/AGENTS.md`.
 - My Garage (verified shopper's private saved vehicles) rules: `src/lib/garage/AGENTS.md`.
 - Explore More is the shared bilingual `ExploreMoreStrip`; its fixed partner URLs never carry shopper, garage, dealership or session data, cards open only on explicit tile taps, and garage saves never auto-open the panel.

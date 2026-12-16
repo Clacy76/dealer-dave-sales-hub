@@ -44,9 +44,9 @@ export function clearAllViewpoints() {
 }
 
 const D_SHARED = /^\/(leads|conversations|trade-ins|inspect|internal-chat)(?:\/|$)/;
-const D_TO_C = /^\/(calendar|profile)\/?$/;
+const D_TO_C = /^\/(calendar|profile|league)\/?$/;
 const D_INVENTORY = /^\/inventory(?:\/[0-9a-f-]{36})?\/?$/;
-const C_TO_D = /^\/(leads|conversations|internal-chat|calendar|trade-ins|inspect|profile|ai-team|marketing|inventory)(?:\/|$)/;
+const C_TO_D = /^\/(leads|conversations|internal-chat|calendar|trade-ins|inspect|profile|ai-team|marketing|inventory|league)(?:\/|$)/;
 
 /** Salesperson viewpoint on a management address: the salesperson page for the same tool, when there is one. */
 export function salespersonPath(pathname: string, dealershipId: string): string | null {

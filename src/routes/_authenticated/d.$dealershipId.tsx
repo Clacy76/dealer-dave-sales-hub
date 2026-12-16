@@ -50,6 +50,7 @@ function DealershipLayout() {
     const equivalent = salespersonPath(pathname, dealershipId);
     if (equivalent?.endsWith("/calendar")) return <Navigate to="/c/$dealershipId/calendar" params={{ dealershipId }} replace />;
     if (equivalent?.endsWith("/profile")) return <Navigate to="/c/$dealershipId/profile" params={{ dealershipId }} replace />;
+    if (equivalent?.endsWith("/league")) return <Navigate to="/c/$dealershipId/league" params={{ dealershipId }} replace />;
     const shared = staff ? salespersonCanStay(pathname, dealershipId) : isConsultantDealerPath(pathname, base);
     if (shared || staff) return (
       <WorkspaceShell title={dealership.name} subtitle="Salesperson workspace" nav={salespersonNav(dealershipId, canOpenDealerPath(roles, base, base, platformAdmin))} salesperson={{ dealershipId, canManage: false }} {...(view ? { view } : {})}>

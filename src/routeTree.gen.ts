@@ -61,6 +61,7 @@ import { Route as AuthenticatedCDealershipIdConversationsRouteImport } from './r
 import { Route as AuthenticatedCDealershipIdHandoffsRouteImport } from './routes/_authenticated/c.$dealershipId.handoffs'
 import { Route as AuthenticatedCDealershipIdInspectRouteImport } from './routes/_authenticated/c.$dealershipId.inspect'
 import { Route as AuthenticatedCDealershipIdInternalChatRouteImport } from './routes/_authenticated/c.$dealershipId.internal-chat'
+import { Route as AuthenticatedCDealershipIdLeagueRouteImport } from './routes/_authenticated/c.$dealershipId.league'
 import { Route as AuthenticatedCDealershipIdMapRouteImport } from './routes/_authenticated/c.$dealershipId.map'
 import { Route as AuthenticatedCDealershipIdMarketingRouteImport } from './routes/_authenticated/c.$dealershipId.marketing'
 import { Route as AuthenticatedCDealershipIdNotificationsRouteImport } from './routes/_authenticated/c.$dealershipId.notifications'
@@ -82,6 +83,7 @@ import { Route as AuthenticatedDDealershipIdInspectRouteImport } from './routes/
 import { Route as AuthenticatedDDealershipIdIntegrationsRouteImport } from './routes/_authenticated/d.$dealershipId.integrations'
 import { Route as AuthenticatedDDealershipIdInternalChatRouteImport } from './routes/_authenticated/d.$dealershipId.internal-chat'
 import { Route as AuthenticatedDDealershipIdInventoryManagerRouteImport } from './routes/_authenticated/d.$dealershipId.inventory-manager'
+import { Route as AuthenticatedDDealershipIdLeagueRouteImport } from './routes/_authenticated/d.$dealershipId.league'
 import { Route as AuthenticatedDDealershipIdLendersRouteImport } from './routes/_authenticated/d.$dealershipId.lenders'
 import { Route as AuthenticatedDDealershipIdLotTrafficRouteImport } from './routes/_authenticated/d.$dealershipId.lot-traffic'
 import { Route as AuthenticatedDDealershipIdMarketingRouteImport } from './routes/_authenticated/d.$dealershipId.marketing'
@@ -406,6 +408,12 @@ const AuthenticatedCDealershipIdInternalChatRoute =
     path: '/internal-chat',
     getParentRoute: () => AuthenticatedCDealershipIdRoute,
   } as any)
+const AuthenticatedCDealershipIdLeagueRoute =
+  AuthenticatedCDealershipIdLeagueRouteImport.update({
+    id: '/league',
+    path: '/league',
+    getParentRoute: () => AuthenticatedCDealershipIdRoute,
+  } as any)
 const AuthenticatedCDealershipIdMapRoute =
   AuthenticatedCDealershipIdMapRouteImport.update({
     id: '/map',
@@ -530,6 +538,12 @@ const AuthenticatedDDealershipIdInventoryManagerRoute =
   AuthenticatedDDealershipIdInventoryManagerRouteImport.update({
     id: '/inventory-manager',
     path: '/inventory-manager',
+    getParentRoute: () => AuthenticatedDDealershipIdRoute,
+  } as any)
+const AuthenticatedDDealershipIdLeagueRoute =
+  AuthenticatedDDealershipIdLeagueRouteImport.update({
+    id: '/league',
+    path: '/league',
     getParentRoute: () => AuthenticatedDDealershipIdRoute,
   } as any)
 const AuthenticatedDDealershipIdLendersRoute =
@@ -864,6 +878,7 @@ export interface FileRoutesByFullPath {
   '/c/$dealershipId/handoffs': typeof AuthenticatedCDealershipIdHandoffsRoute
   '/c/$dealershipId/inspect': typeof AuthenticatedCDealershipIdInspectRoute
   '/c/$dealershipId/internal-chat': typeof AuthenticatedCDealershipIdInternalChatRoute
+  '/c/$dealershipId/league': typeof AuthenticatedCDealershipIdLeagueRoute
   '/c/$dealershipId/map': typeof AuthenticatedCDealershipIdMapRoute
   '/c/$dealershipId/marketing': typeof AuthenticatedCDealershipIdMarketingRoute
   '/c/$dealershipId/notifications': typeof AuthenticatedCDealershipIdNotificationsRoute
@@ -884,6 +899,7 @@ export interface FileRoutesByFullPath {
   '/d/$dealershipId/integrations': typeof AuthenticatedDDealershipIdIntegrationsRoute
   '/d/$dealershipId/internal-chat': typeof AuthenticatedDDealershipIdInternalChatRoute
   '/d/$dealershipId/inventory-manager': typeof AuthenticatedDDealershipIdInventoryManagerRoute
+  '/d/$dealershipId/league': typeof AuthenticatedDDealershipIdLeagueRoute
   '/d/$dealershipId/lenders': typeof AuthenticatedDDealershipIdLendersRoute
   '/d/$dealershipId/lot-traffic': typeof AuthenticatedDDealershipIdLotTrafficRoute
   '/d/$dealershipId/marketing': typeof AuthenticatedDDealershipIdMarketingRoute
@@ -984,6 +1000,7 @@ export interface FileRoutesByTo {
   '/c/$dealershipId/handoffs': typeof AuthenticatedCDealershipIdHandoffsRoute
   '/c/$dealershipId/inspect': typeof AuthenticatedCDealershipIdInspectRoute
   '/c/$dealershipId/internal-chat': typeof AuthenticatedCDealershipIdInternalChatRoute
+  '/c/$dealershipId/league': typeof AuthenticatedCDealershipIdLeagueRoute
   '/c/$dealershipId/map': typeof AuthenticatedCDealershipIdMapRoute
   '/c/$dealershipId/marketing': typeof AuthenticatedCDealershipIdMarketingRoute
   '/c/$dealershipId/notifications': typeof AuthenticatedCDealershipIdNotificationsRoute
@@ -1004,6 +1021,7 @@ export interface FileRoutesByTo {
   '/d/$dealershipId/integrations': typeof AuthenticatedDDealershipIdIntegrationsRoute
   '/d/$dealershipId/internal-chat': typeof AuthenticatedDDealershipIdInternalChatRoute
   '/d/$dealershipId/inventory-manager': typeof AuthenticatedDDealershipIdInventoryManagerRoute
+  '/d/$dealershipId/league': typeof AuthenticatedDDealershipIdLeagueRoute
   '/d/$dealershipId/lenders': typeof AuthenticatedDDealershipIdLendersRoute
   '/d/$dealershipId/lot-traffic': typeof AuthenticatedDDealershipIdLotTrafficRoute
   '/d/$dealershipId/marketing': typeof AuthenticatedDDealershipIdMarketingRoute
@@ -1108,6 +1126,7 @@ export interface FileRoutesById {
   '/_authenticated/c/$dealershipId/handoffs': typeof AuthenticatedCDealershipIdHandoffsRoute
   '/_authenticated/c/$dealershipId/inspect': typeof AuthenticatedCDealershipIdInspectRoute
   '/_authenticated/c/$dealershipId/internal-chat': typeof AuthenticatedCDealershipIdInternalChatRoute
+  '/_authenticated/c/$dealershipId/league': typeof AuthenticatedCDealershipIdLeagueRoute
   '/_authenticated/c/$dealershipId/map': typeof AuthenticatedCDealershipIdMapRoute
   '/_authenticated/c/$dealershipId/marketing': typeof AuthenticatedCDealershipIdMarketingRoute
   '/_authenticated/c/$dealershipId/notifications': typeof AuthenticatedCDealershipIdNotificationsRoute
@@ -1128,6 +1147,7 @@ export interface FileRoutesById {
   '/_authenticated/d/$dealershipId/integrations': typeof AuthenticatedDDealershipIdIntegrationsRoute
   '/_authenticated/d/$dealershipId/internal-chat': typeof AuthenticatedDDealershipIdInternalChatRoute
   '/_authenticated/d/$dealershipId/inventory-manager': typeof AuthenticatedDDealershipIdInventoryManagerRoute
+  '/_authenticated/d/$dealershipId/league': typeof AuthenticatedDDealershipIdLeagueRoute
   '/_authenticated/d/$dealershipId/lenders': typeof AuthenticatedDDealershipIdLendersRoute
   '/_authenticated/d/$dealershipId/lot-traffic': typeof AuthenticatedDDealershipIdLotTrafficRoute
   '/_authenticated/d/$dealershipId/marketing': typeof AuthenticatedDDealershipIdMarketingRoute
@@ -1232,6 +1252,7 @@ export interface FileRouteTypes {
     | '/c/$dealershipId/handoffs'
     | '/c/$dealershipId/inspect'
     | '/c/$dealershipId/internal-chat'
+    | '/c/$dealershipId/league'
     | '/c/$dealershipId/map'
     | '/c/$dealershipId/marketing'
     | '/c/$dealershipId/notifications'
@@ -1252,6 +1273,7 @@ export interface FileRouteTypes {
     | '/d/$dealershipId/integrations'
     | '/d/$dealershipId/internal-chat'
     | '/d/$dealershipId/inventory-manager'
+    | '/d/$dealershipId/league'
     | '/d/$dealershipId/lenders'
     | '/d/$dealershipId/lot-traffic'
     | '/d/$dealershipId/marketing'
@@ -1352,6 +1374,7 @@ export interface FileRouteTypes {
     | '/c/$dealershipId/handoffs'
     | '/c/$dealershipId/inspect'
     | '/c/$dealershipId/internal-chat'
+    | '/c/$dealershipId/league'
     | '/c/$dealershipId/map'
     | '/c/$dealershipId/marketing'
     | '/c/$dealershipId/notifications'
@@ -1372,6 +1395,7 @@ export interface FileRouteTypes {
     | '/d/$dealershipId/integrations'
     | '/d/$dealershipId/internal-chat'
     | '/d/$dealershipId/inventory-manager'
+    | '/d/$dealershipId/league'
     | '/d/$dealershipId/lenders'
     | '/d/$dealershipId/lot-traffic'
     | '/d/$dealershipId/marketing'
@@ -1475,6 +1499,7 @@ export interface FileRouteTypes {
     | '/_authenticated/c/$dealershipId/handoffs'
     | '/_authenticated/c/$dealershipId/inspect'
     | '/_authenticated/c/$dealershipId/internal-chat'
+    | '/_authenticated/c/$dealershipId/league'
     | '/_authenticated/c/$dealershipId/map'
     | '/_authenticated/c/$dealershipId/marketing'
     | '/_authenticated/c/$dealershipId/notifications'
@@ -1495,6 +1520,7 @@ export interface FileRouteTypes {
     | '/_authenticated/d/$dealershipId/integrations'
     | '/_authenticated/d/$dealershipId/internal-chat'
     | '/_authenticated/d/$dealershipId/inventory-manager'
+    | '/_authenticated/d/$dealershipId/league'
     | '/_authenticated/d/$dealershipId/lenders'
     | '/_authenticated/d/$dealershipId/lot-traffic'
     | '/_authenticated/d/$dealershipId/marketing'
@@ -1962,6 +1988,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedCDealershipIdInternalChatRouteImport
       parentRoute: typeof AuthenticatedCDealershipIdRoute
     }
+    '/_authenticated/c/$dealershipId/league': {
+      id: '/_authenticated/c/$dealershipId/league'
+      path: '/league'
+      fullPath: '/c/$dealershipId/league'
+      preLoaderRoute: typeof AuthenticatedCDealershipIdLeagueRouteImport
+      parentRoute: typeof AuthenticatedCDealershipIdRoute
+    }
     '/_authenticated/c/$dealershipId/map': {
       id: '/_authenticated/c/$dealershipId/map'
       path: '/map'
@@ -2107,6 +2140,13 @@ declare module '@tanstack/react-router' {
       path: '/inventory-manager'
       fullPath: '/d/$dealershipId/inventory-manager'
       preLoaderRoute: typeof AuthenticatedDDealershipIdInventoryManagerRouteImport
+      parentRoute: typeof AuthenticatedDDealershipIdRoute
+    }
+    '/_authenticated/d/$dealershipId/league': {
+      id: '/_authenticated/d/$dealershipId/league'
+      path: '/league'
+      fullPath: '/d/$dealershipId/league'
+      preLoaderRoute: typeof AuthenticatedDDealershipIdLeagueRouteImport
       parentRoute: typeof AuthenticatedDDealershipIdRoute
     }
     '/_authenticated/d/$dealershipId/lenders': {
@@ -2455,6 +2495,7 @@ interface AuthenticatedCDealershipIdRouteChildren {
   AuthenticatedCDealershipIdHandoffsRoute: typeof AuthenticatedCDealershipIdHandoffsRoute
   AuthenticatedCDealershipIdInspectRoute: typeof AuthenticatedCDealershipIdInspectRoute
   AuthenticatedCDealershipIdInternalChatRoute: typeof AuthenticatedCDealershipIdInternalChatRoute
+  AuthenticatedCDealershipIdLeagueRoute: typeof AuthenticatedCDealershipIdLeagueRoute
   AuthenticatedCDealershipIdMapRoute: typeof AuthenticatedCDealershipIdMapRoute
   AuthenticatedCDealershipIdMarketingRoute: typeof AuthenticatedCDealershipIdMarketingRoute
   AuthenticatedCDealershipIdNotificationsRoute: typeof AuthenticatedCDealershipIdNotificationsRoute
@@ -2483,6 +2524,8 @@ const AuthenticatedCDealershipIdRouteChildren: AuthenticatedCDealershipIdRouteCh
       AuthenticatedCDealershipIdInspectRoute,
     AuthenticatedCDealershipIdInternalChatRoute:
       AuthenticatedCDealershipIdInternalChatRoute,
+    AuthenticatedCDealershipIdLeagueRoute:
+      AuthenticatedCDealershipIdLeagueRoute,
     AuthenticatedCDealershipIdMapRoute: AuthenticatedCDealershipIdMapRoute,
     AuthenticatedCDealershipIdMarketingRoute:
       AuthenticatedCDealershipIdMarketingRoute,
@@ -2527,6 +2570,7 @@ interface AuthenticatedDDealershipIdRouteChildren {
   AuthenticatedDDealershipIdIntegrationsRoute: typeof AuthenticatedDDealershipIdIntegrationsRoute
   AuthenticatedDDealershipIdInternalChatRoute: typeof AuthenticatedDDealershipIdInternalChatRoute
   AuthenticatedDDealershipIdInventoryManagerRoute: typeof AuthenticatedDDealershipIdInventoryManagerRoute
+  AuthenticatedDDealershipIdLeagueRoute: typeof AuthenticatedDDealershipIdLeagueRoute
   AuthenticatedDDealershipIdLendersRoute: typeof AuthenticatedDDealershipIdLendersRoute
   AuthenticatedDDealershipIdLotTrafficRoute: typeof AuthenticatedDDealershipIdLotTrafficRoute
   AuthenticatedDDealershipIdMarketingRoute: typeof AuthenticatedDDealershipIdMarketingRoute
@@ -2582,6 +2626,8 @@ const AuthenticatedDDealershipIdRouteChildren: AuthenticatedDDealershipIdRouteCh
       AuthenticatedDDealershipIdInternalChatRoute,
     AuthenticatedDDealershipIdInventoryManagerRoute:
       AuthenticatedDDealershipIdInventoryManagerRoute,
+    AuthenticatedDDealershipIdLeagueRoute:
+      AuthenticatedDDealershipIdLeagueRoute,
     AuthenticatedDDealershipIdLendersRoute:
       AuthenticatedDDealershipIdLendersRoute,
     AuthenticatedDDealershipIdLotTrafficRoute:

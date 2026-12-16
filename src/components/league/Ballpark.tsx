@@ -1,0 +1,207 @@
+import { useEffect, useRef, useState } from "react";
+import { Link } from "@tanstack/react-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { ArrowLeft } from "lucide-react";
+import { toast } from "sonner";
+import park from "@/assets/league/ballpark.jpg.asset.json";
+import { finalizeLeagueWeek, leagueBoardQuery, recordLeagueEntry, voidLeagueEntry, type LeagueBoard, type LeagueMatchup, type LeagueScore } from "@/lib/league/queries";
+import { LEGEND, POINTS, addDays, badges, byeOutcome, firstName, fmtPct, forecast, sortStandings, weekLabel, winPct } from "@/lib/league/rules";
+
+const ZERO: Omit<LeagueScore, "user_id"> = { ab: 0, onb: 0, hr: 0, fouls: 0, outs: 0, lob: 0, calls: 0, csi: 0, dave: 0, scans: 0, today_pts: 0, pts: 0, max_day_hr: 0, sat_appts: 0, weekend_appts: 0 };
+const PENNANTS = ["#c8102e", "#f2a900", "#1f6feb", "#1a936f", "#7b2cbf", "#e36414", "#0aa1a1"];
+const message = (e: unknown) => (e && typeof e === "object" && "message" in e && typeof e.message === "string" ? e.message : "Something went wrong. Nothing was changed.");
+
+/** The game page. Everything shown comes from `league_board`, which already limits a rep to their own game. */
+export function Ballpark({ dealershipId, back }: { dealershipId: string; back: { to: "/d/$dealershipId" | "/c/$dealershipId/leads"; label: string } }) {
+  const [week, setWeek] = useState<string | null>(null);
+  const q = useQuery(leagueBoardQuery(dealershipId, week));
+  const qc = useQueryClient();
+  const b = q.data;
+  const refresh = () => qc.invalidateQueries({ queryKey: ["league-board", dealershipId] });
+
+  // Celebrate a new delivery when a refreshed score shows more home runs than the last one for the same week.
+  const seen = useRef<{ week: string; hr: Map<string, number> } | null>(null);
+  const [homer, setHomer] = useState<string | null>(null);
+  useEffect(() => {
+    if (!b || b.status !== "open") return;
+    const now = new Map(b.scores.map((s) => [s.user_id, s.hr]));
+    const prev = seen.current;
+    if (prev && prev.week === b.week_start) for (const [id, hr] of now) if (hr > (prev.hr.get(id) ?? hr)) setHomer(b.names[id] ?? "A rep");
+    seen.current = { week: b.week_start, hr: now };
+  }, [b]);
+  useEffect(() => { if (!homer) return; const t = setTimeout(() => setHomer(null), 6000); return () => clearTimeout(t); }, [homer]);
+
+  return (
+    <div className="league-park">
+      <div className="league-sky" style={{ backgroundImage: `linear-gradient(oklch(0.1 0.04 255 / 0.45), oklch(0.1 0.04 255 / 0.1) 45%, oklch(0.14 0.04 255 / 0) 78%, oklch(0.14 0.04 255) 100%), url(${park.url})` }}>
+      <div className="league-top">
+        <Link to={back.to} params={{ dealershipId }} className="league-back"><ArrowLeft className="size-5" aria-hidden />{back.label}</Link>
+        {b && b.weeks.length > 0 && <label className="league-week">Week
+          <select value={b.week_start} onChange={(e) => setWeek(e.target.value === b.current_week ? null : e.target.value)}>
+            {!b.weeks.some((w) => w.week_start === b.week_start) && <option value={b.week_start}>{weekLabel(b.week_start)}</option>}
+            {b.weeks.map((w) => <option key={w.week_start} value={w.week_start}>{weekLabel(w.week_start)}{w.status === "final" ? " · Final" : ""}</option>)}
+          </select></label>}
+      </div>
+      <header className="league-title">
+        <p>Dealer IQ</p>
+        <h1>Baseball Sales League</h1>
+        {b && <p className="league-sub">{weekLabel(b.week_start)} · {b.status === "final" ? "Final" : b.status === "open" ? "In play" : "No games"}</p>}
+      </header>
+      </div>
+      {homer && <div className="league-homer" role="status"><span aria-hidden className="league-burst" /><strong>Home run!</strong> {homer} delivered one.</div>}
+      {q.error ? <p role="alert" className="league-empty">Couldn't load the league. <button type="button" onClick={() => void q.refetch()}>Try again</button></p>
+        : !b ? <p role="status" className="league-empty">Loading the lineup…</p>
+        : <Game b={b} dealershipId={dealershipId} onChanged={refresh} />}
+    </div>
+  );
+}
+
+function Game({ b, dealershipId, onChanged }: { b: LeagueBoard; dealershipId: string; onChanged: () => Promise<void> }) {
+  const name = (id: string) => b.names[id] ?? "Team member";
+  const score = (id: string): LeagueScore => b.scores.find((s) => s.user_id === id) ?? { user_id: id, ...ZERO };
+  const final = b.status === "final";
+  const mine = b.matchups.find((m) => m.home_user === b.me || m.away_user === b.me);
+  const roster = [...new Set(b.matchups.flatMap((m) => (m.away_user ? [m.home_user, m.away_user] : [m.home_user])))];
+  const shown = b.scores.length ? b.scores : [];
+  const sum = (k: keyof Omit<LeagueScore, "user_id">) => (b.is_manager ? shown : shown.filter((s) => s.user_id === b.me)).reduce((n, s) => n + s[k], 0);
+  const standings = sortStandings(b.standings, name);
+
+  if (b.status === "none") return (
+    <>
+      <div className="league-empty" role="status">
+        {b.week_start !== b.current_week ? <><h2>No games that week</h2><p>Nothing was scheduled for {weekLabel(b.week_start)}.</p></>
+          : b.eligible === 0 ? <><h2>No lineup yet</h2><p>The league uses your active sales reps. Add salespeople in Sales Team and the first week is scheduled automatically.</p></>
+          : b.eligible === 1 ? <><h2>One rep can't play alone</h2><p>There is one active sales rep on the team. Matchups start as soon as a second rep joins.</p></>
+          : <><h2>No games this week</h2><p>This week's schedule has not been created yet. Refresh to try again.</p></>}
+      </div>
+      {standings.length > 0 && <Standings rows={standings} name={name} />}
+    </>
+  );
+
+  return (
+    <>
+      <ul className="league-pennants" aria-label="This week's lineup">
+        {roster.map((id, i) => <li key={id} style={{ ["--pennant" as string]: PENNANTS[i % PENNANTS.length] }}><span>{firstName(name(id))}</span></li>)}
+      </ul>
+
+      <section className="league-board" aria-label="Line score">
+        <div className="league-board-cap"><span>{final ? "Final" : "Line score"}</span><span>{b.is_manager ? "All matchups" : mine ? "My matchup" : "This week"}</span></div>
+        <div className="league-board-scroll">
+          <table>
+            <thead><tr><th scope="col" className="league-rep">Rep</th>{["AB", "ON", "HR", "TODAY", "F", "OUT", "LOB", "PTS"].map((h) => <th key={h} scope="col">{h}</th>)}</tr></thead>
+            {b.matchups.map((m, i) => <MatchupRows key={m.id} m={m} n={i + 1} name={name} score={score} final={final} />)}
+          </table>
+        </div>
+        {!b.matchups.length && <p className="league-board-note">You're not in this week's lineup. League standings are below.</p>}
+        <p className="league-board-note">AB confirmed appointment · ON arrived · HR delivery · F missed appointment · OUT closed lost · LOB checked in and still open</p>
+      </section>
+
+      {b.matchups.length > 0 && <ul className="league-strip" aria-label={b.is_manager ? "League activity this week" : "My activity this week"}>
+        {([["Calls", sum("calls")], ["CSI", sum("csi")], ["D.A.V.E. handoffs", sum("dave")], ["Card scans", sum("scans")]] as const).map(([k, v]) => <li key={k}><strong>{v}</strong><span>{k}</span></li>)}
+      </ul>}
+
+      <div className="league-clips">
+        {b.matchups.length > 0 && <section className="league-clip" aria-label="Saturday pipeline">
+          <h2>Saturday Pipeline</h2>
+          <p className="league-clip-big"><strong>{sum("sat_appts")}</strong> {sum("sat_appts") === 1 ? "appointment" : "appointments"} due Saturday</p>
+          <p className="league-clip-big"><strong>{sum("lob")}</strong> active {sum("lob") === 1 ? "runner" : "runners"} on base</p>
+          <p>Runners are shoppers who checked in this week and are still open. Bring them home.</p>
+          <Link to="/c/$dealershipId/calendar" params={{ dealershipId }} className="league-clip-link">Open appointments →</Link>
+        </section>}
+        {!final && b.matchups.length > 0 && <section className="league-clip" aria-label="Weekend forecast">
+          <h2>Weekend Forecast <span className="league-est">Estimate</span></h2>
+          <ul>{(b.is_manager ? b.scores : b.scores.filter((s) => mine && [mine.home_user, mine.away_user].includes(s.user_id))).map((s) => { const f = forecast(s.pts, s.weekend_appts); return (
+            <li key={s.user_id}><span>{firstName(name(s.user_id))}</span><span>{f.low === f.high ? `${f.low}` : `${f.low} – ${f.high}`} pts</span></li>); })}</ul>
+          <p>Not a score. Low end is today's points; high end adds +{POINTS.on} for every weekend appointment still on the book, as if each one arrives. Deliveries, calls and other plays are not predicted.</p>
+        </section>}
+        <section className="league-clip" aria-label="Scoring legend">
+          <h2>Scoring Legend</h2>
+          <ul>{LEGEND.map((l) => <li key={l.play}><span>{l.play}<small>{l.means}</small></span><span>{l.pts}</span></li>)}</ul>
+          <p>Hat Trick: 3 deliveries in one day. Grand Slam: 4 in the week. Badges only, no bonus points.</p>
+        </section>
+      </div>
+
+      <Standings rows={standings} name={name} />
+      {b.is_manager && <ManagerDesk b={b} dealershipId={dealershipId} roster={roster} name={name} onChanged={onChanged} />}
+      {!b.is_manager && <p className="league-foot">Scores come from verified dealership records. Only a manager can add calls or CSI, correct an entry or finalize the week.</p>}
+    </>
+  );
+}
+
+function MatchupRows({ m, n, name, score, final }: { m: LeagueMatchup; n: number; name: (id: string) => string; score: (id: string) => LeagueScore; final: boolean }) {
+  const ids = m.away_user ? [m.home_user, m.away_user] : [m.home_user];
+  const top = m.away_user ? Math.max(...ids.map((id) => score(id).pts)) : null;
+  const tie = m.away_user ? score(m.home_user).pts === score(m.away_user).pts : false;
+  const bye = !m.away_user ? byeOutcome(score(m.home_user).pts, m.bye_target) : null;
+  return (
+    <tbody>
+      <tr className="league-game"><th colSpan={9} scope="rowgroup">{m.away_user ? `Game ${n}${final ? (tie ? " · Tie" : "") : ""}`
+        : `Saturday Challenge · ${bye === "baseline" ? "first week, setting a baseline" : `beat ${m.bye_target} (own average)`}${bye === "beaten" ? " · Challenge badge" : ""}`}</th></tr>
+      {ids.map((id) => { const s = score(id); const bd = badges(s); return (
+        <tr key={id} className={final && top !== null && !tie && s.pts === top ? "league-win" : undefined}>
+          <th scope="row" className="league-rep">{name(id)}{bd.hatTrick && <em>Hat Trick</em>}{bd.grandSlam && <em>Grand Slam</em>}{final && top !== null && !tie && s.pts === top && <em>W</em>}</th>
+          <td>{s.ab}</td><td>{s.onb}</td><td className={s.hr ? "league-hr" : undefined}>{s.hr}</td><td>{final ? "—" : s.today_pts}</td><td>{s.fouls}</td><td>{s.outs}</td><td>{s.lob}</td><td className="league-pts">{s.pts}</td>
+        </tr>); })}
+    </tbody>
+  );
+}
+
+function Standings({ rows, name }: { rows: LeagueBoard["standings"]; name: (id: string) => string }) {
+  return (
+    <section className="league-standings" aria-label="League standings">
+      <h2>League Standings</h2>
+      <div className="league-board-scroll"><table>
+        <thead><tr><th scope="col" className="league-rep">Rep</th><th scope="col">W</th><th scope="col">L</th><th scope="col">T</th><th scope="col">PCT</th><th scope="col">GP</th></tr></thead>
+        <tbody>{rows.map((r) => (
+          <tr key={r.user_id}><th scope="row" className="league-rep">{name(r.user_id)}{r.challenges > 0 && <em>Challenge ×{r.challenges}</em>}</th><td>{r.w}</td><td>{r.l}</td><td>{r.t}</td><td>{fmtPct(winPct(r.w, r.l, r.t))}</td><td>{r.w + r.l + r.t}</td></tr>))}</tbody>
+      </table></div>
+      <p>Standings count finalized weeks only. A tie is half a win. A bye week is never a win, loss or tie.</p>
+    </section>
+  );
+}
+
+function ManagerDesk({ b, dealershipId, roster, name, onChanged }: { b: LeagueBoard; dealershipId: string; roster: string[]; name: (id: string) => string; onChanged: () => Promise<void> }) {
+  const final = b.status === "final";
+  const lastDay = addDays(b.week_start, 6) < b.today ? addDays(b.week_start, 6) : b.today;
+  const [busy, setBusy] = useState(false);
+  const [confirm, setConfirm] = useState(false);
+  const [form, setForm] = useState({ userId: "", kind: "call" as "call" | "csi", day: lastDay, quantity: "1", sourceRef: "", note: "" });
+  const [voiding, setVoiding] = useState<{ id: string; reason: string } | null>(null);
+  const run = async (work: () => Promise<string>) => { setBusy(true); try { toast.success(await work()); await onChanged(); } catch (e) { toast.error(message(e)); } finally { setBusy(false); } };
+  return (
+    <section className="league-desk" aria-label="Manager's desk">
+      <h2>Manager's Desk</h2>
+      <div className="league-desk-row">
+        {final ? <p><strong>This week is final.</strong> Scores are locked and standings include it.</p>
+          : confirm ? <><p>Lock every score for {weekLabel(b.week_start)}? This cannot be undone.</p>
+              <button type="button" className="league-btn" disabled={busy} onClick={() => { setConfirm(false); void run(async () => ((await finalizeLeagueWeek(dealershipId, b.week_start)).already_final ? "This week was already final." : "Week finalized. Standings are updated.")); }}>Yes, finalize</button>
+              <button type="button" className="league-btn ghost" onClick={() => setConfirm(false)}>Cancel</button></>
+          : <><p>{b.can_finalize ? "The week is ready to finalize." : "The week can be finalized on Sunday or later."}</p>
+              <button type="button" className="league-btn" disabled={!b.can_finalize || busy} onClick={() => setConfirm(true)}>Finalize the week</button></>}
+      </div>
+      {!final && <form className="league-form" onSubmit={(e) => { e.preventDefault(); void run(async () => {
+        await recordLeagueEntry({ dealershipId, userId: form.userId, kind: form.kind, day: form.day, quantity: form.kind === "csi" ? 1 : Number(form.quantity), sourceRef: form.sourceRef, note: form.note });
+        setForm({ ...form, sourceRef: "", note: "" }); return "Recorded and added to the audit log."; }); }}>
+        <h3>Record verified activity</h3>
+        <p>Connected calls and qualifying CSI have no connected source yet, so a manager records them with the source it came from. Each reference can be used once per rep.</p>
+        <label>Rep<select required value={form.userId} onChange={(e) => setForm({ ...form, userId: e.target.value })}><option value="">Choose a rep</option>{roster.map((id) => <option key={id} value={id}>{name(id)}</option>)}</select></label>
+        <label>Play<select value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value === "csi" ? "csi" : "call" })}><option value="call">Connected calls (+1, max 10 a day)</option><option value="csi">Qualifying CSI (+5)</option></select></label>
+        <label>Date<input type="date" required min={b.week_start} max={lastDay} value={form.day} onChange={(e) => setForm({ ...form, day: e.target.value })} /></label>
+        {form.kind === "call" && <label>How many<input type="number" required min={1} max={10} value={form.quantity} onChange={(e) => setForm({ ...form, quantity: e.target.value })} /></label>}
+        <label className="wide">Source / reference<input required minLength={2} maxLength={120} placeholder="Phone report line, survey ID…" value={form.sourceRef} onChange={(e) => setForm({ ...form, sourceRef: e.target.value })} /></label>
+        <label className="wide">Note (optional)<input maxLength={300} value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} /></label>
+        <button type="submit" className="league-btn" disabled={busy}>Record</button>
+      </form>}
+      <h3>This week's manager entries</h3>
+      {!b.entries.length ? <p>None recorded.</p> : <ul className="league-entries">{b.entries.map((e) => (
+        <li key={e.id} className={e.voided_at ? "voided" : undefined}>
+          <span><strong>{name(e.user_id)}</strong> · {e.kind === "csi" ? "Qualifying CSI" : `${e.quantity} connected ${e.quantity === 1 ? "call" : "calls"}`} · {e.local_day}<small>Ref: {e.source_ref}{e.note ? ` · ${e.note}` : ""}{e.voided_at ? ` · Voided: ${e.void_reason ?? ""}` : ""}</small></span>
+          {!e.voided_at && !final && (voiding?.id === e.id
+            ? <span className="league-void"><input aria-label="Reason for voiding" placeholder="Reason" maxLength={300} value={voiding.reason} onChange={(ev) => setVoiding({ id: e.id, reason: ev.target.value })} />
+                <button type="button" className="league-btn" disabled={busy || voiding.reason.trim().length < 2} onClick={() => void run(async () => { await voidLeagueEntry(e.id, voiding.reason); setVoiding(null); return "Entry voided and logged."; })}>Void</button>
+                <button type="button" className="league-btn ghost" onClick={() => setVoiding(null)}>Cancel</button></span>
+            : <button type="button" className="league-btn ghost" onClick={() => setVoiding({ id: e.id, reason: "" })}>Void…</button>)}
+        </li>))}</ul>}
+    </section>
+  );
+}

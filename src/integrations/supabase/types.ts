@@ -3804,6 +3804,183 @@ export type Database = {
           },
         ]
       }
+      league_entries: {
+        Row: {
+          created_at: string
+          created_by: string
+          dealership_id: string
+          id: string
+          kind: string
+          local_day: string
+          note: string | null
+          quantity: number
+          source_ref: string
+          user_id: string
+          void_reason: string | null
+          voided_at: string | null
+          voided_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by: string
+          dealership_id: string
+          id?: string
+          kind: string
+          local_day: string
+          note?: string | null
+          quantity?: number
+          source_ref: string
+          user_id: string
+          void_reason?: string | null
+          voided_at?: string | null
+          voided_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          dealership_id?: string
+          id?: string
+          kind?: string
+          local_day?: string
+          note?: string | null
+          quantity?: number
+          source_ref?: string
+          user_id?: string
+          void_reason?: string | null
+          voided_at?: string | null
+          voided_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "league_entries_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      league_matchups: {
+        Row: {
+          away_points: number | null
+          away_user: string | null
+          bye_beaten: boolean | null
+          bye_target: number | null
+          dealership_id: string
+          home_points: number | null
+          home_user: string
+          id: string
+          week_start: string
+        }
+        ComputedFields: never
+        Insert: {
+          away_points?: number | null
+          away_user?: string | null
+          bye_beaten?: boolean | null
+          bye_target?: number | null
+          dealership_id: string
+          home_points?: number | null
+          home_user: string
+          id?: string
+          week_start: string
+        }
+        Update: {
+          away_points?: number | null
+          away_user?: string | null
+          bye_beaten?: boolean | null
+          bye_target?: number | null
+          dealership_id?: string
+          home_points?: number | null
+          home_user?: string
+          id?: string
+          week_start?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "league_matchups_dealership_id_week_start_fkey"
+            columns: ["dealership_id", "week_start"]
+            isOneToOne: false
+            referencedRelation: "league_weeks"
+            referencedColumns: ["dealership_id", "week_start"]
+          },
+        ]
+      }
+      league_scores: {
+        Row: {
+          dealership_id: string
+          points: number
+          stats: NonNullable<Json>
+          user_id: string
+          week_start: string
+        }
+        ComputedFields: never
+        Insert: {
+          dealership_id: string
+          points: number
+          stats: NonNullable<Json>
+          user_id: string
+          week_start: string
+        }
+        Update: {
+          dealership_id?: string
+          points?: number
+          stats?: NonNullable<Json>
+          user_id?: string
+          week_start?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "league_scores_dealership_id_week_start_fkey"
+            columns: ["dealership_id", "week_start"]
+            isOneToOne: false
+            referencedRelation: "league_weeks"
+            referencedColumns: ["dealership_id", "week_start"]
+          },
+        ]
+      }
+      league_weeks: {
+        Row: {
+          created_at: string
+          dealership_id: string
+          finalized_at: string | null
+          finalized_by: string | null
+          roster: string[]
+          round_index: number
+          status: string
+          week_start: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          dealership_id: string
+          finalized_at?: string | null
+          finalized_by?: string | null
+          roster: string[]
+          round_index: number
+          status?: string
+          week_start: string
+        }
+        Update: {
+          created_at?: string
+          dealership_id?: string
+          finalized_at?: string | null
+          finalized_by?: string | null
+          roster?: string[]
+          round_index?: number
+          status?: string
+          week_start?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "league_weeks_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       lenders: {
         Row: {
           active: boolean
@@ -7561,6 +7738,62 @@ export type Database = {
       lead_restore: {
         Args: { _customer: string; _dealership: string }
         Returns: undefined
+      }
+      league_board: { Args: { _d: string; _week?: string }; Returns: Json }
+      league_can_manage: { Args: { _d: string }; Returns: boolean }
+      league_can_view: { Args: { _d: string }; Returns: boolean }
+      league_ensure_week: {
+        Args: { _d: string; _week: string }
+        Returns: undefined
+      }
+      league_finalize_week: {
+        Args: { _d: string; _week: string }
+        Returns: Json
+      }
+      league_pairings: {
+        Args: { _roster: string[]; _round: number }
+        Returns: {
+          away_user: string
+          home_user: string
+        }[]
+      }
+      league_record_entry: {
+        Args: {
+          _d: string
+          _day: string
+          _kind: string
+          _note?: string
+          _quantity: number
+          _source_ref: string
+          _user: string
+        }
+        Returns: string
+      }
+      league_void_entry: {
+        Args: { _id: string; _reason: string }
+        Returns: undefined
+      }
+      league_week_start: { Args: { _at?: string; _d: string }; Returns: string }
+      league_week_stats: {
+        Args: { _d: string; _week: string }
+        Returns: {
+          ab: number
+          calls: number
+          csi: number
+          dave: number
+          fouls: number
+          hr: number
+          lob: number
+          max_day_hr: number
+          onb: number
+          outs: number
+          pts: number
+          sat_appts: number
+          scans: number
+          today_pts: number
+          user_id: string
+          weekend_appts: number
+        }[]
       }
       lot_guest_attach: {
         Args: {

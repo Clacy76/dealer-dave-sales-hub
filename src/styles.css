@@ -1170,3 +1170,94 @@ html[data-dash-style="tower"] .workspace-frame { border-color: var(--tw-chrome-e
   --partner-orange: oklch(0.7 0.18 55); --partner-teal: oklch(0.62 0.12 185); --partner-purple: oklch(0.5 0.2 290);
   background-color: var(--background); color: var(--foreground);
 }
+
+/* Dealer IQ Baseball Sales League: dashboard card */
+.workspace-content .sales-tower .tower-right { display: grid; gap: 18px; min-width: 0; }
+.workspace-content .sales-tower .tower-matchup { display: grid; gap: 10px; padding: 14px 18px 16px; border-radius: 12px; border: 3px solid oklch(0.2 0.03 150); background: linear-gradient(oklch(0.3 0.07 152), oklch(0.2 0.05 152)); color: oklch(0.97 0.02 95); box-shadow: inset 0 0 0 2px oklch(0.45 0.08 152 / 0.5), 0 10px 22px oklch(0 0 0 / 0.55); transition: transform .12s ease; }
+.workspace-content .sales-tower .tower-matchup:hover { transform: translateY(-2px); }
+.workspace-content .sales-tower .tower-matchup-head { display: flex; justify-content: space-between; gap: 10px; font: 800 15px "Barlow", sans-serif; letter-spacing: 0.1em; text-transform: uppercase; color: oklch(0.87 0.15 90); }
+.workspace-content .sales-tower .tower-matchup-score { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px; text-align: center; }
+.workspace-content .sales-tower .tower-matchup-side { display: grid; min-width: 0; }
+.workspace-content .sales-tower .tower-matchup-side b { font: 700 19px "Roboto Slab", serif; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.workspace-content .sales-tower .tower-matchup-side strong { font: 800 46px/1 "Roboto Slab", serif; color: oklch(0.9 0.16 92); font-variant-numeric: tabular-nums; }
+.workspace-content .sales-tower .tower-matchup-vs { font: italic 600 16px "Roboto Slab", serif; opacity: 0.8; }
+.workspace-content .sales-tower .tower-matchup-bye { display: grid; gap: 2px; font: 600 17px "Roboto Slab", serif; }
+.workspace-content .sales-tower .tower-matchup-bye b { font-size: 22px; color: oklch(0.9 0.16 92); }
+.workspace-content .sales-tower .tower-matchup-note { font: 600 17px "Roboto Slab", serif; }
+.workspace-content .sales-tower .tower-matchup-cta { justify-self: start; padding: 8px 16px; border-radius: 8px; background: oklch(0.97 0.02 95); color: oklch(0.2 0.05 152); font: 700 17px "Barlow", sans-serif; }
+
+/* Dealer IQ Baseball Sales League: the ballpark */
+.workspace-content .league-park.league-park { --lg-gold: oklch(0.87 0.15 90); --lg-chalk: oklch(0.97 0.02 95); --lg-board: oklch(0.2 0.045 155); --lg-pad: clamp(14px, 2.5vw, 30px); position: relative; display: grid; gap: 22px; padding: var(--lg-pad); border-radius: 16px; background-color: oklch(0.14 0.04 255); background-size: cover; background-position: center top; background-repeat: no-repeat; color: var(--lg-chalk); font-family: "Barlow", sans-serif; overflow: hidden; }
+.workspace-content .league-park.league-park :where(h1, h2, h3, p, span, th, td, li, label, legend, small, strong, a, button, em) { color: inherit; text-shadow: none; }
+.workspace-content .league-park.league-park > * { min-width: 0; }
+.workspace-content .league-park.league-park .league-sky { display: grid; align-content: start; gap: 14px; margin: calc(var(--lg-pad) * -1) calc(var(--lg-pad) * -1) 0; padding: var(--lg-pad) var(--lg-pad) 0; min-height: clamp(320px, 46vw, 560px); background-size: cover; background-position: center 30%; background-repeat: no-repeat; }
+.workspace-content .league-park.league-park .league-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.workspace-content .league-park.league-park .league-back { display: inline-flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 18px; border-radius: 10px; background: var(--lg-chalk); color: oklch(0.18 0.05 255) !important; font: 700 17px "Barlow", sans-serif; box-shadow: 0 4px 10px oklch(0 0 0 / 0.45); }
+.workspace-content .league-park.league-park .league-week { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; }
+.workspace-content .league-park.league-park select, .workspace-content .league-park.league-park input { min-height: 42px; padding: 0 10px; border-radius: 8px; border: 1px solid oklch(0.6 0.02 255); background: oklch(0.99 0 0); color: oklch(0.18 0.03 255) !important; font: 600 16px "Barlow", sans-serif; max-width: 100%; }
+.workspace-content .league-park.league-park .league-title { text-align: center; }
+.workspace-content .league-park.league-park .league-title p { font: 700 15px "Barlow", sans-serif; letter-spacing: 0.3em; text-transform: uppercase; color: var(--lg-gold); }
+.workspace-content .league-park.league-park .league-title h1 { font: 800 clamp(30px, 5vw, 60px)/1.05 "Roboto Slab", serif; text-shadow: 0 3px 0 oklch(0 0 0 / 0.5), 0 0 28px oklch(0.8 0.1 240 / 0.45); }
+.workspace-content .league-park.league-park .league-title .league-sub { margin-top: 6px; letter-spacing: 0.12em; color: var(--lg-chalk); }
+.workspace-content .league-park.league-park .league-pennants { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 10px; padding-top: 6px; border-top: 3px solid oklch(0.9 0.02 95 / 0.7); }
+.workspace-content .league-park.league-park .league-pennants li { width: 92px; height: 74px; padding-top: 8px; text-align: center; background: var(--pennant); clip-path: polygon(0 0, 100% 0, 50% 100%); filter: drop-shadow(0 4px 4px oklch(0 0 0 / 0.5)); }
+.workspace-content .league-park.league-park .league-pennants span { display: inline-block; max-width: 70px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 800 13px "Barlow", sans-serif; text-transform: uppercase; color: oklch(1 0 0); }
+.workspace-content .league-park.league-park .league-board { border-radius: 14px; border: 6px solid oklch(0.12 0.02 155); background: var(--lg-board); box-shadow: inset 0 0 0 2px oklch(0.4 0.06 155 / 0.6), 0 16px 34px oklch(0 0 0 / 0.6); }
+.workspace-content .league-park.league-park .league-board-cap { display: flex; justify-content: space-between; gap: 10px; padding: 10px 16px; background: oklch(0.12 0.02 155); font: 800 15px "Barlow", sans-serif; letter-spacing: 0.2em; text-transform: uppercase; color: var(--lg-gold); }
+.workspace-content .league-park.league-park .league-board-scroll { overflow-x: auto; }
+.workspace-content .league-park.league-park table { width: 100%; min-width: 620px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.workspace-content .league-park.league-park thead th { padding: 10px 8px; font: 800 clamp(14px, 1.5vw, 19px) "Barlow", sans-serif; letter-spacing: 0.12em; color: var(--lg-gold); border-bottom: 2px solid oklch(0.45 0.06 155); text-align: center; }
+.workspace-content .league-park.league-park tbody td { padding: 8px; text-align: center; font: 800 clamp(22px, 2.6vw, 34px)/1.1 "Roboto Slab", serif; border-left: 1px solid oklch(0.38 0.05 155 / 0.7); border-bottom: 1px solid oklch(0.38 0.05 155 / 0.7); }
+.workspace-content .league-park.league-park .league-rep { text-align: left !important; padding: 8px 14px; font: 700 clamp(17px, 1.8vw, 24px) "Roboto Slab", serif; letter-spacing: 0; border-bottom: 1px solid oklch(0.38 0.05 155 / 0.7); white-space: nowrap; }
+.workspace-content .league-park.league-park thead .league-rep { font: 800 clamp(14px, 1.5vw, 19px) "Barlow", sans-serif; letter-spacing: 0.12em; border-bottom: 2px solid oklch(0.45 0.06 155); }
+.workspace-content .league-park.league-park .league-rep em { margin-left: 8px; padding: 2px 8px; border-radius: 999px; background: var(--lg-gold); color: oklch(0.2 0.04 80) !important; font: 800 12px "Barlow", sans-serif; font-style: normal; text-transform: uppercase; letter-spacing: 0.06em; vertical-align: middle; }
+.workspace-content .league-park.league-park .league-game th { padding: 6px 14px; text-align: left; background: oklch(0.16 0.03 155); font: 700 14px "Barlow", sans-serif; letter-spacing: 0.14em; text-transform: uppercase; color: oklch(0.85 0.03 150); }
+.workspace-content .league-park.league-park .league-pts { color: var(--lg-gold); }
+.workspace-content .league-park.league-park .league-hr { color: oklch(0.9 0.16 92); animation: league-glow 2.4s ease-in-out infinite; }
+.workspace-content .league-park.league-park .league-win th, .workspace-content .league-park.league-park .league-win td { background: oklch(0.28 0.07 155); }
+.workspace-content .league-park.league-park .league-board-note { padding: 8px 16px; font-size: 14px; color: oklch(0.85 0.03 150); }
+.workspace-content .league-park.league-park .league-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.workspace-content .league-park.league-park .league-strip li { display: grid; padding: 10px 12px; border-radius: 10px; text-align: center; background: oklch(0.2 0.06 255 / 0.88); border: 1px solid oklch(0.5 0.08 250 / 0.6); }
+.workspace-content .league-park.league-park .league-strip strong { font: 800 30px/1.1 "Roboto Slab", serif; color: var(--lg-gold); }
+.workspace-content .league-park.league-park .league-strip span { font: 700 14px "Barlow", sans-serif; letter-spacing: 0.08em; text-transform: uppercase; }
+.workspace-content .league-park.league-park .league-clips { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 22px; align-items: start; padding-top: 14px; }
+.workspace-content .league-park.league-park .league-clip { position: relative; padding: 46px 20px 16px 44px; border-radius: 6px; border: 8px solid oklch(0.42 0.08 55); background: repeating-linear-gradient(transparent 0 31px, oklch(0.78 0.06 240) 31px 32px), oklch(0.97 0.02 95); color: oklch(0.2 0.03 255); box-shadow: 0 12px 24px oklch(0 0 0 / 0.55); font-family: "Kalam", cursive; }
+.workspace-content .league-park.league-park .league-clip::before { content: ""; position: absolute; left: 50%; top: -20px; width: 110px; height: 34px; margin-left: -55px; border-radius: 8px 8px 4px 4px; background: linear-gradient(oklch(0.92 0 0), oklch(0.55 0.01 250)); box-shadow: 0 3px 4px oklch(0 0 0 / 0.5); }
+.workspace-content .league-park.league-park .league-clip::after { content: ""; position: absolute; left: 30px; top: 0; bottom: 0; width: 2px; background: oklch(0.6 0.2 27 / 0.7); }
+.workspace-content .league-park.league-park .league-clip h2 { font: 800 22px/32px "Roboto Slab", serif; }
+.workspace-content .league-park.league-park .league-clip li { display: flex; justify-content: space-between; gap: 10px; min-height: 32px; line-height: 32px; font-size: 18px; }
+.workspace-content .league-park.league-park .league-clip li small { display: none; }
+.workspace-content .league-park.league-park .league-clip p { font-size: 16px; line-height: 32px; }
+.workspace-content .league-park.league-park .league-clip .league-clip-big { font-size: 19px; } .workspace-content .league-park.league-park .league-clip .league-clip-big strong { font: 800 26px "Roboto Slab", serif; color: oklch(0.42 0.17 262); }
+.workspace-content .league-park.league-park .league-clip .league-est { margin-left: 6px; padding: 1px 8px; border-radius: 999px; background: oklch(0.6 0.2 27); color: oklch(1 0 0) !important; font: 800 12px "Barlow", sans-serif; letter-spacing: 0.08em; text-transform: uppercase; vertical-align: middle; }
+.workspace-content .league-park.league-park .league-clip .league-clip-link { display: inline-block; line-height: 32px; font: 700 17px "Barlow", sans-serif; color: oklch(0.42 0.17 262) !important; text-decoration: underline; }
+.workspace-content .league-park.league-park .league-standings, .workspace-content .league-park.league-park .league-desk { padding: 16px; border-radius: 14px; background: oklch(0.17 0.05 255 / 0.92); border: 1px solid oklch(0.5 0.08 250 / 0.6); }
+.workspace-content .league-park.league-park .league-standings h2, .workspace-content .league-park.league-park .league-desk h2, .workspace-content .league-park.league-park .league-empty h2 { margin-bottom: 8px; font: 800 24px "Roboto Slab", serif; color: var(--lg-gold); }
+.workspace-content .league-park.league-park .league-standings tbody td, .workspace-content .league-park.league-park .league-standings .league-rep { border-color: oklch(0.45 0.06 250 / 0.6); }
+.workspace-content .league-park.league-park .league-standings thead th, .workspace-content .league-park.league-park .league-standings thead .league-rep { border-color: oklch(0.55 0.08 250); }
+.workspace-content .league-park.league-park .league-standings tbody td { font-size: clamp(18px, 2vw, 24px); }
+.workspace-content .league-park.league-park .league-standings p, .workspace-content .league-park.league-park .league-foot, .workspace-content .league-park.league-park .league-desk p { margin-top: 8px; font-size: 15px; color: oklch(0.88 0.02 250); }
+.workspace-content .league-park.league-park .league-empty { padding: 28px 18px; border-radius: 14px; text-align: center; background: oklch(0.17 0.05 255 / 0.9); border: 1px solid oklch(0.5 0.08 250 / 0.6); font-size: 18px; }
+.workspace-content .league-park.league-park .league-empty button { text-decoration: underline; font-weight: 700; }
+.workspace-content .league-park.league-park .league-homer { position: relative; padding: 14px 18px; border-radius: 12px; text-align: center; background: var(--lg-gold); color: oklch(0.2 0.04 80); font: 700 20px "Roboto Slab", serif; box-shadow: 0 0 40px oklch(0.87 0.15 90 / 0.7); animation: league-pop 0.6s cubic-bezier(.2,1.6,.4,1); }
+.workspace-content .league-park.league-park .league-homer strong { text-transform: uppercase; letter-spacing: 0.1em; }
+.workspace-content .league-park.league-park .league-burst { position: absolute; inset: -40px; pointer-events: none; background: radial-gradient(circle, oklch(1 0 0 / 0.9) 0 3px, transparent 4px) 12% 30% / 90px 90px, radial-gradient(circle, oklch(0.7 0.2 27) 0 3px, transparent 4px) 60% 70% / 70px 70px, radial-gradient(circle, oklch(0.75 0.15 240) 0 3px, transparent 4px) 85% 20% / 110px 110px; animation: league-burst 1.6s ease-out 3; }
+.workspace-content .league-park.league-park .league-desk-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.workspace-content .league-park.league-park .league-desk-row p { margin: 0; flex: 1 1 240px; font-size: 17px; }
+.workspace-content .league-park.league-park .league-desk h3 { margin: 16px 0 4px; font: 700 18px "Roboto Slab", serif; }
+.workspace-content .league-park.league-park .league-btn { min-height: 44px; padding: 0 18px; border-radius: 9px; background: var(--lg-gold); color: oklch(0.2 0.04 80) !important; font: 800 16px "Barlow", sans-serif; }
+.workspace-content .league-park.league-park .league-btn.ghost { background: transparent; border: 1px solid oklch(0.8 0.03 250); color: var(--lg-chalk) !important; }
+.workspace-content .league-park.league-park .league-btn:disabled { opacity: 0.5; }
+.workspace-content .league-park.league-park .league-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px 14px; align-items: end; }
+.workspace-content .league-park.league-park .league-form h3, .workspace-content .league-park.league-park .league-form > p, .workspace-content .league-park.league-park .league-form .wide { grid-column: 1 / -1; }
+.workspace-content .league-park.league-park .league-form label { display: grid; gap: 4px; font: 700 15px "Barlow", sans-serif; }
+.workspace-content .league-park.league-park .league-entries li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid oklch(0.45 0.06 250 / 0.6); }
+.workspace-content .league-park.league-park .league-entries small { display: block; color: oklch(0.85 0.02 250); }
+.workspace-content .league-park.league-park .league-entries .voided { opacity: 0.6; text-decoration: line-through; }
+.workspace-content .league-park.league-park .league-void { display: flex; flex-wrap: wrap; gap: 8px; }
+.workspace-content .league-park.league-park :is(a, button, select, input):focus-visible { outline: 3px solid var(--lg-gold); outline-offset: 2px; }
+@keyframes league-glow { 50% { text-shadow: 0 0 18px oklch(0.9 0.16 92 / 0.9); } }
+@keyframes league-pop { from { transform: scale(0.7); opacity: 0; } }
+@keyframes league-burst { from { transform: scale(0.6); opacity: 1; } to { transform: scale(1.3); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .workspace-content .league-park.league-park .league-hr, .workspace-content .league-park.league-park .league-homer, .workspace-content .league-park.league-park .league-burst { animation: none; } .workspace-content .league-park.league-park .league-burst { display: none; } .workspace-content .sales-tower .tower-matchup { transition: none; } .workspace-content .sales-tower .tower-matchup:hover { transform: none; } }
+@media (max-width: 640px) { .workspace-content .league-park.league-park .league-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } .workspace-content .league-park.league-park .league-pennants li { width: 70px; height: 58px; } .workspace-content .league-park.league-park .league-pennants span { max-width: 52px; font-size: 11px; } .workspace-content .league-park.league-park .league-back { width: 100%; justify-content: center; } }

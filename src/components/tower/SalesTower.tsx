@@ -22,6 +22,7 @@ import markers from "@/assets/tower/markers.webp";
 import { MeetingControls } from '@/components/team/MeetingControls';
 import { GamePlan } from '@/components/team/GamePlan';
 import { SalespersonProfile } from './SalespersonProfile';
+import { MatchupCard } from '@/components/league/MatchupCard';
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const TAGS = ["tag-blue", "tag-red", "tag-green", "tag-gold"];
@@ -220,6 +221,7 @@ export function SalesTower({ dealershipId, dealershipName, roles, me, scope, vie
           <div className="tower-tray" aria-hidden><img src={markers} alt="" /></div>
         </section>
 
+        <div className="tower-right">
         <section className="tower-book" aria-label="Today's appointments">
           <div className="tower-rings" aria-hidden>{Array.from({ length: 7 }, (_, i) => <span key={i} />)}</div>
           <div className="tower-page">
@@ -234,6 +236,8 @@ export function SalesTower({ dealershipId, dealershipName, roles, me, scope, vie
             <MeetingControls dealershipId={dealershipId} manager={realManager} tower />
           </div>
         </section>
+        <MatchupCard dealershipId={dealershipId} who={who} scope={vs.storeWide ? "d" : "c"} />
+        </div>
       </div>
 
       <div className="tower-lower">

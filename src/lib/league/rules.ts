@@ -1,0 +1,70 @@
+/**
+ * Dealer IQ Baseball Sales League: pure rules shared by the game page, the dashboard card and tests.
+ * The database (`league_week_stats`, `league_pairings`, `league_finalize_week`) is the scoring authority;
+ * `pairings` mirrors `league_pairings` exactly so the schedule can be tested without a database.
+ */
+export const POINTS = { call: 1, callDailyMax: 10, ab: 3, on: 7, hr: 25, csi: 5, dave: 5, scan: 2 } as const;
+
+export const LEGEND: readonly { play: string; means: string; pts: string }[] = [
+  { play: "Connected call", means: "Up to 10 a day", pts: "+1" },
+  { play: "At bat (AB)", means: "Confirmed appointment, once", pts: "+3" },
+  { play: "On base (ON)", means: "Appointment arrives", pts: "+7" },
+  { play: "Home run (HR)", means: "Delivery", pts: "+25" },
+  { play: "Qualifying CSI", means: "Verified survey", pts: "+5" },
+  { play: "D.A.V.E. handoff", means: "Accepted and qualified, once", pts: "+5" },
+  { play: "Card scan", means: "Verified shopper, once a week", pts: "+2" },
+  { play: "Foul (F)", means: "Missed appointment", pts: "0" },
+  { play: "Left on base (LOB)", means: "Checked in, still open", pts: "0" },
+  { play: "Out", means: "Closed lost", pts: "0" },
+  { play: "D.A.V.E. chats", means: "Raw interactions", pts: "0" },
+];
+
+export type Pair = { home: string; away: string | null };
+
+/** Circle-method round robin. An odd roster adds one bye per round: roster[round mod n]. Rounds never reset. */
+export function pairings(roster: readonly string[], round: number): Pair[] {
+  const n = roster.length;
+  if (n < 2 || round < 0 || !Number.isInteger(round)) return [];
+  const arr: (string | null)[] = n % 2 === 1 ? [...roster, null] : [...roster];
+  const m = arr.length;
+  const ring = Array.from({ length: m - 1 }, (_, i) => arr[(i + round) % (m - 1)] as string);
+  const out: Pair[] = [{ home: ring[0]!, away: arr[m - 1] ?? null }];
+  for (let i = 1; i < m / 2; i++) out.push({ home: ring[i]!, away: ring[m - 1 - i]! });
+  return out;
+}
+export const byeOf = (roster: readonly string[], round: number) => pairings(roster, round).find((p) => p.away === null)?.home ?? null;
+
+/** Win percentage with half credit for a tie; null until a game has been played. A bye is never a game. */
+export function winPct(w: number, l: number, t: number): number | null {
+  const games = w + l + t;
+  return games > 0 ? (w + t / 2) / games : null;
+}
+export const fmtPct = (p: number | null) => (p === null ? "—" : p >= 1 ? "1.000" : p.toFixed(3).replace(/^0/, ""));
+
+export type StandingRow = { user_id: string; w: number; l: number; t: number; challenges: number };
+/** Best percentage first; people with no games yet go last. Works when reps have played different numbers of games. */
+export function sortStandings<T extends StandingRow>(rows: readonly T[], nameOf: (id: string) => string): T[] {
+  return [...rows].sort((a, b) => {
+    const pa = winPct(a.w, a.l, a.t), pb = winPct(b.w, b.l, b.t);
+    if (pa === null || pb === null) { if (pa !== pb) return pa === null ? 1 : -1; }
+    else if (pa !== pb) return pb - pa;
+    return b.w - a.w || nameOf(a.user_id).localeCompare(nameOf(b.user_id)) || a.user_id.localeCompare(b.user_id);
+  });
+}
+
+/** Bye week: the rep plays their own average. Only strictly more points earns the Challenge badge. */
+export function byeOutcome(points: number, target: number | null): "baseline" | "beaten" | "short" {
+  if (target === null) return "baseline";
+  return points > target ? "beaten" : "short";
+}
+/** Recognition only; neither badge adds points. */
+export const badges = (s: { hr: number; max_day_hr: number }) => ({ hatTrick: s.max_day_hr >= 3, grandSlam: s.hr >= 4 });
+
+/** An estimate, not a score: today's points plus every still-scheduled weekend appointment arriving. */
+export const forecast = (pts: number, weekendAppts: number) => ({ low: pts, high: pts + POINTS.on * Math.max(0, weekendAppts) });
+
+const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+export const addDays = (iso: string, days: number) => { const d = new Date(`${iso}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + days); return d.toISOString().slice(0, 10); };
+const md = (iso: string) => { const [, m, d] = iso.split("-").map(Number); return `${MON[(m ?? 1) - 1]} ${d}`; };
+export const weekLabel = (weekStart: string) => `${md(weekStart)} – ${md(addDays(weekStart, 6))}`;
+export const firstName = (name: string) => name.trim().split(/\s+/)[0] || "Rep";
