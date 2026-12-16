@@ -33,6 +33,8 @@ import { Route as CardTokenRouteImport } from './routes/card.$token'
 import { Route as EmbedSlugRouteImport } from './routes/embed.$slug'
 import { Route as EmbedHilineRouteImport } from './routes/embed.hiline'
 import { Route as GTokenRouteImport } from './routes/g.$token'
+import { Route as GarageIndexRouteImport } from './routes/garage.index'
+import { Route as GarageConnectRouteImport } from './routes/garage.connect'
 import { Route as Hs36TokenRouteImport } from './routes/hs36.$token'
 import { Route as InviteTokenRouteImport } from './routes/invite.$token'
 import { Route as MeetTokenRouteImport } from './routes/meet.$token'
@@ -50,6 +52,7 @@ import { Route as AuthenticatedSuperAdminRenquestRouteImport } from './routes/_a
 import { Route as AuthenticatedSuperAdminSalesTeamRouteImport } from './routes/_authenticated/super-admin_.sales-team'
 import { Route as AuthenticatedSuperAdminSupportRouteImport } from './routes/_authenticated/super-admin_.support'
 import { Route as AuthenticatedSuperAdminWebsiteChatRouteImport } from './routes/_authenticated/super-admin_.website-chat'
+import { Route as ApiGarageExchangeRouteImport } from './routes/api/garage/exchange'
 import { Route as MeetTokenBlackFridayRouteImport } from './routes/meet_.$token.black-friday'
 import { Route as AuthenticatedCDealershipIdIndexRouteImport } from './routes/_authenticated/c.$dealershipId.index'
 import { Route as AuthenticatedCDealershipIdAiTeamRouteImport } from './routes/_authenticated/c.$dealershipId.ai-team'
@@ -95,6 +98,7 @@ import { Route as AuthenticatedDDealershipIdTradeInsRouteImport } from './routes
 import { Route as AuthenticatedDDealershipIdWebsiteChatRouteImport } from './routes/_authenticated/d.$dealershipId.website-chat'
 import { Route as AuthenticatedSalesProspectsProspectIdRouteImport } from './routes/_authenticated/sales_.prospects.$prospectId'
 import { Route as ApiPublicFeedsSourceIdRouteImport } from './routes/api/public/feeds/$sourceId'
+import { Route as ApiPublicGarageExchangeRouteImport } from './routes/api/public/garage/exchange'
 import { Route as ApiPublicJobsFeedSyncRouteImport } from './routes/api/public/jobs/feed-sync'
 import { Route as ApiPublicJobsStipRetentionRouteImport } from './routes/api/public/jobs/stip-retention'
 import { Route as ApiPublicProvisioningRegistrationRouteImport } from './routes/api/public/provisioning/registration'
@@ -246,6 +250,16 @@ const GTokenRoute = GTokenRouteImport.update({
   path: '/g/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
+const GarageIndexRoute = GarageIndexRouteImport.update({
+  id: '/garage/',
+  path: '/garage/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GarageConnectRoute = GarageConnectRouteImport.update({
+  id: '/garage/connect',
+  path: '/garage/connect',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const Hs36TokenRoute = Hs36TokenRouteImport.update({
   id: '/hs36/$token',
   path: '/hs36/$token',
@@ -340,6 +354,11 @@ const AuthenticatedSuperAdminWebsiteChatRoute =
     path: '/super-admin/website-chat',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
+const ApiGarageExchangeRoute = ApiGarageExchangeRouteImport.update({
+  id: '/api/garage/exchange',
+  path: '/api/garage/exchange',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const MeetTokenBlackFridayRoute = MeetTokenBlackFridayRouteImport.update({
   id: '/meet_/$token/black-friday',
   path: '/meet/$token/black-friday',
@@ -608,6 +627,11 @@ const ApiPublicFeedsSourceIdRoute = ApiPublicFeedsSourceIdRouteImport.update({
   path: '/api/public/feeds/$sourceId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicGarageExchangeRoute = ApiPublicGarageExchangeRouteImport.update({
+  id: '/api/public/garage/exchange',
+  path: '/api/public/garage/exchange',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicJobsFeedSyncRoute = ApiPublicJobsFeedSyncRouteImport.update({
   id: '/api/public/jobs/feed-sync',
   path: '/api/public/jobs/feed-sync',
@@ -813,6 +837,7 @@ export interface FileRoutesByFullPath {
   '/embed/$slug': typeof EmbedSlugRoute
   '/embed/hiline': typeof EmbedHilineRoute
   '/g/$token': typeof GTokenRoute
+  '/garage/connect': typeof GarageConnectRoute
   '/hs36/$token': typeof Hs36TokenRoute
   '/invite/$token': typeof InviteTokenRoute
   '/meet/$token': typeof MeetTokenRoute
@@ -820,6 +845,7 @@ export interface FileRoutesByFullPath {
   '/stips/$token': typeof StipsTokenRoute
   '/talk/$token': typeof TalkTokenRoute
   '/v/$token': typeof VTokenRoute
+  '/garage/': typeof GarageIndexRoute
   '/c/$dealershipId': typeof AuthenticatedCDealershipIdRouteWithChildren
   '/d/$dealershipId': typeof AuthenticatedDDealershipIdRouteWithChildren
   '/sales/calendar': typeof AuthenticatedSalesCalendarRoute
@@ -830,6 +856,7 @@ export interface FileRoutesByFullPath {
   '/super-admin/sales-team': typeof AuthenticatedSuperAdminSalesTeamRoute
   '/super-admin/support': typeof AuthenticatedSuperAdminSupportRoute
   '/super-admin/website-chat': typeof AuthenticatedSuperAdminWebsiteChatRoute
+  '/api/garage/exchange': typeof ApiGarageExchangeRoute
   '/meet/$token/black-friday': typeof MeetTokenBlackFridayRoute
   '/c/$dealershipId/ai-team': typeof AuthenticatedCDealershipIdAiTeamRoute
   '/c/$dealershipId/calendar': typeof AuthenticatedCDealershipIdCalendarRoute
@@ -873,6 +900,7 @@ export interface FileRoutesByFullPath {
   '/d/$dealershipId/website-chat': typeof AuthenticatedDDealershipIdWebsiteChatRoute
   '/sales/prospects/$prospectId': typeof AuthenticatedSalesProspectsProspectIdRoute
   '/api/public/feeds/$sourceId': typeof ApiPublicFeedsSourceIdRoute
+  '/api/public/garage/exchange': typeof ApiPublicGarageExchangeRoute
   '/api/public/jobs/feed-sync': typeof ApiPublicJobsFeedSyncRoute
   '/api/public/jobs/stip-retention': typeof ApiPublicJobsStipRetentionRoute
   '/api/public/provisioning/registration': typeof ApiPublicProvisioningRegistrationRoute
@@ -931,6 +959,7 @@ export interface FileRoutesByTo {
   '/embed/$slug': typeof EmbedSlugRoute
   '/embed/hiline': typeof EmbedHilineRoute
   '/g/$token': typeof GTokenRoute
+  '/garage/connect': typeof GarageConnectRoute
   '/hs36/$token': typeof Hs36TokenRoute
   '/invite/$token': typeof InviteTokenRoute
   '/meet/$token': typeof MeetTokenRoute
@@ -938,6 +967,7 @@ export interface FileRoutesByTo {
   '/stips/$token': typeof StipsTokenRoute
   '/talk/$token': typeof TalkTokenRoute
   '/v/$token': typeof VTokenRoute
+  '/garage': typeof GarageIndexRoute
   '/sales/calendar': typeof AuthenticatedSalesCalendarRoute
   '/sales/cards': typeof AuthenticatedSalesCardsRoute
   '/super-admin/admins': typeof AuthenticatedSuperAdminAdminsRoute
@@ -946,6 +976,7 @@ export interface FileRoutesByTo {
   '/super-admin/sales-team': typeof AuthenticatedSuperAdminSalesTeamRoute
   '/super-admin/support': typeof AuthenticatedSuperAdminSupportRoute
   '/super-admin/website-chat': typeof AuthenticatedSuperAdminWebsiteChatRoute
+  '/api/garage/exchange': typeof ApiGarageExchangeRoute
   '/meet/$token/black-friday': typeof MeetTokenBlackFridayRoute
   '/c/$dealershipId/ai-team': typeof AuthenticatedCDealershipIdAiTeamRoute
   '/c/$dealershipId/calendar': typeof AuthenticatedCDealershipIdCalendarRoute
@@ -989,6 +1020,7 @@ export interface FileRoutesByTo {
   '/d/$dealershipId/website-chat': typeof AuthenticatedDDealershipIdWebsiteChatRoute
   '/sales/prospects/$prospectId': typeof AuthenticatedSalesProspectsProspectIdRoute
   '/api/public/feeds/$sourceId': typeof ApiPublicFeedsSourceIdRoute
+  '/api/public/garage/exchange': typeof ApiPublicGarageExchangeRoute
   '/api/public/jobs/feed-sync': typeof ApiPublicJobsFeedSyncRoute
   '/api/public/jobs/stip-retention': typeof ApiPublicJobsStipRetentionRoute
   '/api/public/provisioning/registration': typeof ApiPublicProvisioningRegistrationRoute
@@ -1049,6 +1081,7 @@ export interface FileRoutesById {
   '/embed/$slug': typeof EmbedSlugRoute
   '/embed/hiline': typeof EmbedHilineRoute
   '/g/$token': typeof GTokenRoute
+  '/garage/connect': typeof GarageConnectRoute
   '/hs36/$token': typeof Hs36TokenRoute
   '/invite/$token': typeof InviteTokenRoute
   '/meet/$token': typeof MeetTokenRoute
@@ -1056,6 +1089,7 @@ export interface FileRoutesById {
   '/stips/$token': typeof StipsTokenRoute
   '/talk/$token': typeof TalkTokenRoute
   '/v/$token': typeof VTokenRoute
+  '/garage/': typeof GarageIndexRoute
   '/_authenticated/c/$dealershipId': typeof AuthenticatedCDealershipIdRouteWithChildren
   '/_authenticated/d/$dealershipId': typeof AuthenticatedDDealershipIdRouteWithChildren
   '/_authenticated/sales_/calendar': typeof AuthenticatedSalesCalendarRoute
@@ -1066,6 +1100,7 @@ export interface FileRoutesById {
   '/_authenticated/super-admin_/sales-team': typeof AuthenticatedSuperAdminSalesTeamRoute
   '/_authenticated/super-admin_/support': typeof AuthenticatedSuperAdminSupportRoute
   '/_authenticated/super-admin_/website-chat': typeof AuthenticatedSuperAdminWebsiteChatRoute
+  '/api/garage/exchange': typeof ApiGarageExchangeRoute
   '/meet_/$token/black-friday': typeof MeetTokenBlackFridayRoute
   '/_authenticated/c/$dealershipId/ai-team': typeof AuthenticatedCDealershipIdAiTeamRoute
   '/_authenticated/c/$dealershipId/calendar': typeof AuthenticatedCDealershipIdCalendarRoute
@@ -1109,6 +1144,7 @@ export interface FileRoutesById {
   '/_authenticated/d/$dealershipId/website-chat': typeof AuthenticatedDDealershipIdWebsiteChatRoute
   '/_authenticated/sales_/prospects/$prospectId': typeof AuthenticatedSalesProspectsProspectIdRoute
   '/api/public/feeds/$sourceId': typeof ApiPublicFeedsSourceIdRoute
+  '/api/public/garage/exchange': typeof ApiPublicGarageExchangeRoute
   '/api/public/jobs/feed-sync': typeof ApiPublicJobsFeedSyncRoute
   '/api/public/jobs/stip-retention': typeof ApiPublicJobsStipRetentionRoute
   '/api/public/provisioning/registration': typeof ApiPublicProvisioningRegistrationRoute
@@ -1169,6 +1205,7 @@ export interface FileRouteTypes {
     | '/embed/$slug'
     | '/embed/hiline'
     | '/g/$token'
+    | '/garage/connect'
     | '/hs36/$token'
     | '/invite/$token'
     | '/meet/$token'
@@ -1176,6 +1213,7 @@ export interface FileRouteTypes {
     | '/stips/$token'
     | '/talk/$token'
     | '/v/$token'
+    | '/garage/'
     | '/c/$dealershipId'
     | '/d/$dealershipId'
     | '/sales/calendar'
@@ -1186,6 +1224,7 @@ export interface FileRouteTypes {
     | '/super-admin/sales-team'
     | '/super-admin/support'
     | '/super-admin/website-chat'
+    | '/api/garage/exchange'
     | '/meet/$token/black-friday'
     | '/c/$dealershipId/ai-team'
     | '/c/$dealershipId/calendar'
@@ -1229,6 +1268,7 @@ export interface FileRouteTypes {
     | '/d/$dealershipId/website-chat'
     | '/sales/prospects/$prospectId'
     | '/api/public/feeds/$sourceId'
+    | '/api/public/garage/exchange'
     | '/api/public/jobs/feed-sync'
     | '/api/public/jobs/stip-retention'
     | '/api/public/provisioning/registration'
@@ -1287,6 +1327,7 @@ export interface FileRouteTypes {
     | '/embed/$slug'
     | '/embed/hiline'
     | '/g/$token'
+    | '/garage/connect'
     | '/hs36/$token'
     | '/invite/$token'
     | '/meet/$token'
@@ -1294,6 +1335,7 @@ export interface FileRouteTypes {
     | '/stips/$token'
     | '/talk/$token'
     | '/v/$token'
+    | '/garage'
     | '/sales/calendar'
     | '/sales/cards'
     | '/super-admin/admins'
@@ -1302,6 +1344,7 @@ export interface FileRouteTypes {
     | '/super-admin/sales-team'
     | '/super-admin/support'
     | '/super-admin/website-chat'
+    | '/api/garage/exchange'
     | '/meet/$token/black-friday'
     | '/c/$dealershipId/ai-team'
     | '/c/$dealershipId/calendar'
@@ -1345,6 +1388,7 @@ export interface FileRouteTypes {
     | '/d/$dealershipId/website-chat'
     | '/sales/prospects/$prospectId'
     | '/api/public/feeds/$sourceId'
+    | '/api/public/garage/exchange'
     | '/api/public/jobs/feed-sync'
     | '/api/public/jobs/stip-retention'
     | '/api/public/provisioning/registration'
@@ -1404,6 +1448,7 @@ export interface FileRouteTypes {
     | '/embed/$slug'
     | '/embed/hiline'
     | '/g/$token'
+    | '/garage/connect'
     | '/hs36/$token'
     | '/invite/$token'
     | '/meet/$token'
@@ -1411,6 +1456,7 @@ export interface FileRouteTypes {
     | '/stips/$token'
     | '/talk/$token'
     | '/v/$token'
+    | '/garage/'
     | '/_authenticated/c/$dealershipId'
     | '/_authenticated/d/$dealershipId'
     | '/_authenticated/sales_/calendar'
@@ -1421,6 +1467,7 @@ export interface FileRouteTypes {
     | '/_authenticated/super-admin_/sales-team'
     | '/_authenticated/super-admin_/support'
     | '/_authenticated/super-admin_/website-chat'
+    | '/api/garage/exchange'
     | '/meet_/$token/black-friday'
     | '/_authenticated/c/$dealershipId/ai-team'
     | '/_authenticated/c/$dealershipId/calendar'
@@ -1464,6 +1511,7 @@ export interface FileRouteTypes {
     | '/_authenticated/d/$dealershipId/website-chat'
     | '/_authenticated/sales_/prospects/$prospectId'
     | '/api/public/feeds/$sourceId'
+    | '/api/public/garage/exchange'
     | '/api/public/jobs/feed-sync'
     | '/api/public/jobs/stip-retention'
     | '/api/public/provisioning/registration'
@@ -1518,6 +1566,7 @@ export interface RootRouteChildren {
   EmbedSlugRoute: typeof EmbedSlugRoute
   EmbedHilineRoute: typeof EmbedHilineRoute
   GTokenRoute: typeof GTokenRoute
+  GarageConnectRoute: typeof GarageConnectRoute
   Hs36TokenRoute: typeof Hs36TokenRoute
   InviteTokenRoute: typeof InviteTokenRoute
   MeetTokenRoute: typeof MeetTokenRoute
@@ -1525,8 +1574,11 @@ export interface RootRouteChildren {
   StipsTokenRoute: typeof StipsTokenRoute
   TalkTokenRoute: typeof TalkTokenRoute
   VTokenRoute: typeof VTokenRoute
+  GarageIndexRoute: typeof GarageIndexRoute
+  ApiGarageExchangeRoute: typeof ApiGarageExchangeRoute
   MeetTokenBlackFridayRoute: typeof MeetTokenBlackFridayRoute
   ApiPublicFeedsSourceIdRoute: typeof ApiPublicFeedsSourceIdRoute
+  ApiPublicGarageExchangeRoute: typeof ApiPublicGarageExchangeRoute
   ApiPublicJobsFeedSyncRoute: typeof ApiPublicJobsFeedSyncRoute
   ApiPublicJobsStipRetentionRoute: typeof ApiPublicJobsStipRetentionRoute
   ApiPublicProvisioningRegistrationRoute: typeof ApiPublicProvisioningRegistrationRoute
@@ -1714,6 +1766,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof GTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/garage/': {
+      id: '/garage/'
+      path: '/garage'
+      fullPath: '/garage/'
+      preLoaderRoute: typeof GarageIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/garage/connect': {
+      id: '/garage/connect'
+      path: '/garage/connect'
+      fullPath: '/garage/connect'
+      preLoaderRoute: typeof GarageConnectRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/hs36/$token': {
       id: '/hs36/$token'
       path: '/hs36/$token'
@@ -1832,6 +1898,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/super-admin/website-chat'
       preLoaderRoute: typeof AuthenticatedSuperAdminWebsiteChatRouteImport
       parentRoute: typeof AuthenticatedRoute
+    }
+    '/api/garage/exchange': {
+      id: '/api/garage/exchange'
+      path: '/api/garage/exchange'
+      fullPath: '/api/garage/exchange'
+      preLoaderRoute: typeof ApiGarageExchangeRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/meet_/$token/black-friday': {
       id: '/meet_/$token/black-friday'
@@ -2146,6 +2219,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/feeds/$sourceId'
       fullPath: '/api/public/feeds/$sourceId'
       preLoaderRoute: typeof ApiPublicFeedsSourceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/garage/exchange': {
+      id: '/api/public/garage/exchange'
+      path: '/api/public/garage/exchange'
+      fullPath: '/api/public/garage/exchange'
+      preLoaderRoute: typeof ApiPublicGarageExchangeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/jobs/feed-sync': {
@@ -2623,6 +2703,7 @@ const rootRouteChildren: RootRouteChildren = {
   EmbedSlugRoute: EmbedSlugRoute,
   EmbedHilineRoute: EmbedHilineRoute,
   GTokenRoute: GTokenRoute,
+  GarageConnectRoute: GarageConnectRoute,
   Hs36TokenRoute: Hs36TokenRoute,
   InviteTokenRoute: InviteTokenRoute,
   MeetTokenRoute: MeetTokenRoute,
@@ -2630,8 +2711,11 @@ const rootRouteChildren: RootRouteChildren = {
   StipsTokenRoute: StipsTokenRoute,
   TalkTokenRoute: TalkTokenRoute,
   VTokenRoute: VTokenRoute,
+  GarageIndexRoute: GarageIndexRoute,
+  ApiGarageExchangeRoute: ApiGarageExchangeRoute,
   MeetTokenBlackFridayRoute: MeetTokenBlackFridayRoute,
   ApiPublicFeedsSourceIdRoute: ApiPublicFeedsSourceIdRoute,
+  ApiPublicGarageExchangeRoute: ApiPublicGarageExchangeRoute,
   ApiPublicJobsFeedSyncRoute: ApiPublicJobsFeedSyncRoute,
   ApiPublicJobsStipRetentionRoute: ApiPublicJobsStipRetentionRoute,
   ApiPublicProvisioningRegistrationRoute:

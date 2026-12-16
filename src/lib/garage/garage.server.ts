@@ -1,19 +1,13 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
-import { garagePrice, readGarageRows, type GarageCard } from "./garage";
+import { garagePrice, readGarageRows, type GarageCard, type GarageState } from "./garage";
 
 const FIELDS = "id, dealership_id, public_token, year, make, model, trim_level, vin, stock_number, mileage, price, msrp, exterior_color, interior_color, condition, status, engine, transmission, drivetrain, fuel_type, listed_options, public_visible, missing_since, source_photo_urls";
 
-/**
- * The caller's own saved cars (read as the caller through `garage_list`, which re-checks the confirmed email), then today's
- * public-safe price and first approved photo for exactly those cars, using the same rules as the public vehicle page.
- */
-export async function listGarage(sb: SupabaseClient<Database>, store: string | null): Promise<GarageCard[]> {
-  const r = await sb.rpc("garage_list", { _token: store as string });
-  if (r.error) throw new Error(r.error.message);
-  const rows = readGarageRows(r.data);
-  const live = rows.filter((x) => x.state !== "removed");
-  if (!live.length) return rows.map((x) => ({ ...x, price: null, photo: null, mileage: null }));
+export type GarageExtra = { price: number | null; photo: string | null; mileage: number | null };
+/** Today's public-safe price, mileage and first approved photo for the given saved cars, by public link token. Callers pass only cars their shopper owns. */
+export async function garageExtras(live: { token: string; state: GarageState }[]): Promise<Map<string, GarageExtra>> {
+  if (!live.length) return new Map();
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { publicVehicleView, vehiclePhotosVisible } = await import("@/lib/qr/vehicle-public");
   const { vehicleFeedPhotos } = await import("@/lib/qr/vehicle-feed-photos");
@@ -31,7 +25,7 @@ export async function listGarage(sb: SupabaseClient<Database>, store: string | n
       first.set(id, path);
     }
   }
-  const extra = new Map<string, { price: number | null; photo: string | null; mileage: number | null }>();
+  const extra = new Map<string, GarageExtra>();
   await Promise.all(live.map(async (row) => {
     const v = byToken.get(row.token);
     if (!v) return;
@@ -43,5 +37,19 @@ export async function listGarage(sb: SupabaseClient<Database>, store: string | n
       extra.set(row.token, { price: garagePrice(row.state, view.price), photo: typeof signed === "string" ? signed : vehicleFeedPhotos(v)[0] ?? null, mileage: view.mileage != null && view.mileage > 0 ? view.mileage : null });
     } catch { /* the card still shows without a price or photo */ }
   }));
+  return extra;
+}
+
+/**
+ * The caller's own saved cars (read as the caller through `garage_list`, which re-checks the confirmed email), then today's
+ * public-safe price and first approved photo for exactly those cars, using the same rules as the public vehicle page.
+ */
+export async function listGarage(sb: SupabaseClient<Database>, store: string | null): Promise<GarageCard[]> {
+  const r = await sb.rpc("garage_list", { _token: store as string });
+  if (r.error) throw new Error(r.error.message);
+  const rows = readGarageRows(r.data);
+  const live = rows.filter((x) => x.state !== "removed");
+  if (!live.length) return rows.map((x) => ({ ...x, price: null, photo: null, mileage: null }));
+  const extra = await garageExtras(live);
   return rows.map((x) => ({ ...x, price: extra.get(x.token)?.price ?? null, photo: extra.get(x.token)?.photo ?? null, mileage: extra.get(x.token)?.mileage ?? null }));
 }

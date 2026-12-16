@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { GarageList } from "@/components/garage/GarageList";
 import { GarageVerify } from "@/components/garage/GarageVerify";
+import { SendToHarborShield } from "@/components/garage/GarageConnect";
 import { useGarageCards, useVerifiedShopper } from "@/components/garage/Garage";
 import { askDavePath, canReopen, filterGarage, GARAGE_COPY, GARAGE_UI, garageInitials, type GarageLang } from "@/lib/garage/garage";
 import { PUBLIC_CHAT_LANGUAGE_KEY } from "@/lib/dave/public-chat-language";
@@ -85,6 +86,7 @@ function MyGarage() {
               : cards.length === 0 ? <p className="px-1 text-sm text-muted-foreground">{T.empty}</p>
               : shown.length === 0 ? <p role="status" className="px-1 text-sm text-muted-foreground">{U.searchNone}</p>
               : <GarageList cards={shown} lang={lang} showDealer={!oneDealer} />}
+            {cards.length > 0 && <SendToHarborShield lang={lang} />}
             <ExploreMoreStrip language={lang} prominent />
             <p className="mt-6 px-1 text-xs text-muted-foreground">{T.privacy}</p>
           </>}

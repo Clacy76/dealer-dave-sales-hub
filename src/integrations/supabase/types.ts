@@ -3356,6 +3356,46 @@ export type Database = {
           },
         ]
       }
+      garage_export_grants: {
+        Row: {
+          code_challenge: string
+          code_hash: string
+          created_at: string
+          expires_at: string
+          id: string
+          include_notes: boolean
+          item_ids: string[]
+          outcome: string | null
+          used_at: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          code_challenge: string
+          code_hash: string
+          created_at?: string
+          expires_at?: string
+          id?: string
+          include_notes?: boolean
+          item_ids: string[]
+          outcome?: string | null
+          used_at?: string | null
+          user_id: string
+        }
+        Update: {
+          code_challenge?: string
+          code_hash?: string
+          created_at?: string
+          expires_at?: string
+          id?: string
+          include_notes?: boolean
+          item_ids?: string[]
+          outcome?: string | null
+          used_at?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       geo_cache: {
         Row: {
           created_at: string
@@ -7340,6 +7380,14 @@ export type Database = {
         Returns: string
       }
       game_plan_visible: { Args: { _p: string }; Returns: boolean }
+      garage_export_authorize: {
+        Args: { _challenge: string; _include_notes: boolean; _items: string[] }
+        Returns: string
+      }
+      garage_export_redeem: {
+        Args: { _code: string; _verifier: string }
+        Returns: Json
+      }
       garage_list: { Args: { _token: string }; Returns: Json }
       garage_note: { Args: { _id: string; _note: string }; Returns: boolean }
       garage_remove: { Args: { _id: string }; Returns: boolean }
