@@ -47,7 +47,8 @@ export function GarageProvider({ storeToken, dealer, children, onAsk, newTab = f
   const [lang, setLang] = useState<GarageLang>("en"), [panel, setPanel] = useState(false), [pending, setPending] = useState<{ token: string; title: string } | null>(null), [savingToken, setSavingToken] = useState<string | null>(null);
   const [justSaved, setJustSaved] = useState<string[]>([]);
   const inFlight = useRef<Set<string>>(new Set());
-  useEffect(() => { setLang(readLang()); }, []);
+  // Follows the page's English/Español switch while open (the chat language toggle announces each change).
+  useEffect(() => { setLang(readLang()); const sync = () => setLang(readLang()); window.addEventListener("dealeriq:website-chat-language", sync); return () => window.removeEventListener("dealeriq:website-chat-language", sync); }, []);
   const T = GARAGE_COPY[lang];
   const cards: GarageCard[] = query.data ?? [];
 
