@@ -40,4 +40,9 @@ const server = createServer(async (req, res) => {
 });
 server.requestTimeout = 45000;
 server.headersTimeout = 10000;
-server.listen(Number(process.env.PORT || 8091), "127.0.0.1");
+// Loopback for reverse-proxy hosts (Cloudways). Render/public PaaS must bind 0.0.0.0.
+const bind = process.env.SFTP_PREVIEW_BIND || (process.env.RENDER || process.env.PORT ? "0.0.0.0" : "127.0.0.1");
+const port = Number(process.env.PORT || 8091);
+server.listen(port, bind, () => {
+  console.log(`SFTP preview listening on ${bind}:${port}`);
+});

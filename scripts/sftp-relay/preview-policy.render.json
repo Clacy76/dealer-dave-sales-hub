@@ -1,0 +1,16 @@
+{
+  "sources": [
+    {
+      "sourceId": "fc8dec3f-9d03-4196-a0f1-33054ddd39e2",
+      "dealershipId": "4c8a6404-3f68-4a3e-a0c7-34c61903c781",
+      "host": "159.65.248.5",
+      "port": 22,
+      "username": "dealeriq",
+      "remoteDir": "/public_html/vauto",
+      "filePattern": "*.csv",
+      "matchKeyword": "",
+      "allowedIps": ["159.65.248.5"],
+      "hostKeySha256": "618053bea233cd9020679a684d11ddf53f9add190c4fc7c7a14f86e6a6b9d706"
+    }
+  ]
+}

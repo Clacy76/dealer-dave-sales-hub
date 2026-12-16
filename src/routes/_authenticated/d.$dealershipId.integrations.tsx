@@ -4,10 +4,12 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
+import { Globe, History, Upload } from "lucide-react";
 import { PageHeader } from "@/components/WorkspaceShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { FeedAssistant } from "@/components/feeds/FeedAssistant";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
@@ -28,7 +30,7 @@ import { PhotoCsvReview } from "@/components/feeds/PhotoCsvReview";
 import { HILINE_PHOTO_DEALERSHIP } from "@/lib/inventory/photo-csv";
 
 export const Route = createFileRoute("/_authenticated/d/$dealershipId/integrations")({
-  head: () => pageMeta("Inventory integrations — DealerIQ Platform", "Review dealership-specific inventory providers, authorized CSV mapping, approvals and feed status."),
+  head: () => pageMeta("Inventory import — DealerIQ Platform", "Import inventory with CSV today, or set up an automatic feed for this dealership."),
   component: Integrations,
 });
 
@@ -37,6 +39,7 @@ type Run = Database["public"]["Tables"]["feed_runs"]["Row"];
 type Preview = Awaited<ReturnType<typeof testFeed>>;
 const STATUS: Record<string, string> = { draft: "Draft", pending_approval: "Waiting for owner approval", active: "Active", paused: "Paused", error: "Stopped after repeated failures" };
 const FIELDS = IMPORT_FIELDS.filter(f => !["external_vehicle_id", "external_dealer_id", "original_vehicle_url"].includes(f.key));
+const providerLabel = (id: ProviderId, dealerSyncOnly: boolean) => dealerSyncOnly && id === "custom" ? "DealerSync" : id === "custom" ? "DealerSync / other" : (PROVIDERS.find(p => p.id === id)?.name ?? id);
 
 function Integrations() {
   const { dealershipId } = Route.useParams();
@@ -51,19 +54,55 @@ function DealershipIntegrations({ dealershipId }: { dealershipId: string }) {
   const showVAuto = providerVisible(dealershipId, "vauto");
   const dealerSyncOnly = providers.length === 1 && providers[0]?.id === "custom";
   const qc = useQueryClient();
+  const [wizardOpen, setWizardOpen] = useState(false);
+  const [wizardStep, setWizardStep] = useState<1 | 2>(1);
   const [creating, setCreating] = useState<ProviderId | null>(null);
+  const [transport, setTransport] = useState<Exclude<Transport, "manual_file">>("https_pull");
+  const [showSftp, setShowSftp] = useState(false);
   const { data: sources = [] } = useQuery({ queryKey: ["feed-sources", dealershipId], queryFn: async () => { const { data, error } = await supabase.from("feed_sources").select("*").eq("dealership_id", dealershipId).order("created_at"); if (error) throw error; return data; } });
-  const refresh = () => { void qc.invalidateQueries({ queryKey: ["feed-sources", dealershipId] }); void qc.invalidateQueries({ queryKey: ["feed-runs"] }); };
+  const refresh = () => { void qc.invalidateQueries({ queryKey: ["feed-sources", dealershipId] }); void qc.invalidateQueries({ queryKey: ["feed-runs"] }); void qc.invalidateQueries({ queryKey: ["sftp-feed", dealershipId] }); };
   const scopedSources = feedsForDealership(dealershipId, sources);
   const visibleSources = scopedSources.filter(s => providerVisible(dealershipId, s.provider));
+  const sftpSources = visibleSources.filter(s => s.transport === "sftp");
+  const otherSources = visibleSources.filter(s => s.transport !== "sftp");
   const showDealerSync = dealerSyncBridgeVisible(dealershipId, scopedSources);
   const selectedProvider = creating && providerVisible(dealershipId, creating) ? creating : null;
+  const sftpProvider = (selectedProvider ?? (sftpSources[0]?.provider as ProviderId | undefined) ?? "custom");
+  const hasAdvanced = manager || owner;
+  const showSftpPanel = manager && (showSftp || transport === "sftp" || sftpSources.length > 0);
+  const syncLabel = LIVE_FEED_INGESTION_ENABLED ? "Automatic sync available for approved feeds" : "Automatic sync off · use CSV until live feeds are enabled";
+
+  function openWizard() {
+    setWizardOpen(true);
+    setWizardStep(1);
+    setCreating(null);
+    setTransport("https_pull");
+    setShowSftp(false);
+  }
+  function closeWizard() {
+    setWizardOpen(false);
+    setWizardStep(1);
+    setCreating(null);
+    setTransport("https_pull");
+  }
+  function pickProvider(id: ProviderId) {
+    if (!providerVisible(dealershipId, id)) return;
+    setCreating(id);
+    setWizardStep(2);
+  }
+  function openSftp(provider: ProviderId = "custom") {
+    if (!providerVisible(dealershipId, provider)) return;
+    setCreating(provider);
+    setTransport("sftp");
+    setShowSftp(true);
+    setWizardOpen(true);
+    setWizardStep(2);
+  }
 
   async function create(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (!selectedProvider) return;
+    if (!selectedProvider || transport === "sftp") return;
     const f = new FormData(e.currentTarget); const g = (k: string) => String(f.get(k) ?? "").trim();
-    const transport = g("transport") as Transport;
     if (transport === "https_pull" && !safeFeedUrl(g("url"))) { toast.error("Enter a public https feed URL (no IP addresses or logins in the URL)."); return; }
     const { error } = await supabase.from("feed_sources").insert({
       dealership_id: dealershipId, name: g("name"), provider: selectedProvider, transport, url: transport === "https_pull" ? g("url") : null,
@@ -72,61 +111,192 @@ function DealershipIntegrations({ dealershipId }: { dealershipId: string }) {
     } as never);
     if (error) { toast.error(error.message); return; }
     toast.success("Feed saved as a draft. Add the credential, then test it.");
-    setCreating(null); refresh();
+    closeWizard(); refresh();
   }
 
   return (
     <>
-      <PageHeader title="Inventory integrations" description={`${dealership?.name ?? "Selected dealership"} · Every new feed needs an owner's approval before it changes inventory.`} action={<Button asChild variant="outline"><Link to="/d/$dealershipId/onboarding" params={{ dealershipId }}>Guided onboarding</Link></Button>} />
-      {!LIVE_FEED_INGESTION_ENABLED && <section className="mb-6 space-y-3 border-y py-4" aria-label="Feed readiness">
-        <h2 className="font-semibold">Automatic sync · Blocked</h2>
-        {dealershipId === HILINE_PHOTO_DEALERSHIP && <p className="text-sm text-muted-foreground">DealerSync reports HiLineMotors / dealersync-dealeriq.csv delivery around 1:33 AM Pacific. This does not verify receipt here. The existing DealerIQ receiver is unchanged.</p>}
-        <p className="text-sm text-muted-foreground">Automatic imports remain off. This dealership needs its own authorized file, reviewed mapping and owner approval before activation.</p>
-        <div className="flex flex-wrap gap-2"><Button asChild variant="outline"><Link to="/d/$dealershipId/inventory/import" params={{ dealershipId }}>Upload & review CSV</Link></Button><Button asChild variant="outline"><Link to="/d/$dealershipId/inventory" params={{ dealershipId }}>Inventory & vehicle QR</Link></Button><Button asChild variant="outline"><Link to="/d/$dealershipId/print" params={{ dealershipId }}>Sticker studio</Link></Button></div>
-      </section>}
-      <div className="mb-6 rounded-lg border bg-muted/40 p-4 text-sm">
-        <b>How it works:</b> choose a provider, add the feed details, test it, check the column mapping and the preview, then send it for approval.
-        Imports update or add vehicles, never delete them, keep manual edits, and keep every vehicle's permanent QR code.
-      </div>
+      <PageHeader
+        title="Inventory import"
+        description={`${dealership?.name ?? "Selected dealership"} · Import cars today, or connect a recurring feed for this rooftop only.`}
+        action={<Button asChild variant="outline"><Link to="/d/$dealershipId/onboarding" params={{ dealershipId }}>Guided onboarding</Link></Button>}
+      />
 
-      {owner && showDealerSync && <CloudwaysBridgeSetup dealershipId={dealershipId} sources={scopedSources} onChanged={refresh} provider="DealerSync" />}
-      {owner && showVAuto && <CloudwaysBridgeSetup dealershipId={dealershipId} sources={visibleSources} onChanged={refresh} provider="vAuto" />}
-      {manager && <SftpFeedSetup key={`sftp-${dealershipId}`} dealershipId={dealershipId} />}
-      {manager && <DirectFeedSetup dealershipId={dealershipId} />}
-      {owner && <ShadowCsvCheck dealershipId={dealershipId} />}
-      {owner && dealershipId === HILINE_PHOTO_DEALERSHIP && <PhotoCsvReview key={`photo-${dealershipId}`} dealershipId={dealershipId} />}
-      <h2 className="mb-3 text-lg font-semibold">Providers</h2>
-      <div className="mb-8 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        {providers.map(p => (
-          <article key={p.id} className="flex flex-col rounded-lg border bg-card p-4">
-            <div className="flex items-start justify-between gap-2"><h3 className="font-semibold">{dealerSyncOnly ? "DealerSync" : p.name}</h3><Badge variant={p.status === "Working" ? "default" : "outline"}>{p.status}</Badge></div>
-            <p className="mt-2 text-sm text-muted-foreground">{p.summary}</p>
-            <ul className="mt-3 list-disc space-y-1 pl-4 text-xs">{p.ask.map(a => <li key={a}>{a}</li>)}</ul>
-            <Button className="mt-4" variant="outline" disabled={!manager} onClick={() => setCreating(p.id)}>Set up {dealerSyncOnly ? "DealerSync" : p.id === "custom" ? "a custom feed" : p.name.split(" ")[0]}</Button>
-          </article>
-        ))}
-      </div>
+      <p className="mb-6 border-y py-3 text-sm" role="status">
+        <span className="font-medium">Inventory sync:</span>{" "}
+        <span className="text-muted-foreground">{syncLabel}</span>
+        {visibleSources.length > 0 && <span className="text-muted-foreground"> · {visibleSources.length} feed{visibleSources.length === 1 ? "" : "s"} for this dealership</span>}
+      </p>
 
-      {selectedProvider && (
-        <form onSubmit={create} className="mb-8 grid gap-4 rounded-lg border bg-card p-5 md:grid-cols-2" aria-label="New feed">
-          <h2 className="text-lg font-semibold md:col-span-2">New {dealerSyncOnly ? "DealerSync" : PROVIDERS.find(p => p.id === selectedProvider)?.name} feed</h2>
-          <label className="text-sm">Name<Input name="name" required maxLength={120} defaultValue={`${dealerSyncOnly ? "DealerSync" : PROVIDERS.find(p => p.id === selectedProvider)?.name} inventory`} /></label>
-          <label className="text-sm">How the data arrives<select name="transport" className="mt-1 block h-9 w-full rounded-md border bg-background px-2" defaultValue="https_pull">{TRANSPORTS.filter(t => t.id !== "manual_file").map(t => <option key={t.id} value={t.id} disabled={t.id === "sftp"}>{t.label}{t.status === "Blocked" ? " (configuration only)" : ""}</option>)}</select></label>
-          <label className="text-sm md:col-span-2">Feed URL (for HTTPS pull)<Input name="url" placeholder="https://provider.example.com/exports/inventory.csv" /></label>
-          <label className="text-sm">Format<select name="format" className="mt-1 block h-9 w-full rounded-md border bg-background px-2" defaultValue="auto"><option value="auto">Detect automatically</option><option value="csv">CSV</option><option value="json">JSON</option><option value="xml">XML</option></select></label>
-          <label className="text-sm">Login type<select name="auth" className="mt-1 block h-9 w-full rounded-md border bg-background px-2" defaultValue="none"><option value="none">None</option><option value="bearer">Token (Bearer)</option><option value="basic">Username and password</option><option value="header">API key header</option></select></label>
-          <label className="text-sm">API key header name (if used)<Input name="header" placeholder="X-API-Key" pattern="[A-Za-z0-9-]{1,64}" /></label>
-          <label className="text-sm">Check every<select name="schedule" className="mt-1 block h-9 w-full rounded-md border bg-background px-2" defaultValue="360"><option value="60">1 hour</option><option value="180">3 hours</option><option value="360">6 hours</option><option value="720">12 hours</option><option value="1440">Day</option></select></label>
-          <label className="text-sm md:col-span-2">When a vehicle is missing from the feed<select name="mode" className="mt-1 block h-9 w-full rounded-md border bg-background px-2" defaultValue="upsert"><option value="upsert">Do nothing (feed is partial)</option><option value="snapshot">Flag it for review (feed is the full inventory; never deleted or marked sold automatically)</option></select></label>
-          <p className="text-xs text-muted-foreground md:col-span-2">For SFTP, use the SFTP inventory feed section above. Saved-connection testing requires the separately hosted testing service; automatic imports remain off.</p>
-          <div className="flex gap-2 md:col-span-2"><Button type="submit">Save draft</Button><Button type="button" variant="ghost" onClick={() => setCreating(null)}>Cancel</Button></div>
-        </form>
+      <section className="mb-8 space-y-4 border-b pb-8" aria-label="Import inventory now">
+        <div>
+          <h2 className="text-lg font-semibold">Import inventory now</h2>
+          <p className="mt-1 text-sm text-muted-foreground">The working path for every dealership. Map columns, preview, then commit under this rooftop only.</p>
+        </div>
+        <Button asChild size="lg" className="w-full sm:w-auto">
+          <Link to="/d/$dealershipId/inventory/import" params={{ dealershipId }}><Upload className="size-4" />Upload CSV</Link>
+        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button asChild variant="outline"><Link to="/d/$dealershipId/inventory/scrape" params={{ dealershipId }}><Globe className="size-4" />Scrape website</Link></Button>
+          <Button asChild variant="outline"><Link to="/d/$dealershipId/inventory/imports" params={{ dealershipId }}><History className="size-4" />Import history</Link></Button>
+          <Button asChild variant="ghost"><Link to="/d/$dealershipId/inventory" params={{ dealershipId }}>Open inventory</Link></Button>
+        </div>
+      </section>
+
+      <section className="mb-8 space-y-4" aria-label="Connect automatic feed">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-semibold">Connect automatic feed</h2>
+            <p className="mt-1 text-sm text-muted-foreground">Optional. Choose who sends the file and how it arrives (HTTPS, webhook, or SFTP), then save the connection for this rooftop. Automatic runs stay off until security gates pass.</p>
+          </div>
+          {manager && !wizardOpen && (
+            <div className="flex flex-wrap gap-2">
+              <Button variant="outline" onClick={() => openSftp("custom")}>Connect SFTP</Button>
+              <Button onClick={openWizard}>Start feed setup</Button>
+            </div>
+          )}
+        </div>
+        {!manager && <p className="text-sm text-muted-foreground">Ask a store manager or owner to connect a feed. CSV upload still works for inventory staff.</p>}
+
+        {manager && wizardOpen && (
+          <div className="space-y-5 rounded-lg border bg-card p-5" aria-label="Feed setup wizard">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-sm font-medium">Step {wizardStep} of 2 · {wizardStep === 1 ? "Who sends inventory?" : "How does it arrive?"}</p>
+              <Button type="button" variant="ghost" size="sm" onClick={closeWizard}>Cancel</Button>
+            </div>
+
+            {wizardStep === 1 && (
+              <div className="grid gap-3 sm:grid-cols-2">
+                {providers.map(p => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    className="rounded-md border px-4 py-3 text-left transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    onClick={() => pickProvider(p.id)}
+                  >
+                    <span className="font-semibold">{providerLabel(p.id, dealerSyncOnly)}</span>
+                    <span className="mt-1 block text-xs text-muted-foreground">{p.ask[0]}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {wizardStep === 2 && selectedProvider && transport !== "sftp" && (
+              <form onSubmit={create} className="grid gap-4 md:grid-cols-2">
+                <p className="text-sm text-muted-foreground md:col-span-2">
+                  Setting up <b>{providerLabel(selectedProvider, dealerSyncOnly)}</b>.{" "}
+                  <button type="button" className="underline" onClick={() => { setWizardStep(1); setCreating(null); setShowSftp(false); }}>Change source</button>
+                </p>
+                <label className="text-sm">Feed name<Input name="name" required maxLength={120} defaultValue={`${providerLabel(selectedProvider, dealerSyncOnly)} inventory`} /></label>
+                <label className="text-sm">How it arrives
+                  <select
+                    name="transport"
+                    className="mt-1 block h-9 w-full rounded-md border bg-background px-2"
+                    value={transport}
+                    onChange={e => {
+                      const next = e.target.value as typeof transport;
+                      setTransport(next);
+                      if (next === "sftp") setShowSftp(true);
+                    }}
+                  >
+                    <option value="https_pull">HTTPS link (CSV, JSON, or XML)</option>
+                    <option value="webhook_push">Provider pushes to our webhook</option>
+                    <option value="sftp">SFTP file drop</option>
+                  </select>
+                </label>
+                {transport === "https_pull" && <label className="text-sm md:col-span-2">Feed URL<Input name="url" placeholder="https://provider.example.com/exports/inventory.csv" /></label>}
+                {transport === "https_pull" && (
+                  <>
+                    <label className="text-sm">Format<select name="format" className="mt-1 block h-9 w-full rounded-md border bg-background px-2" defaultValue="auto"><option value="auto">Detect automatically</option><option value="csv">CSV</option><option value="json">JSON</option><option value="xml">XML</option></select></label>
+                    <label className="text-sm">Login type<select name="auth" className="mt-1 block h-9 w-full rounded-md border bg-background px-2" defaultValue="none"><option value="none">None</option><option value="bearer">Token (Bearer)</option><option value="basic">Username and password</option><option value="header">API key header</option></select></label>
+                    <label className="text-sm">API key header name (if used)<Input name="header" placeholder="X-API-Key" pattern="[A-Za-z0-9-]{1,64}" /></label>
+                    <label className="text-sm">Check every<select name="schedule" className="mt-1 block h-9 w-full rounded-md border bg-background px-2" defaultValue="360"><option value="60">1 hour</option><option value="180">3 hours</option><option value="360">6 hours</option><option value="720">12 hours</option><option value="1440">Day</option></select></label>
+                  </>
+                )}
+                {transport === "webhook_push" && <input type="hidden" name="format" value="auto" />}
+                {transport === "webhook_push" && <input type="hidden" name="schedule" value="360" />}
+                <label className="text-sm md:col-span-2">When a vehicle is missing from the feed
+                  <select name="mode" className="mt-1 block h-9 w-full rounded-md border bg-background px-2" defaultValue="upsert">
+                    <option value="upsert">Do nothing (partial file)</option>
+                    <option value="snapshot">Flag for review (full inventory file; never auto-delete or mark sold)</option>
+                  </select>
+                </label>
+                <p className="text-xs text-muted-foreground md:col-span-2">Drafts never change inventory until an owner approves. Choose SFTP above for folder/file-drop imports.</p>
+                <div className="flex flex-wrap gap-2 md:col-span-2">
+                  <Button type="submit">Save draft</Button>
+                  <Button type="button" variant="ghost" onClick={() => setWizardStep(1)}>Back</Button>
+                </div>
+              </form>
+            )}
+
+            {wizardStep === 2 && selectedProvider && transport === "sftp" && (
+              <div className="space-y-3">
+                <p className="text-sm text-muted-foreground">
+                  SFTP import for <b>{providerLabel(selectedProvider, dealerSyncOnly)}</b>.{" "}
+                  <button type="button" className="underline" onClick={() => { setWizardStep(1); setCreating(null); setShowSftp(false); setTransport("https_pull"); }}>Change source</button>
+                  {" · "}
+                  <button type="button" className="underline" onClick={() => { setTransport("https_pull"); setShowSftp(false); }}>Use HTTPS / webhook instead</button>
+                </p>
+              </div>
+            )}
+          </div>
+        )}
+
+        {showSftpPanel && (
+          <SftpFeedSetup
+            key={`sftp-setup-${dealershipId}-${sftpProvider}`}
+            dealershipId={dealershipId}
+            provider={sftpProvider}
+            onChanged={refresh}
+          />
+        )}
+      </section>
+
+      <section className="mb-8" aria-label="Your feeds">
+        <h2 className="mb-3 text-lg font-semibold">Your feeds</h2>
+        {otherSources.length === 0 && sftpSources.length === 0
+          ? <p className="text-sm text-muted-foreground">No feeds yet for this dealership. Upload a CSV above while setup is in progress.</p>
+          : (
+            <div className="space-y-6">
+              {sftpSources.map(s => (
+                <article key={s.id} className="rounded-lg border bg-card p-5" aria-label={s.name}>
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <h3 className="font-semibold">{s.name}</h3>
+                      <p className="text-xs text-muted-foreground">{PROVIDERS.find(p => p.id === s.provider)?.name} · SFTP file drop</p>
+                    </div>
+                    <Badge variant="outline">{STATUS[s.status]}</Badge>
+                  </div>
+                  <dl className="mt-3 grid gap-2 text-xs sm:grid-cols-4">
+                    <div><dt className="text-muted-foreground">Last success</dt><dd>{s.last_success_at ? new Date(s.last_success_at).toLocaleString() : "Never"}</dd></div>
+                    <div><dt className="text-muted-foreground">Password</dt><dd>{s.has_credential ? "Saved securely" : "Missing"}</dd></div>
+                    <div><dt className="text-muted-foreground">Relay key</dt><dd>{s.has_webhook_secret ? "Created" : "Not created"}</dd></div>
+                    <div><dt className="text-muted-foreground">Failures in a row</dt><dd>{s.consecutive_failures}</dd></div>
+                  </dl>
+                  <p className="mt-3 text-sm text-muted-foreground">Manage host, test fetch, column mapping, and relay key in <b>Connect SFTP import</b> above. This card does not submit for approval.</p>
+                </article>
+              ))}
+              {otherSources.map(s => <SourceCard key={s.id} source={s} dealershipId={dealershipId} manager={manager} owner={owner} onChange={refresh} />)}
+            </div>
+          )}
+        {otherSources.length === 0 && sftpSources.length === 0 && manager && <div className="mt-4"><FeedAssistant key={`assistant-${dealershipId}`} dealershipId={dealershipId} provider={selectedProvider ?? "custom"} /></div>}
+      </section>
+
+      {hasAdvanced && (
+        <Accordion type="single" collapsible className="mb-8 border-t">
+          <AccordionItem value="advanced">
+            <AccordionTrigger className="text-base font-semibold">Advanced setup</AccordionTrigger>
+            <AccordionContent className="space-y-6">
+              <p className="text-sm text-muted-foreground">Bridge, direct intake, and review tools for this dealership only. Use Connect SFTP above for folder imports. These tools do not replace CSV upload and do not turn on live imports by themselves.</p>
+              {owner && showDealerSync && <CloudwaysBridgeSetup dealershipId={dealershipId} sources={scopedSources} onChanged={refresh} provider="DealerSync" />}
+              {owner && showVAuto && <CloudwaysBridgeSetup dealershipId={dealershipId} sources={visibleSources} onChanged={refresh} provider="vAuto" />}
+              {manager && <DirectFeedSetup dealershipId={dealershipId} />}
+              {owner && <ShadowCsvCheck dealershipId={dealershipId} />}
+              {owner && dealershipId === HILINE_PHOTO_DEALERSHIP && <PhotoCsvReview key={`photo-${dealershipId}`} dealershipId={dealershipId} />}
+            </AccordionContent>
+          </AccordionItem>
+        </Accordion>
       )}
-
-      <h2 className="mb-3 text-lg font-semibold">Your feeds</h2>
-      {visibleSources.length === 0 ? <p className="mb-8 text-sm text-muted-foreground">No feeds yet. CSV upload under Inventory keeps working in the meantime.</p>
-        : <div className="space-y-6">{visibleSources.map(s => <SourceCard key={s.id} source={s} dealershipId={dealershipId} manager={manager} owner={owner} onChange={refresh} />)}</div>}
-      {visibleSources.length === 0 && <FeedAssistant key={`assistant-${dealershipId}`} dealershipId={dealershipId} provider={selectedProvider ?? "custom"} />}
     </>
   );
 }
@@ -153,7 +323,7 @@ function SourceCard({ source: s, dealershipId, manager, owner, onChange }: { sou
         <div><dt className="text-muted-foreground">Last success</dt><dd>{s.last_success_at ? new Date(s.last_success_at).toLocaleString() : "Never"}</dd></div>
         <div><dt className="text-muted-foreground">Next check</dt><dd>{s.status === "active" && s.transport === "https_pull" && s.next_run_at ? new Date(s.next_run_at).toLocaleString() : "—"}</dd></div>
         <div><dt className="text-muted-foreground">Failures in a row</dt><dd>{s.consecutive_failures}</dd></div>
-        <div><dt className="text-muted-foreground">Credential</dt><dd>{s.transport === "webhook_push" ? (s.has_webhook_secret ? "Signing secret set" : "No signing secret") : s.auth_type === "none" ? "Not needed" : s.has_credential ? "Saved securely" : "Missing"}</dd></div>
+        <div><dt className="text-muted-foreground">Credential</dt><dd>{s.transport === "webhook_push" ? (s.has_webhook_secret ? "Signing secret set" : "No signing secret") : s.transport === "sftp" ? (s.has_credential ? "Saved securely" : "Missing") : s.auth_type === "none" ? "Not needed" : s.has_credential ? "Saved securely" : "Missing"}</dd></div>
       </dl>
       {s.last_error && <p className="mt-3 rounded-md border border-destructive/40 p-2 text-sm text-destructive" role="alert">Last error: {s.last_error}</p>}
 
@@ -184,13 +354,12 @@ function SourceCard({ source: s, dealershipId, manager, owner, onChange }: { sou
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" disabled={s.transport === "sftp" && !sample} onClick={() => act("test", async () => { const r = await test({ data: { sourceId: s.id, ...(sample ? { sample } : {}) } }); setPreview(r); if (r.ok && !Object.keys(mapping).length) setMapping(r.suggested as Record<string, string>); if (!r.ok) toast.error(r.error); })}>{busy === "test" ? "Testing…" : "Test & preview"}</Button>
           {headers && <Button variant="outline" onClick={() => update({ mapping } as Partial<Source>, s.status === "active" ? "Mapping saved. The feed needs owner approval again." : "Mapping saved.")}>Save mapping</Button>}
-          {(s.status === "draft" || s.status === "paused" || s.status === "error") && <Button onClick={() => update({ status: "pending_approval" }, "Sent to the owner for approval.")}>Submit for approval</Button>}
-          {s.status === "pending_approval" && owner && <Button disabled={!LIVE_FEED_INGESTION_ENABLED} onClick={() => act("approve", async () => { const { error } = await supabase.rpc("approve_feed_source", { _source_id: s.id }); if (error) throw error; toast.success("Approved. The feed is now active."); })}>Approve and activate</Button>}
-          {s.status === "pending_approval" && !owner && <span className="self-center text-xs text-muted-foreground">Waiting for an owner to approve</span>}
+          {s.transport !== "sftp" && (s.status === "draft" || s.status === "paused" || s.status === "error") && <Button onClick={() => update({ status: "pending_approval" }, "Sent to the owner for approval.")}>Submit for approval</Button>}
+          {s.transport !== "sftp" && s.status === "pending_approval" && owner && <Button disabled={!LIVE_FEED_INGESTION_ENABLED} onClick={() => act("approve", async () => { const { error } = await supabase.rpc("approve_feed_source", { _source_id: s.id }); if (error) throw error; toast.success("Approved. The feed is now active."); })}>Approve and activate</Button>}
+          {s.transport !== "sftp" && s.status === "pending_approval" && !owner && <span className="self-center text-xs text-muted-foreground">Waiting for an owner to approve</span>}
           {s.status === "active" && s.transport === "https_pull" && <Button disabled={!LIVE_FEED_INGESTION_ENABLED} variant="outline" onClick={() => act("run", async () => { const r = await run({ data: { sourceId: s.id } }); if (r.ok) toast.success(`Imported ${r.rows} vehicles (${r.errors} row problems).`); else toast.error(`${r.error}. ${r.diagnosis}`); })}>{busy === "run" ? "Running…" : "Run now"}</Button>}
           {s.status === "active" && <Button variant="ghost" onClick={() => update({ status: "paused" }, "Feed paused. Inventory stays as it is.")}>Pause</Button>}
         </div>
-        {s.transport === "sftp" && <p className="text-sm text-muted-foreground">To fetch your saved SFTP connection, use Test connection & fetch in the SFTP inventory feed section above. This separate preview reviews uploaded or pasted samples only.</p>}
       </fieldset>
 
       {preview && !preview.ok && <p className="mt-3 text-sm" role="alert"><b className="text-destructive">{preview.error}</b><br />{preview.diagnosis}</p>}

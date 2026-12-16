@@ -18,23 +18,31 @@ function context(manager: boolean, platform = false, aal = "aal1", found = true)
 afterEach(() => { vi.unstubAllEnvs(); vi.clearAllMocks(); });
 describe("SFTP test authorization", () => {
   it("denies a staff user without dealership management before reading credentials", async () => {
-    await expect(invoke({ data, context: context(false) })).rejects.toThrow(/Only/);
+    const result = await invoke({ data, context: context(false) });
+    expect(result.ok).toBe(false);
+    expect(result.error).toMatch(/Only/);
     expect(mocks.admin.from).not.toHaveBeenCalled();
   });
   it("requires MFA for platform administrator fallback", async () => {
-    await expect(invoke({ data, context: context(false, true) })).rejects.toThrow(/two-step/);
+    const result = await invoke({ data, context: context(false, true) });
+    expect(result.ok).toBe(false);
+    expect(result.error).toMatch(/two-step/);
     expect(mocks.admin.from).not.toHaveBeenCalled();
   });
   it("requires the source and dealership IDs together before authorization", async () => {
     const ctx = context(true, false, "aal1", false);
-    await expect(invoke({ data, context: ctx })).rejects.toThrow(/not found/);
+    const result = await invoke({ data, context: ctx });
+    expect(result.ok).toBe(false);
+    expect(result.error).toMatch(/not found/);
     expect(ctx.eq).toHaveBeenCalledWith("id", data.sourceId);
     expect(ctx.eq).toHaveBeenCalledWith("dealership_id", data.dealershipId);
     expect(mocks.admin.from).not.toHaveBeenCalled();
   });
   it("reports missing hosting without reading credentials or fetching", async () => {
     vi.stubEnv("SFTP_PREVIEW_URL", ""); vi.stubEnv("SFTP_PREVIEW_SECRET", "");
-    expect((await invoke({ data, context: context(true) })).ok).toBe(false);
+    const result = await invoke({ data, context: context(true) });
+    expect(result.ok).toBe(false);
+    expect(result.error).toMatch(/SFTP_PREVIEW_URL/);
     expect(mocks.admin.from).not.toHaveBeenCalled(); expect(mocks.fetch).not.toHaveBeenCalled();
   });
   it("lets a manager preview a draft file without any inventory operation", async () => {

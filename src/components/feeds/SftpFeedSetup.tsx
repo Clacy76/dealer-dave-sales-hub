@@ -12,11 +12,19 @@ import { parseFeed, autoMapFeed, mappingToNames } from "@/lib/feeds/parse";
 import { sftpConfigSchema, fileMatches, type SftpConfig } from "@/lib/feeds/sftp";
 import { saveFeedSecret } from "@/lib/feeds/feeds.functions";
 import { testSftpConnection } from "@/lib/feeds/sftp-preview.functions";
+import type { ProviderId } from "@/lib/feeds/providers";
 
 const EMPTY: SftpConfig = { host: "", port: 22, username: "", remote_dir: "/", file_pattern: "*.csv", match_keyword: "" };
 const SCHEDULES = [[60, "Every hour"], [360, "Every 6 hours"], [720, "Every 12 hours"], [1440, "Once a day"]] as const;
 
-export function SftpFeedSetup({ dealershipId }: { dealershipId: string }) {
+type Props = {
+  dealershipId: string;
+  /** Inventory source label saved on the feed row (vAuto, DealerSync/custom, etc.). */
+  provider?: ProviderId;
+  onChanged?: () => void;
+};
+
+export function SftpFeedSetup({ dealershipId, provider = "custom", onChanged }: Props) {
   const qc = useQueryClient();
   const saveSecret = useServerFn(saveFeedSecret);
   const testConnection = useServerFn(testSftpConnection);
@@ -29,6 +37,7 @@ export function SftpFeedSetup({ dealershipId }: { dealershipId: string }) {
     },
   });
   const [loadedId, setLoadedId] = useState<string | null>(null);
+  const [tab, setTab] = useState("connection");
   const [name, setName] = useState("");
   const [cfg, setCfg] = useState<SftpConfig>(EMPTY);
   const [password, setPassword] = useState("");
@@ -42,27 +51,63 @@ export function SftpFeedSetup({ dealershipId }: { dealershipId: string }) {
   const [relayKey, setRelayKey] = useState<string | null>(null);
   const [testing, setTesting] = useState(false);
   const [testMessage, setTestMessage] = useState("");
+  const [filePickMode, setFilePickMode] = useState<"latest" | "keyword">("latest");
   const [transformed, setTransformed] = useState<Extract<Awaited<ReturnType<typeof testSftpConnection>>, { ok: true }> | null>(null);
   const savedCfg = { ...EMPTY, ...(existing?.sftp_config as Partial<SftpConfig> | undefined) };
   const connectionChanged = Boolean(password) || (Object.keys(EMPTY) as (keyof SftpConfig)[]).some(key => cfg[key] !== savedCfg[key]);
+  const hasVinOrStock = Boolean(mapping.vin || mapping.stock_number);
+  const steps = [
+    { id: "connection", label: "1. Connection", done: Boolean(existing?.id && existing.has_credential) },
+    { id: "test", label: "2. Test fetch", done: Boolean(testMessage.startsWith("Connected") || existing?.last_success_at) },
+    { id: "mappings", label: "3. Map columns", done: hasVinOrStock },
+    { id: "file", label: "4. Relay key", done: Boolean(existing?.has_webhook_secret) },
+  ] as const;
 
   async function testRemote() {
-    if (!existing || testing || busy || connectionChanged) return;
-    setTesting(true); setTestMessage(""); setRowCount(null); setTransformed(null);
+    if (testing || busy) return;
+    if (!existing) {
+      const msg = "Save this dealership's SFTP configuration before testing.";
+      setTestMessage(msg); toast.message(msg); return;
+    }
+    if (connectionChanged) {
+      const msg = "Save your changed connection details or password before testing. The test uses only the saved connection.";
+      setTestMessage(msg); toast.message(msg); return;
+    }
+    setTesting(true);
+    setTestMessage("Connecting to SFTP and fetching the newest matching file…");
+    setRowCount(null);
+    setTransformed(null);
+    const toastId = toast.loading("Connecting & fetching SFTP file…");
     try {
       const result = await testConnection({ data: { sourceId: existing.id, dealershipId, ...(Object.keys(mapping).length ? { mapping } : {}) } });
-      if (!result.ok) { setTestMessage(result.error); return; }
+      if (!result.ok) {
+        setTestMessage(result.error);
+        toast.error(result.error, { id: toastId });
+        return;
+      }
       setHeaders(result.headers); setRowCount(result.totalRows); setTestName(result.fileName);
       setTransformed(result);
       if (!Object.keys(mapping).length) setMapping(result.suggested);
-      setTestMessage(`Connected. Fetched ${result.fileName} (${result.bytes.toLocaleString()} bytes), last modified ${new Date(result.modifiedAt).toLocaleString()}. No inventory was imported.`);
-    } catch { setTestMessage("Connection test could not run. Check your dealership access and try again."); }
-    finally { setTesting(false); }
+      const okMsg = `Connected. Fetched ${result.fileName} (${result.bytes.toLocaleString()} bytes), last modified ${new Date(result.modifiedAt).toLocaleString()}. No inventory was imported.`;
+      setTestMessage(okMsg);
+      toast.success(`Fetched ${result.fileName}`, { id: toastId });
+    } catch (e) {
+      const raw = e instanceof Error ? e.message : "";
+      const msg = /native WebSocket not found|SFTP_PREVIEW|SERVICE_ROLE/i.test(raw)
+        ? raw
+        : raw || "Connection test could not run. Check your dealership access and try again.";
+      setTestMessage(msg);
+      toast.error(msg, { id: toastId });
+    } finally {
+      setTesting(false);
+    }
   }
 
   if (existing && loadedId !== existing.id) {
+    const nextCfg = { ...EMPTY, ...(existing.sftp_config as Partial<SftpConfig>) };
     setLoadedId(existing.id); setName(existing.name);
-    setCfg({ ...EMPTY, ...(existing.sftp_config as Partial<SftpConfig>) });
+    setCfg(nextCfg);
+    setFilePickMode(nextCfg.match_keyword.trim() ? "keyword" : "latest");
     setMapping((existing.mapping ?? {}) as Record<string, string>);
     setMode(existing.import_mode as "upsert" | "snapshot"); setSchedule(existing.schedule_minutes);
   }
@@ -78,18 +123,21 @@ export function SftpFeedSetup({ dealershipId }: { dealershipId: string }) {
   }
 
   async function save() {
-    const parsed = sftpConfigSchema.safeParse(cfg);
+    const toSave = { ...cfg, match_keyword: filePickMode === "keyword" ? cfg.match_keyword.trim() : "" };
+    const parsed = sftpConfigSchema.safeParse(toSave);
     if (!name.trim()) { toast.error("Add a configuration name."); return; }
     if (!parsed.success) { toast.error(parsed.error.issues[0]?.message ?? "Check the connection details."); return; }
+    if (filePickMode === "keyword" && !parsed.data.match_keyword) { toast.error("Add a file name keyword, or switch back to newest matching file."); return; }
     setBusy(true);
     try {
-      const row = { name: name.trim(), transport: "sftp", format: "csv", sftp_config: parsed.data, mapping, import_mode: mode, schedule_minutes: schedule };
+      setCfg(parsed.data);
+      const row = { name: name.trim(), transport: "sftp", format: "csv", sftp_config: parsed.data, mapping, import_mode: mode, schedule_minutes: schedule, provider };
       let id = existing?.id;
       if (id) {
         const { error } = await supabase.from("feed_sources").update(row).eq("id", id).eq("dealership_id", dealershipId);
         if (error) throw error;
       } else {
-        const { data, error } = await supabase.from("feed_sources").insert({ ...row, dealership_id: dealershipId, provider: "custom", status: "draft" }).select("id").single();
+        const { data, error } = await supabase.from("feed_sources").insert({ ...row, dealership_id: dealershipId, status: "draft" }).select("id").single();
         if (error) throw error;
         id = data.id;
       }
@@ -97,6 +145,8 @@ export function SftpFeedSetup({ dealershipId }: { dealershipId: string }) {
       toast.success("SFTP configuration saved as a draft.");
       void qc.invalidateQueries({ queryKey: ["sftp-feed", dealershipId] });
       void qc.invalidateQueries({ queryKey: ["feed-sources", dealershipId] });
+      onChanged?.();
+      setTab("test");
     } catch (e) { toast.error(e instanceof Error ? e.message : "Save failed"); }
     finally { setBusy(false); }
   }
@@ -106,16 +156,33 @@ export function SftpFeedSetup({ dealershipId }: { dealershipId: string }) {
   return (
     <section className="rounded-lg border bg-card p-5" aria-label="SFTP inventory feed">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold">SFTP inventory feed</h2>
+        <div>
+          <h2 className="text-lg font-semibold">Connect SFTP import</h2>
+          <p className="text-sm text-muted-foreground">For this dealership only. Save connection → test fetch → map columns → create relay key. Live pickup still needs the external relay.</p>
+        </div>
         <Badge variant="outline">{existing ? (existing.status === "draft" ? "Draft" : existing.status) : "Not set up"}</Badge>
       </div>
-      <Tabs defaultValue="connection">
+      <ol className="mb-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4" aria-label="SFTP setup progress">
+        {steps.map(step => (
+          <li key={step.id}>
+            <button
+              type="button"
+              className={`w-full rounded-md border px-3 py-2 text-left text-xs ${tab === step.id ? "border-primary bg-primary/5" : "bg-background"} ${step.done ? "text-foreground" : "text-muted-foreground"}`}
+              onClick={() => setTab(step.id)}
+            >
+              <span className="font-medium">{step.label}</span>
+              <span className="mt-0.5 block">{step.done ? "Done" : "Next"}</span>
+            </button>
+          </li>
+        ))}
+      </ol>
+      <Tabs value={tab} onValueChange={setTab}>
         <TabsList className="grid w-full grid-cols-3 sm:grid-cols-6">
           {["Connection", "Test", "Mappings", "Processing", "Schedule", "File"].map(t => <TabsTrigger key={t} value={t.toLowerCase()}>{t}</TabsTrigger>)}
         </TabsList>
 
         <TabsContent value="connection" className="mt-4 grid gap-4">
-          <p className="rounded-md bg-muted p-3 text-sm">Save the connection details, then use Test connection & fetch on the Test tab.</p>
+          <p className="rounded-md bg-muted p-3 text-sm">Enter host, login, folder and filename rules for this rooftop. Save, then test on the next step.</p>
           <div className="grid gap-4 md:grid-cols-2">
             {field("Configuration Name", <Input value={name} onChange={e => setName(e.target.value)} placeholder="Dealersync" />)}
             {field("Connection Type", <Input value="SFTP" disabled />)}
@@ -127,18 +194,38 @@ export function SftpFeedSetup({ dealershipId }: { dealershipId: string }) {
             {field("File Pattern", <Input value={cfg.file_pattern} onChange={e => set("file_pattern", e.target.value)} placeholder="*.csv" />)}
           </div>
           <div className="rounded-md border border-primary/30 bg-primary/5 p-4">
-            <h3 className="font-semibold">Smart File Matching</h3>
-            <p className="mb-2 text-xs text-muted-foreground">Set a keyword to find the file even when its name changes daily. The newest matching file is used.</p>
-            {field("File Match Keyword", <Input value={cfg.match_keyword} onChange={e => set("match_keyword", e.target.value)} />)}
+            <h3 className="font-semibold">Which file to use</h3>
+            <p className="mb-3 text-xs text-muted-foreground">Default is the newest file that matches the pattern. If the folder has files for several rooftops, choose the keyword option (for example <code>sherman</code>).</p>
+            <div className="grid gap-2 text-sm">
+              <label className="flex gap-2 rounded-md border bg-background p-3">
+                <input type="radio" name="sftp-file-pick" checked={filePickMode === "latest"} onChange={() => { setFilePickMode("latest"); set("match_keyword", ""); }} />
+                <span><b>Newest matching file</b><br /><span className="text-muted-foreground">Uses the latest {cfg.file_pattern || "*.csv"} in the folder. Recommended when this rooftop gets one inventory drop.</span></span>
+              </label>
+              <label className="flex gap-2 rounded-md border bg-background p-3">
+                <input type="radio" name="sftp-file-pick" checked={filePickMode === "keyword"} onChange={() => setFilePickMode("keyword")} />
+                <span className="min-w-0 flex-1"><b>Newest file whose name contains</b><br /><span className="text-muted-foreground">Filter matching files by keyword, then take the newest of those.</span>
+                  {filePickMode === "keyword" && (
+                    <span className="mt-2 block">{field("File Match Keyword", <Input value={cfg.match_keyword} onChange={e => set("match_keyword", e.target.value)} placeholder="sherman" />)}</span>
+                  )}
+                </span>
+              </label>
+            </div>
           </div>
         </TabsContent>
 
         <TabsContent value="test" className="mt-4 grid gap-3 text-sm">
-          <Button className="justify-self-start" disabled={!existing || busy || testing || connectionChanged} onClick={() => void testRemote()}>{testing ? "Connecting & fetching…" : "Test connection & fetch"}</Button>
+          <Button className="justify-self-start" disabled={busy || testing} onClick={() => void testRemote()}>{testing ? "Connecting & fetching…" : "Test connection & fetch"}</Button>
           {!existing && <p className="text-muted-foreground">Save this dealership's configuration before testing.</p>}
-          {existing && connectionChanged && <p role="status">Save your changed connection details or password before testing. The test uses only the saved connection.</p>}
-          <p className="text-muted-foreground">Uses the saved connection, password, folder and filename rules. Read-only preview; no inventory changes or automatic imports.</p>
-          {testMessage && <p role="status" className="break-words">{testMessage}</p>}
+          <p className="text-muted-foreground">Fetches the {cfg.match_keyword.trim() ? <>newest file containing “{cfg.match_keyword.trim()}”</> : "newest matching file"} under the saved folder and pattern. Same CSV shape as Upload CSV, so the same column mapping applies. Read-only; no inventory changes.</p>
+          {testing && <p role="status" className="rounded-md border border-primary/30 bg-primary/5 p-3">Connecting to SFTP and fetching the newest matching file for this dealership…</p>}
+          {testMessage && !testing && (
+            <p
+              role="status"
+              className={`break-words rounded-md border p-3 ${testMessage.startsWith("Connected") ? "border-primary/30 bg-primary/5" : "border-destructive/40 text-destructive"}`}
+            >
+              {testMessage}
+            </p>
+          )}
           <details><summary>Optional sample file review</summary>
           {field("Sample file (CSV, XML or JSON)", <Input type="file" accept=".csv,.xml,.json,.txt" onChange={e => { const f = e.target.files?.[0]; if (f) void onSample(f); }} />)}
           </details>
@@ -146,9 +233,9 @@ export function SftpFeedSetup({ dealershipId }: { dealershipId: string }) {
         </TabsContent>
 
         <TabsContent value="mappings" className="mt-4">
-          {existing && <Button variant="outline" className="mb-3" disabled={busy || testing || connectionChanged} onClick={() => void testRemote()}>{testing ? "Fetching & transforming…" : "Fetch & preview mapping"}</Button>}
-          {existing && connectionChanged && <p role="status" className="mb-3 text-sm">Save your changed connection details or password before fetching a mapping preview.</p>}
-          {!headers.length && !Object.keys(mapping).length ? <p className="text-sm text-muted-foreground">Run Test connection & fetch on the Test tab first.</p> : (
+          <p className="mb-3 text-sm text-muted-foreground">Same column mapping as <b>Upload CSV</b> — this SFTP inventory file uses the same headers and auto-map rules. Map VIN or stock, then save.</p>
+          {existing && <Button variant="outline" className="mb-3" disabled={busy || testing} onClick={() => void testRemote()}>{testing ? "Fetching & transforming…" : "Fetch & preview mapping"}</Button>}
+          {!headers.length && !Object.keys(mapping).length ? <p className="text-sm text-muted-foreground">Run Test connection & fetch on the Test tab first (or upload a sample CSV). Auto-map will fill the same way as CSV import.</p> : (
             <div className="grid gap-2 md:grid-cols-2">
               {IMPORT_FIELDS.map(f => (
                 <label key={f.key} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center gap-2 text-sm">
@@ -172,18 +259,18 @@ export function SftpFeedSetup({ dealershipId }: { dealershipId: string }) {
 
         <TabsContent value="schedule" className="mt-4 grid gap-2 text-sm">
           {field("How often to check for a new file", <select className="h-9 rounded-md border bg-background px-2" value={schedule} onChange={e => setSchedule(Number(e.target.value))}>{SCHEDULES.map(([m, l]) => <option key={m} value={m}>{l}</option>)}</select>)}
-          <p className="text-muted-foreground">Automatic runs stay off until the owner approves this feed and live feed imports are switched on.</p>
+          <p className="text-muted-foreground">Automatic runs stay off until live feed imports are switched on and the external relay is running.</p>
         </TabsContent>
 
-        <TabsContent value="file" className="mt-4 grid gap-1 text-sm">
+        <TabsContent value="file" className="mt-4 grid gap-3 text-sm">
           <p><b>Folder:</b> {cfg.remote_dir || "—"}</p>
-          <p><b>Pattern:</b> {cfg.file_pattern || "*"}{cfg.match_keyword && <> containing “{cfg.match_keyword}”</>}</p>
+          <p><b>File pick:</b> {filePickMode === "keyword" && cfg.match_keyword.trim() ? <>newest {cfg.file_pattern || "*"} containing “{cfg.match_keyword.trim()}”</> : <>newest {cfg.file_pattern || "*"}</>}</p>
           <p><b>Last file received:</b> {existing?.last_success_at ? new Date(existing.last_success_at).toLocaleString() : "None yet"}</p>
           {existing?.last_error && <p className="text-destructive"><b>Last error:</b> {existing.last_error}</p>}
           {existing && (
-            <div className="mt-3 grid gap-2 rounded-md border p-3">
+            <div className="grid gap-2 rounded-md border p-3">
               <h3 className="font-semibold">External SFTP relay</h3>
-              <p className="text-muted-foreground">The relay runs on your own server, picks up the newest matching file and sends it to this dealership's feed only. Files are accepted only after owner approval, with "Full inventory file" processing, while live imports are switched on.</p>
+              <p className="text-muted-foreground">The relay runs on your own server, picks up the newest matching file, and posts only to this dealership’s feed. Live imports stay platform-gated until the release lock is lifted.</p>
               <p><b>Feed id:</b> <code className="break-all">{existing.id}</code></p>
               {relayKey ? <p className="break-all rounded bg-muted p-2"><b>Signing key (shown once, copy it now):</b> <code>{relayKey}</code></p> : (
                 <Button variant="outline" disabled={busy} onClick={() => { setBusy(true); void saveSecret({ data: { sourceId: existing.id, rotateWebhookSecret: true } }).then(r => { setRelayKey(r.webhookSecret); toast.success(existing.has_webhook_secret ? "New key created. The old key no longer works." : "Relay key created."); }).catch(e => toast.error(e instanceof Error ? e.message : "Could not create key")).finally(() => setBusy(false)); }}>

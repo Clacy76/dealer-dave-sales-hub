@@ -1,3 +1,4 @@
+import "./lib/node-websocket.server";
 import "./lib/error-capture";
 import { handleLiveRequest } from "./lib/dave/live-relay.server";
 import { handleLiveRequest as handleAssistantLiveRequest } from "./lib/agents/assistant-live.server";
