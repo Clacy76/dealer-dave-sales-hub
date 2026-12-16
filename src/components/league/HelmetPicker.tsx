@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import { useSaveHelmet } from "@/lib/league/locker";
 import { GRILLS, LOGO_MAX_PX, SHELLS, jerseys, logoProblem, type HelmetPicks, type Sport } from "@/lib/league/rules";
 import { Helmet } from "./Football";
+import { CollapsibleSection } from "./CollapsibleSection";
 
 /**
  * Redraws the chosen picture as a small PNG with any empty see-through border cut off, so the logo itself — not
@@ -68,10 +69,9 @@ export function HelmetPicker({ dealershipId, userId, picks, sport = "football" }
   };
 
   return (
-    <section className="league-helmet" aria-label="My helmet">
+    <CollapsibleSection id="my-helmet-panel" title="My Helmet" label="My helmet" className="league-helmet" bodyClassName="league-helmet-body">
       <div className="league-helmet-art"><Helmet team={team} sport={sport} /></div>
       <div className="league-helmet-pick">
-        <h2>My Helmet</h2>
         <p>{saved.picked ? "Pick your colors and logo, then press Save. Your helmet shows on your game for you, your opponent and your managers." : "This color was assigned automatically. Pick your own, then press Save."}</p>
         <fieldset>
           <legend>Helmet color</legend>
@@ -99,6 +99,6 @@ export function HelmetPicker({ dealershipId, userId, picks, sport = "football" }
           <span role="status">{state === "saved" ? "Saved. Your helmet is on your game." : changed ? "Not saved yet." : ""}</span>
         </div>
       </div>
-    </section>
+    </CollapsibleSection>
   );
 }

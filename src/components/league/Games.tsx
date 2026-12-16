@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import type { LeagueBoard, LeagueMatchup, LeagueScore } from "@/lib/league/queries";
 import { COMPARE_ORDER, LOOKS, POINTS, STAT_NAMES, badges, byeOutcome, closestFirst, firstName, forecast, gameStanding, standingText, weekLabel, type HelmetPicks, type LeagueSearch, type Sport } from "@/lib/league/rules";
-import { BattingDuel, FootballField } from "./Football";
+import { BattingDuel, FootballField, ProfileHelmet } from "./Football";
 
 export const ZERO: Omit<LeagueScore, "user_id"> = { ab: 0, onb: 0, hr: 0, fouls: 0, outs: 0, lob: 0, calls: 0, csi: 0, dave: 0, scans: 0, today_pts: 0, pts: 0, max_day_hr: 0, sat_appts: 0, weekend_appts: 0 };
 export type LeagueTo = "/d/$dealershipId/league" | "/c/$dealershipId/league";
@@ -46,7 +46,7 @@ export function GameList({ b, sport, dealershipId, to, search, onSearch, picks }
                 <span className="league-gamecard-top"><b>{title}</b><span className={`league-chip${final ? " final" : ""}`}>{final ? "Final" : "In play"}</span></span>
                 {sport === "football"
                   ? <FootballField {...(picks ? { picks } : {})} home={{ id: m.home_user, name: home, pts: p.home }} away={m.away_user && away && p.away !== null ? { id: m.away_user, name: away, pts: p.away } : null} byeNote={m.bye_target === null ? "First week baseline" : `Beat ${m.bye_target}`} />
-                  : <span className="league-duel"><span><b>{home}</b><strong>{p.home}</strong></span>{away && p.away !== null ? <><i>vs</i><span><strong>{p.away}</strong><b>{away}</b></span></> : <><i>vs</i><span><strong>{m.bye_target ?? "—"}</strong><b>Own average</b></span></>}</span>}
+                  : <BattingDuel {...(picks ? { picks } : {})} home={{ id: m.home_user, name: home, pts: p.home }} away={m.away_user && away && p.away !== null ? { id: m.away_user, name: away, pts: p.away } : null} byeNote={m.bye_target === null ? "First week baseline" : `Beat ${m.bye_target}`} />}
                 <span className="league-gamecard-foot"><span>{status}</span>{margin !== null && <span className="league-margin">Margin {margin}</span>}<span className="league-open">Open game →</span></span>
               </Link>
             </li>);
@@ -94,7 +94,7 @@ export function GameDetail({ b, sport, dealershipId, m, n, picks }: Ctx & { m: L
         <div className="league-board-scroll">
           <table>
             <thead><tr><th scope="col" className="league-rep">Rep</th>{look.columns.map((c) => <th key={c.label} scope="col">{c.label}</th>)}</tr></thead>
-            <MatchupRows m={m} n={n} name={(id) => nameOf(b, id)} score={(id) => scoreOf(b, id)} final={final} sport={sport} />
+            <MatchupRows m={m} n={n} name={(id) => nameOf(b, id)} score={(id) => scoreOf(b, id)} final={final} sport={sport} {...(picks ? { picks } : {})} />
           </table>
         </div>
         <p className="league-board-note">{look.note}</p>
@@ -128,7 +128,7 @@ export function GameDetail({ b, sport, dealershipId, m, n, picks }: Ctx & { m: L
   );
 }
 
-export function MatchupRows({ m, n, name, score, final, sport }: { m: LeagueMatchup; n: number; name: (id: string) => string; score: (id: string) => LeagueScore; final: boolean; sport: Sport }) {
+export function MatchupRows({ m, n, name, score, final, sport, picks }: { m: LeagueMatchup; n: number; name: (id: string) => string; score: (id: string) => LeagueScore; final: boolean; sport: Sport; picks?: HelmetPicks }) {
   const cols = LOOKS[sport].columns;
   const ids = m.away_user ? [m.home_user, m.away_user] : [m.home_user];
   const top = m.away_user ? Math.max(...ids.map((id) => score(id).pts)) : null;
@@ -140,7 +140,7 @@ export function MatchupRows({ m, n, name, score, final, sport }: { m: LeagueMatc
         : `Saturday Challenge · ${bye === "baseline" ? "first week, setting a baseline" : `beat ${m.bye_target} (own average)`}${bye === "beaten" ? " · Challenge badge" : ""}`}</th></tr>
       {ids.map((id) => { const s = score(id); const bd = badges(s); return (
         <tr key={id} className={final && top !== null && !tie && s.pts === top ? "league-win" : undefined}>
-          <th scope="row" className="league-rep">{name(id)}{bd.hatTrick && <em>Hat Trick</em>}{bd.grandSlam && <em>Grand Slam</em>}{final && top !== null && !tie && s.pts === top && <em>W</em>}</th>
+          <th scope="row" className="league-rep"><ProfileHelmet id={id} sport={sport} {...(picks ? { picks } : {})} />{name(id)}{bd.hatTrick && <em>Hat Trick</em>}{bd.grandSlam && <em>Grand Slam</em>}{final && top !== null && !tie && s.pts === top && <em>W</em>}</th>
           {cols.map((c) => <td key={c.label} className={c.key === "pts" ? "league-pts" : c.key === "hr" && s.hr ? "league-hr" : undefined}>{c.key === "today_pts" && final ? "—" : s[c.key]}</td>)}
         </tr>); })}
     </tbody>

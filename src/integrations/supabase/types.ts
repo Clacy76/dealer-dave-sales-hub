@@ -1878,6 +1878,7 @@ export type Database = {
           id: string
           inventory_source: string
           lead_routing: string
+          league_sport: string
           logo_url: string | null
           name: string
           onboarding_completed: boolean
@@ -1906,6 +1907,7 @@ export type Database = {
           id?: string
           inventory_source?: string
           lead_routing?: string
+          league_sport?: string
           logo_url?: string | null
           name: string
           onboarding_completed?: boolean
@@ -1933,6 +1935,7 @@ export type Database = {
           id?: string
           inventory_source?: string
           lead_routing?: string
+          league_sport?: string
           logo_url?: string | null
           name?: string
           onboarding_completed?: boolean
@@ -3983,6 +3986,7 @@ export type Database = {
           finalized_by: string | null
           roster: string[]
           round_index: number
+          sport: string
           status: string
           week_start: string
         }
@@ -3994,6 +3998,7 @@ export type Database = {
           finalized_by?: string | null
           roster: string[]
           round_index: number
+          sport?: string
           status?: string
           week_start: string
         }
@@ -4004,6 +4009,7 @@ export type Database = {
           finalized_by?: string | null
           roster?: string[]
           round_index?: number
+          sport?: string
           status?: string
           week_start?: string
         }
@@ -7786,6 +7792,10 @@ export type Database = {
         Args: { _d: string; _week: string }
         Returns: Json
       }
+      league_game_sport: {
+        Args: { _d: string; _week?: string }
+        Returns: string
+      }
       league_pairings: {
         Args: { _roster: string[]; _round: number }
         Returns: {
@@ -7813,6 +7823,10 @@ export type Database = {
       league_set_helmet_logo: {
         Args: { _d: string; _path: string }
         Returns: undefined
+      }
+      league_set_sport: {
+        Args: { _d: string; _sport: string; _week?: string }
+        Returns: string
       }
       league_void_entry: {
         Args: { _id: string; _reason: string }

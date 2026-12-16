@@ -988,6 +988,13 @@
       "when": 1797455964479,
       "tag": "0140_league_helmet_logos",
       "breakpoints": true
+    },
+    {
+      "idx": 141,
+      "version": "7",
+      "when": 1797457996860,
+      "tag": "0141_league_manager_sport_lock",
+      "breakpoints": true
     }
   ]
 }

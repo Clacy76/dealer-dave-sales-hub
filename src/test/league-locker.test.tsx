@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import type { LeagueBoard, LeagueScore } from "@/lib/league/queries";
+import { leagueSportMock } from "./league-sport-mock";
 
 const api = vi.hoisted(() => ({ board: null as unknown }));
 const locker = vi.hoisted(() => ({ picks: {} as Record<string, { shell: string; grill: string; logo?: string; logoPath?: string }>, save: vi.fn(async (_user: string, _pick: { shell: string; grill: string }, _logo?: unknown) => {}), schedule: [] as unknown[] }));
@@ -21,6 +22,7 @@ vi.mock("@/lib/league/locker", () => ({
   useHelmetPicks: () => locker.picks, useSaveHelmet: () => locker.save,
   leagueScheduleQuery: (d: string, w: string | null) => ({ queryKey: ["league-schedule", d, w], queryFn: async () => locker.schedule }),
 }));
+vi.mock("@/lib/league/sport", async () => (await import("./league-sport-mock")).leagueSportModule);
 import { Ballpark } from "@/components/league/Ballpark";
 import { HelmetPicker } from "@/components/league/HelmetPicker";
 import { BattingDuel, FootballField } from "@/components/league/Football";
@@ -39,7 +41,7 @@ const schedule = [{ home: "ana", away: "ben", home_name: "Ana Lopez", away_name:
 const back = { to: "/c/$dealershipId/leads", label: "Back to Leads" } as const;
 const open = (props: { repView?: boolean; game?: string }) => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
   <Ballpark dealershipId="store-1" back={back} scope="c" {...(props.repView ? { repView: true } : {})} search={props.game ? { game: props.game } : {}} onSearch={() => {}} /></QueryClientProvider>);
-afterEach(() => { cleanup(); vi.clearAllMocks(); locker.picks = {}; locker.schedule = []; });
+afterEach(() => { cleanup(); vi.clearAllMocks(); locker.picks = {}; locker.schedule = []; localStorage.clear(); leagueSportMock.reset(); });
 
 describe("helmet and grill choice", () => {
   it("uses a rep's own helmet and grill, and keeps an automatic opponent off the same color", () => {
@@ -156,5 +158,52 @@ describe("salesperson's game page", () => {
     expect(screen.getAllByRole("link", { name: /Open this game/ })).toHaveLength(2);
     expect(screen.queryByRole("region", { name: "My helmet" })).not.toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "This week's matchups" })).not.toBeInTheDocument();
+  });
+  it("uses each rep's own saved helmet and logo throughout the manager's views in both sports", async () => {
+    api.board = manager;
+    locker.picks = {
+      ana: { shell: "purple", grill: "black", logo: "https://files.example/ana.png", logoPath: "store-1/ana/logo.png" },
+      ben: { shell: "teal", grill: "white" },
+    };
+    open({});
+    const list = await screen.findByRole("region", { name: "This week's games" });
+    fireEvent.click(screen.getByRole("radio", { name: "Football" }));
+    const card = within(list).getByRole("link", { name: /Game 1:/ });
+    const helmets = card.querySelectorAll(".fb-helmet");
+    expect(helmets[0]).toHaveAttribute("data-shell", "purple");
+    expect(helmets[0]).toHaveAttribute("data-choice", "saved");
+    expect(helmets[0]).toHaveAttribute("data-grill", "black");
+    expect(helmets[0]?.querySelector(".fb-logo")).toHaveAttribute("src", "https://files.example/ana.png");
+    expect(helmets[1]).toHaveAttribute("data-shell", "teal");
+    expect(helmets[1]).toHaveAttribute("data-grill", "white");
+    const anaRow = within(screen.getByRole("region", { name: "Line score" })).getByRole("row", { name: /Ana Lopez/ });
+    expect(anaRow.querySelector(".league-profile-helmet .fb-helmet")).toHaveAttribute("data-shell", "purple");
+    expect(anaRow.querySelector(".league-profile-helmet .fb-logo")).toHaveAttribute("src", "https://files.example/ana.png");
+    const standing = within(screen.getByRole("region", { name: "League standings" })).getByRole("row", { name: /Ana Lopez/ });
+    expect(standing.querySelector(".league-profile-helmet .fb-helmet")).toHaveAttribute("data-shell", "purple");
+    fireEvent.click(screen.getByRole("radio", { name: "Baseball" }));
+    const baseballHelmets = within(list).getByRole("link", { name: /Game 1:/ }).querySelectorAll(".fb-helmet");
+    expect(baseballHelmets[0]).toHaveAttribute("data-kind", "baseball");
+    expect(baseballHelmets[0]).toHaveAttribute("data-shell", "purple");
+    expect(baseballHelmets[1]).toHaveAttribute("data-kind", "baseball");
+    expect(baseballHelmets[1]).toHaveAttribute("data-shell", "teal");
+    expect(anaRow.querySelector(".league-profile-helmet .fb-helmet")).toHaveAttribute("data-kind", "baseball");
+  });
+  it("collapses and reopens My Helmet, This Week's Matchups and League Standings", async () => {
+    api.board = rep; locker.schedule = schedule; open({ repView: true });
+    await screen.findByRole("region", { name: "My helmet" });
+    fireEvent.click(screen.getByRole("button", { name: "Collapse My Helmet" }));
+    expect(screen.queryByRole("group", { name: "Helmet color" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Expand My Helmet" }));
+    expect(screen.getByRole("group", { name: "Helmet color" })).toBeInTheDocument();
+    await screen.findByRole("region", { name: "This week's matchups" });
+    fireEvent.click(screen.getByRole("button", { name: "Collapse This Week's Matchups" }));
+    expect(screen.queryByText("Cy Young vs Di Marsh")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Expand This Week's Matchups" }));
+    expect(screen.getByText("Cy Young vs Di Marsh")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Collapse League Standings" }));
+    expect(screen.queryByRole("row", { name: /Ana Lopez201/ })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Expand League Standings" }));
+    expect(screen.getByRole("region", { name: "League standings" })).toHaveTextContent("Standings count finalized weeks only");
   });
 });

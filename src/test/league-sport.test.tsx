@@ -1,12 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { useSyncExternalStore, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import type { LeagueBoard, LeagueScore } from "@/lib/league/queries";
-import type { UiPrefs } from "@/lib/ui-prefs";
+import { leagueSportMock } from "./league-sport-mock";
 
 const api = vi.hoisted(() => ({ board: null as unknown, calls: [] as (string | null)[], finalize: vi.fn(), record: vi.fn(), voidEntry: vi.fn() }));
-const store = vi.hoisted(() => ({ prefs: {} as Record<string, unknown>, listeners: new Set<() => void>() }));
 vi.mock("@tanstack/react-router", () => ({
   Link: ({ to, params, search, children, ...rest }: { to: string; params: Record<string, string>; search?: Record<string, string>; children: ReactNode }) => {
     const query = new URLSearchParams(search ?? {}).toString();
@@ -23,11 +22,7 @@ vi.mock("@/lib/league/queries", () => ({
   leagueBoardQuery: (d: string, w: string | null = null) => ({ queryKey: ["league-board", d, w], queryFn: async () => { api.calls.push(w); return api.board; } }),
   finalizeLeagueWeek: api.finalize, recordLeagueEntry: api.record, voidLeagueEntry: api.voidEntry,
 }));
-// The real preference store saves to the device and the account; here it is one in-memory copy that outlives a remount.
-vi.mock("@/lib/i18n", () => ({ usePrefs: () => {
-  const prefs = useSyncExternalStore((l) => { store.listeners.add(l); return () => store.listeners.delete(l); }, () => store.prefs) as UiPrefs;
-  return { prefs, update: (p: UiPrefs | ((cur: UiPrefs) => UiPrefs)) => { store.prefs = typeof p === "function" ? p(store.prefs as UiPrefs) : { ...store.prefs, ...p }; store.listeners.forEach((l) => l()); } };
-} }));
+vi.mock("@/lib/league/sport", async () => (await import("./league-sport-mock")).leagueSportModule);
 import { MatchupCard } from "@/components/league/MatchupCard";
 import { Ballpark } from "@/components/league/Ballpark";
 import { LOOKS, jerseys } from "@/lib/league/rules";
@@ -45,11 +40,11 @@ const back = { to: "/d/$dealershipId", label: "Back to Sales Tower" } as const;
 const mount = (ui: ReactNode) => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>{ui}</QueryClientProvider>);
 const ptsOf = (rowName: RegExp) => { const cells = within(within(screen.getByRole("region", { name: "Line score" })).getByRole("row", { name: rowName })).getAllByRole("cell"); return cells[cells.length - 1]!.textContent; };
 const standings = () => within(screen.getByRole("region", { name: "League standings" })).getAllByRole("row").map((r) => r.textContent);
-afterEach(() => { cleanup(); vi.clearAllMocks(); store.prefs = {}; api.calls = []; localStorage.clear(); });
+afterEach(() => { cleanup(); vi.clearAllMocks(); api.calls = []; leagueSportMock.reset(); });
 
-describe("Football / Baseball switch", () => {
-  it("switches both ways on the same data without changing a point, the standings or the forecast", async () => {
-    api.board = board; mount(<Ballpark dealershipId={A} back={back} />);
+describe("manager-locked Football / Baseball game", () => {
+  it("lets a manager switch both ways on the same data without changing a point, the standings or the forecast", async () => {
+    api.board = { ...board, is_manager: true }; mount(<Ballpark dealershipId={A} back={back} />);
     await screen.findByRole("region", { name: "Line score" });
     expect(screen.getByRole("heading", { name: "Baseball Sales League" })).toBeInTheDocument();
     const before = { ana: ptsOf(/Ana Lopez/), ben: ptsOf(/Ben Carter/), table: standings(), forecast: within(screen.getByRole("region", { name: "Weekend forecast" })).getByText("58 – 72 pts").textContent };
@@ -59,10 +54,10 @@ describe("Football / Baseball switch", () => {
     fireEvent.click(screen.getByRole("radio", { name: "Football" }));
     expect(screen.getByRole("heading", { name: "Football Sales League" })).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: "Football" })).toBeChecked();
+    expect(leagueSportMock.set).toHaveBeenLastCalledWith({ dealershipId: A, week: null, sport: "football" });
     expect(within(screen.getByRole("region", { name: "Line score" })).getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["Rep", "SNAP", "1ST", "RZ", "TD", "XP", "HO", "CMP", "TODAY", "PTS"]);
-    // calls 6 · set 2 · shown 1 · deliveries 1 · CSI 1 · handoffs 1 · scans 2 · today 25 · points 58
     expect(within(screen.getByRole("region", { name: "Line score" })).getByRole("row", { name: /Ana Lopez/ })).toHaveTextContent("Ana Lopez62111122558");
-    expect(screen.getByRole("img", { name: "Game 1: Ana Lopez 58, Ben Carter 3" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Game 1: Ana Lopez 58, Ben Carter 3.*Open this game/ })).toBeInTheDocument();
     expect(screen.queryByRole("list", { name: "This week's lineup" })).not.toBeInTheDocument();
     expect({ ana: ptsOf(/Ana Lopez/), ben: ptsOf(/Ben Carter/), table: standings(), forecast: within(screen.getByRole("region", { name: "Weekend forecast" })).getByText("58 – 72 pts").textContent }).toEqual(before);
     expect(within(screen.getByRole("region", { name: "Scoring legend" })).getByText("Touchdown (TD)")).toBeInTheDocument();
@@ -71,13 +66,13 @@ describe("Football / Baseball switch", () => {
     expect(screen.getByRole("heading", { name: "Baseball Sales League" })).toBeInTheDocument();
     expect(within(screen.getByRole("region", { name: "Line score" })).getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["Rep", "AB", "ON", "HR", "TODAY", "F", "OUT", "LOB", "PTS"]);
     expect({ ana: ptsOf(/Ana Lopez/), ben: ptsOf(/Ben Carter/), table: standings(), forecast: within(screen.getByRole("region", { name: "Weekend forecast" })).getByText("58 – 72 pts").textContent }).toEqual(before);
-    // One league: the look never asks the database for anything different, and nothing is written.
     expect(new Set(api.calls)).toEqual(new Set([null]));
     expect(api.finalize).not.toHaveBeenCalled(); expect(api.record).not.toHaveBeenCalled(); expect(api.voidEntry).not.toHaveBeenCalled();
   });
+
   it("works from the keyboard and keeps one tab stop", async () => {
-    api.board = board; mount(<Ballpark dealershipId={A} back={back} />);
-    const group = await screen.findByRole("radiogroup", { name: "Game view" });
+    api.board = { ...board, is_manager: true }; mount(<Ballpark dealershipId={A} back={back} />);
+    const group = await screen.findByRole("radiogroup", { name: "Manager game lock" });
     expect(screen.getByRole("radio", { name: "Baseball" })).toHaveAttribute("tabindex", "0");
     expect(screen.getByRole("radio", { name: "Football" })).toHaveAttribute("tabindex", "-1");
     fireEvent.keyDown(group, { key: "ArrowLeft" });
@@ -86,36 +81,49 @@ describe("Football / Baseball switch", () => {
     fireEvent.keyDown(group, { key: "ArrowRight" });
     expect(screen.getByRole("radio", { name: "Baseball" })).toBeChecked();
   });
-  it("remembers the choice after a reload, per dealership, and shows it on the My Matchup card", async () => {
-    api.board = board; const first = mount(<Ballpark dealershipId={A} back={back} />);
+
+  it("keeps the manager choice after a reload, per dealership, and shows it on the My Matchup card", async () => {
+    api.board = { ...board, is_manager: true }; const first = mount(<Ballpark dealershipId={A} back={back} />);
     fireEvent.click(await screen.findByRole("radio", { name: "Football" }));
     first.unmount();
     mount(<Ballpark dealershipId={A} back={back} />);
     expect(await screen.findByRole("heading", { name: "Football Sales League" })).toBeInTheDocument();
     cleanup();
+    api.board = board;
     mount(<><MatchupCard dealershipId={A} who="ana" scope="d" /><MatchupCard dealershipId={B} who="ana" scope="d" /></>);
     await waitFor(() => expect(screen.getAllByRole("link", { name: /My Matchup\. View My Matchup/ })).toHaveLength(2));
     const cards = screen.getAllByRole("link", { name: /My Matchup\. View My Matchup/ });
     await within(cards[0]!).findByRole("img", { name: "Ana Lopez 58, Ben Carter 3" });
-    // The other dealership keeps its own look, with the same score.
-    expect(within(cards[1]!).queryByRole("img")).not.toBeInTheDocument();
-    expect(await within(cards[1]!).findByText("58")).toBeInTheDocument();
+    expect(cards[0]!.querySelectorAll('.fb-helmet[data-kind="football"]')).toHaveLength(2);
+    expect(await within(cards[1]!).findByRole("img", { name: "Ana Lopez 58, Ben Carter 3" })).toBeInTheDocument();
+    expect(cards[1]!.querySelectorAll(".bb-helmet")).toHaveLength(2);
   });
-  it("keeps the newest choice when the account copy is older, and sends it again", async () => {
-    // A reload cut off the account save: this device chose Football later than the account's Baseball.
-    localStorage.setItem("diq-league-sport:signed-out", JSON.stringify({ [A]: { s: "football", at: 2000 } }));
-    store.prefs = { theme: "dark", leagueSport: { [A]: "baseball" }, leagueSportAt: { [A]: 1000 } };
+
+  it("shows a salesperson the manager's game but no way to rotate it", async () => {
+    leagueSportMock.choices[`${A}:current`] = "football";
     api.board = board; mount(<Ballpark dealershipId={A} back={back} />);
     expect(await screen.findByRole("heading", { name: "Football Sales League" })).toBeInTheDocument();
-    await waitFor(() => expect(store.prefs).toEqual({ theme: "dark", leagueSport: { [A]: "football" }, leagueSportAt: { [A]: 2000 } }));
-    cleanup();
-    // A newer choice made on another device wins over this device's older one.
-    store.prefs = { leagueSport: { [A]: "baseball" }, leagueSportAt: { [A]: 3000 } };
-    mount(<Ballpark dealershipId={A} back={back} />);
-    expect(await screen.findByRole("heading", { name: "Baseball Sales League" })).toBeInTheDocument();
+    expect(screen.queryByRole("radiogroup")).not.toBeInTheDocument();
+    expect(screen.getByText("Football · Manager locked")).toBeInTheDocument();
+    expect(leagueSportMock.set).not.toHaveBeenCalled();
   });
+
+  it("does not offer a switch for a finalized game or in the manager's salesperson preview", async () => {
+    leagueSportMock.choices[`${A}:current`] = "football";
+    api.board = { ...board, is_manager: true, status: "final" as const };
+    const first = mount(<Ballpark dealershipId={A} back={back} />);
+    await screen.findByRole("heading", { name: "Football Sales League" });
+    expect(screen.queryByRole("radiogroup")).not.toBeInTheDocument();
+    first.unmount();
+    api.board = { ...board, is_manager: true };
+    mount(<Ballpark dealershipId={A} back={back} scope="c" repView />);
+    await screen.findByRole("heading", { name: "Football Sales League" });
+    expect(screen.queryByRole("radiogroup")).not.toBeInTheDocument();
+    expect(screen.getAllByText("Football · Manager locked").length).toBeGreaterThan(0);
+  });
+
   it("shows the bye as the same Saturday Challenge in football", async () => {
-    store.prefs = { leagueSport: { [A]: "football" } };
+    leagueSportMock.choices[`${A}:current`] = "football";
     api.board = { ...board, matchups: [{ ...board.matchups[0]!, away_user: null, bye_target: 58 }], scores: [board.scores[0]!] };
     mount(<MatchupCard dealershipId={A} who="ana" scope="c" />);
     expect(await screen.findByRole("img", { name: "Ana Lopez 58. Saturday Challenge · beat 58" })).toBeInTheDocument();
@@ -131,7 +139,7 @@ describe("one scoring system, two looks", () => {
     const [a, b] = jerseys("ana", "ben"); expect(a).not.toBe(b); expect(jerseys("ana", "ben")).toEqual([a, b]);
     const [x, y] = jerseys("same", "same"); expect(x).not.toBe(y);
   });
-  it("keeps only valid saved looks", () => {
+  it("keeps only valid legacy personal looks in the preference sanitizer", () => {
     expect(sanitize({ leagueSport: { [A]: "football", [B]: "cricket", "not-an-id": "baseball" } })).toEqual({ leagueSport: { [A]: "football" } });
     expect(sanitize({ leagueSport: "football" })).toEqual({});
   });

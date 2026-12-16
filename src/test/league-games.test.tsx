@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import type { LeagueBoard, LeagueScore } from "@/lib/league/queries";
+import { leagueSportMock } from "./league-sport-mock";
 
 const api = vi.hoisted(() => ({ board: null as unknown, fail: false, asked: [] as (string | null)[] }));
 vi.mock("@tanstack/react-router", () => ({
@@ -21,6 +22,7 @@ vi.mock("@/lib/league/queries", () => ({
   leagueBoardQuery: (d: string, w: string | null = null) => ({ queryKey: ["league-board", d, w], queryFn: async () => { api.asked.push(w); if (api.fail) throw new Error("Invalid league week"); return api.board; } }),
   finalizeLeagueWeek: vi.fn(), recordLeagueEntry: vi.fn(), voidLeagueEntry: vi.fn(),
 }));
+vi.mock("@/lib/league/sport", async () => (await import("./league-sport-mock")).leagueSportModule);
 import { Ballpark } from "@/components/league/Ballpark";
 import { closestFirst, gameStanding, leagueSearch, standingText, type LeagueSearch } from "@/lib/league/rules";
 
@@ -36,7 +38,7 @@ const manager: LeagueBoard = {
 const back = { to: "/d/$dealershipId", label: "Back to Sales Tower" } as const;
 const moved: LeagueSearch[] = [];
 const open = (search: LeagueSearch) => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><Ballpark dealershipId="store-1" back={back} search={search} onSearch={(next) => moved.push(next)} /></QueryClientProvider>);
-afterEach(() => { cleanup(); api.fail = false; api.asked = []; moved.length = 0; });
+afterEach(() => { cleanup(); api.fail = false; api.asked = []; moved.length = 0; leagueSportMock.reset(); });
 
 describe("manager's game list", () => {
   it("makes every game a real link carrying its stable id, with margin and status from the verified scores", async () => {

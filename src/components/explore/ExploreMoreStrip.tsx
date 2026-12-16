@@ -1,30 +1,18 @@
 import { useState } from "react";
-import { ExternalLink, Mountain, ShieldCheck, UtensilsCrossed, X, Compass } from "lucide-react";
+import { ExternalLink, X, Compass } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { usePrefs } from "@/lib/i18n";
 import { EXPLORE_MORE_COPY, EXPLORE_PARTNERS, exploreLanguage, type ExplorePartnerId } from "@/lib/explore-more";
+import tablesynqLogo from "@/assets/explore/tablesynq-gold-logo.jpg.asset.json";
+import harborshieldLogo from "@/assets/explore/harborshield-360-logo.webp.asset.json";
+import apexLogo from "@/assets/explore/apex-ai-solutions-logo.png.asset.json";
 
-const ICONS = { tablesynq: UtensilsCrossed, harborshield: ShieldCheck, apex: Mountain } as const;
-const TILE_TONES: Record<ExplorePartnerId, string> = {
-  tablesynq: "border-partner-orange/35 bg-partner-orange/10 hover:bg-partner-orange/20",
-  harborshield: "border-partner-teal/35 bg-partner-teal/10 hover:bg-partner-teal/20",
-  apex: "border-partner-purple/35 bg-partner-purple/10 hover:bg-partner-purple/20",
-};
-const ICON_TONES: Record<ExplorePartnerId, string> = {
-  tablesynq: "text-partner-orange",
-  harborshield: "text-partner-teal",
-  apex: "text-partner-purple",
-};
-const PROMINENT_TONES: Record<ExplorePartnerId, string> = {
-  tablesynq: "bg-partner-orange/12 hover:bg-partner-orange/20",
-  harborshield: "bg-partner-teal/12 hover:bg-partner-teal/20",
-  apex: "bg-partner-purple/12 hover:bg-partner-purple/20",
-};
-const PROMINENT_ICONS: Record<ExplorePartnerId, string> = {
-  tablesynq: "size-11 rounded-full bg-partner-orange p-2.5 text-primary-foreground",
-  harborshield: "size-11 fill-partner-teal stroke-background text-background",
-  apex: "size-11 fill-partner-purple text-partner-purple",
-};
+/** Partner-supplied and official marks, stored with the app rather than hot-linked. */
+const LOGOS = {
+  tablesynq: { asset: tablesynqLogo, width: 1154, height: 465, image: "h-24 w-full object-contain sm:h-28", tile: "border-[#c8a34b]/60 bg-[#f1d47b] p-0 hover:bg-[#f7e3a1]" },
+  harborshield: { asset: harborshieldLogo, width: 1920, height: 640, image: "h-16 w-full object-contain sm:h-20", tile: "border-partner-teal/35 bg-white p-3 hover:bg-slate-50 sm:p-4" },
+  apex: { asset: apexLogo, width: 212, height: 207, image: "h-16 w-full object-contain sm:h-20", tile: "border-partner-purple/35 bg-white p-3 hover:bg-slate-50 sm:p-4" },
+} as const;
 const CARD_TONES: Record<ExplorePartnerId, string> = {
   tablesynq: "border-s-partner-orange",
   harborshield: "border-s-partner-teal",
@@ -48,16 +36,14 @@ export function ExploreMoreStrip({ language, prominent = false }: { language?: s
           <p className="text-xs text-muted-foreground">{T.subtitle}</p>
         </div>
       </div>}
-    <div className="grid grid-cols-3 gap-2">
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-2">
       {EXPLORE_PARTNERS.map((partner) => {
-        const Icon = ICONS[partner.id];
+        const logo = LOGOS[partner.id];
         const open = selected === partner.id;
         return <button key={partner.id} type="button" aria-expanded={open} aria-label={partner.name}
           onClick={() => setSelected(partner.id)}
-          className={prominent ? `flex min-h-28 min-w-0 flex-col items-center justify-center gap-2 rounded-2xl px-2 py-3 text-center transition-colors ${PROMINENT_TONES[partner.id]}`
-            : `flex min-h-20 min-w-0 flex-col items-center justify-center gap-2 rounded-lg border px-2 py-3 text-center transition-colors ${TILE_TONES[partner.id]}`}>
-          {prominent ? <Icon className={`shrink-0 ${PROMINENT_ICONS[partner.id]}`} aria-hidden /> : <Icon className={`size-5 shrink-0 ${ICON_TONES[partner.id]}`} aria-hidden />}
-          <span className={prominent ? "font-display text-sm font-bold leading-tight text-foreground" : "text-xs font-semibold leading-tight text-foreground sm:text-sm"}>{partner.name}</span>
+          className={`flex min-h-24 min-w-0 items-center justify-center overflow-hidden border transition-colors sm:min-h-28 ${prominent ? "rounded-2xl" : "rounded-lg"} ${logo.tile}`}>
+          <img src={logo.asset.url} alt="" width={logo.width} height={logo.height} loading="lazy" decoding="async" className={logo.image} />
         </button>;
       })}
     </div>

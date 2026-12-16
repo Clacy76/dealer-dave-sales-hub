@@ -230,7 +230,7 @@
 - [x] Dec16 salesperson view: Dashboard button for people allowed to open the dashboard; dashboard keeps its wood background (no white board) in salesperson view. Leads and other tool pages keep their paper surface.
 - [x] Dec16 Baseball Sales League: My Matchup card on the Sales Tower (under Today's Appointments), ballpark game page at /d and /c `…/league`, weekly round robin with rotating bye, live line score from appointments/sold/lost/handoffs/card shoppers, manager finalize and audited call/CSI entries (migration 0138). Preview only, not published.
 - [ ] League follow-ups: connected calls and qualifying CSI need a manager entry (no connected source); salesperson-only accounts have no menu link to the game page (the eight-tool sidebar rule was kept) — owner decides; delivery celebration and a real finalized week not seen live; the week is scheduled the first time anyone opens the card or page.
-- [x] Dec16 Sales League Football look: Football / Baseball switch on the game page, saved per person per dealership, shown on the My Matchup card; drawn turf with yard numbers, hash marks, rep-coloured end zones, facing helmets and ball; football stat labels. Same data and scoring, no database change. Preview only.
+- [x] Dec16 Sales League Football look: Football / Baseball presentation on the game page and My Matchup card; drawn turf with yard numbers, hash marks, rep-coloured end zones, facing helmets and ball; football stat labels. Same data and scoring; the shared manager lock is completed below. Preview only.
 
 ## Sales League — Dec 16 follow-ups (done in preview)
 - [x] Each salesperson picks their own helmet colour and grill (face mask) colour; picker lives on the salesperson's game page.
@@ -242,3 +242,8 @@
 - [x] Baseball side shows a baseball batting helmet instead of the football helmet
 - [x] Baseball side: two batting helmets facing each other featured at the top, like the football field
 - [x] Fix logo placement on the helmet (Curtis: placement is bad)
+- [x] Manager views: each rep's saved helmet and logo is their profile mark on full matchup views, the scoreboard, standings and the dashboard matchup card, in both sports
+- [x] League page: My Helmet, This Week's Matchups and League Standings boxes collapse and reopen with clear accessible controls
+- [x] Explore More: replace the TableSync, HarborShield 360 and Apex AI Solutions text buttons with their real logos, preserving the existing fixed links and privacy behavior
+- [x] Explore More refinement: use Curtis's newly uploaded TableSynq logo exactly, and make HarborShield 360 large and readable on desktop and phone
+- [x] League game lock: only a manager chooses Football or Baseball when creating the game; that choice stays consistent for every salesperson and remains the dealership default for future weeks until a manager changes it, with server-side tenant and role enforcement

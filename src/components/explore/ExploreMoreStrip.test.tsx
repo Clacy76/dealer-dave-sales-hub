@@ -7,7 +7,12 @@ describe("Explore More", () => {
   it("shows all three compact brand tiles without opening a card automatically", () => {
     render(<ExploreMoreStrip language="en" />);
     expect(screen.getByRole("heading", { name: "Explore More" })).toBeInTheDocument();
-    for (const partner of EXPLORE_PARTNERS) expect(screen.getByRole("button", { name: partner.name })).toHaveAttribute("aria-expanded", "false");
+    for (const partner of EXPLORE_PARTNERS) {
+      const tile = screen.getByRole("button", { name: partner.name });
+      expect(tile).toHaveAttribute("aria-expanded", "false");
+      expect(tile.querySelector("img")).toHaveAttribute("src", expect.stringContaining(`${partner.id === "tablesynq" ? "tablesynq-gold" : partner.id === "harborshield" ? "harborshield-360" : "apex-ai-solutions"}-logo`));
+      expect(tile.textContent).toBe("");
+    }
     expect(screen.queryByRole("region", { name: /details$/ })).not.toBeInTheDocument();
   });
 

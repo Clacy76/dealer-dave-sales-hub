@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import type { LeagueBoard, LeagueScore } from "@/lib/league/queries";
+import { leagueSportMock } from "./league-sport-mock";
 
 const api = vi.hoisted(() => ({ board: null as unknown, finalize: vi.fn(), record: vi.fn(), voidEntry: vi.fn() }));
 vi.mock("@tanstack/react-router", () => ({
@@ -21,6 +22,7 @@ vi.mock("@/lib/league/queries", () => ({
   leagueBoardQuery: (d: string, w: string | null = null) => ({ queryKey: ["league-board", d, w], queryFn: async () => api.board }),
   finalizeLeagueWeek: api.finalize, recordLeagueEntry: api.record, voidLeagueEntry: api.voidEntry,
 }));
+vi.mock("@/lib/league/sport", async () => (await import("./league-sport-mock")).leagueSportModule);
 import { MatchupCard } from "@/components/league/MatchupCard";
 import { Ballpark } from "@/components/league/Ballpark";
 import { managementPath, salespersonPath } from "@/lib/workspace-viewpoint";
@@ -38,7 +40,7 @@ const manager: LeagueBoard = { ...base, is_manager: true, me: "boss",
   matchups: [...base.matchups, { id: "g2", home_user: "cy", away_user: "di", home_points: null, away_points: null, bye_target: null, bye_beaten: null }, { id: "g3", home_user: "eli", away_user: null, home_points: null, away_points: null, bye_target: 20, bye_beaten: null }],
   scores: [...base.scores, s("cy", { hr: 4, max_day_hr: 3, pts: 100 }), s("di"), s("eli", { pts: 21 })] };
 const mount = (ui: ReactNode) => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>{ui}</QueryClientProvider>);
-afterEach(() => { cleanup(); vi.clearAllMocks(); });
+afterEach(() => { cleanup(); vi.clearAllMocks(); leagueSportMock.reset(); });
 
 describe("Sales Tower My Matchup card", () => {
   it("shows the rep, the opponent and the weekly score, and the whole card opens the dealership's game page", async () => {
@@ -56,8 +58,8 @@ describe("Sales Tower My Matchup card", () => {
   it("shows the Saturday Challenge with current points and the personal target on a bye", async () => {
     api.board = { ...manager, is_manager: false, me: "eli", matchups: [manager.matchups[2]!], scores: [s("eli", { pts: 20 })] };
     mount(<MatchupCard dealershipId="store-1" who="eli" scope="c" />);
-    expect(await screen.findByText("Saturday Challenge")).toBeInTheDocument();
-    expect(screen.getByText("Eli · 20 pts")).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: /View My Matchup/ })).toHaveTextContent("Saturday Challenge");
+    expect(screen.getByRole("img", { name: "Eli Stone 20. Saturday Challenge · beat 20" })).toBeInTheDocument();
     // Equal to the average is not enough: the target is still open.
     expect(screen.getByText("Personal target: more than 20")).toBeInTheDocument();
   });
@@ -68,8 +70,8 @@ describe("Sales Tower My Matchup card", () => {
   });
   it("gives a manager outside the lineup the week's games, and an honest empty state below two reps", async () => {
     api.board = manager; const first = mount(<MatchupCard dealershipId="store-1" who="boss" scope="d" />);
-    expect(await screen.findByText("2 games this week · 1 bye")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /View all matchups/ })).toBeInTheDocument();
+    const card = await screen.findByRole("link", { name: /View all matchups/ });
+    expect(card).toHaveTextContent("2 games this week · 1 bye");
     first.unmount();
     api.board = { ...base, status: "none", eligible: 1, matchups: [], scores: [], standings: [], weeks: [] };
     mount(<MatchupCard dealershipId="store-2" who="boss" scope="d" />);

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, LockKeyhole } from "lucide-react";
 import { toast } from "sonner";
 import park from "@/assets/league/ballpark.jpg.asset.json";
 import { finalizeLeagueWeek, leagueBoardQuery, recordLeagueEntry, voidLeagueEntry, type LeagueBoard, type LeagueScore } from "@/lib/league/queries";
@@ -9,8 +9,9 @@ import { LOOKS, POINTS, addDays, firstName, fmtPct, forecast, previewPicks, sort
 import { useLeagueSport } from "@/lib/league/sport";
 import { leagueScheduleQuery, useHelmetPicks } from "@/lib/league/locker";
 import { HelmetPicker } from "./HelmetPicker";
-import { BattingDuel, FootballField, SportSwitch } from "./Football";
+import { BattingDuel, FootballField, ProfileHelmet, SportSwitch } from "./Football";
 import { GameDetail, GameList, MatchupRows, ZERO, type LeagueTo } from "./Games";
+import { CollapsibleSection } from "./CollapsibleSection";
 
 const PENNANTS = ["#c8102e", "#f2a900", "#1f6feb", "#1a936f", "#7b2cbf", "#e36414", "#0aa1a1"];
 const message = (e: unknown) => (e && typeof e === "object" && "message" in e && typeof e.message === "string" ? e.message : "Something went wrong. Nothing was changed.");
@@ -34,7 +35,7 @@ export function Ballpark({ dealershipId, back, scope = "d", search: fromAddress,
   const search = fromAddress ?? local, go = onSearch ?? setLocal;
   const week = search.week ?? null;
   const to: LeagueTo = scope === "d" ? "/d/$dealershipId/league" : "/c/$dealershipId/league";
-  const { sport, setSport } = useLeagueSport(dealershipId);
+  const { sport, setSport, saving: sportSaving, loading: sportLoading, readError: sportReadError, error: sportError } = useLeagueSport(dealershipId, week);
   const q = useQuery(leagueBoardQuery(dealershipId, week));
   const qc = useQueryClient();
   const all = q.data;
@@ -61,6 +62,8 @@ export function Ballpark({ dealershipId, back, scope = "d", search: fromAddress,
   }, [b]);
   useEffect(() => { if (!homer) return; const t = setTimeout(() => setHomer(null), 6000); return () => clearTimeout(t); }, [homer]);
 
+  if (sportLoading) return <div className="league-park"><p role="status" className="league-empty">Loading the lineup…</p></div>;
+  const gameError = q.error || sportReadError;
   return (
     <div className={`league-park sport-${sport}`}>
       <div className="league-sky" style={sport === "baseball" ? { backgroundImage: `linear-gradient(oklch(0.1 0.04 255 / 0.45), oklch(0.1 0.04 255 / 0.1) 45%, oklch(0.14 0.04 255 / 0) 78%, oklch(0.14 0.04 255) 100%), url(${park.url})` } : undefined}>
@@ -68,7 +71,9 @@ export function Ballpark({ dealershipId, back, scope = "d", search: fromAddress,
         {search.game
           ? <Link to={to} params={{ dealershipId }} search={{ ...(b && search.week ? { week: search.week } : {}), ...(search.sort ? { sort: search.sort } : {}) }} className="league-back"><ArrowLeft className="size-5" aria-hidden />{!b || b.is_manager ? "Back to All Matchups" : "Back to My Matchup"}</Link>
           : <Link to={back.to} params={{ dealershipId }} className="league-back"><ArrowLeft className="size-5" aria-hidden />{back.label}</Link>}
-        <SportSwitch sport={sport} onChange={setSport} />
+        {all?.is_manager && !repView && b?.status === "open"
+          ? <div className="league-game-lock"><SportSwitch sport={sport} onChange={setSport} disabled={sportSaving} /><small>{sportSaving ? "Locking the game…" : "Locked for everyone · future weeks"}</small>{sportError && <span role="alert">{sportError}</span>}</div>
+          : <span className="league-sport-lock"><LockKeyhole className="size-4" aria-hidden />{LOOKS[sport].name} · Manager locked</span>}
         {b && b.weeks.length > 0 && !search.game && <label className="league-week">Week
           <select value={b.week_start} onChange={(e) => go({ ...(e.target.value === b.current_week ? {} : { week: e.target.value }), ...(search.sort ? { sort: search.sort } : {}) })}>
             {!b.weeks.some((w) => w.week_start === b.week_start) && <option value={b.week_start}>{weekLabel(b.week_start)}</option>}
@@ -87,8 +92,8 @@ export function Ballpark({ dealershipId, back, scope = "d", search: fromAddress,
         {borrowed && focus && <small role="note">You have no game this week, so your saved helmet is shown on {all.names[focus] ?? "this rep"}'s side as a preview. Their own helmet is not changed.</small>}
       </div>}
       {homer && <div className="league-homer" role="status"><span aria-hidden className="league-burst" /><strong>{LOOKS[sport].delivery}</strong> {homer} delivered one.</div>}
-      {q.error && (search.game || search.week) ? <Unavailable dealershipId={dealershipId} to={to} what={search.game ? "game" : "week"} />
-        : q.error ? <p role="alert" className="league-empty">Couldn't load the league. <button type="button" onClick={() => void q.refetch()}>Try again</button></p>
+      {gameError && (search.game || search.week) ? <Unavailable dealershipId={dealershipId} to={to} what={search.game ? "game" : "week"} />
+        : gameError ? <p role="alert" className="league-empty">Couldn't load the league. <button type="button" onClick={() => void Promise.all([q.refetch(), qc.invalidateQueries({ queryKey: ["league-sport", dealershipId, week] })])}>Try again</button></p>
         : !b ? <p role="status" className="league-empty">Loading the lineup…</p>
         : search.game ? (() => { const n = b.matchups.findIndex((m) => m.id === search.game); const m = b.matchups[n];
             return m ? <GameDetail b={b} sport={sport} dealershipId={dealershipId} to={to} search={search} m={m} n={n + 1} picks={picks} /> : <Unavailable dealershipId={dealershipId} to={to} what="game" />; })()
@@ -128,7 +133,7 @@ function Game({ b, sport, dealershipId, onChanged, to, search, onSearch, picks, 
           : b.eligible === 1 ? <><h2>One rep can't play alone</h2><p>There is one active sales rep on the team. Matchups start as soon as a second rep joins.</p></>
           : <><h2>No games this week</h2><p>This week's schedule has not been created yet. Refresh to try again.</p></>}
       </div>
-      {standings.length > 0 && <Standings rows={standings} name={name} />}
+      {standings.length > 0 && <Standings rows={standings} name={name} sport={sport} picks={picks} />}
     </>
   );
 
@@ -150,7 +155,7 @@ function Game({ b, sport, dealershipId, onChanged, to, search, onSearch, picks, 
         <div className="league-board-scroll">
           <table>
             <thead><tr><th scope="col" className="league-rep">Rep</th>{look.columns.map((c) => <th key={c.label} scope="col">{c.label}</th>)}</tr></thead>
-            {b.matchups.map((m, i) => <MatchupRows key={m.id} m={m} n={i + 1} name={name} score={score} final={final} sport={sport} />)}
+            {b.matchups.map((m, i) => <MatchupRows key={m.id} m={m} n={i + 1} name={name} score={score} final={final} sport={sport} picks={picks} />)}
           </table>
         </div>
         {!b.matchups.length && <p className="league-board-note">You're not in this week's lineup. League standings are below.</p>}
@@ -184,7 +189,7 @@ function Game({ b, sport, dealershipId, onChanged, to, search, onSearch, picks, 
 
       {self && <HelmetPicker dealershipId={dealershipId} userId={self} picks={ownPicks} sport={sport} />}
       {self && <WeekMatchups dealershipId={dealershipId} week={b.week_start === b.current_week ? null : b.week_start} me={b.me} />}
-      <Standings rows={standings} name={name} />
+      <Standings rows={standings} name={name} sport={sport} picks={picks} />
       {b.is_manager && <ManagerDesk b={b} dealershipId={dealershipId} roster={roster} name={name} onChanged={onChanged} />}
       {!b.is_manager && <p className="league-foot">Scores come from verified dealership records. Only a manager can add calls or CSI, correct an entry or finalize the week.</p>}
     </>
@@ -196,26 +201,24 @@ function WeekMatchups({ dealershipId, week, me }: { dealershipId: string; week: 
   const games = useQuery(leagueScheduleQuery(dealershipId, week)).data;
   if (!games?.length) return null;
   return (
-    <section className="league-schedule" aria-label="This week's matchups">
-      <h2>This Week's Matchups</h2>
+    <CollapsibleSection id="week-matchups-panel" title="This Week's Matchups" label="This week's matchups" className="league-schedule">
       <ol>{games.map((g, i) => { const mine = g.home === me || g.away === me; return (
         <li key={g.home} className={mine ? "mine" : undefined}><span>{g.away ? `Game ${i + 1}` : "Bye"}</span><b>{g.away_name ? `${g.home_name} vs ${g.away_name}` : `${g.home_name} · Saturday Challenge`}</b>{mine && <em>Your game</em>}</li>); })}</ol>
       <p>Other games' scores stay with your managers. Results show in the standings once the week is final.</p>
-    </section>
+    </CollapsibleSection>
   );
 }
 
-function Standings({ rows, name }: { rows: LeagueBoard["standings"]; name: (id: string) => string }) {
+function Standings({ rows, name, sport, picks }: { rows: LeagueBoard["standings"]; name: (id: string) => string; sport: Sport; picks: HelmetPicks }) {
   return (
-    <section className="league-standings" aria-label="League standings">
-      <h2>League Standings</h2>
+    <CollapsibleSection id="league-standings-panel" title="League Standings" label="League standings" className="league-standings">
       <div className="league-board-scroll"><table>
         <thead><tr><th scope="col" className="league-rep">Rep</th><th scope="col">W</th><th scope="col">L</th><th scope="col">T</th><th scope="col">PCT</th><th scope="col">GP</th></tr></thead>
         <tbody>{rows.map((r) => (
-          <tr key={r.user_id}><th scope="row" className="league-rep">{name(r.user_id)}{r.challenges > 0 && <em>Challenge ×{r.challenges}</em>}</th><td>{r.w}</td><td>{r.l}</td><td>{r.t}</td><td>{fmtPct(winPct(r.w, r.l, r.t))}</td><td>{r.w + r.l + r.t}</td></tr>))}</tbody>
+          <tr key={r.user_id}><th scope="row" className="league-rep"><ProfileHelmet id={r.user_id} sport={sport} picks={picks} />{name(r.user_id)}{r.challenges > 0 && <em>Challenge ×{r.challenges}</em>}</th><td>{r.w}</td><td>{r.l}</td><td>{r.t}</td><td>{fmtPct(winPct(r.w, r.l, r.t))}</td><td>{r.w + r.l + r.t}</td></tr>))}</tbody>
       </table></div>
       <p>Standings count finalized weeks only. A tie is half a win. A bye week is never a win, loss or tie.</p>
-    </section>
+    </CollapsibleSection>
   );
 }
 

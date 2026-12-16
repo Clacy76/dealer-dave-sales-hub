@@ -1211,6 +1211,9 @@ html[data-dash-style="tower"] .workspace-frame { border-color: var(--tw-chrome-e
 .workspace-content .league-park.league-park .league-rep { text-align: left !important; padding: 8px 14px; font: 700 clamp(17px, 1.8vw, 24px) "Roboto Slab", serif; letter-spacing: 0; border-bottom: 1px solid oklch(0.38 0.05 155 / 0.7); white-space: nowrap; }
 .workspace-content .league-park.league-park thead .league-rep { font: 800 clamp(14px, 1.5vw, 19px) "Barlow", sans-serif; letter-spacing: 0.12em; border-bottom: 2px solid oklch(0.45 0.06 155); }
 .workspace-content .league-park.league-park .league-rep em { margin-left: 8px; padding: 2px 8px; border-radius: 999px; background: var(--lg-gold); color: oklch(0.2 0.04 80) !important; font: 800 12px "Barlow", sans-serif; font-style: normal; text-transform: uppercase; letter-spacing: 0.06em; vertical-align: middle; }
+.workspace-content .league-park.league-park .league-profile-helmet { display: inline-block; width: 52px; margin-right: 10px; vertical-align: middle; }
+.workspace-content .league-park.league-park .league-profile-helmet .fb-helmet { width: 100%; filter: drop-shadow(0 2px 2px oklch(0 0 0 / 0.55)); }
+.workspace-content .league-park.league-park .league-standings .league-profile-helmet { width: 44px; }
 .workspace-content .league-park.league-park .league-game th { padding: 6px 14px; text-align: left; background: oklch(0.16 0.03 155); font: 700 14px "Barlow", sans-serif; letter-spacing: 0.14em; text-transform: uppercase; color: oklch(0.85 0.03 150); }
 .workspace-content .league-park.league-park .league-pts { color: var(--lg-gold); }
 .workspace-content .league-park.league-park .league-hr { color: oklch(0.9 0.16 92); animation: league-glow 2.4s ease-in-out infinite; }
@@ -1313,6 +1316,11 @@ html[data-dash-style="tower"] .workspace-frame { border-color: var(--tw-chrome-e
 .workspace-content .league-park.league-park .league-switch { display: inline-flex; padding: 4px; gap: 4px; border-radius: 12px; background: oklch(0.12 0.03 255 / 0.85); border: 2px solid oklch(0.87 0.15 90); }
 .workspace-content .league-park.league-park .league-switch button { min-height: 44px; min-width: 104px; padding: 0 16px; border-radius: 8px; font: 800 17px "Barlow", sans-serif; color: oklch(0.97 0.02 95) !important; }
 .workspace-content .league-park.league-park .league-switch button[aria-checked="true"] { background: oklch(0.87 0.15 90); color: oklch(0.2 0.04 80) !important; }
+.workspace-content .league-park.league-park .league-switch button:disabled { cursor: wait; opacity: 0.7; }
+.workspace-content .league-park.league-park .league-game-lock { display: grid; justify-items: center; gap: 4px; color: oklch(0.97 0.02 95); }
+.workspace-content .league-park.league-park .league-game-lock small { font-size: 12px; font-weight: 700; }
+.workspace-content .league-park.league-park .league-game-lock [role="alert"] { max-width: 280px; color: oklch(0.9 0.12 35); font-size: 12px; }
+.workspace-content .league-park.league-park .league-sport-lock { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 14px; border: 1px solid oklch(0.87 0.15 90 / 0.65); border-radius: 10px; background: oklch(0.12 0.03 255 / 0.85); color: oklch(0.97 0.02 95); font-size: 14px; font-weight: 800; }
 .workspace-content .league-park.league-park.sport-football { background-color: oklch(0.15 0.04 255); background-image: radial-gradient(ellipse at 50% -10%, oklch(0.5 0.1 240 / 0.45), transparent 60%); }
 .workspace-content .league-park.league-park.sport-football .league-sky { min-height: 0; padding-bottom: 6px; }
 .workspace-content .league-park.league-park .league-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 18px; }
@@ -1369,7 +1377,13 @@ html[data-dash-style="tower"] .workspace-frame { border-color: var(--tw-chrome-e
 .workspace-content .league-park.league-park .league-preview label { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font: 700 16px "Barlow", sans-serif; }
 .workspace-content .league-park.league-park .league-preview select { min-height: 44px; max-width: 100%; padding: 0 10px; border-radius: 8px; background: var(--lg-chalk); color: oklch(0.18 0.05 255) !important; font: 700 16px "Barlow", sans-serif; }
 .workspace-content .league-park.league-park .league-preview small { font-size: 14px; color: oklch(0.85 0.03 150); }
-.workspace-content .league-park.league-park .league-helmet { display: grid; grid-template-columns: minmax(160px, 300px) minmax(0, 1fr); gap: 18px; align-items: center; padding: 16px; border-radius: 14px; background: oklch(0.17 0.05 255 / 0.9); border: 1px solid oklch(0.5 0.08 250 / 0.6); }
+.workspace-content .league-park.league-park .league-helmet { padding: 16px; border-radius: 14px; background: oklch(0.17 0.05 255 / 0.9); border: 1px solid oklch(0.5 0.08 250 / 0.6); }
+.workspace-content .league-park.league-park .league-helmet-body { display: grid; grid-template-columns: minmax(160px, 300px) minmax(0, 1fr); gap: 18px; align-items: center; }
+.workspace-content .league-park.league-park .league-collapse-title { margin: 0; font: 800 24px "Roboto Slab", serif; color: var(--lg-gold); }
+.workspace-content .league-park.league-park .league-collapse-title button { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 44px; padding: 0; background: transparent; color: inherit !important; text-align: left; }
+.workspace-content .league-park.league-park .league-collapse-title button svg { flex: none; width: 24px; height: 24px; transition: transform 0.15s; }
+.workspace-content .league-park.league-park .league-collapse-title button[aria-expanded="false"] svg { transform: rotate(-90deg); }
+.workspace-content .league-park.league-park .league-collapse-body { margin-top: 8px; }
 .workspace-content .league-park.league-park .league-helmet-art { container-type: inline-size; padding: 10px; border-radius: 12px; background: repeating-linear-gradient(90deg, oklch(0.5 0.15 145) 0 25%, oklch(0.44 0.14 146) 25% 50%); border: 3px solid oklch(0.97 0 0); }
 .workspace-content .league-park.league-park .league-helmet h2, .workspace-content .league-park.league-park .league-schedule h2 { font: 800 24px "Roboto Slab", serif; color: var(--lg-gold); }
 .workspace-content .league-park.league-park .league-helmet p, .workspace-content .league-park.league-park .league-schedule p { font-size: 16px; }
@@ -1393,4 +1407,4 @@ html[data-dash-style="tower"] .workspace-frame { border-color: var(--tw-chrome-e
 .workspace-content .league-park.league-park .league-schedule li span { font: 700 13px "Barlow", sans-serif; letter-spacing: 0.12em; text-transform: uppercase; color: oklch(0.85 0.03 150); }
 .workspace-content .league-park.league-park .league-schedule li.mine { outline: 2px solid var(--lg-gold); }
 .workspace-content .league-park.league-park .league-schedule li em { padding: 1px 8px; border-radius: 999px; background: var(--lg-gold); color: oklch(0.2 0.04 80) !important; font: 800 12px "Barlow", sans-serif; font-style: normal; text-transform: uppercase; }
-@media (max-width: 640px) { .workspace-content .league-park.league-park .league-helmet { grid-template-columns: minmax(0, 1fr); } .workspace-content .league-park.league-park .league-helmet-art { max-width: 260px; margin: 0 auto; width: 100%; } }
+@media (max-width: 640px) { .workspace-content .league-park.league-park .league-helmet-body { grid-template-columns: minmax(0, 1fr); } .workspace-content .league-park.league-park .league-helmet-art { max-width: 260px; margin: 0 auto; width: 100%; } }
