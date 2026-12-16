@@ -10,7 +10,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useWorkspace } from "@/lib/use-workspace";
 import { locationsQuery } from "@/lib/queries";
 import { canEditInventory } from "@/lib/inventory/queries";
-import { IMPORT_FIELDS, autoMap, downloadText, errorsToCSV, parseCSV, sha256, validateRows, type ImportField, type Mapping } from "@/lib/inventory/csv";
+import { IMPORT_FIELDS, autoMap, downloadText, errorsToCSV, inspectCSV, planPartialImport, receivedSizeNote, sha256, validateRows, UNCLOSED_QUOTE_MESSAGE, type ImportField, type Mapping, type PartialPlan } from "@/lib/inventory/csv";
 import { inventoryAdvisories } from "@/lib/inventory/integrity";
 import { dealerScopeErrors, inventoryDiff, photoColumns } from "@/lib/inventory/review";
 import { DEALERSYNC_FILE_NAME, vehicleBackupFingerprint } from "@/lib/inventory/dealersync-import";
@@ -45,7 +45,10 @@ function ImportPage() {
   const qc = useQueryClient();
   const nav = useNavigate();
   const runOwnerImport = useServerFn(importOwnerDealerSyncCsv);
-  const [file, setFile] = useState<{ name: string; text: string } | null>(null);
+  const [file, setFile] = useState<{ name: string; text: string; bytes: number; rows: string[][]; partial: Extract<PartialPlan, { ok: true }> | null } | null>(null);
+  // A file that ended inside its last row: shown with what was received, and imported only after an explicit opt-in.
+  const [cutOff, setCutOff] = useState<{ name: string; text: string; bytes: number; headers: number; complete: number; plan: PartialPlan } | null>(null);
+  const [acceptPartial, setAcceptPartial] = useState(false);
   const [mapping, setMapping] = useState<Mapping>({});
   const [mode, setMode] = useState<"upsert" | "snapshot">("upsert");
   const [locationId, setLocationId] = useState("");
@@ -53,9 +56,9 @@ function ImportPage() {
   const [approved, setApproved] = useState(false);
   const [backupSha256, setBackupSha256] = useState<string | null>(null);
 
-  const rows = useMemo(() => (file ? parseCSV(file.text) : []), [file]);
+  const rows = useMemo(() => file?.rows ?? [], [file]);
   const headers = rows[0] ?? [];
-  const body = rows.slice(1);
+  const body = useMemo(() => rows.slice(1), [rows]);
   const result = useMemo(() => validateRows(body, mapping), [body, mapping]);
   const advisories = useMemo(() => inventoryAdvisories(result.valid), [result.valid]);
   const mapped = mapping.vin !== undefined || mapping.stock_number !== undefined;
@@ -72,12 +75,30 @@ function ImportPage() {
     setBackupSha256(null);
     if (dealerSync && f.name !== DEALERSYNC_FILE_NAME) { setFile(null); toast.error(`Choose ${DEALERSYNC_FILE_NAME} for this owner approval.`); return; }
     if (f.size > 10 * 1024 * 1024) { toast.error("File is larger than 10 MB"); return; }
-    const text = await f.text();
-    let parsed: string[][];
-    try { parsed = parseCSV(text); } catch (error) { setFile(null); toast.error(error instanceof Error ? error.message : "Invalid CSV"); return; }
-    if (parsed.length - 1 > 5000) { setFile(null); toast.error("Import is limited to 5,000 vehicle rows per file."); return; }
-    setFile({ name: f.name, text });
-    setMapping(autoMap(parsed[0] ?? []));
+    setCutOff(null); setAcceptPartial(false);
+    // Read every byte the browser has for this file and confirm the count, so a short read can never pass as a complete file.
+    let bytes: Uint8Array;
+    try { bytes = new Uint8Array(await f.arrayBuffer()); } catch { setFile(null); toast.error("The file could not be read. Choose it again."); return; }
+    if (bytes.byteLength !== f.size) { setFile(null); toast.error(`Only ${bytes.byteLength.toLocaleString("en-US")} of ${f.size.toLocaleString("en-US")} bytes could be read. Nothing was imported; choose the file again.`); return; }
+    const text = new TextDecoder("utf-8").decode(bytes);
+    const inspected = inspectCSV(text);
+    if (inspected.rows.length - 1 > 5000) { setFile(null); toast.error("Import is limited to 5,000 vehicle rows per file."); return; }
+    if (inspected.incomplete) {
+      setFile(null);
+      if (dealerSync) { toast.error(UNCLOSED_QUOTE_MESSAGE); return; }
+      setCutOff({ name: f.name, text, bytes: bytes.byteLength, headers: inspected.rows[0]?.length ?? 0, complete: Math.max(0, inspected.rows.length - 1), plan: planPartialImport(inspected) });
+      return;
+    }
+    setFile({ name: f.name, text, bytes: bytes.byteLength, rows: inspected.rows, partial: null });
+    setMapping(autoMap(inspected.rows[0] ?? []));
+  }
+
+  function usePartial() {
+    if (!cutOff || !cutOff.plan.ok || !acceptPartial || dealerSync) return;
+    setMode("upsert");
+    setFile({ name: cutOff.name, text: cutOff.text, bytes: cutOff.bytes, rows: cutOff.plan.rows, partial: cutOff.plan });
+    setMapping(autoMap(cutOff.plan.rows[0] ?? []));
+    setCutOff(null);
   }
 
   async function downloadBackup() {
@@ -122,17 +143,18 @@ function ImportPage() {
         }
         data = approvedImport.importId;
       } else {
-        const directResult = await supabase.rpc("commit_inventory_import", {
+        const shared = {
           _dealership_id: dealershipId,
           _location_id: (locationId || null) as string,
           _file_name: file.name,
           _file_sha256: await sha256(file.text),
-          _mode: mode,
           _mapping: Object.fromEntries(Object.entries(mapping).map(([k, i]) => [k, headers[i as number]])),
           _rows: result.valid,
           _errors: result.errors,
           _total_rows: body.length,
-        });
+        };
+        // A partial file goes only through the add-and-update entry point, which has no complete-list mode on the server.
+        const directResult = file.partial ? await supabase.rpc("commit_inventory_import_partial", { ...shared, _skipped_rows: file.partial.skippedRows }) : await supabase.rpc("commit_inventory_import", { ...shared, _mode: mode });
         if (directResult.error) { toast.error(`Import failed, nothing was changed: ${directResult.error.message}`); return; }
         data = directResult.data;
       }
@@ -161,7 +183,7 @@ function ImportPage() {
       qc.invalidateQueries({ queryKey: ["vehicles", dealershipId] });
       qc.invalidateQueries({ queryKey: ["inventory-imports", dealershipId] });
       qc.invalidateQueries({ queryKey: ["inventory-conflicts", dealershipId] });
-      toast.success(dealerSync ? `Replacement finished; ${diff.notInFeed} absent vehicle${diff.notInFeed === 1 ? "" : "s"} soft-hidden.` : "Import finished");
+      toast.success(dealerSync ? `Replacement finished; ${diff.notInFeed} absent vehicle${diff.notInFeed === 1 ? "" : "s"} soft-hidden.` : file.partial ? `Imported ${file.partial.completeRows} complete rows. 1 unfinished final row was skipped; vehicles not in the file were left unchanged.` : "Import finished");
       void data;
       nav({ to: "/d/$dealershipId/inventory/imports", params: { dealershipId } });
     } catch (error) { toast.error(error instanceof Error ? error.message : "Import failed. Check import history before retrying."); }
@@ -180,7 +202,19 @@ function ImportPage() {
         <div className="rounded-lg border bg-card p-4">
           <label className="block text-sm font-semibold" htmlFor="csv">1. Choose a CSV file</label>
           <input id="csv" type="file" accept=".csv,text/csv" className="mt-2 text-sm" onChange={(e) => onFile(e.target.files?.[0])} />
-          {file && <p className="mt-2 text-sm text-muted-foreground">{file.name}: {body.length} data rows, {headers.length} columns</p>}
+          {file && <p className="mt-2 text-sm text-muted-foreground">{file.name}: {body.length} data rows, {headers.length} columns · {file.bytes.toLocaleString("en-US")} bytes read</p>}
+          {file?.partial && <p role="status" className="mt-2 rounded-md border border-primary p-3 text-sm"><b>Partial file · complete rows only.</b> {file.partial.completeRows} complete rows will be added or updated. 1 unfinished final row (row {file.partial.skippedFileRow}, starting on line {file.partial.skippedLine}) is skipped and not imported. Vehicles that are not in this file are left exactly as they are.</p>}
+          {cutOff && <div role="alert" className="mt-3 space-y-2 rounded-md border border-destructive p-3 text-sm">
+            <p className="font-semibold">This file ends in the middle of its last row, so it was not imported.</p>
+            <p>{cutOff.name}: {receivedSizeNote(cutOff.bytes)}</p>
+            <p>{cutOff.headers} columns and {cutOff.complete} complete vehicle rows were read. {cutOff.plan.ok ? `Row ${cutOff.plan.skippedFileRow} (vehicle ${cutOff.plan.skippedVehicleRow}, starting on line ${cutOff.plan.skippedLine}) stops inside a quoted field after ${cutOff.plan.skippedChars.toLocaleString("en-US")} characters.` : cutOff.plan.reason}</p>
+            <p className="text-muted-foreground">Best fix: export or download the file again and check its size before choosing it. Missing values are never guessed.</p>
+            {cutOff.plan.ok && <>
+              <label className="flex items-start gap-2 rounded-md border p-3"><input type="checkbox" className="mt-1" checked={acceptPartial} onChange={(e) => setAcceptPartial(e.target.checked)} />
+                <span>Import the <b>{cutOff.plan.completeRows} complete rows only</b> and skip the 1 unfinished final row. This runs as Add &amp; update: vehicles not in this file are not flagged, hidden or removed.</span></label>
+              <Button type="button" variant="outline" disabled={!acceptPartial} onClick={usePartial}>Review the {cutOff.plan.completeRows} complete rows</Button>
+            </>}
+          </div>}
           {file && body.length === 0 && <p role="alert" className="mt-2 text-sm text-destructive">This file has no data rows. Nothing can be imported.</p>}
         </div>
 
@@ -239,7 +273,7 @@ function ImportPage() {
               <fieldset className="space-y-2 text-sm">
                 <legend className="font-semibold">Import type</legend>
                 <label className="flex gap-2"><input type="radio" name="mode" checked={mode === "upsert"} onChange={() => setMode("upsert")} /><span><b>Add & update</b> (default). Vehicles not in this file are left alone.</span></label>
-                <label className="flex gap-2"><input type="radio" name="mode" checked={mode === "snapshot"} onChange={() => setMode("snapshot")} /><span><b>Complete inventory list.</b> Vehicles missing from a clean, complete file are flagged for review — never deleted or marked sold automatically.</span></label>
+                <label className="flex gap-2"><input type="radio" name="mode" disabled={!!file.partial} checked={mode === "snapshot"} onChange={() => setMode("snapshot")} /><span><b>Complete inventory list.</b> Vehicles missing from a clean, complete file are flagged for review — never deleted or marked sold automatically.{file.partial && " Not available for a partial file."}</span></label>
               </fieldset>
               <label className="text-sm">
                 <span className="font-semibold">Location for new vehicles</span>

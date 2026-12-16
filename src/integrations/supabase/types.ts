@@ -7037,6 +7037,20 @@ export type Database = {
         }
         Returns: string
       }
+      commit_inventory_import_partial: {
+        Args: {
+          _dealership_id: string
+          _errors: Json
+          _file_name: string
+          _file_sha256: string
+          _location_id: string
+          _mapping: Json
+          _rows: Json
+          _skipped_rows: number
+          _total_rows: number
+        }
+        Returns: string
+      }
       create_dealership: {
         Args: {
           _address: string

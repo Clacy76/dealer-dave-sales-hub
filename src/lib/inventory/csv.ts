@@ -45,30 +45,76 @@ export type Mapping = Partial<Record<ImportField, number>>; // field -> column i
 export type RowError = { row: number; field: string; message: string };
 export type ValidRow = { row_number: number; data: Partial<Record<Exclude<ImportField, "source_photo_urls">, string | number>> & { source_photo_urls?: string[] } };
 
-/** RFC 4180 CSV parser: quoted fields, escaped quotes, embedded commas/newlines, CRLF. */
-export function parseCSV(text: string): string[][] {
+export const UNCLOSED_QUOTE_MESSAGE = "CSV contains an unclosed quoted field. Export the file again before importing.";
+/** What was left when the text ended inside a quoted field: the unfinished last record, never used as data. */
+export type CsvIncomplete = { line: number; chars: number; fieldsRead: number; firstCells: string[] };
+export type CsvInspection = { rows: string[][]; incomplete: CsvIncomplete | null; longestRecordChars: number };
+
+/**
+ * RFC 4180 reader: quoted fields, escaped quotes, embedded commas/newlines, CRLF. Reads the whole text.
+ * Complete records are returned as-is; if the text ends inside a quoted field, that unfinished record is reported separately and never returned as a row.
+ */
+export function inspectCSV(text: string): CsvInspection {
   const src = text.replace(/^\uFEFF/, "");
   const rows: string[][] = [];
   let row: string[] = [];
   let field = "";
   let inQuotes = false;
+  let line = 1, recordStart = 0, recordLine = 1, longest = 0;
   for (let i = 0; i < src.length; i++) {
     const c = src[i];
     if (inQuotes) {
       if (c === '"') {
         if (src[i + 1] === '"') { field += '"'; i++; } else inQuotes = false;
-      } else field += c;
+      } else { field += c; if (c === "\n") line++; }
     } else if (c === '"') inQuotes = true;
     else if (c === ",") { row.push(field); field = ""; }
     else if (c === "\n" || c === "\r") {
       if (c === "\r" && src[i + 1] === "\n") i++;
       row.push(field); field = "";
       rows.push(row); row = [];
+      longest = Math.max(longest, i + 1 - recordStart);
+      line++; recordStart = i + 1; recordLine = line;
     } else field += c;
   }
-  if (inQuotes) throw new Error("CSV contains an unclosed quoted field. Export the file again before importing.");
-  if (field !== "" || row.length) { row.push(field); rows.push(row); }
-  return rows.filter((r) => r.some((v) => v.trim() !== ""));
+  let incomplete: CsvIncomplete | null = null;
+  if (inQuotes) incomplete = { line: recordLine, chars: src.length - recordStart, fieldsRead: row.length, firstCells: row.slice(0, 40) };
+  else if (field !== "" || row.length) { row.push(field); rows.push(row); longest = Math.max(longest, src.length - recordStart); }
+  return { rows: rows.filter((r) => r.some((v) => v.trim() !== "")), incomplete, longestRecordChars: longest };
+}
+
+/** Strict parser used by every import and feed path: an unfinished quoted field is an error, never a partial result. */
+export function parseCSV(text: string): string[][] {
+  const result = inspectCSV(text);
+  if (result.incomplete) throw new Error(UNCLOSED_QUOTE_MESSAGE);
+  return result.rows;
+}
+
+export type PartialPlan =
+  | { ok: true; rows: string[][]; completeRows: number; skippedRows: 1; skippedFileRow: number; skippedVehicleRow: number; skippedLine: number; skippedChars: number }
+  | { ok: false; reason: string };
+/**
+ * Decides whether "import complete rows only" may even be offered. It is offered only when the text ends inside ONE unfinished final record:
+ * every earlier record must have exactly the header's column count, and the unfinished tail must be no bigger than a plausible single record,
+ * so a stray quote in the middle of a file (which would swallow many vehicles) is refused rather than called "one row". Nothing is guessed or repaired.
+ */
+export function planPartialImport(inspection: CsvInspection): PartialPlan {
+  const { rows, incomplete } = inspection;
+  if (!incomplete) return { ok: false, reason: "The file is complete; use the normal import." };
+  const headers = rows[0];
+  if (!headers || rows.length < 2) return { ok: false, reason: "No complete vehicle row was received before the file ended." };
+  const wrong = rows.findIndex((r, i) => i > 0 && r.length !== headers.length);
+  if (wrong > 0) return { ok: false, reason: `Row ${wrong + 1} has ${rows[wrong]!.length} columns but the header has ${headers.length}, so the problem is not only the last row. Export the file again.` };
+  if (incomplete.fieldsRead >= headers.length) return { ok: false, reason: "The unfinished row already has more columns than the header. Export the file again." };
+  if (incomplete.chars > Math.max(4096, inspection.longestRecordChars * 4)) return { ok: false, reason: "The unfinished part is much larger than one vehicle row, so more than the last row may be affected. Export the file again." };
+  return { ok: true, rows, completeRows: rows.length - 1, skippedRows: 1, skippedFileRow: rows.length + 1, skippedVehicleRow: rows.length, skippedLine: incomplete.line, skippedChars: incomplete.chars };
+}
+
+export const MEBIBYTE = 1024 * 1024;
+/** Plain statement of what arrived. An exact multiple of 1 MiB is the usual signature of a file cut by an export, email or download limit before it reached the app. */
+export function receivedSizeNote(bytes: number): string {
+  const base = `${bytes.toLocaleString("en-US")} bytes were received and read in full.`;
+  return bytes > 0 && bytes % MEBIBYTE === 0 ? `${base} That is exactly ${bytes / MEBIBYTE} MiB, which usually means the file was cut at a size limit where it was exported, emailed or downloaded, before it was chosen here.` : base;
 }
 
 const norm = (h: string) => h.toLowerCase().replace(/[_\-]+/g, " ").replace(/\s+/g, " ").trim();
