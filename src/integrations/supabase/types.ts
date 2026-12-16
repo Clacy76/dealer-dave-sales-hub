@@ -7060,6 +7060,10 @@ export type Database = {
         Returns: Json
       }
       diq_sales_role: { Args: { _uid: string }; Returns: string }
+      diq_sales_self_email_confirmed: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       direct_onboard_team_member: {
         Args: {
           _dealership_id: string
