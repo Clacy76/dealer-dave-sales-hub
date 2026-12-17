@@ -1,5 +1,11 @@
 # Cloudways SFTP preview (required for Test connection & fetch)
 
+> **Checked Dec 17, 2026.** If the files are on this same Cloudways server, prefer the PHP endpoint in
+> `scripts/cloudways-preview` (no Node process, no proxy rule, no SFTP password sent). Corrections to the steps below:
+> the `hostKeySha256` in `preview-policy.cloudways.json` has not been verified by anyone, so confirm it on the server before use;
+> and `SUPABASE_SERVICE_ROLE_KEY` is never added by hand on Lovable Cloud, the app's server already has that access.
+
+
 ## Verdict: the app cannot open SFTP itself
 
 | Check | Result |

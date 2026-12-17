@@ -16,3 +16,4 @@
 - SFTP feeds: non-secret settings in `feed_sources.sftp_config` (per dealership, RLS); password only in `feed_source_secrets`. The app runtime cannot open SFTP, so pulls need an external relay posting through the existing gated importer.
 - SFTP relay (`scripts/sftp-relay`) runs outside the app and posts signed raw files to `/api/public/feeds/$sourceId`; the receiver accepts sftp sources under the same active/snapshot/release-gate checks, so drafts never import.
 - Daily (>=1440 min) feeds schedule their next run at 6:30 a.m. America/Chicago via pure `schedule.ts`, so pulls follow the vendor 6 a.m. Central export across DST; shorter intervals keep fixed spacing.
+- Same-server file previews use `scripts/cloudways-preview` (PHP, local folder, same signed protocol) with `SFTP_PREVIEW_MODE=local`, so the saved SFTP password is neither read nor sent; `ssh2` cannot load in the app runtime, so the app never opens SFTP itself.

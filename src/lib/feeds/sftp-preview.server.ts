@@ -18,12 +18,14 @@ const serviceErrors: Record<string, string> = {
   "Inventory file changed during the download; try again": "The file changed while being fetched. Try again after the upload finishes.",
 };
 
-export async function fetchSftpPreview(source: { id: string; dealership_id: string; sftp_config: unknown }, password: string, config: { url?: string | undefined; secret?: string | undefined }, network: typeof fetch = fetch) {
+export async function fetchSftpPreview(source: { id: string; dealership_id: string; sftp_config: unknown }, password: string, config: { url?: string | undefined; secret?: string | undefined; local?: boolean }, network: typeof fetch = fetch) {
   const url = config.url ? safeFeedUrl(config.url) : null;
-  if (!url || !url.pathname.endsWith("/preview") || url.search || url.hash || !config.secret) throw new SftpPreviewError("SFTP connection service is not configured. Deploy the Cloudways HTTPS /preview bridge and set SFTP_PREVIEW_URL / SFTP_PREVIEW_SECRET before testing.");
+  if (!url || !/\/preview(\.php)?$/.test(url.pathname) || url.search || url.hash || !config.secret) throw new SftpPreviewError("SFTP connection service is not configured. Deploy the Cloudways HTTPS /preview bridge and set SFTP_PREVIEW_URL / SFTP_PREVIEW_SECRET before testing.");
   const cfg = sftpConfigSchema.parse(source.sftp_config);
   const nonce = crypto.randomUUID(); const timestamp = String(Math.floor(Date.now() / 1000));
-  const body = JSON.stringify({ sourceId: source.id, dealershipId: source.dealership_id, host: cfg.host, port: cfg.port, username: cfg.username, remoteDir: cfg.remote_dir, filePattern: cfg.file_pattern, matchKeyword: cfg.match_keyword, password });
+  const body = JSON.stringify({ sourceId: source.id, dealershipId: source.dealership_id, host: cfg.host, port: cfg.port, username: cfg.username, remoteDir: cfg.remote_dir, filePattern: cfg.file_pattern, matchKeyword: cfg.match_keyword,
+    // A same-server file endpoint reads its own folder, so the saved password never leaves the app.
+    ...(config.local ? {} : { password }) });
   let response: Response;
   try {
     response = await network(url, { method: "POST", redirect: "manual", signal: AbortSignal.timeout(40000), headers: {

@@ -45,13 +45,19 @@ export const testSftpConnection = createServerFn({ method: "POST" })
       } catch (error) {
         return { ok: false as const, error: describeTestFailure(error) };
       }
-      const { data: saved } = await supabaseAdmin.from("feed_source_secrets").select("credential").eq("source_id", source.id).maybeSingle();
-      if (!saved?.credential) return { ok: false as const, error: "Save this dealership's SFTP password before testing." };
+      // SFTP_PREVIEW_MODE=local: the endpoint sits on the file server and reads its folder directly; no password is read or sent.
+      const local = process.env['SFTP_PREVIEW_MODE']?.trim() === "local";
+      let credential = "";
+      if (!local) {
+        const { data: saved } = await supabaseAdmin.from("feed_source_secrets").select("credential").eq("source_id", source.id).maybeSingle();
+        if (!saved?.credential) return { ok: false as const, error: "Save this dealership's SFTP password before testing." };
+        credential = saved.credential;
+      }
       const { data: audit, error: auditError } = await supabaseAdmin.from("audit_events").insert({ dealership_id: source.dealership_id, actor_id: context.userId, action: "feed.sftp_preview_requested", entity: "feed_source", entity_id: source.id, details: { read_only: true } }).select("id").single();
       if (auditError || !audit) return { ok: false as const, error: "The connection test could not be recorded. Nothing was fetched." };
       try {
         const { fetchSftpPreview } = await import("./sftp-preview.server");
-        const file = await fetchSftpPreview(source, saved.credential, { url, secret });
+        const file = await fetchSftpPreview(source, credential, { url, secret, local });
         const preview = transformSftpPreview(file.text, data.mapping ?? (source.mapping ?? {}) as Record<string, string>);
         await supabaseAdmin.from("audit_events").insert({ dealership_id: source.dealership_id, actor_id: context.userId, action: "feed.sftp_preview_completed", entity: "feed_source", entity_id: source.id, details: { request_id: audit.id, read_only: true, bytes: file.bytes, rows: preview.totalRows, valid: preview.valid } });
         return { ok: true as const, fileName: file.fileName, bytes: file.bytes, modifiedAt: file.modifiedAt, ...preview };

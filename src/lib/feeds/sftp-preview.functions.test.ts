@@ -59,6 +59,18 @@ describe("SFTP test authorization", () => {
     expect(mocks.admin.from.mock.calls.map(call => call[0])).not.toContain("vehicles");
     expect(mocks.admin.from.mock.calls.map(call => call[0])).not.toContain("inventory_imports");
   });
+  it("never reads or sends the saved password when the endpoint reads its own server's folder", async () => {
+    vi.stubEnv("SFTP_PREVIEW_URL", "https://files.example.com/dealeriq/preview.php"); vi.stubEnv("SFTP_PREVIEW_SECRET", "fixture-service-secret"); vi.stubEnv("SFTP_PREVIEW_MODE", "local");
+    mocks.admin.from.mockImplementation((table: string) => {
+      if (table === "audit_events") return { insert: () => ({ select: () => ({ single: async () => ({ data: { id: "audit-fixture" }, error: null }) }) }) };
+      throw new Error("Unexpected database operation");
+    });
+    mocks.fetch.mockResolvedValue({ text: "VIN,Stock\n1HGCM82633A004352,A1", fileName: "sherman.csv", bytes: 35, modifiedAt: 1000 });
+    const result = await invoke({ data, context: context(true) });
+    expect(result.ok).toBe(true);
+    expect(mocks.admin.from.mock.calls.map(call => call[0])).not.toContain("feed_source_secrets");
+    expect(mocks.fetch.mock.calls[0]?.[1]).toBe(""); expect(mocks.fetch.mock.calls[0]?.[2]).toMatchObject({ local: true });
+  });
   it.each([true, false])("returns safe diagnostics, never raw provider details (known=%s)", async known => {
     vi.stubEnv("SFTP_PREVIEW_URL", "https://preview.example.com/preview"); vi.stubEnv("SFTP_PREVIEW_SECRET", "fixture-service-secret");
     mocks.admin.from.mockImplementation((table: string) => {
