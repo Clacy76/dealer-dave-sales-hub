@@ -94,6 +94,8 @@ export type Database = {
       }
       appointments: {
         Row: {
+          arrival_confirmed_at: string | null
+          arrival_confirmed_by: string | null
           assigned_to: string
           created_at: string
           created_by: string
@@ -110,6 +112,8 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          arrival_confirmed_at?: string | null
+          arrival_confirmed_by?: string | null
           assigned_to: string
           created_at?: string
           created_by?: string
@@ -125,6 +129,8 @@ export type Database = {
           vehicle_id?: string | null
         }
         Update: {
+          arrival_confirmed_at?: string | null
+          arrival_confirmed_by?: string | null
           assigned_to?: string
           created_at?: string
           created_by?: string
@@ -644,6 +650,8 @@ export type Database = {
           qr_placement: string | null
           qr_sign_id: string | null
           region: string | null
+          sale_confirmed_at: string | null
+          sale_confirmed_by: string | null
           source: string
           status: string
           updated_at: string
@@ -674,6 +682,8 @@ export type Database = {
           qr_placement?: string | null
           qr_sign_id?: string | null
           region?: string | null
+          sale_confirmed_at?: string | null
+          sale_confirmed_by?: string | null
           source?: string
           status?: string
           updated_at?: string
@@ -703,6 +713,8 @@ export type Database = {
           qr_placement?: string | null
           qr_sign_id?: string | null
           region?: string | null
+          sale_confirmed_at?: string | null
+          sale_confirmed_by?: string | null
           source?: string
           status?: string
           updated_at?: string
@@ -7834,6 +7846,10 @@ export type Database = {
       league_board: { Args: { _d: string; _week?: string }; Returns: Json }
       league_can_manage: { Args: { _d: string }; Returns: boolean }
       league_can_view: { Args: { _d: string }; Returns: boolean }
+      league_confirm: {
+        Args: { _id: string; _kind: string }
+        Returns: undefined
+      }
       league_ensure_week: {
         Args: { _d: string; _week: string }
         Returns: undefined

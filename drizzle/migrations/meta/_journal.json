@@ -1023,6 +1023,13 @@
       "when": 1797531226247,
       "tag": "0145_sftp_feed_activation",
       "breakpoints": true
+    },
+    {
+      "idx": 146,
+      "version": "7",
+      "when": 1797533510258,
+      "tag": "0146_league_manager_confirmation",
+      "breakpoints": true
     }
   ]
 }

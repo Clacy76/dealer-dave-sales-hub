@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, LockKeyhole } from "lucide-react";
 import { toast } from "sonner";
 import park from "@/assets/league/ballpark.jpg.asset.json";
-import { finalizeLeagueWeek, leagueBoardQuery, recordLeagueEntry, voidLeagueEntry, type LeagueBoard, type LeagueScore } from "@/lib/league/queries";
+import { confirmLeaguePlay, finalizeLeagueWeek, leagueBoardQuery, leaguePendingQuery, recordLeagueEntry, voidLeagueEntry, type LeagueBoard, type LeagueScore } from "@/lib/league/queries";
 import { LOOKS, POINTS, addDays, firstName, fmtPct, forecast, previewPicks, sortStandings, weekLabel, winPct, type HelmetPicks, type LeagueSearch, type Sport } from "@/lib/league/rules";
 import { useLeagueSport } from "@/lib/league/sport";
 import { leagueScheduleQuery, useHelmetPicks } from "@/lib/league/locker";
@@ -229,6 +229,9 @@ function ManagerDesk({ b, dealershipId, roster, name, onChanged }: { b: LeagueBo
   const [confirm, setConfirm] = useState(false);
   const [form, setForm] = useState({ userId: "", kind: "call" as "call" | "csi", day: lastDay, quantity: "1", sourceRef: "", note: "" });
   const [voiding, setVoiding] = useState<{ id: string; reason: string } | null>(null);
+  const qc = useQueryClient();
+  const pendingQuery = useQuery({ ...leaguePendingQuery(dealershipId, b.week_start), enabled: !final });
+  const pending = (pendingQuery.data ?? []).filter((p) => roster.includes(p.user_id));
   const run = async (work: () => Promise<string>) => { setBusy(true); try { toast.success(await work()); await onChanged(); } catch (e) { toast.error(message(e)); } finally { setBusy(false); } };
   return (
     <section className="league-desk" aria-label="Manager's desk">
@@ -241,6 +244,17 @@ function ManagerDesk({ b, dealershipId, roster, name, onChanged }: { b: LeagueBo
           : <><p>{b.can_finalize ? "The week is ready to finalize." : "The week can be finalized on Sunday or later."}</p>
               <button type="button" className="league-btn" disabled={!b.can_finalize || busy} onClick={() => setConfirm(true)}>Finalize the week</button></>}
       </div>
+      {!final && <>
+        <h3>Waiting for your confirmation</h3>
+        <p>A delivery or arrival a rep marks for themselves scores only after a manager confirms it. One a manager marks, or a delivery with a manager-approved deal, counts right away.</p>
+        {pendingQuery.isError ? <p role="alert">Couldn't load what is waiting. Refresh to try again.</p>
+          : !pending.length ? <p>Nothing is waiting.</p>
+          : <ul className="league-entries" aria-label="Waiting for confirmation">{pending.map((p) => (
+            <li key={`${p.kind}-${p.id}`}>
+              <span><strong>{name(p.user_id)}</strong> · {p.kind === "sale" ? `Delivery (+${POINTS.hr})` : `Appointment arrived (+${POINTS.on})`} · {p.who}<small>{new Date(p.when).toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" })}{p.user_id === b.me ? " · Another manager must confirm your own" : ""}</small></span>
+              <button type="button" className="league-btn" disabled={busy || p.user_id === b.me} onClick={() => void run(async () => { await confirmLeaguePlay(p.kind, p.id); await qc.invalidateQueries({ queryKey: ["league-pending", dealershipId] }); return "Confirmed and added to the audit log."; })}>Confirm</button>
+            </li>))}</ul>}
+      </>}
       {!final && <form className="league-form" onSubmit={(e) => { e.preventDefault(); void run(async () => {
         await recordLeagueEntry({ dealershipId, userId: form.userId, kind: form.kind, day: form.day, quantity: form.kind === "csi" ? 1 : Number(form.quantity), sourceRef: form.sourceRef, note: form.note });
         setForm({ ...form, sourceRef: "", note: "" }); return "Recorded and added to the audit log."; }); }}>

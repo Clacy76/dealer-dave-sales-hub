@@ -20,7 +20,7 @@ export function AppointmentCalendar({ dealershipId, manager }: { dealershipId: s
   const days = useMemo(() => weekDays(week), [week]);
   const end = new Date(week.getFullYear(), week.getMonth(), week.getDate() + 7);
   const appts = useQuery({ queryKey: ["appointments", dealershipId, week.toISOString()], refetchInterval: 30000, queryFn: async () => {
-    const { data, error } = await supabase.from("appointments").select("id, kind, starts_at, ends_at, status, source, notes, assigned_to, customer_id, customer:customers(first_name, last_name, phone)").eq("dealership_id", dealershipId).gte("starts_at", week.toISOString()).lt("starts_at", end.toISOString()).order("starts_at");
+    const { data, error } = await supabase.from("appointments").select("id, kind, starts_at, ends_at, status, source, notes, assigned_to, customer_id, arrival_confirmed_at, customer:customers(first_name, last_name, phone)").eq("dealership_id", dealershipId).gte("starts_at", week.toISOString()).lt("starts_at", end.toISOString()).order("starts_at");
     if (error) throw error; return data;
   } });
   const team = useQuery({ ...teamQuery(dealershipId), enabled: manager });
@@ -58,6 +58,7 @@ export function AppointmentCalendar({ dealershipId, manager }: { dealershipId: s
                     {manager && nameOf(a.assigned_to) && <p className="text-muted-foreground">{nameOf(a.assigned_to)}</p>}
                     {SOURCE[a.source] && <Badge variant="secondary" className="mt-1">{SOURCE[a.source]}</Badge>}
                     {a.status !== "scheduled" && <p className="mt-1 capitalize text-muted-foreground">{a.status.replace("_", " ")}</p>}
+                    {a.status === "completed" && a.kind !== "phone" && !a.arrival_confirmed_at && <p className="text-muted-foreground">League points count after a manager confirms</p>}
                     {a.status === "scheduled" && <div className="mt-1 flex flex-wrap gap-1">
                       <Button size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={() => void setStatus(a.id, "completed")}>Done</Button>
                       <Button size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={() => void setStatus(a.id, "no_show")}>No-show</Button>
