@@ -271,3 +271,5 @@
 - [x] Dec17 salesperson login must always land on their dashboard, not the Leads screen (Curtis).
 - [x] Dec17 salesperson side needs the DealerIQ Academy button (Curtis).
 - [x] Dec17 salesperson "Generate Game Plan" button: show My plan plus the manager's game plan of the day together (Curtis).
+- [x] Dec17 Generate Game Plan uses the AI and always includes 25 calls and the Facebook/Instagram posts (Curtis).
+- [ ] Social posting pathways (Curtis asked): no Facebook, Instagram, LinkedIn or TikTok publishing is connected. LinkedIn per-salesperson posting is available to set up; TikTok connection is read-only; Facebook/Instagram posting has no ready connection. Awaiting Curtis.

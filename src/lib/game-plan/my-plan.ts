@@ -2,7 +2,16 @@ import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { APPOINTMENT_KINDS, type AppointmentKind } from "@/lib/calendar/week";
 
-export type MyPlanItem = { id: string; text: string; done: boolean };
+export type MyPlanItem = { id: string; text: string; done: boolean; note?: string };
+export type MyPlanCoach = { order: string[]; notes: { id: string; note: string }[]; extras: string[] };
+
+/** Curtis's everyday standards. A habit steps aside when the manager already set a target for the same thing. */
+export const DAILY_HABITS: readonly { id: string; text: string; covers: RegExp | null }[] = [
+  { id: "habit:calls", text: "Make 25 phone calls", covers: /call/i },
+  { id: "habit:facebook", text: "Post on Facebook today", covers: /facebook|social|post/i },
+  { id: "habit:instagram", text: "Post on Instagram today", covers: /instagram|social|post/i },
+  { id: "habit:posts-ready", text: "Have tomorrow's posts made and ready (photo and caption)", covers: null },
+];
 export type MyPlanFacts = {
   appointments: { id: string; starts_at: string; kind: string; customer: string }[];
   tasks: { id: string; title: string; due_at: string | null; customer: string | null }[];
@@ -10,7 +19,7 @@ export type MyPlanFacts = {
   targets: { id: string; label: string; quantity: number }[];
 };
 
-/** Builds the day's list only from records the person already has; checked items stay checked when the list is rebuilt. */
+/** Builds the day's list from the person's own records plus the everyday standards; checked items stay checked when the list is rebuilt. */
 export function buildMyPlan(f: MyPlanFacts, now: Date, previous: readonly MyPlanItem[] = []): MyPlanItem[] {
   const done = new Set(previous.filter((p) => p.done).map((p) => p.id));
   const time = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
@@ -19,8 +28,23 @@ export function buildMyPlan(f: MyPlanFacts, now: Date, previous: readonly MyPlan
     ...[...f.tasks].sort((a, b) => (a.due_at ?? "").localeCompare(b.due_at ?? "")).map((t) => ({ id: `task:${t.id}`, text: `${t.due_at && new Date(t.due_at) < now ? "Overdue follow-up" : "Follow-up due today"}: ${t.title}${t.customer ? ` (${t.customer})` : ""}` })),
     ...f.newLeads.map((l) => ({ id: `lead:${l.id}`, text: `Make first contact with ${l.name}` })),
     ...f.targets.map((t) => ({ id: `target:${t.id}`, text: `Manager's target: ${t.quantity} ${t.label}` })),
+    ...DAILY_HABITS.filter((h) => !h.covers || !f.targets.some((t) => h.covers!.test(t.label))).map((h) => ({ id: h.id, text: h.text })),
   ];
   return items.slice(0, 60).map((i) => ({ ...i, done: done.has(i.id) }));
+}
+
+/** Applies the AI's help to the list: it may reorder, add a short tip and add a few extra to-dos, but never change, add or drop a recorded item. */
+export function applyCoach(base: readonly MyPlanItem[], coach: MyPlanCoach, previous: readonly MyPlanItem[] = []): MyPlanItem[] {
+  const byId = new Map(base.map((i) => [i.id, i]));
+  const notes = new Map(coach.notes.filter((n) => byId.has(n.id) && n.note.trim()).map((n) => [n.id, n.note.trim().slice(0, 200)]));
+  const ordered = [...new Set(coach.order.filter((id) => byId.has(id)))];
+  const rest = base.filter((i) => !ordered.includes(i.id)).map((i) => i.id);
+  const doneExtras = new Set(previous.filter((p) => p.done && p.id.startsWith("ai:")).map((p) => p.text));
+  const extras = [...new Set(coach.extras.map((t) => t.trim().slice(0, 200)).filter(Boolean))].slice(0, 3);
+  return [
+    ...[...ordered, ...rest].map((id) => { const i = byId.get(id)!; const note = notes.get(id); return note ? { ...i, note } : i; }),
+    ...extras.map((text, n) => ({ id: `ai:${n}`, text, done: doneExtras.has(text) })),
+  ];
 }
 
 const name = (c: { first_name: string | null; last_name: string | null } | null) => [c?.first_name, c?.last_name].filter(Boolean).join(" ") || "Customer";
