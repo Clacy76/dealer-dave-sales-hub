@@ -5,6 +5,7 @@ import { validateRows, sha256 } from "@/lib/inventory/csv";
 import { parseFeed, mappingFromNames, missingRequired, type ParsedFeed } from "./parse";
 import { safeFeedUrl, fetchApprovedFeed, backoffMinutes, PAUSE_AFTER_FAILURES } from "./security";
 import { nextRunAfterSuccess } from "./schedule";
+import { scheduledSftpDecision } from "./sftp-sync";
 import { LIVE_FEED_INGESTION_ENABLED, requireReleaseGate } from "../release-gates";
 
 type Admin = SupabaseClient<Database>;
@@ -60,25 +61,47 @@ export function prepare(source: FeedSource, text: string, contentType: string) {
   return { parsed, result };
 }
 
-export async function ingest(admin: Admin, source: FeedSource, trigger: "manual" | "schedule" | "webhook", load: () => Promise<{ text: string; contentType: string }>) {
+export type FeedInput = { text: string; contentType: string; fileName?: string; modifiedAt?: number };
+
+export async function ingest(admin: Admin, source: FeedSource, trigger: "manual" | "schedule" | "webhook", load: () => Promise<FeedInput>) {
   requireReleaseGate(LIVE_FEED_INGESTION_ENABLED, "Live feed ingestion");
   const { data: run } = await admin.from("feed_runs").insert({ source_id: source.id, dealership_id: source.dealership_id, trigger }).select("id").single();
   const runId = run?.id;
   if (!runId) throw new Error("Could not record feed run; nothing imported");
   try {
     const input = await load();
+    const hash = await sha256(input.text);
+    if (trigger === "schedule" && source.transport === "sftp") {
+      const { data: previous } = await admin.from("feed_runs").select("content_sha256")
+        .eq("source_id", source.id).eq("status", "succeeded").order("finished_at", { ascending: false }).limit(1).maybeSingle();
+      const decision = scheduledSftpDecision({
+        modifiedAt: input.modifiedAt,
+        previousContentHash: previous?.content_sha256 ?? null,
+        contentHash: hash,
+        now: Date.now(),
+      });
+      if (decision.kind === "skip") {
+        const now = new Date();
+        await admin.from("feed_runs").update({ status: "skipped", diagnosis: decision.reason, content_sha256: hash, finished_at: now.toISOString() }).eq("id", runId);
+        await admin.from("feed_sources").update({
+          last_run_at: now.toISOString(), consecutive_failures: 0,
+          last_error: decision.warning ? decision.reason : null,
+          next_run_at: nextRunAfterSuccess(now, source.schedule_minutes).toISOString(),
+        }).eq("id", source.id);
+        return { ok: true as const, skipped: true as const, runId, reason: decision.reason };
+      }
+    }
     const { parsed, result } = prepare(source, input.text, input.contentType);
     if (!result.valid.length) throw new Error("No valid vehicle rows; nothing was changed");
-    const hash = await sha256(input.text);
     const { data: importId, error } = await admin.rpc("commit_feed_import", {
-      _source_id: source.id, _file_name: `${source.name} (${trigger})`, _file_sha256: hash,
+      _source_id: source.id, _file_name: `${input.fileName ?? source.name} (${trigger})`, _file_sha256: hash,
       _rows: result.valid as never, _errors: result.errors as never, _total_rows: parsed.rows.length,
     });
     if (error) throw new Error(error.message);
     const now = new Date();
     await admin.from("feed_runs").update({ status: "succeeded", detected_format: parsed.format, total_rows: parsed.rows.length, valid_rows: result.valid.length, error_rows: result.errors.length, import_id: importId, content_sha256: hash, finished_at: now.toISOString() }).eq("id", runId);
     await admin.from("feed_sources").update({ last_run_at: now.toISOString(), last_success_at: now.toISOString(), consecutive_failures: 0, last_error: null, next_run_at: nextRunAfterSuccess(now, source.schedule_minutes).toISOString() }).eq("id", source.id);
-    return { ok: true as const, runId, importId, rows: result.valid.length, errors: result.errors.length };
+    return { ok: true as const, skipped: false as const, runId, importId, rows: result.valid.length, errors: result.errors.length };
   } catch (e) {
     const message = (e instanceof Error ? e.message : String(e)).slice(0, 500);
     const failures = source.consecutive_failures + 1;
@@ -87,6 +110,6 @@ export async function ingest(admin: Admin, source: FeedSource, trigger: "manual"
     await admin.from("feed_sources").update({ last_run_at: now.toISOString(), consecutive_failures: failures, last_error: message, status: failures >= PAUSE_AFTER_FAILURES ? "error" : source.status, next_run_at: new Date(now.getTime() + backoffMinutes(failures, 15) * 60_000).toISOString() }).eq("id", source.id);
     // Staff alert: visible in the dealership activity log and on the Integrations page.
     await admin.from("audit_events").insert({ dealership_id: source.dealership_id, actor_id: null, action: failures >= PAUSE_AFTER_FAILURES ? "feed.stopped" : "feed.failed", entity: "feed_source", entity_id: source.id, details: { error: message, failures } });
-    return { ok: false as const, runId, error: message, diagnosis: diagnose(message) };
+    return { ok: false as const, skipped: false as const, runId, error: message, diagnosis: diagnose(message) };
   }
 }

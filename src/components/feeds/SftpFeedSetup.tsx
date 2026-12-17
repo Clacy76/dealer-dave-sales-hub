@@ -291,7 +291,7 @@ export function SftpFeedSetup({ dealershipId, provider = "custom", onChanged }: 
 
         <TabsContent value="schedule" className="mt-4 grid gap-2 text-sm">
           {field("How often to check for a new file", <select className="h-9 rounded-md border bg-background px-2" value={schedule} onChange={e => setSchedule(Number(e.target.value))}>{SCHEDULES.map(([m, l]) => <option key={m} value={m}>{l}</option>)}</select>)}
-          <p className="text-muted-foreground">Automatic runs stay off until live feed imports are switched on and the external relay is running.</p>
+          <p className="text-muted-foreground">Automatic runs stay off while this feed is a draft and live imports are safety-paused. After owner approval and release, {schedule >= 1440 ? "the daily run checks at 6:30 AM Central" : "checks follow the selected interval"} and imports only a fresh, changed file.</p>
         </TabsContent>
 
         <TabsContent value="file" className="mt-4 grid gap-3 text-sm">
@@ -301,8 +301,8 @@ export function SftpFeedSetup({ dealershipId, provider = "custom", onChanged }: 
           {existing?.last_error && <p className="text-destructive"><b>Last error:</b> {existing.last_error}</p>}
           {existing && (
             <div className="grid gap-2 rounded-md border p-3">
-              <h3 className="font-semibold">External SFTP relay</h3>
-              <p className="text-muted-foreground">The relay runs on your own server, picks up the newest matching file, and posts only to this dealership’s feed. Live imports stay platform-gated until the release lock is lifted.</p>
+              <h3 className="font-semibold">Optional external SFTP relay</h3>
+              <p className="text-muted-foreground">The direct scheduled pull uses this saved connection. A separate relay on your own server remains an optional fallback and posts only to this dealership’s feed. Every automatic import stays platform-gated until owner approval and release.</p>
               <p><b>Feed id:</b> <code className="break-all">{existing.id}</code></p>
               {relayKey ? <p className="break-all rounded bg-muted p-2"><b>Signing key (shown once, copy it now):</b> <code>{relayKey}</code></p> : (
                 <Button variant="outline" disabled={busy} onClick={() => { setBusy(true); void saveSecret({ data: { sourceId: existing.id, rotateWebhookSecret: true } }).then(r => { setRelayKey(r.webhookSecret); toast.success(existing.has_webhook_secret ? "New key created. The old key no longer works." : "Relay key created."); }).catch(e => toast.error(e instanceof Error ? e.message : "Could not create key")).finally(() => setBusy(false)); }}>

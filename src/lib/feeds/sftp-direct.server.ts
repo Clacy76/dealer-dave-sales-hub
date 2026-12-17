@@ -4,7 +4,8 @@ import { pickFile, sftpConfigSchema } from "./sftp";
 import { SftpPreviewError } from "./sftp-preview.server";
 
 // Direct, read-only SFTP from the app's server (SSH-2, password login). It lists one folder and reads one file;
-// it never writes to the server and never imports inventory. Only locally authored messages leave this module.
+// it never writes to the server. Preview and the separately gated scheduled importer share this fetcher.
+// Only locally authored messages leave this module.
 const MAX_BYTES = 15 * 1024 * 1024;
 const MAX_ENTRIES = 10000;
 
@@ -180,3 +181,12 @@ export const openSsh2: OpenSftp = async options => {
     } catch { fail(DIRECT_MESSAGES.noAnswer); }
   });
 };
+
+/** Fetch the same verified file for the existing release-gated scheduled importer. */
+export async function fetchSftpFeed(
+  source: { id: string; dealership_id: string; sftp_config: unknown },
+  password: string,
+) {
+  const file = await fetchSftpDirect(source, password, { open: openSsh2 });
+  return { text: file.text, contentType: "text/csv", fileName: file.fileName, modifiedAt: file.modifiedAt };
+}
