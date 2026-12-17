@@ -81,7 +81,7 @@ export function SftpFeedSetup({ dealershipId, sourceId, provider = "custom", onC
   const connectionChanged = Boolean(password) || (Object.keys(EMPTY) as (keyof SftpConfig)[]).some(key => cfg[key] !== savedCfg[key]);
   const hasVinOrStock = Boolean(mapping["vin"] || mapping["stock_number"]);
   const savedMapping = (existing?.mapping ?? {}) as Record<string, string>;
-  const unsavedImportSettings = connectionChanged || mode !== existing?.import_mode || JSON.stringify(mapping) !== JSON.stringify(savedMapping);
+  const unsavedImportSettings = connectionChanged || mode !== existing?.import_mode || Object.keys({ ...mapping, ...savedMapping }).some(key => (mapping[key] ?? "") !== (savedMapping[key] ?? ""));
   const importBlocked = !existing ? "Save the configuration and mapping first."
     : unsavedImportSettings ? "Save your changed connection, mapping and processing settings before importing."
     : !savedMapping["vin"] && !savedMapping["stock_number"] ? "Save a VIN or stock-number mapping before importing."
