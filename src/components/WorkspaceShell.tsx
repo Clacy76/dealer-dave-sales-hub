@@ -50,7 +50,8 @@ export function WorkspaceShell({ title, subtitle, nav, children, salesperson, vi
     if (!error) await navigate({ to: "/auth", search: isSalesNext(pathname) ? { next: "/sales" } : {}, replace: true });
   }
   const home = nav.find((n) => n.label === "Dashboard")?.to ?? nav[0]?.to ?? "/dashboard";
-  const photoCanvas = pathname.replace(/\/$/, "") === home.replace(/\/$/, "") && /^\/(?:c|d)\/[0-9a-f-]{36}\/?$/.test(pathname);
+  // Both workspace roots are dashboards (store board at /d, salesperson dashboard at /c), so both sit on the photo or wood canvas.
+  const photoCanvas = /^\/(?:c|d)\/[0-9a-f-]{36}\/?$/.test(pathname);
   const dealershipId = /^\/(?:c|d)\/([0-9a-f-]{36})/.exec(pathname)?.[1];
   const { t, nav: navT, setDealerPalette, prefs, update } = usePrefs();
   const style = prefs.dashboardTheme ?? "modern";

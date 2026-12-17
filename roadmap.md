@@ -273,3 +273,4 @@
 - [x] Dec17 salesperson "Generate Game Plan" button: show My plan plus the manager's game plan of the day together (Curtis).
 - [x] Dec17 Generate Game Plan uses the AI and always includes 25 calls and the Facebook/Instagram posts (Curtis).
 - [ ] Social posting pathways (Curtis asked): no Facebook, Instagram, LinkedIn or TikTok publishing is connected. LinkedIn per-salesperson posting is available to set up; TikTok connection is read-only; Facebook/Instagram posting has no ready connection. Awaiting Curtis.
+- [x] Dec17 salesperson dashboard: Modern look restored to the transparent showroom-photo background with its own Modern layout; Sales Tower back on its wood so the title is readable in day mode (Curtis).
