@@ -1,13 +1,14 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-const mocks = vi.hoisted(() => ({ test: vi.fn(), secret: vi.fn(), update: vi.fn() }));
+const mocks = vi.hoisted(() => ({ test: vi.fn(), secret: vi.fn(), update: vi.fn(), run: vi.fn(), enabled: false, source: {} as Record<string, unknown> }));
 vi.mock("@tanstack/react-start", () => ({ useServerFn: (fn: unknown) => fn }));
 vi.mock("@/lib/feeds/sftp-preview.functions", () => ({ testSftpConnection: mocks.test }));
-vi.mock("@/lib/feeds/feeds.functions", () => ({ saveFeedSecret: mocks.secret }));
+vi.mock("@/lib/feeds/feeds.functions", () => ({ saveFeedSecret: mocks.secret, runFeedNow: mocks.run }));
+vi.mock("@/lib/release-gates", () => ({ get LIVE_FEED_INGESTION_ENABLED() { return mocks.enabled; } }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { from: () => {
   const chain = { update: (value: unknown) => { mocks.update(value); return chain; }, select: () => chain, eq: () => chain, order: () => chain, limit: () => chain, maybeSingle: async () => ({ data: {
-    id: "11111111-1111-4111-8111-111111111111", name: "Sherman", status: "draft", sftp_config: {}, mapping: {}, import_mode: "upsert", schedule_minutes: 1440,
+    id: "11111111-1111-4111-8111-111111111111", name: "Sherman", status: "draft", sftp_config: {}, mapping: {}, import_mode: "upsert", schedule_minutes: 1440, ...mocks.source,
   } }) }; return chain;
 } } }));
 import { SftpFeedSetup } from "./SftpFeedSetup";
@@ -19,8 +20,41 @@ async function openTest() {
   fireEvent.mouseDown(screen.getByRole("tab", { name: /^Test$/ }), { button: 0, ctrlKey: false });
   return screen.findByRole("button", { name: "Test connection & fetch" });
 }
-afterEach(() => { cleanup(); vi.clearAllMocks(); });
+afterEach(() => { cleanup(); vi.clearAllMocks(); mocks.enabled = false; mocks.source = {}; });
 describe("saved SFTP test button", () => {
+  it("keeps manual import disabled while approval and safety locks remain", async () => {
+    mocks.source = { mapping: { vin: "VIN" }, status: "active" };
+    await openTest();
+    expect(screen.getByRole("button", { name: "Import now" })).toBeDisabled();
+    expect(screen.getByText(/Manual and daily imports are paused/)).toBeInTheDocument();
+    expect(mocks.run).not.toHaveBeenCalled();
+  });
+  it("requires confirmation and passes only the saved source and dealership to import", async () => {
+    mocks.enabled = true;
+    mocks.source = { mapping: { vin: "VIN" }, status: "active" };
+    mocks.run.mockResolvedValue({ ok: true, skipped: false, rows: 319, errors: 0 });
+    await openTest();
+    fireEvent.click(screen.getByRole("button", { name: "Import now" }));
+    expect(mocks.run).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Confirm import" }));
+    await screen.findByText(/Imported 319 valid rows/);
+    expect(mocks.run).toHaveBeenCalledWith({ data: { sourceId: "11111111-1111-4111-8111-111111111111", dealershipId } });
+  });
+  it("does not import when the confirmation is cancelled", async () => {
+    mocks.enabled = true;
+    mocks.source = { mapping: { vin: "VIN" }, status: "active" };
+    await openTest();
+    fireEvent.click(screen.getByRole("button", { name: "Import now" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(mocks.run).not.toHaveBeenCalled();
+  });
+  it("requires active owner approval even when the release lock is open", async () => {
+    mocks.enabled = true;
+    mocks.source = { mapping: { vin: "VIN" } };
+    await openTest();
+    expect(screen.getByRole("button", { name: "Import now" })).toBeDisabled();
+    expect(screen.getByText(/An owner must approve and activate/)).toBeInTheDocument();
+  });
   it.each(["Host URL", "Password", "Remote Directory", "File Pattern", "File Match Keyword"])("requires saving changed %s before either fetch entry point", async label => {
     await openTest();
     fireEvent.mouseDown(screen.getByRole("tab", { name: /^Connection$/ }), { button: 0, ctrlKey: false });

@@ -71,7 +71,7 @@ export async function ingest(admin: Admin, source: FeedSource, trigger: "manual"
   try {
     const input = await load();
     const hash = await sha256(input.text);
-    if (trigger === "schedule" && source.transport === "sftp") {
+    if ((trigger === "schedule" || trigger === "manual") && source.transport === "sftp") {
       const { data: previous } = await admin.from("feed_runs").select("content_sha256")
         .eq("source_id", source.id).eq("status", "succeeded").order("finished_at", { ascending: false }).limit(1).maybeSingle();
       const decision = scheduledSftpDecision({

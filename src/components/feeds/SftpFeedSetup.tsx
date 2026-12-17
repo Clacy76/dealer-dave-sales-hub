@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -10,7 +10,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { IMPORT_FIELDS } from "@/lib/inventory/csv";
 import { parseFeed, autoMapFeed, mappingToNames } from "@/lib/feeds/parse";
 import { sftpConfigSchema, fileMatches, type SftpConfig } from "@/lib/feeds/sftp";
-import { saveFeedSecret } from "@/lib/feeds/feeds.functions";
+import { saveFeedSecret, runFeedNow } from "@/lib/feeds/feeds.functions";
+import { LIVE_FEED_INGESTION_ENABLED } from "@/lib/release-gates";
 import { testSftpConnection } from "@/lib/feeds/sftp-preview.functions";
 import type { ProviderId } from "@/lib/feeds/providers";
 
@@ -28,6 +29,25 @@ export function SftpFeedSetup({ dealershipId, provider = "custom", onChanged }: 
   const qc = useQueryClient();
   const saveSecret = useServerFn(saveFeedSecret);
   const testConnection = useServerFn(testSftpConnection);
+  const runImport = useServerFn(runFeedNow);
+  const [confirmImport, setConfirmImport] = useState(false);
+  const [importMessage, setImportMessage] = useState("");
+  const importNow = useMutation({
+    mutationFn: (input: Parameters<typeof runImport>[0]) => runImport(input),
+    onSuccess: result => {
+      const message = !result.ok ? result.error : result.skipped ? result.reason : `Imported ${result.rows} valid rows with ${result.errors} row errors. Review import history for conflicts.`;
+      setImportMessage(message);
+      if (result.ok && !result.skipped) toast.success(message);
+      else if (result.ok) toast.message(message);
+      else toast.error(message);
+      setConfirmImport(false);
+      for (const queryKey of [["sftp-feed", dealershipId], ["feed-sources", dealershipId], ["feed-runs"], ["inventory"], ["vehicles"], ["inventory-imports"], ["inventory-conflicts"]]) {
+        void qc.invalidateQueries({ queryKey });
+      }
+      onChanged?.();
+    },
+    onError: error => { setImportMessage(error.message); toast.error(error.message); setConfirmImport(false); },
+  });
   const { data: existing } = useQuery({
     queryKey: ["sftp-feed", dealershipId],
     queryFn: async () => {
@@ -57,6 +77,14 @@ export function SftpFeedSetup({ dealershipId, provider = "custom", onChanged }: 
   const savedCfg = { ...EMPTY, ...(existing?.sftp_config as Partial<SftpConfig> | undefined) };
   const connectionChanged = Boolean(password) || (Object.keys(EMPTY) as (keyof SftpConfig)[]).some(key => cfg[key] !== savedCfg[key]);
   const hasVinOrStock = Boolean(mapping["vin"] || mapping["stock_number"]);
+  const savedMapping = (existing?.mapping ?? {}) as Record<string, string>;
+  const unsavedImportSettings = connectionChanged || mode !== existing?.import_mode || JSON.stringify(mapping) !== JSON.stringify(savedMapping);
+  const importBlocked = !existing ? "Save the configuration and mapping first."
+    : unsavedImportSettings ? "Save your changed connection, mapping and processing settings before importing."
+    : !savedMapping["vin"] && !savedMapping["stock_number"] ? "Save a VIN or stock-number mapping before importing."
+    : !LIVE_FEED_INGESTION_ENABLED ? "Manual and daily imports are paused pending security and owner review. Test fetch remains read-only."
+    : existing.status !== "active" ? "An owner must approve and activate this feed before manual or daily imports can run."
+    : "";
   const steps = [
     { id: "connection", label: "1. Connection", done: Boolean(existing?.id && existing.has_credential) },
     { id: "test", label: "2. Test fetch", done: Boolean(testMessage.startsWith("Connected") || existing?.last_success_at) },
@@ -313,6 +341,17 @@ export function SftpFeedSetup({ dealershipId, provider = "custom", onChanged }: 
           )}
         </TabsContent>
       </Tabs>
+      <div className="mt-4 grid gap-3 rounded-md border p-4" aria-label="SFTP import controls">
+        <h3 className="font-semibold">Import inventory</h3>
+        <p className="text-sm text-muted-foreground">Import now uses the saved connection and mapping. Daily sync stays available separately in Schedule. Both skip unchanged, stale or future-dated files.</p>
+        <Button className="justify-self-start" disabled={Boolean(importBlocked) || busy || testing || importNow.isPending} onClick={() => setConfirmImport(true)}>{importNow.isPending ? "Importing…" : "Import now"}</Button>
+        {importBlocked && <p className="text-sm text-muted-foreground">{importBlocked}</p>}
+        {confirmImport && !importBlocked && <div className="grid gap-2 text-sm">
+          <p>Import the newest matching file into this dealership? {mode === "upsert" ? "New cars will be added and matching cars updated. Nothing will be removed." : "New cars will be added, matching cars updated, and missing cars may be flagged for review. Nothing will be deleted."}</p>
+          <div className="flex gap-2"><Button disabled={importNow.isPending} onClick={() => { if (existing && !importBlocked) importNow.mutate({ data: { sourceId: existing.id, dealershipId } }); }}>Confirm import</Button><Button variant="outline" disabled={importNow.isPending} onClick={() => setConfirmImport(false)}>Cancel</Button></div>
+        </div>}
+        {importMessage && <p className="text-sm" role="status">{importMessage}</p>}
+      </div>
       {transformed && <div className="mt-4 space-y-2 border-t pt-4" aria-label="Transformed inventory preview">
         <h3 className="font-semibold">Transformed inventory preview</h3>
         <p className="text-sm" role="status">{transformed.totalRows} rows · {transformed.valid} valid · {transformed.errorCount} field errors · {transformed.duplicates} duplicates. Preview only; no inventory was imported.</p>
@@ -321,7 +360,7 @@ export function SftpFeedSetup({ dealershipId, provider = "custom", onChanged }: 
         {!!transformed.errors?.length && <ul className="text-xs text-destructive">{transformed.errors.slice(0, 10).map((error, index) => <li key={index}>Row {error.row}: {error.field} · {error.message}</li>)}</ul>}
         <p className="text-xs text-muted-foreground">After changing a mapping, use Fetch & preview mapping to refresh these results. Save configuration to retain the mapping.</p>
       </div>}
-      <div className="mt-4 flex justify-end"><Button onClick={() => void save()} disabled={busy}>{busy ? "Saving…" : "Save configuration"}</Button></div>
+      <div className="mt-4 flex justify-end"><Button onClick={() => void save()} disabled={busy || importNow.isPending}>{busy ? "Saving…" : "Save configuration"}</Button></div>
     </section>
   );
 }

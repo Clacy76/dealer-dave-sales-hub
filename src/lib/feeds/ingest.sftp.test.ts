@@ -34,10 +34,10 @@ const source = {
 };
 
 describe("scheduled SFTP ingest", () => {
-  it("records an unchanged delivery as skipped and never calls the inventory importer", async () => {
+  it.each(["schedule", "manual"] as const)("records an unchanged %s delivery as skipped and never calls the inventory importer", async trigger => {
     const text = "VIN,Stock\n1,1\n";
     const fake = fakeAdmin(await sha256(text));
-    const result = await ingest(fake.admin as never, source as never, "schedule", async () => ({
+    const result = await ingest(fake.admin as never, source as never, trigger, async () => ({
       text, contentType: "text/csv", fileName: "MP14690.csv", modifiedAt: Date.now() - 60_000,
     }));
     expect(result).toMatchObject({ ok: true, skipped: true, reason: SFTP_SKIP_REASONS.unchanged });
@@ -46,9 +46,9 @@ describe("scheduled SFTP ingest", () => {
     expect(fake.rpc).not.toHaveBeenCalled();
   });
 
-  it("records a stale delivery without importing or counting a connection failure", async () => {
+  it.each(["schedule", "manual"] as const)("records a stale %s delivery without importing or counting a connection failure", async trigger => {
     const fake = fakeAdmin(null);
-    const result = await ingest(fake.admin as never, source as never, "schedule", async () => ({
+    const result = await ingest(fake.admin as never, source as never, trigger, async () => ({
       text: "VIN,Stock\n1,1\n", contentType: "text/csv", fileName: "old.csv", modifiedAt: Date.now() - 37 * 60 * 60 * 1000,
     }));
     expect(result).toMatchObject({ ok: true, skipped: true, reason: SFTP_SKIP_REASONS.stale });
