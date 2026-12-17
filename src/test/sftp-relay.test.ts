@@ -18,4 +18,11 @@ describe("sftp relay", () => {
     const files = [{ name: "d.csv", type: "d", modifyTime: 9 }, { name: "hi-1.csv", type: "-", modifyTime: 1 }, { name: "hi-2.csv", type: "-", modifyTime: 2 }];
     expect(pickFile(files, { filePattern: "*.csv", matchKeyword: "hi" }).name).toBe("hi-2.csv");
   });
+  it("bounds repeated wildcards and rejects oversized remote names", () => {
+    const nearMatch = { name: "a".repeat(250) + "c", type: "-", modifyTime: 1 };
+    expect(pickFile([nearMatch], { filePattern: "*a".repeat(60) + "b" })).toBeNull();
+    expect(pickFile([{ ...nearMatch, name: "a".repeat(250) + "b" }], { filePattern: "*a".repeat(60) + "b" })).not.toBeNull();
+    expect(pickFile([{ ...nearMatch, name: "a".repeat(256) }], { filePattern: "*" })).toBeNull();
+    expect(pickFile([nearMatch], { filePattern: "*".repeat(129) })).toBeNull();
+  });
 });

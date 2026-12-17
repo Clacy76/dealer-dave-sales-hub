@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { VehicleCarfaxReports } from "./VehicleCarfaxReports";
@@ -8,6 +8,8 @@ const mocks = vi.hoisted(() => ({
   upload: vi.fn(),
   remove: vi.fn(),
   sign: vi.fn(),
+  download: vi.fn(),
+  reports: vi.fn(),
   insert: vi.fn(),
   getUser: vi.fn(),
 }));
@@ -15,10 +17,10 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/integrations/supabase/client", () => ({
   supabase: {
     auth: { getUser: mocks.getUser },
-    storage: { from: () => ({ upload: mocks.upload, remove: mocks.remove, createSignedUrl: mocks.sign }) },
+    storage: { from: () => ({ upload: mocks.upload, remove: mocks.remove, createSignedUrl: mocks.sign, download: mocks.download }) },
     from: () => ({
       insert: mocks.insert,
-      select: () => ({ eq: () => ({ order: () => Promise.resolve({ data: [], error: null }) }) }),
+      select: () => ({ eq: () => ({ order: mocks.reports }) }),
     }),
   },
 }));
@@ -52,11 +54,86 @@ beforeEach(() => {
   mocks.remove.mockResolvedValue({ error: null });
   mocks.insert.mockResolvedValue({ error: null });
   mocks.getUser.mockResolvedValue({ data: { user: { id: "staff-1" } }, error: null });
+  mocks.reports.mockResolvedValue({ data: [], error: null });
 });
 
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+  vi.restoreAllMocks();
+});
+
+describe("private CARFAX downloads", () => {
+  function report() {
+    mocks.reports.mockResolvedValue({ data: [{ id: "report-1", storage_path: "dealer-1/vehicle-1/report.pdf", original_file_name: "report.pdf", created_at: "2026-12-17T00:00:00Z", file_size: 100 }], error: null });
+  }
+  it("downloads through current-user storage permissions without issuing a bearer link", async () => {
+    report();
+    const tab = { opener: {}, location: { href: "" }, close: vi.fn() };
+    vi.spyOn(window, "open").mockReturnValue(tab as unknown as Window);
+    const create = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:private-report");
+    const blob = new Blob(["%PDF-1.7"], { type: "application/pdf" });
+    mocks.download.mockResolvedValue({ data: blob, error: null });
+    mount();
+    fireEvent.click(await screen.findByRole("button", { name: "View PDF" }));
+    await waitFor(() => expect(tab.location.href).toBe("blob:private-report"));
+    expect(mocks.download).toHaveBeenCalledWith("dealer-1/vehicle-1/report.pdf");
+    expect(create).toHaveBeenCalledWith(blob);
+    expect(tab.opener).toBeNull();
+    expect(mocks.sign).not.toHaveBeenCalled();
+  });
+  it("does not display bytes when current membership no longer permits downloading", async () => {
+    report();
+    const tab = { opener: {}, location: { href: "" }, close: vi.fn() };
+    vi.spyOn(window, "open").mockReturnValue(tab as unknown as Window);
+    const create = vi.spyOn(URL, "createObjectURL");
+    mocks.download.mockResolvedValue({ data: null, error: { message: "Access denied" } });
+    mount();
+    fireEvent.click(await screen.findByRole("button", { name: "View PDF" }));
+    await waitFor(() => expect(tab.close).toHaveBeenCalledOnce());
+    expect(create).not.toHaveBeenCalled();
+    expect(tab.location.href).toBe("");
+    expect(mocks.sign).not.toHaveBeenCalled();
+  });
+  it("closes a pending tab and discards late bytes after the view unmounts", async () => {
+    report();
+    const tab = { opener: {}, location: { href: "" }, close: vi.fn() };
+    vi.spyOn(window, "open").mockReturnValue(tab as unknown as Window);
+    const create = vi.spyOn(URL, "createObjectURL");
+    let finish!: (result: { data: Blob; error: null }) => void;
+    mocks.download.mockReturnValue(new Promise(resolve => { finish = resolve; }));
+    const view = mount();
+    fireEvent.click(await screen.findByRole("button", { name: "View PDF" }));
+    view.unmount();
+    expect(tab.close).toHaveBeenCalledOnce();
+    await act(async () => finish({ data: new Blob(["%PDF"]), error: null }));
+    expect(create).not.toHaveBeenCalled();
+    expect(tab.location.href).toBe("");
+  });
+  it("revokes allocated bytes when navigating the reserved tab fails", async () => {
+    report();
+    const tab = { opener: {}, location: { set href(_value: string) { throw new Error("Closed tab"); } }, close: vi.fn() };
+    vi.spyOn(window, "open").mockReturnValue(tab as unknown as Window);
+    vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:failed-report");
+    const revoke = vi.spyOn(URL, "revokeObjectURL");
+    mocks.download.mockResolvedValue({ data: new Blob(["%PDF"]), error: null });
+    mount();
+    fireEvent.click(await screen.findByRole("button", { name: "View PDF" }));
+    await waitFor(() => expect(revoke).toHaveBeenCalledWith("blob:failed-report"));
+  });
+  it("downloads locally when the browser blocks the new tab", async () => {
+    report();
+    vi.spyOn(window, "open").mockReturnValue(null);
+    vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:download-report");
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
+      expect(this.href).toBe("blob:download-report");
+      expect(this.download).toBe("carfax.pdf");
+    });
+    mocks.download.mockResolvedValue({ data: new Blob(["%PDF"]), error: null });
+    mount();
+    fireEvent.click(await screen.findByRole("button", { name: "View PDF" }));
+    await waitFor(() => expect(click).toHaveBeenCalledOnce());
+  });
 });
 
 describe("vehicle CARFAX uploads", () => {

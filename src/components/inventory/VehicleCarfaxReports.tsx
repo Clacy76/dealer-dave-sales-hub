@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Download, FileText, LoaderCircle, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
@@ -33,11 +33,25 @@ export function VehicleCarfaxReports({ vehicle, canEdit }: { vehicle: CarfaxVehi
   const qc = useQueryClient();
   const inputRef = useRef<HTMLInputElement>(null);
   const busyRef = useRef(false);
+  const pendingView = useRef<{ tab: Window | null; cancelled: boolean } | null>(null);
+  const reportUrls = useRef(new Set<string>());
   const [busy, setBusy] = useState(false);
   const [viewingId, setViewingId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const eligible = canAttachCarfax(vehicle.condition);
   const { data: reports = [], isLoading, error } = useQuery({ ...carfaxReportsQuery(vehicle.id), enabled: eligible });
+  useEffect(() => {
+    const urls = reportUrls.current;
+    return () => {
+      if (pendingView.current) {
+        pendingView.current.cancelled = true;
+        pendingView.current.tab?.close();
+        pendingView.current = null;
+      }
+      urls.forEach(url => URL.revokeObjectURL(url));
+      urls.clear();
+    };
+  }, [vehicle.id, vehicle.dealership_id]);
 
   async function upload(file: File | undefined) {
     if (!file || busyRef.current || !canEdit || !eligible) return;
@@ -80,20 +94,38 @@ export function VehicleCarfaxReports({ vehicle, canEdit }: { vehicle: CarfaxVehi
   }
 
   async function view(reportId: string, path: string) {
-    if (viewingId) return;
+    if (pendingView.current) return;
+    // Reserve the tab during the click; async window.open is blocked on Safari.
+    const tab = window.open("", "_blank");
+    if (tab) tab.opener = null;
+    const pending = { tab, cancelled: false };
+    pendingView.current = pending;
+    let url: string | null = null;
     setViewingId(reportId);
     try {
-      const { data, error: signError } = await supabase.storage.from(BUCKET).createSignedUrl(path, 120);
-      if (signError || !data?.signedUrl) throw new Error(signError?.message ?? "The private report link could not be created.");
-      const link = document.createElement("a");
-      link.href = data.signedUrl;
-      link.target = "_blank";
-      link.rel = "noopener noreferrer";
-      link.click();
+      // Download as the current user under storage RLS, never issue a bearer link.
+      const { data, error: downloadError } = await supabase.storage.from(BUCKET).download(path);
+      if (pending.cancelled) return;
+      if (downloadError || !data) throw new Error("The private report could not be loaded. Check your dealership access and retry.");
+      url = URL.createObjectURL(data);
+      reportUrls.current.add(url);
+      if (tab) tab.location.href = url;
+      else {
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = "carfax.pdf";
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+      }
+      const openedUrl = url;
+      setTimeout(() => { URL.revokeObjectURL(openedUrl); reportUrls.current.delete(openedUrl); }, 60_000);
     } catch (cause) {
-      toast.error(cause instanceof Error ? cause.message : "The CARFAX report could not be opened.");
+      tab?.close();
+      if (url) { URL.revokeObjectURL(url); reportUrls.current.delete(url); }
+      if (!pending.cancelled) toast.error(cause instanceof Error ? cause.message : "The CARFAX report could not be opened.");
     } finally {
-      setViewingId(null);
+      if (pendingView.current === pending) { pendingView.current = null; setViewingId(null); }
     }
   }
 

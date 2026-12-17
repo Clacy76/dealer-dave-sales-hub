@@ -1,6 +1,6 @@
 import { isDealerOwner } from "@/lib/team/roles";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { PageHeader } from "@/components/WorkspaceShell";
@@ -12,6 +12,7 @@ import { teamQuery } from "@/lib/queries";
 import { shotLabel, TRADE_DISCLAIMER } from "@/lib/consumer/trade-in";
 import { TradeInCamera } from "@/components/consumer/TradeInCamera";
 import { Camera } from "lucide-react";
+import { usePrivateTradePhotos } from "./use-private-trade-photos";
 
 const STATUS = { new: "New", reviewing: "Reviewing", appraisal_scheduled: "Appraisal scheduled", closed: "Closed" } as const;
 type Status = keyof typeof STATUS;
@@ -62,8 +63,8 @@ export function TradeInsPage({ dealershipId }: { dealershipId: string }) {
 }
 
 function Detail({ row, onNote }: { row: Row; onNote: (n: string) => void }) {
-  const [urls, setUrls] = useState<Record<string, string>>({}), [note, setNote] = useState(row.staff_note ?? "");
-  useEffect(() => { void supabase.storage.from("trade-in-photos").createSignedUrls(row.photo_paths, 3600).then(({ data }) => setUrls(Object.fromEntries((data ?? []).flatMap(d => d.signedUrl ? [[d.path ?? "", d.signedUrl] as const] : [])))); }, [row.photo_paths]);
+  const { urls, failed } = usePrivateTradePhotos(row.photo_paths);
+  const [note, setNote] = useState(row.staff_note ?? "");
   const x = row.disclosures, label = shotLabel;
   return <div className="mt-4 space-y-4">
     <p className="rounded-md border border-warning bg-warning/10 p-3 text-sm">{TRADE_DISCLAIMER}</p>
@@ -76,7 +77,8 @@ function Detail({ row, onNote }: { row: Row; onNote: (n: string) => void }) {
     {row.shots.some(s => s.flagged) && <p className="text-sm text-warning">Kept despite quality warnings: {row.shots.filter(s => s.flagged).map(s => `${label(s.shot)} — ${s.flagged}`).join("; ")}</p>}
     {!!x.followUps?.length && <div className="text-sm"><h3 className="font-semibold">Photo-check close-up requests (possible, unconfirmed)</h3><ul className="list-disc pl-5">{x.followUps.map((f, i) => <li key={i}>{label(f.shot)}: {f.kind.replace(/_/g, " ")} — {f.where} · {f.status === "dismissed" ? `dismissed (${f.dismissReason})` : f.status === "done" ? "close-up taken" : "not taken"}</li>)}</ul></div>}
     {row.shots.some(s => s.skipped) && <p className="text-sm">Skipped: {row.shots.filter(s => s.skipped).map(s => `${label(s.shot)} (${s.skipped})`).join(", ")}</p>}
-    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{row.photo_paths.map(p => <a key={p} href={urls[p]} target="_blank" rel="noreferrer" className="block"><img src={urls[p]} alt={label(p.split("/").pop()!.replace(/-\d+\.jpg$/, ""))} className="aspect-[4/3] w-full rounded-md bg-muted object-cover" /><span className="text-xs text-muted-foreground">{label(p.split("/").pop()!.replace(/-\d+\.jpg$/, ""))}</span></a>)}</div>
+    {failed && <p role="alert" className="text-sm text-destructive">Some private photos could not be loaded. Check your dealership access and reopen this packet.</p>}
+    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{row.photo_paths.map(p => urls[p] ? <a key={p} href={urls[p]} target="_blank" rel="noreferrer" className="block"><img src={urls[p]} alt={label(p.split("/").pop()!.replace(/-\d+\.jpg$/, ""))} className="aspect-[4/3] w-full rounded-md bg-muted object-cover" /><span className="text-xs text-muted-foreground">{label(p.split("/").pop()!.replace(/-\d+\.jpg$/, ""))}</span></a> : <div key={p} className="aspect-[4/3] rounded-md bg-muted p-3 text-xs text-muted-foreground">Photo unavailable</div>)}</div>
     <div className="flex gap-2"><textarea className="min-h-20 flex-1 rounded-md border border-input bg-background p-2 text-sm" maxLength={2000} value={note} onChange={e => setNote(e.target.value)} placeholder="Appraisal team note (internal)" /><Button variant="outline" onClick={() => onNote(note)}>Save note</Button></div>
   </div>;
 }

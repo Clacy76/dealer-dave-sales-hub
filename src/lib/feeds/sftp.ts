@@ -13,14 +13,28 @@ export const sftpConfigSchema = z.object({
 });
 export type SftpConfig = z.infer<typeof sftpConfigSchema>;
 
-function globToRegex(glob: string): RegExp {
-  const esc = glob.replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*").replace(/\?/g, ".");
-  return new RegExp(`^${esc}$`, "i");
+/** Bounded dynamic programming: wildcard segments never cause regex backtracking. */
+function globMatches(name: string, glob: string): boolean {
+  const text = name.toLowerCase();
+  const pattern = glob.toLowerCase();
+  let previous = new Uint8Array(text.length + 1);
+  previous[0] = 1;
+  for (const token of pattern) {
+    const current = new Uint8Array(text.length + 1);
+    if (token === "*") current[0] = previous[0] ?? 0;
+    for (let i = 1; i <= text.length; i++) {
+      current[i] = token === "*" ? ((previous[i] || current[i - 1]) ? 1 : 0)
+        : ((token === "?" || token === text[i - 1]) && previous[i - 1] ? 1 : 0);
+    }
+    previous = current;
+  }
+  return previous[text.length] === 1;
 }
 
 /** Does a remote file name match the pattern and (optional) keyword? */
 export function fileMatches(name: string, cfg: Pick<SftpConfig, "file_pattern" | "match_keyword">): boolean {
-  if (!globToRegex(cfg.file_pattern || "*").test(name)) return false;
+  if (name.length > 255 || cfg.file_pattern.length > 128 || cfg.match_keyword.length > 128) return false;
+  if (!globMatches(name, cfg.file_pattern || "*")) return false;
   const kw = cfg.match_keyword.trim().toLowerCase();
   return !kw || name.toLowerCase().includes(kw);
 }
