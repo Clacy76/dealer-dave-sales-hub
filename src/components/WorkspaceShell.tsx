@@ -138,7 +138,7 @@ export function WorkspaceShell({ title, subtitle, nav, children, salesperson, vi
         <Link to={home} aria-label="Dashboard shortcut" className="min-w-0 flex-1 truncate py-3 text-sm font-semibold">{title}</Link>
         {view && <ViewpointSwitcher view={view} workspace={title} className="workspace-toolbar-control hidden shrink-0 sm:inline-flex" />}
         <div role="toolbar" aria-label={t("prefs.title")} className="flex shrink-0 items-center gap-0.5">
-          {!salesperson && <Button asChild variant="ghost" className="workspace-toolbar-control gap-2 px-2" aria-label="DealerIQ Academy"><a href={ACADEMY_LAUNCH_URL} target="_blank" rel="noopener noreferrer"><GraduationCap className="size-5"/><span className="hidden lg:inline">DealerIQ Academy</span></a></Button>}
+          {<Button asChild variant="ghost" className="workspace-toolbar-control gap-2 px-2" aria-label="DealerIQ Academy"><a href={ACADEMY_LAUNCH_URL} target="_blank" rel="noopener noreferrer"><GraduationCap className="size-5"/><span className="hidden lg:inline">DealerIQ Academy</span></a></Button>}
           {dealershipId && !pathname.endsWith("/demo") && <AlertBell dealershipId={dealershipId} />}
           {dealershipId && user && !pathname.endsWith("/demo") && <SupportHelp className="workspace-toolbar-control" dealershipId={dealershipId} userId={user.id} />}
           {user && platformAdmin.data === true && <SupportBell className={cn("workspace-toolbar-control", dealershipId && "hidden sm:inline-flex")} userId={user.id} />}

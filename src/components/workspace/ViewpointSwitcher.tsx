@@ -30,7 +30,7 @@ export function ManagementPageNotice({ dealershipId, allowed, onSelect }: { deal
     <p className="mt-2 text-sm text-muted-foreground">You are in Salesperson view, so it stays closed until you choose to switch. Your roles have not changed.</p>
     <div className="mt-4 flex flex-wrap gap-2">
       {management.map((v) => <Button key={v} className="min-h-11" onClick={() => onSelect(v)}>Switch to {VIEWPOINT_LABEL[v]} view</Button>)}
-      <Button asChild variant="outline" className="min-h-11"><a href={`/c/${dealershipId}/leads`}>Stay in Salesperson view</a></Button>
+      <Button asChild variant="outline" className="min-h-11"><a href={`/c/${dealershipId}`}>Stay in Salesperson view</a></Button>
     </div>
   </section>;
 }

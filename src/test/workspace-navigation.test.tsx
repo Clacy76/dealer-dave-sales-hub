@@ -34,7 +34,7 @@ const expectedSalespersonNav = [
 ] as const;
 function expectExactSalespersonNav(dashboard = false) {
   const links = within(screen.getByRole("navigation", { name: "Workspace" })).getAllByRole("link");
-  expect(links.map(link => [link.textContent, link.getAttribute("href")])).toEqual([...(dashboard ? [["Dashboard", "/d/richardson"]] : []), ...expectedSalespersonNav]);
+  expect(links.map(link => [link.textContent, link.getAttribute("href")])).toEqual([["Dashboard", dashboard ? "/d/richardson" : "/c/richardson"], ...expectedSalespersonNav]);
 }
 describe("destination workspace navigation", () => {
   it.each(["owner", "sales_manager", "general_manager", "general_sales_manager", "finance_manager"])("retains full management navigation and destination paths for %s", role => {
@@ -76,7 +76,6 @@ describe("destination workspace navigation", () => {
     state.roles = ["consultant"]; state.pathname = "/d/richardson/leads"; mount(Dealer);
     expect(screen.getByText("Salesperson workspace")).toBeInTheDocument();
     expectExactSalespersonNav();
-    expect(screen.queryByRole("link", { name: "Dashboard" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "AI Team" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Management workspace" })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "My Card & Profile" })).toHaveAttribute("href", "/c/richardson/profile");
@@ -153,7 +152,7 @@ describe("explicit dealership viewpoint", () => {
     expect(view()).toBe("owner|owner,manager,salesperson"); expect(chosen()).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Switch to salesperson" }));
     expect(chosen()).toBe("salesperson");
-    expect(state.navigate).toHaveBeenCalledWith({ href: "/c/richardson/leads" });
+    expect(state.navigate).toHaveBeenCalledWith({ href: "/c/richardson" });
   });
   it("ignores a saved view above the person's roles and forgets it", () => {
     state.roles = ["consultant"]; state.pathname = "/d/richardson/team"; choose("owner"); mount(Dealer);

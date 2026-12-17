@@ -162,8 +162,8 @@ function WorkspacePicker() {
                       </Button>
                     )}
                     <Button asChild size="sm" variant={staff ? "outline" : "default"}>
-                      <Link to="/c/$dealershipId/leads" params={{ dealershipId: id }} onClick={() => chooseView(id, g.roles, true)}>
-                        <UserRound /> {staff ? "Salesperson view" : "Leads"}
+                      <Link to="/c/$dealershipId" params={{ dealershipId: id }} onClick={() => chooseView(id, g.roles, true)}>
+                        <UserRound /> {staff ? "Salesperson view" : "Dashboard"}
                       </Link>
                     </Button>
                   </div>

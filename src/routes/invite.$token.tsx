@@ -50,7 +50,7 @@ function Invite() {
     toast.success("You've joined the dealership.");
     const did = data as string;
     if (inv && isDealerManager([inv.role])) navigate({ to: "/d/$dealershipId", params: { dealershipId: did } });
-    else navigate({ to: "/c/$dealershipId/leads", params: { dealershipId: did } });
+    else navigate({ to: "/c/$dealershipId", params: { dealershipId: did } });
   }
 
   const inv = preview.data;

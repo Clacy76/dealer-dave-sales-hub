@@ -21,6 +21,7 @@ vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock("@/lib/league/queries", () => ({
   leagueBoardQuery: (d: string, w: string | null = null) => ({ queryKey: ["league-board", d, w], queryFn: async () => { api.asked.push(w); if (api.fail) throw new Error("Invalid league week"); return api.board; } }),
   finalizeLeagueWeek: vi.fn(), recordLeagueEntry: vi.fn(), voidLeagueEntry: vi.fn(),
+  leaguePendingQuery: (d: string, w: string) => ({ queryKey: ["league-pending", d, w], queryFn: async () => [] }), confirmLeaguePlay: vi.fn(),
 }));
 vi.mock("@/lib/league/sport", async () => (await import("./league-sport-mock")).leagueSportModule);
 import { Ballpark } from "@/components/league/Ballpark";

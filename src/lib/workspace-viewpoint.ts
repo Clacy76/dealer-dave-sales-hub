@@ -72,5 +72,5 @@ export function salespersonCanStay(pathname: string, dealershipId: string) {
 export function viewpointDestination(v: Viewpoint, pathname: string, dealershipId: string): string | null {
   if (v !== "salesperson" || !pathname.startsWith(`/d/${dealershipId}`)) return null;
   if (salespersonCanStay(pathname, dealershipId) || salespersonPath(pathname, dealershipId)) return null;
-  return `/c/${dealershipId}/leads`;
+  return `/c/${dealershipId}`;
 }

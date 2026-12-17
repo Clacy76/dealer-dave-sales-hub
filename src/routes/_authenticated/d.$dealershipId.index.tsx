@@ -55,8 +55,8 @@ function Dashboard() {
 
   const { prefs } = usePrefs();
   const style = prefs.dashboardTheme ?? "modern";
-  // The modern dashboard is a management page; in Salesperson view the person's work starts at Leads, as before.
-  if (style !== "tower" && viewpoint === "salesperson") return <Navigate to="/c/$dealershipId/leads" params={{ dealershipId }} replace />;
+  // The modern dashboard is a management page; in Salesperson view the person gets their own salesperson dashboard.
+  if (style !== "tower" && viewpoint === "salesperson") return <Navigate to="/c/$dealershipId" params={{ dealershipId }} replace />;
   return (
     <DashboardAssistant dealershipId={dealershipId} roles={roles}>
     {style === "tower" ? (

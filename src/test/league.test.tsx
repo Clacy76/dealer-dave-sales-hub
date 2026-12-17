@@ -21,6 +21,7 @@ vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock("@/lib/league/queries", () => ({
   leagueBoardQuery: (d: string, w: string | null = null) => ({ queryKey: ["league-board", d, w], queryFn: async () => api.board }),
   finalizeLeagueWeek: api.finalize, recordLeagueEntry: api.record, voidLeagueEntry: api.voidEntry,
+  leaguePendingQuery: (d: string, w: string) => ({ queryKey: ["league-pending", d, w], queryFn: async () => [] }), confirmLeaguePlay: vi.fn(),
 }));
 vi.mock("@/lib/league/sport", async () => (await import("./league-sport-mock")).leagueSportModule);
 import { MatchupCard } from "@/components/league/MatchupCard";

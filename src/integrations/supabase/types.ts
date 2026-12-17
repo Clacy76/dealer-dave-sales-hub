@@ -4734,6 +4734,39 @@ export type Database = {
           },
         ]
       }
+      my_game_plans: {
+        Row: {
+          day: string
+          dealership_id: string
+          generated_at: string
+          items: NonNullable<Json>
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          day: string
+          dealership_id: string
+          generated_at?: string
+          items?: NonNullable<Json>
+          user_id?: string
+        }
+        Update: {
+          day?: string
+          dealership_id?: string
+          generated_at?: string
+          items?: NonNullable<Json>
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "my_game_plans_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       notifications: {
         Row: {
           body: string

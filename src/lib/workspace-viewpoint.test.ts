@@ -52,7 +52,7 @@ describe("dealership viewpoint", () => {
     expect(salespersonCanStay("/d/a", "a")).toBe(true); expect(salespersonCanStay("/d/a/leads/x", "a")).toBe(true); expect(salespersonCanStay("/d/a/team", "a")).toBe(false);
   });
   it("moves to Leads only when the current page has no place in Salesperson view", () => {
-    expect(viewpointDestination("salesperson", "/d/a/team", "a")).toBe("/c/a/leads");
+    expect(viewpointDestination("salesperson", "/d/a/team", "a")).toBe("/c/a");
     expect(viewpointDestination("salesperson", "/d/a/leads", "a")).toBeNull();
     expect(viewpointDestination("salesperson", "/c/a/handoffs", "a")).toBeNull();
     expect(viewpointDestination("manager", "/c/a/handoffs", "a")).toBeNull();

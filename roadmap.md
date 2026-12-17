@@ -268,3 +268,6 @@
 - [ ] One Richardson person holds both Sales Consultant and Inventory duties, so they can still switch to the Inventory viewpoint. Owner decision needed.
 - [ ] Scheduled SFTP import for Richardson started a run that never finished; check for orphaned runs and the stuck next_run_at.
 - [x] Dec17 security: rep-marked sales (+25) and arrivals (+7) score only after a different manager confirms (or a manager-approved deal exists); Manager's Desk lists what is waiting. Database rule live; desk screen is preview-only until published.
+- [x] Dec17 salesperson login must always land on their dashboard, not the Leads screen (Curtis).
+- [x] Dec17 salesperson side needs the DealerIQ Academy button (Curtis).
+- [x] Dec17 salesperson "Generate Game Plan" button: show My plan plus the manager's game plan of the day together (Curtis).

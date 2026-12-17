@@ -1030,6 +1030,20 @@
       "when": 1797533510258,
       "tag": "0146_league_manager_confirmation",
       "breakpoints": true
+    },
+    {
+      "idx": 147,
+      "version": "7",
+      "when": 1797533767394,
+      "tag": "0147_my_game_plans",
+      "breakpoints": true
+    },
+    {
+      "idx": 148,
+      "version": "7",
+      "when": 1797533849190,
+      "tag": "0148_my_game_plans_policy_speed",
+      "breakpoints": true
     }
   ]
 }

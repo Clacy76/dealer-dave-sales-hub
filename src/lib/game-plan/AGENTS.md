@@ -1,2 +1,3 @@
 - Use tenant-manager daily-plan RPCs with immutable local-date publications, own acknowledgments and linked sales_tasks; numeric progress is self-reported, never proof of calls or social publication.
 - Text, read-only/voice and marketing assistants use the same published context reader; outbound remains in the authorized Marketing Studio approval/manual path, with no credentials inferred from account listings.
+- My Game Plan (`my-plan.ts`, `my_game_plans`) is a person's own private daily list built by pure `buildMyPlan` from RLS-visible records only (appointments, open tasks, new leads, their published manager targets); it never writes tasks or the manager plan, and managers cannot read it.

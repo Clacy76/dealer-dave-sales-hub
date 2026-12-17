@@ -21,6 +21,7 @@ import keyring from "@/assets/tower/keyring.webp";
 import markers from "@/assets/tower/markers.webp";
 import { MeetingControls } from '@/components/team/MeetingControls';
 import { GamePlan } from '@/components/team/GamePlan';
+import { MyGamePlan } from '@/components/team/MyGamePlan';
 import { SalespersonProfile } from './SalespersonProfile';
 import { MatchupCard } from '@/components/league/MatchupCard';
 
@@ -270,6 +271,7 @@ export function SalesTower({ dealershipId, dealershipName, roles, me, scope, vie
       </div>
 
       <nav className="tower-actions" aria-label="Quick actions">
+        {!manager && who === me && <div className="w-full"><MyGamePlan dealershipId={dealershipId} me={me} tower /></div>}
         <div className="w-full"><GamePlan dealershipId={dealershipId} me={me} tower /></div>
         <Link to="/d/$dealershipId/leads" params={{ dealershipId }} className="tower-chrome-btn big"><UserPlus className="size-6" />Add Customer</Link>
         {canPrintInventory(roles) && <Link to="/d/$dealershipId/print" params={{ dealershipId }} className="tower-chrome-btn big"><QrCode className="size-6" />Print QR</Link>}

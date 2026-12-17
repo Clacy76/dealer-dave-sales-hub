@@ -9,7 +9,7 @@ export function dashboardPath(memberships: Membership[], preferredId?: string | 
   if (!id) return platformAdmin ? "/admin" : "/app";
   if (inventoryOnly(memberships.filter(m => m.dealership_id === id).map(m => m.role))) return `/d/${id}/inventory-manager`;
   const staff = memberships.some((m) => m.dealership_id === id && isDealerStaff([m.role]));
-  return staff ? `/d/${id}` : `/c/${id}/leads`;
+  return staff ? `/d/${id}` : `/c/${id}`;
 }
 export function safeDashboardNext(next?: string): string | null {
   if (!next || !next.startsWith("/") || next.startsWith("//") || next.includes("\\")) return null;
