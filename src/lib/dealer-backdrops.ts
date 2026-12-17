@@ -1,4 +1,4 @@
-import richardson from "@/assets/clay-cooley-vw-richardson-showroom.png.asset.json";
+import richardson from "@/assets/clay-cooley-showroom-clean.png.asset.json";
 
 /** Owner-supplied Modern dashboard backdrops, keyed by the dealership's permanent id (never its name).
  *  Stores not listed here keep the shared showroom backdrop. Presentation only. */
