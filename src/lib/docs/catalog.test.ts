@@ -18,6 +18,13 @@ describe("docs hub catalog", () => {
     const ids = visibleFor(TOPICS, audiencesFor(["inventory_staff"], false)).map((t) => t.id);
     expect(ids).toContain("print"); expect(ids).not.toContain("deals"); expect(ids).not.toContain("team");
   });
+  it("shows private-file help to salespeople but keeps SFTP security manager-only", () => {
+    const sales = visibleFor(TOPICS, audiencesFor(["consultant"], false)).map((t) => t.id);
+    const managers = visibleFor(TOPICS, audiencesFor(["sales_manager"], false)).map((t) => t.id);
+    expect(sales).toContain("private-files");
+    expect(sales).not.toContain("sftp-security");
+    expect(managers).toContain("sftp-security");
+  });
   it("search matches keywords", () => {
     expect(searchTopics(TOPICS, "phomemo").map((t) => t.id)).toEqual(["print"]);
   });
