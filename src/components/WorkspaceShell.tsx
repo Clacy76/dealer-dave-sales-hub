@@ -106,6 +106,9 @@ export function WorkspaceShell({ title, subtitle, nav, children, salesperson, vi
           );
         })}
       </ul>
+      {salesperson && <div className="border-t border-sidebar-border p-3 text-sm">
+        <Button asChild variant="ghost" className="w-full justify-start gap-2"><a href={ACADEMY_LAUNCH_URL} target="_blank" rel="noopener noreferrer"><GraduationCap className="size-4" />DealerIQ Academy</a></Button>
+      </div>}
       {!salesperson && <div className="space-y-1 border-t border-sidebar-border p-3 text-sm">
         <Button asChild variant="ghost" className="w-full justify-start gap-2"><a href={ACADEMY_LAUNCH_URL} target="_blank" rel="noopener noreferrer"><GraduationCap className="size-4" />DealerIQ Academy</a></Button>
         {dealershipId && nav.some(n => n.label === "Integrations") && <Link to="/d/$dealershipId/onboarding" params={{ dealershipId }} onClick={() => setOpen(false)} className="flex min-h-11 items-center gap-2 rounded-md px-3 py-2 hover:bg-sidebar-accent"><Plug className="size-4" /> Dealer onboarding</Link>}
