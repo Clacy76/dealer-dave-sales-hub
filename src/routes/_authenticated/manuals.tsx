@@ -91,6 +91,7 @@ function ManualsHub() {
           {roles.length > 0 && <>Showing help for <span className="font-medium text-foreground">{roles.map((r) => ROLE_LABELS[r as DealershipRole] ?? r).join(", ")}</span>{admin.data ? " and platform administration" : ""}.</>}
         </p>
         <p className="mt-2 text-xs text-muted-foreground">Preview documentation. Screens shown use the fictional QA Synthetic Motors test dealership. Labels show what works today.</p>
+        <p className="mt-2 text-xs text-muted-foreground">SFTP help topics updated December 17, 2026: connection list, read-only testing, Import now and once-daily sync. These instructions supersede older feed instructions in the PDF guides and screenshots; importing still requires approval and release.</p>
 
         <section aria-labelledby="guides" className="mt-10">
           <div className="flex flex-wrap items-end justify-between gap-3">
