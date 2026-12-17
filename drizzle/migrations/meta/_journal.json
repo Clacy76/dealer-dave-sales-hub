@@ -1002,6 +1002,20 @@
       "when": 1797526709967,
       "tag": "0142_selected_security_fixes_league_cards_recovery_setup",
       "breakpoints": true
+    },
+    {
+      "idx": 143,
+      "version": "7",
+      "when": 1797529085006,
+      "tag": "0143_platform_admin_all_workspaces",
+      "breakpoints": true
+    },
+    {
+      "idx": 144,
+      "version": "7",
+      "when": 1797529187280,
+      "tag": "0144_platform_admin_workspaces_side_effects",
+      "breakpoints": true
     }
   ]
 }

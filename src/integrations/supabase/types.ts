@@ -4677,6 +4677,7 @@ export type Database = {
           dealership_id: string
           id: string
           location_id: string | null
+          platform_granted: boolean
           removed_at: string | null
           role: Database["public"]["Enums"]["dealership_role"]
           user_id: string
@@ -4688,6 +4689,7 @@ export type Database = {
           dealership_id: string
           id?: string
           location_id?: string | null
+          platform_granted?: boolean
           removed_at?: string | null
           role: Database["public"]["Enums"]["dealership_role"]
           user_id: string
@@ -4698,6 +4700,7 @@ export type Database = {
           dealership_id?: string
           id?: string
           location_id?: string | null
+          platform_granted?: boolean
           removed_at?: string | null
           role?: Database["public"]["Enums"]["dealership_role"]
           user_id?: string
@@ -8075,6 +8078,10 @@ export type Database = {
       platform_admin_revoke: {
         Args: { _confirm: string; _user_id: string }
         Returns: Json
+      }
+      platform_admin_sync_workspaces: {
+        Args: { _dealer?: string; _user?: string }
+        Returns: number
       }
       platform_dealership_delete: {
         Args: { _confirm: string; _dealership_id: string; _reason?: string }

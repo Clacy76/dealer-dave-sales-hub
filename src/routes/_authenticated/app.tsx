@@ -72,10 +72,11 @@ function WorkspacePicker() {
     const v = salesperson ? allowed.find((x) => x === "salesperson") : allowed.find(isManagementView);
     if (v) writeViewpoint(user.id, id, v);
   };
-  const grouped = new Map<string, { name: string; roles: DealershipRole[] }>();
+  const grouped = new Map<string, { name: string; roles: DealershipRole[]; adminOnly: boolean }>();
   for (const m of memberships.data ?? []) {
-    const g = grouped.get(m.dealership_id) ?? { name: m.dealerships?.name ?? "Dealership", roles: [] };
+    const g = grouped.get(m.dealership_id) ?? { name: m.dealerships?.name ?? "Dealership", roles: [], adminOnly: true };
     g.roles.push(m.role);
+    if (!m.platform_granted) g.adminOnly = false;
     grouped.set(m.dealership_id, g);
   }
 
@@ -151,7 +152,7 @@ function WorkspacePicker() {
               return (
                 <div key={id} className="rounded-lg border bg-card p-5 shadow-card">
                   <h2 className="text-lg font-bold">{g.name}</h2>
-                  <p className="text-sm text-muted-foreground">{g.roles.map((r) => ROLE_LABELS[r]).join(" · ")}</p>
+                  <p className="text-sm text-muted-foreground">{g.adminOnly ? "Administrator access · two-step verification required" : g.roles.map((r) => ROLE_LABELS[r]).join(" · ")}</p>
                   <div className="mt-4 flex flex-wrap gap-2">
                     {staff && (
                       <Button asChild size="sm">

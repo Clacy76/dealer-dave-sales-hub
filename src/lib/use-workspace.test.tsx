@@ -34,4 +34,21 @@ describe("destination role resolution", () => {
     expect(result.current.platformAdmin).toBe(true);
     expect(state.query.mock.calls[2]?.[0]).toEqual(expect.objectContaining({ enabled: true }));
   });
+  it("opens an administrator-granted store as owner only after two-step verification", () => {
+    const rows = [{ dealership_id: "richardson", role: "owner", platform_granted: true }];
+    state.query.mockReturnValueOnce({ isSuccess: true, isLoading: false, data: rows })
+      .mockReturnValueOnce({ isLoading: false, data: { id: "richardson" } })
+      .mockReturnValueOnce({ isPending: false, isSuccess: true, data: { allowed: false, reason: "mfa" } });
+    const blocked = renderHook(() => useWorkspace("richardson")).result.current;
+    expect(blocked.roles).toEqual([]);
+    expect(blocked.platformAdmin).toBe(false);
+    expect(blocked.platformReason).toBe("mfa");
+    state.query.mockReset();
+    state.query.mockReturnValueOnce({ isSuccess: true, isLoading: false, data: rows })
+      .mockReturnValueOnce({ isLoading: false, data: { id: "richardson" } })
+      .mockReturnValueOnce({ isPending: false, isSuccess: true, data: { allowed: true, reason: null } });
+    const open = renderHook(() => useWorkspace("richardson")).result.current;
+    expect(open.roles).toEqual(["owner"]);
+    expect(open.platformAdmin).toBe(true);
+  });
 });

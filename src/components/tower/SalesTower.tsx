@@ -81,7 +81,7 @@ export function SalesTower({ dealershipId, dealershipName, roles, me, scope, vie
   const soldName = new Map((d?.sold ?? []).map((c) => [c.id, customerName(c)]));
   const nameOf = new Map((team.data ?? []).map((m) => [m.user_id, (m.profile?.full_name || m.profile?.email || "Team member").split(" ")[0]!]));
   const people = manager
-    ? [...new Map((team.data ?? []).filter((m) => m.active && isFeaturedOnSalesBoard(m.user_id) && (t.byPerson.has(m.user_id) || isManagerOrConsultant([m.role]))).map((m) => [m.user_id, { id: m.user_id, name: nameOf.get(m.user_id)! }])).values()]
+    ? [...new Map((team.data ?? []).filter((m) => m.active && !m.platform_granted && isFeaturedOnSalesBoard(m.user_id) && (t.byPerson.has(m.user_id) || isManagerOrConsultant([m.role]))).map((m) => [m.user_id, { id: m.user_id, name: nameOf.get(m.user_id)! }])).values()]
     : isFeaturedOnSalesBoard(who) ? [{ id: who, name: who === me ? "Me" : (nameOf.get(who) ?? "Salesperson") }] : [];
   const isCurrent = period.y === now.getFullYear() && period.m === now.getMonth();
   const thisWeek = isCurrent ? weekOfMonth(now) : -1;
@@ -89,7 +89,7 @@ export function SalesTower({ dealershipId, dealershipName, roles, me, scope, vie
   const delivered = manager ? t.store : (t.byPerson.get(who)?.total ?? 0);
   const goalOf = (uid: string | null) => d?.goals.find((g) => (g.user_id ?? null) === uid)?.units ?? null;
   const headGoal = manager ? goalOf(null) : goalOf(who);
-  const goalPeople = (team.data ?? []).filter((m) => m.active && isFeaturedOnSalesBoard(m.user_id) && isManagerOrConsultant([m.role])).filter((m, i, a) => a.findIndex((x) => x.user_id === m.user_id) === i);
+  const goalPeople = (team.data ?? []).filter((m) => m.active && !m.platform_granted && isFeaturedOnSalesBoard(m.user_id) && isManagerOrConsultant([m.role])).filter((m, i, a) => a.findIndex((x) => x.user_id === m.user_id) === i);
   async function saveGoals() {
     const entries = [["store", null] as const, ...goalPeople.map((m) => [m.user_id, m.user_id] as const)];
     const changes: { uid: string | null; v: number | null }[] = [];

@@ -8,7 +8,7 @@ export const myMembershipsQuery = (userId: string) =>
     queryFn: async () => {
       const { data, error } = await supabase
         .from("memberships")
-        .select("id, role, active, dealership_id, dealerships(id, name, dealer_type, onboarding_completed, deleted_at)")
+        .select("id, role, active, platform_granted, dealership_id, dealerships(id, name, dealer_type, onboarding_completed, deleted_at)")
         .eq("user_id", userId)
         .eq("active", true);
       if (error) throw error;
@@ -52,7 +52,7 @@ export const teamQuery = (id: string) =>
     queryFn: async () => {
       const { data: members, error } = await supabase
         .from("memberships")
-        .select("id, user_id, role, active, location_id, created_at")
+        .select("id, user_id, role, active, platform_granted, location_id, created_at")
         .eq("dealership_id", id)
         .is("removed_at", null)
         .order("created_at");
