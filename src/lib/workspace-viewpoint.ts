@@ -58,6 +58,8 @@ export function salespersonPath(pathname: string, dealershipId: string): string 
 /** Management viewpoint on a salesperson address: the management page for the same tool, when there is one. */
 export function managementPath(pathname: string, dealershipId: string): string | null {
   const base = `/c/${dealershipId}`;
+  // The salesperson dashboard's management counterpart is the store dashboard; the layout moves there once.
+  if (pathname === base || pathname === `${base}/`) return `/d/${dealershipId}`;
   if (!pathname.startsWith(`${base}/`)) return null;
   const suffix = pathname.slice(base.length);
   return C_TO_D.test(suffix) ? `/d/${dealershipId}${suffix}` : null;
