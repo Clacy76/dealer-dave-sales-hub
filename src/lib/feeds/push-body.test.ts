@@ -8,10 +8,10 @@ function headers() { return new Headers({ "x-dealeriq-timestamp": String(now), "
 function streamRequest(bytes: Uint8Array, declared?: string) {
   return new Request("https://receiver.example/", { method: "POST", headers: declared ? { "content-length": declared } : {}, body: new ReadableStream({ start(c) { c.enqueue(bytes); c.close(); } }), duplex: "half" } as RequestInit);
 }
-describe("disabled vendor push transport", () => {
-  it("keeps live feed activation locked regardless of credentials", () => {
-    expect(LIVE_FEED_INGESTION_ENABLED).toBe(false);
-    expect(() => requireReleaseGate(LIVE_FEED_INGESTION_ENABLED, "push")).toThrow("paused");
+describe("vendor push transport", () => {
+  it("lets approved feeds through the release gate while push stays signed and bounded", () => {
+    expect(LIVE_FEED_INGESTION_ENABLED).toBe(true);
+    expect(() => requireReleaseGate(LIVE_FEED_INGESTION_ENABLED, "push")).not.toThrow();
   });
   it("accepts only signed, fresh delivery metadata", () => { expect(pushHeaderProblem(headers(), now)).toBeNull(); });
   it("rejects timestamps older than five minutes", () => { expect(pushHeaderProblem(headers(), now + 301)).toBe("Invalid or expired timestamp"); });

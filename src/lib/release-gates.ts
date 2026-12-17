@@ -1,7 +1,8 @@
 /** Hard staging locks: configuration cannot bypass unresolved release prerequisites. */
 export const PUBLIC_STIP_PORTAL_ENABLED = false;
 export const FOLLOWUP_DISPATCH_ENABLED = false;
-export const LIVE_FEED_INGESTION_ENABLED = false;
+/** Owner-approved Dec 17 2026 (Curtis Lacy): authorized SFTP/HTTPS inventory feeds may import. Public STIP portal and follow-up dispatch stay off. */
+export const LIVE_FEED_INGESTION_ENABLED = true;
 /** Owner-approved Nov 10 2026: public vehicle-QR Dave chat and consented lead capture. Follow-up dispatch stays off. */
 export const CUSTOMER_QR_SUBMISSION_ENABLED = true;
 
