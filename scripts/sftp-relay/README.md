@@ -1,7 +1,9 @@
-# DealerIQ SFTP relay
+# DealerIQ SFTP relay + Cloudways preview
 
-The app cannot open SFTP connections, so this small Node script runs on a server you control.
-It picks up each dealership's newest matching file and sends it to that dealership's feed.
+The app **cannot** open outbound SFTP (no SSH library; egress to port 22 is blocked by design).
+For **Test connection & fetch**, deploy the lightweight HTTPS preview on **Cloudways** — see [CLOUDWAYS.md](./CLOUDWAYS.md).
+
+The optional scheduled `relay.mjs` below is a separate import path (release-gated). It is not required for connection tests.
 
 ## Safety
 - One entry per dealership feed. Each entry posts only to its own `sourceId` with its own signing key; the app takes the dealership from the feed record, never from the relay.

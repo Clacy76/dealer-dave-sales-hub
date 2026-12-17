@@ -6,7 +6,7 @@ import { transformSftpPreview } from "./sftp-transform";
 function describeTestFailure(error: unknown): string {
   const message = error instanceof Error ? error.message : "";
   if (/native WebSocket not found|WebSocket implementation via the transport option/i.test(message)) {
-    return "SFTP connection service is not configured on this app yet (missing SFTP_PREVIEW_URL / SFTP_PREVIEW_SECRET), or the app server needs a WebSocket runtime (Node 22+). Restart after adding secrets. No inventory was changed.";
+    return "SFTP connection service is not configured (missing SFTP_PREVIEW_URL / SFTP_PREVIEW_SECRET), or the app server needs a WebSocket runtime (Node 22+). Deploy scripts/sftp-relay on Cloudways, set secrets, restart. No inventory was changed.";
   }
   if (/Missing Supabase environment variable|SUPABASE_SERVICE_ROLE_KEY/i.test(message)) {
     return "Server admin access is not configured (SUPABASE_SERVICE_ROLE_KEY). The test cannot read the saved SFTP password until that secret is set.";
@@ -34,7 +34,7 @@ export const testSftpConnection = createServerFn({ method: "POST" })
       if (!url || !secret) {
         return {
           ok: false as const,
-          error: "SFTP connection service is not configured on this app yet (missing SFTP_PREVIEW_URL / SFTP_PREVIEW_SECRET). Host the preview service, add those secrets, restart the app, then retry. No inventory was changed.",
+          error: "SFTP connection service is not configured (missing SFTP_PREVIEW_URL / SFTP_PREVIEW_SECRET). Deploy scripts/sftp-relay on Cloudways (see CLOUDWAYS.md), set those app secrets to your HTTPS /preview URL, restart, then retry. No inventory was changed.",
         };
       }
       let supabaseAdmin;

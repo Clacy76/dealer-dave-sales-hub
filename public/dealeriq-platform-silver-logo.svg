@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 96" role="img" aria-label="DealerIQ Platform">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#cfd8e3"/>
+      <stop offset="100%" stop-color="#8a97a8"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="18" width="60" height="60" rx="14" fill="url(#g)"/>
+  <path d="M18 54h32M26 42h16M22 66h24" stroke="#1b2430" stroke-width="5" stroke-linecap="round"/>
+  <text x="84" y="62" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="42" font-weight="700" fill="#e8eef6" letter-spacing="0.5">DealerIQ Platform</text>
+</svg>

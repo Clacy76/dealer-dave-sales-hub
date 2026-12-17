@@ -6,7 +6,7 @@ export const TRANSPORTS: { id: Transport; label: string; status: AdapterStatus; 
   { id: "https_pull", label: "Scheduled HTTPS pull (CSV, JSON or XML)", status: "Blocked", note: "Configuration is available; fetching awaits authorized endpoint access, protected egress and concurrency validation." },
   { id: "webhook_push", label: "Provider pushes to our webhook", status: "Blocked", note: "Signed delivery support exists but ingestion remains paused pending isolated security validation." },
   { id: "manual_file", label: "Upload a file", status: "Working", note: "Use Inventory → Import CSV for one-off files." },
-  { id: "sftp", label: "SFTP file drop", status: "Blocked", note: "Saved-connection previews require an approved, separately hosted SFTP testing service. Automatic imports remain off." },
+  { id: "sftp", label: "SFTP file drop", status: "Blocked", note: "Save host/IP:22 + login in DealerIQ. Test fetch uses a Cloudways HTTPS /preview bridge (app cannot dial SFTP itself). Automatic imports remain off." },
 ];
 
 /** No provider API is assumed. Each provider stays "Needs Configuration" until real access is verified. */

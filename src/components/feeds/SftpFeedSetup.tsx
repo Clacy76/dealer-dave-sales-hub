@@ -158,7 +158,7 @@ export function SftpFeedSetup({ dealershipId, provider = "custom", onChanged }: 
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="text-lg font-semibold">Connect SFTP import</h2>
-          <p className="text-sm text-muted-foreground">For this dealership only. Save connection → test fetch → map columns → create relay key. Live pickup still needs the external relay.</p>
+          <p className="text-sm text-muted-foreground">For this dealership only. Save host/IP, port 22, username and password here (password stays in backend secrets). Test fetch uses your Cloudways HTTPS preview bridge — the app never dials SFTP from the browser.</p>
         </div>
         <Badge variant="outline">{existing ? (existing.status === "draft" ? "Draft" : existing.status) : "Not set up"}</Badge>
       </div>
@@ -216,7 +216,7 @@ export function SftpFeedSetup({ dealershipId, provider = "custom", onChanged }: 
         <TabsContent value="test" className="mt-4 grid gap-3 text-sm">
           <Button className="justify-self-start" disabled={busy || testing} onClick={() => void testRemote()}>{testing ? "Connecting & fetching…" : "Test connection & fetch"}</Button>
           {!existing && <p className="text-muted-foreground">Save this dealership's configuration before testing.</p>}
-          <p className="text-muted-foreground">Fetches the {cfg.match_keyword.trim() ? <>newest file containing “{cfg.match_keyword.trim()}”</> : "newest matching file"} under the saved folder and pattern. Same CSV shape as Upload CSV, so the same column mapping applies. Read-only; no inventory changes.</p>
+          <p className="text-muted-foreground">Uses the saved password from backend secrets, then calls your Cloudways <code>/preview</code> service, which opens SFTP to the saved host:port. Fetches the {cfg.match_keyword.trim() ? <>newest file containing “{cfg.match_keyword.trim()}”</> : "newest matching file"}. Same CSV mapping as Upload CSV. Read-only; no inventory changes.</p>
           {testing && <p role="status" className="rounded-md border border-primary/30 bg-primary/5 p-3">Connecting to SFTP and fetching the newest matching file for this dealership…</p>}
           {testMessage && !testing && (
             <p
