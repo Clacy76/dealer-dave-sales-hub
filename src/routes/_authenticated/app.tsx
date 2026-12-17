@@ -45,6 +45,17 @@ function WorkspacePicker() {
   const qc = useQueryClient();
   const memberships = useQuery(myMembershipsQuery(user?.id ?? ""));
   const admin = useQuery(isPlatformAdminQuery(user?.id ?? ""));
+  // Platform administrators may open any store; the database only returns this list to a verified
+  // administrator, and opening a store they don't belong to still requires two-step verification.
+  const allStores = useQuery({
+    queryKey: ["platform-all-dealerships", user?.id ?? ""],
+    enabled: !!user && admin.data === true,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("dealerships").select("id, name").is("deleted_at", null).order("name").order("id");
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
   const salesAccess = useSalesAccess();
   const dashboard = useDashboardPath();
   const search = Route.useSearch();
@@ -67,6 +78,8 @@ function WorkspacePicker() {
     g.roles.push(m.role);
     grouped.set(m.dealership_id, g);
   }
+
+  const otherStores = (allStores.data ?? []).filter((d) => !grouped.has(d.id));
 
   useEffect(() => {
     if (!stay && dashboard.ready && dashboard.path !== "/app") navigate({ to: dashboard.path, replace: true });
@@ -162,6 +175,34 @@ function WorkspacePicker() {
               </button>
             )}
           </div>
+        )}
+
+        {admin.data && (
+          <section className="mt-10" aria-labelledby="all-stores-heading">
+            <h2 id="all-stores-heading" className="text-xl font-bold">All dealership workspaces</h2>
+            <p className="mt-1 text-sm text-muted-foreground">Available to you as a DealerIQ administrator. Two-step verification is required to open a store you are not a team member of.</p>
+            {allStores.isLoading ? (
+              <p className="mt-4 text-muted-foreground">Loading…</p>
+            ) : allStores.isError ? (
+              <p role="alert" className="mt-4 text-destructive">Couldn't load the dealership list. Refresh to try again.</p>
+            ) : otherStores.length === 0 ? (
+              <p className="mt-4 text-sm text-muted-foreground">Every dealership is already listed above.</p>
+            ) : (
+              <div className="mt-4 grid gap-4 md:grid-cols-2">
+                {otherStores.map((d) => (
+                  <div key={d.id} className="rounded-lg border bg-card p-5 shadow-card">
+                    <h3 className="text-lg font-bold">{d.name}</h3>
+                    <p className="text-sm text-muted-foreground">Administrator access</p>
+                    <Button asChild size="sm" className="mt-4">
+                      <Link to="/d/$dealershipId" params={{ dealershipId: d.id }}>
+                        <Building2 /> Open workspace
+                      </Link>
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
         )}
 
         {(salesAccess.data || admin.data) && (
