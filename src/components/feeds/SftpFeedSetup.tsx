@@ -20,12 +20,13 @@ const SCHEDULES = [[60, "Every hour"], [360, "Every 6 hours"], [720, "Every 12 h
 
 type Props = {
   dealershipId: string;
+  sourceId?: string;
   /** Inventory source label saved on the feed row (vAuto, DealerSync/custom, etc.). */
   provider?: ProviderId;
   onChanged?: () => void;
 };
 
-export function SftpFeedSetup({ dealershipId, provider = "custom", onChanged }: Props) {
+export function SftpFeedSetup({ dealershipId, sourceId, provider = "custom", onChanged }: Props) {
   const qc = useQueryClient();
   const saveSecret = useServerFn(saveFeedSecret);
   const testConnection = useServerFn(testSftpConnection);
@@ -49,9 +50,11 @@ export function SftpFeedSetup({ dealershipId, provider = "custom", onChanged }: 
     onError: error => { setImportMessage(error.message); toast.error(error.message); setConfirmImport(false); },
   });
   const { data: existing } = useQuery({
-    queryKey: ["sftp-feed", dealershipId],
+    queryKey: ["sftp-feed", dealershipId, sourceId ?? "default"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("feed_sources").select("*").eq("dealership_id", dealershipId).eq("transport", "sftp").order("created_at").limit(1).maybeSingle();
+      let query = supabase.from("feed_sources").select("*").eq("dealership_id", dealershipId).eq("transport", "sftp");
+      if (sourceId) query = query.eq("id", sourceId);
+      const { data, error } = await query.order("created_at").limit(1).maybeSingle();
       if (error) throw error;
       return data;
     },

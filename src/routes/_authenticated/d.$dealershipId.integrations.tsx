@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { Globe, History, Upload } from "lucide-react";
+import { Eye, Globe, History, Plus, Search, Settings2, Upload } from "lucide-react";
 import { PageHeader } from "@/components/WorkspaceShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -30,6 +30,12 @@ import { PhotoCsvReview } from "@/components/feeds/PhotoCsvReview";
 import { HILINE_PHOTO_DEALERSHIP } from "@/lib/inventory/photo-csv";
 
 export const Route = createFileRoute("/_authenticated/d/$dealershipId/integrations")({
+  validateSearch: (search: Record<string, unknown>): { q?: string; status?: string; type?: string; source?: string } => ({
+    ...(typeof search["q"] === "string" && search["q"] ? { q: search["q"] } : {}),
+    ...(typeof search["status"] === "string" && search["status"] ? { status: search["status"] } : {}),
+    ...(typeof search["type"] === "string" && search["type"] ? { type: search["type"] } : {}),
+    ...(typeof search["source"] === "string" && search["source"] ? { source: search["source"] } : {}),
+  }),
   head: () => pageMeta("Inventory import — DealerIQ Platform", "Import inventory with CSV today, or set up an automatic feed for this dealership."),
   component: Integrations,
 });
@@ -47,6 +53,8 @@ function Integrations() {
 }
 
 function DealershipIntegrations({ dealershipId }: { dealershipId: string }) {
+  const search = Route.useSearch();
+  const navigate = Route.useNavigate();
   const { roles, dealership } = useWorkspace(dealershipId);
   const manager = isManager(roles);
   const owner = isDealerOwner(roles);
@@ -64,15 +72,19 @@ function DealershipIntegrations({ dealershipId }: { dealershipId: string }) {
   const scopedSources = feedsForDealership(dealershipId, sources);
   const visibleSources = scopedSources.filter(s => providerVisible(dealershipId, s.provider));
   const sftpSources = visibleSources.filter(s => s.transport === "sftp");
-  const otherSources = visibleSources.filter(s => s.transport !== "sftp");
+  const filteredSources = visibleSources.filter(s =>
+    (!search.q || `${s.name} ${s.provider} ${s.transport}`.toLowerCase().includes(search.q.toLowerCase())) &&
+    (!search.status || s.status === search.status) && (!search.type || s.transport === search.type));
+  const selectedSource = visibleSources.find(s => s.id === search.source);
   const showDealerSync = dealerSyncBridgeVisible(dealershipId, scopedSources);
   const selectedProvider = creating && providerVisible(dealershipId, creating) ? creating : null;
-  const sftpProvider = (selectedProvider ?? (sftpSources[0]?.provider as ProviderId | undefined) ?? "custom");
+  const sftpProvider = (selectedProvider ?? (selectedSource?.provider as ProviderId | undefined) ?? (sftpSources[0]?.provider as ProviderId | undefined) ?? "custom");
   const hasAdvanced = manager || owner;
-  const showSftpPanel = manager && (showSftp || transport === "sftp" || sftpSources.length > 0);
+  const showSftpPanel = manager && (showSftp || transport === "sftp" || selectedSource?.transport === "sftp");
   const syncLabel = LIVE_FEED_INGESTION_ENABLED ? "Automatic sync available for approved feeds" : "Automatic sync off · use CSV until live feeds are enabled";
 
   function openWizard() {
+    void navigate({ search: prev => ({ ...prev, source: "" }) });
     setWizardOpen(true);
     setWizardStep(1);
     setCreating(null);
@@ -80,6 +92,7 @@ function DealershipIntegrations({ dealershipId }: { dealershipId: string }) {
     setShowSftp(false);
   }
   function closeWizard() {
+    setShowSftp(false);
     setWizardOpen(false);
     setWizardStep(1);
     setCreating(null);
@@ -90,15 +103,6 @@ function DealershipIntegrations({ dealershipId }: { dealershipId: string }) {
     setCreating(id);
     setWizardStep(2);
   }
-  function openSftp(provider: ProviderId = "custom") {
-    if (!providerVisible(dealershipId, provider)) return;
-    setCreating(provider);
-    setTransport("sftp");
-    setShowSftp(true);
-    setWizardOpen(true);
-    setWizardStep(2);
-  }
-
   async function create(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!selectedProvider || transport === "sftp") return;
@@ -122,44 +126,43 @@ function DealershipIntegrations({ dealershipId }: { dealershipId: string }) {
         action={<Button asChild variant="outline"><Link to="/d/$dealershipId/onboarding" params={{ dealershipId }}>Guided onboarding</Link></Button>}
       />
 
-      <p className="mb-6 border-y py-3 text-sm" role="status">
-        <span className="font-medium">Inventory sync:</span>{" "}
-        <span className="text-muted-foreground">{syncLabel}</span>
-        {visibleSources.length > 0 && <span className="text-muted-foreground"> · {visibleSources.length} feed{visibleSources.length === 1 ? "" : "s"} for this dealership</span>}
-      </p>
+      <nav className="mb-7 grid grid-cols-1 gap-1 rounded-xl bg-muted p-1 sm:grid-cols-3" aria-label="Inventory import methods">
+        <Link className="flex items-center justify-center gap-2 rounded-lg px-3 py-3 text-sm text-muted-foreground transition-colors hover:bg-background" to="/d/$dealershipId/inventory/import" params={{ dealershipId }}><Upload className="size-4 shrink-0" />Direct CSV Upload</Link>
+        <Link className="flex items-center justify-center gap-2 rounded-lg bg-background px-3 py-3 text-sm font-medium shadow-xs" to="/d/$dealershipId/integrations" params={{ dealershipId }} search={search} aria-current="page"><Settings2 className="size-4 shrink-0" />SFTP Import</Link>
+        <Link className="flex items-center justify-center gap-2 rounded-lg px-3 py-3 text-sm text-muted-foreground transition-colors hover:bg-background" to="/d/$dealershipId/inventory/scrape" params={{ dealershipId }}><Globe className="size-4 shrink-0" />Website Scrape</Link>
+      </nav>
 
-      <section className="mb-8 space-y-4 border-b pb-8" aria-label="Import inventory now">
+      <section className="mb-8 space-y-5" aria-label="Import configurations">
         <div>
-          <h2 className="text-lg font-semibold">Import inventory now</h2>
-          <p className="mt-1 text-sm text-muted-foreground">The working path for every dealership. Map columns, preview, then commit under this rooftop only.</p>
+          <h2 className="text-xl font-semibold">SFTP &amp; feed import configuration</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Manage inventory connections for {dealership?.name ?? "this dealership"}.</p>
         </div>
-        <Button asChild size="lg" className="w-full sm:w-auto">
-          <Link to="/d/$dealershipId/inventory/import" params={{ dealershipId }}><Upload className="size-4" />Upload CSV</Link>
-        </Button>
-        <div className="flex flex-wrap gap-2">
-          <Button asChild variant="outline"><Link to="/d/$dealershipId/inventory/scrape" params={{ dealershipId }}><Globe className="size-4" />Scrape website</Link></Button>
-          <Button asChild variant="outline"><Link to="/d/$dealershipId/inventory/imports" params={{ dealershipId }}><History className="size-4" />Import history</Link></Button>
-          <Button asChild variant="ghost"><Link to="/d/$dealershipId/inventory" params={{ dealershipId }}>Open inventory</Link></Button>
+        <div className="grid gap-3 sm:flex sm:items-end sm:justify-between">
+          <div className="min-w-0"><h3 className="font-semibold">Import configurations</h3><p className="mt-1 text-sm text-muted-foreground">Select a connection to edit, preview or import.</p></div>
+          {manager && <Button onClick={openWizard}><Plus className="size-4" />New configuration</Button>}
         </div>
-      </section>
-
-      <section className="mb-8 space-y-4" aria-label="Connect automatic feed">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h2 className="text-lg font-semibold">Connect automatic feed</h2>
-            <p className="mt-1 text-sm text-muted-foreground">Optional. Choose who sends the file and how it arrives (HTTPS, webhook, or SFTP), then save the connection for this rooftop. Automatic runs stay off until security gates pass.</p>
-          </div>
-          {manager && !wizardOpen && (
-            <div className="flex flex-wrap gap-2">
-              <Button variant="outline" onClick={() => openSftp("custom")}>Connect SFTP</Button>
-              <Button onClick={openWizard}>Start feed setup</Button>
-            </div>
-          )}
+        <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_auto_auto]">
+          <label className="relative min-w-0"><span className="sr-only">Search connections</span><Search className="pointer-events-none absolute left-3 top-3 size-4 text-muted-foreground" /><Input className="pl-9" placeholder="Search connections…" value={search.q ?? ""} onChange={e => void navigate({ search: prev => ({ ...prev, q: e.target.value }), replace: true })} /></label>
+          <label className="sr-only" htmlFor="feed-status-filter">Connection status</label>
+          <select id="feed-status-filter" className="h-10 rounded-md border border-border bg-background px-3 text-sm" value={search.status ?? ""} onChange={e => void navigate({ search: prev => ({ ...prev, status: e.target.value }) })}><option value="">Status: All</option>{Object.entries(STATUS).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select>
+          <label className="sr-only" htmlFor="feed-type-filter">Connection type</label>
+          <select id="feed-type-filter" className="h-10 rounded-md border border-border bg-background px-3 text-sm" value={search.type ?? ""} onChange={e => void navigate({ search: prev => ({ ...prev, type: e.target.value }) })}><option value="">Type: All</option><option value="sftp">SFTP</option><option value="https_pull">HTTPS</option><option value="webhook_push">Webhook</option><option value="manual_file">Manual file</option></select>
         </div>
-        {!manager && <p className="text-sm text-muted-foreground">Ask a store manager or owner to connect a feed. CSV upload still works for inventory staff.</p>}
-
+        <div className="overflow-x-auto rounded-xl border border-border bg-card">
+          <table className="w-full min-w-[760px] text-left text-sm" aria-label="Inventory connections">
+            <thead className="border-b border-border bg-muted/50 text-xs uppercase text-muted-foreground"><tr>{["Source name & type", "Status", "Sync frequency", "Last sync", "Imported rows", "Quick actions"].map(label => <th key={label} className="px-4 py-4 font-medium">{label}</th>)}</tr></thead>
+            <tbody>{filteredSources.map(s => <ConnectionRow key={s.id} source={s} dealershipId={dealershipId} manager={manager} onOpen={() => { closeWizard(); setShowSftp(false); void navigate({ search: prev => ({ ...prev, source: s.id }) }); }} />)}
+              {filteredSources.length === 0 && <tr><td colSpan={6} className="px-4 py-10 text-center text-muted-foreground">{visibleSources.length ? "No connections match these filters." : "No connections yet. Add a configuration to get started."}</td></tr>}
+            </tbody>
+          </table>
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground"><p>Showing {filteredSources.length} of {visibleSources.length} connections</p><Button asChild variant="ghost" size="sm"><Link to="/d/$dealershipId/inventory/imports" params={{ dealershipId }}><History className="size-4" />Import history</Link></Button></div>
+        <p className="rounded-lg border border-border bg-muted/30 px-4 py-3 text-sm text-muted-foreground" role="status">{syncLabel}. Saved drafts and test previews do not change inventory.</p>
+        {!manager && <p className="text-sm text-muted-foreground">Ask a store manager or owner to manage connections.</p>}
+        {manager && selectedSource && <div className="flex items-center justify-between gap-3 border-t border-border pt-4"><h3 className="min-w-0 truncate font-semibold">{selectedSource.name}</h3><Button variant="outline" onClick={() => { setShowSftp(false); closeWizard(); void navigate({ search: prev => ({ ...prev, source: "" }) }); }}>Back to configurations</Button></div>}
+        {search.source && !selectedSource && <p role="status" className="text-sm text-muted-foreground">This connection is unavailable for this dealership.</p>}
         {manager && wizardOpen && (
-          <div className="space-y-5 rounded-lg border bg-card p-5" aria-label="Feed setup wizard">
+          <section className="space-y-5 rounded-lg border bg-card p-5" aria-label="Feed setup wizard">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-sm font-medium">Step {wizardStep} of 2 · {wizardStep === 1 ? "Who sends inventory?" : "How does it arrive?"}</p>
               <Button type="button" variant="ghost" size="sm" onClick={closeWizard}>Cancel</Button>
@@ -239,47 +242,19 @@ function DealershipIntegrations({ dealershipId }: { dealershipId: string }) {
                 </p>
               </div>
             )}
-          </div>
+          </section>
         )}
 
         {showSftpPanel && (
           <SftpFeedSetup
-            key={`sftp-setup-${dealershipId}-${sftpProvider}`}
+            key={`sftp-setup-${dealershipId}-${selectedSource?.id ?? sftpProvider}`}
+            {...(selectedSource?.transport === "sftp" ? { sourceId: selectedSource.id } : {})}
             dealershipId={dealershipId}
             provider={sftpProvider}
             onChanged={refresh}
           />
         )}
-      </section>
-
-      <section className="mb-8" aria-label="Your feeds">
-        <h2 className="mb-3 text-lg font-semibold">Your feeds</h2>
-        {otherSources.length === 0 && sftpSources.length === 0
-          ? <p className="text-sm text-muted-foreground">No feeds yet for this dealership. Upload a CSV above while setup is in progress.</p>
-          : (
-            <div className="space-y-6">
-              {sftpSources.map(s => (
-                <article key={s.id} className="rounded-lg border bg-card p-5" aria-label={s.name}>
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div>
-                      <h3 className="font-semibold">{s.name}</h3>
-                      <p className="text-xs text-muted-foreground">{PROVIDERS.find(p => p.id === s.provider)?.name} · SFTP file drop</p>
-                    </div>
-                    <Badge variant="outline">{STATUS[s.status]}</Badge>
-                  </div>
-                  <dl className="mt-3 grid gap-2 text-xs sm:grid-cols-4">
-                    <div><dt className="text-muted-foreground">Last success</dt><dd>{s.last_success_at ? new Date(s.last_success_at).toLocaleString() : "Never"}</dd></div>
-                    <div><dt className="text-muted-foreground">Password</dt><dd>{s.has_credential ? "Saved securely" : "Missing"}</dd></div>
-                    <div><dt className="text-muted-foreground">Relay key</dt><dd>{s.has_webhook_secret ? "Created" : "Not created"}</dd></div>
-                    <div><dt className="text-muted-foreground">Failures in a row</dt><dd>{s.consecutive_failures}</dd></div>
-                  </dl>
-                  <p className="mt-3 text-sm text-muted-foreground">Manage host, test fetch, column mapping, and relay key in <b>Connect SFTP import</b> above. This card does not submit for approval.</p>
-                </article>
-              ))}
-              {otherSources.map(s => <SourceCard key={s.id} source={s} dealershipId={dealershipId} manager={manager} owner={owner} onChange={refresh} />)}
-            </div>
-          )}
-        {otherSources.length === 0 && sftpSources.length === 0 && manager && <div className="mt-4"><FeedAssistant key={`assistant-${dealershipId}`} dealershipId={dealershipId} provider={selectedProvider ?? "custom"} /></div>}
+        {manager && selectedSource && selectedSource.transport !== "sftp" && <SourceCard key={selectedSource.id} source={selectedSource} dealershipId={dealershipId} manager={manager} owner={owner} onChange={refresh} />}
       </section>
 
       {hasAdvanced && (
@@ -299,6 +274,25 @@ function DealershipIntegrations({ dealershipId }: { dealershipId: string }) {
       )}
     </>
   );
+}
+
+function ConnectionRow({ source: s, dealershipId, manager, onOpen }: { source: Source; dealershipId: string; manager: boolean; onOpen: () => void }) {
+  const { data: lastImport } = useQuery({
+    queryKey: ["feed-runs", s.id, "last-import"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("feed_runs").select("valid_rows").eq("source_id", s.id).eq("dealership_id", dealershipId).eq("status", "succeeded").not("import_id", "is", null).order("finished_at", { ascending: false }).limit(1).maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+  });
+  return <tr className="border-b border-border last:border-0">
+    <td className="px-4 py-5"><div className="flex items-center gap-3"><span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary/10 text-primary"><Globe className="size-5" /></span><div className="min-w-0"><p className="font-medium">{s.name}</p><p className="text-xs text-muted-foreground">{TRANSPORTS.find(t => t.id === s.transport)?.label ?? s.transport}</p></div></div></td>
+    <td className="px-4 py-5"><Badge variant={s.status === "active" ? "default" : s.status === "error" ? "destructive" : "outline"}>{STATUS[s.status] ?? s.status}</Badge></td>
+    <td className="px-4 py-5">{s.transport === "webhook_push" ? "On delivery" : s.schedule_minutes >= 1440 ? "Once a day" : `Every ${s.schedule_minutes} minutes`}<span className="mt-1 block text-xs text-muted-foreground">{s.status === "active" && LIVE_FEED_INGESTION_ENABLED ? "Enabled" : "Not running"}</span></td>
+    <td className="px-4 py-5 text-muted-foreground">{s.last_success_at ? new Date(s.last_success_at).toLocaleString() : "Never imported"}</td>
+    <td className="px-4 py-5 font-medium">{lastImport?.valid_rows ?? "—"}</td>
+    <td className="px-4 py-5"><div className="flex gap-1"><Button variant="ghost" size="icon" disabled={!manager} aria-label={`Edit ${s.name}`} title="Edit configuration" onClick={onOpen}><Settings2 className="size-4" /></Button><Button variant="ghost" size="icon" disabled={!manager} aria-label={`View ${s.name}`} title="View details and import controls" onClick={onOpen}><Eye className="size-4" /></Button></div></td>
+  </tr>;
 }
 
 function SourceCard({ source: s, dealershipId, manager, owner, onChange }: { source: Source; dealershipId: string; manager: boolean; owner: boolean; onChange: () => void }) {
