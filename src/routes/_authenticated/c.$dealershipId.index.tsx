@@ -27,7 +27,7 @@ function SalespersonDashboard() {
     <DashboardAssistant dealershipId={dealershipId} roles={roles}>
       {tower ? (
         <div className="pb-24">
-          <SalesTower dealershipId={dealershipId} dealershipName={dealership?.name ?? "Dealership"} roles={roles} me={user.id} scope="c" viewAs="salesperson" />
+          <SalesTower dealershipId={dealershipId} dealershipName={dealership?.name ?? "Dealership"} roles={roles} me={user.id} scope="c" viewAs="salesperson" onViewAs={(v) => { selectViewpoint(v); }} />
         </div>
       ) : (
         <div className="dashboard-home editorial-home mx-auto max-w-[1400px] space-y-6">
