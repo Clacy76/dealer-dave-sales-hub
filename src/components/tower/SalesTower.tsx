@@ -114,7 +114,7 @@ export function SalesTower({ dealershipId, dealershipName, roles, me, scope, vie
   const options = viewOptions(roles);
 
   return (
-    <div className="sales-tower relative">
+    <div className="sales-tower tower-desk relative">
       {realManager && profileUser && <SalespersonProfile key={profileUser.id} dealershipId={dealershipId} userId={profileUser.id} name={profileUser.name} year={period.y} month={period.m} onClose={() => setProfileUser(null)} onOpenCustomer={(id) => { setProfileUser(null); openCustomer(id); }} />}
       <div className="tower-titlebar">
         <h1 className="tower-title">{manager ? "The Sales Tower" : "My Sales Desk"}</h1>

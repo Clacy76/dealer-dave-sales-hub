@@ -795,6 +795,66 @@ html[data-dash-style="tower"] .workspace-sidebar::before, html[data-dash-style="
 .workspace-content .sales-tower .tower-stat-link { cursor: pointer; text-align: center; transition: transform .12s ease, box-shadow .12s ease; }
 .workspace-content .sales-tower .tower-stat-link:hover, .workspace-content .sales-tower .tower-stat-link:focus-visible { transform: translateY(-2px); outline: 2px solid var(--primary); outline-offset: 2px; }
 
+/* Modern skin of the shared Sales Tower board. Same markup, sections, tabs, grids and breakpoints as the tower look above;
+   these rules swap materials and type only (glass panels over the showroom photo). Keep layout rules out of this block. */
+html[data-dash-style="modern"] .workspace-content .tower-desk { color: var(--foreground); font-family: inherit; }
+html[data-dash-style="modern"] .workspace-content .tower-desk .tower-titlebar { background: var(--canvas-paper); border: 1px solid var(--canvas-paper-edge); border-radius: 8px; box-shadow: var(--canvas-paper-shadow); backdrop-filter: blur(3px); padding: 16px 20px; }
+html[data-dash-style="modern"] .workspace-content .tower-desk .tower-title { font: 600 clamp(24px, 2.6vw, 34px)/1.15 var(--font-display); color: var(--foreground); text-shadow: none; }
+html[data-dash-style="modern"] .workspace-content .tower-desk .tower-subtitle { font-style: normal; font-weight: 500; font-size: 15px; line-height: 1.4; font-family: inherit; color: var(--canvas-muted); text-shadow: none; }
+html[data-dash-style="modern"] .workspace-content .tower-desk .tower-divider { background: var(--border); }
+html[data-dash-style="modern"] .workspace-content .tower-desk :is(.screw, .tower-tray, .tower-rings, .tower-lamp, .tower-pencup, .tower-keyring, .tower-pad-binding) { display: none; }
+html[data-dash-style="modern"] .workspace-content .tower-desk :is(.tower-plate, .tower-whiteboard, .tower-book, .tower-pad, .tower-keys, .tower-actions .tower-page) { background: var(--canvas-paper); border: 1px solid var(--canvas-paper-edge); border-radius: 8px; box-shadow: var(--canvas-paper-shadow); backdrop-filter: blur(3px); color: var(--foreground); }
+html[data-dash-style="modern"] .workspace-content .tower-desk .tower-stat-label { font-style: normal; font-weight: 600; font-size: clamp(12px, 1vw, 14px); font-family: inherit; color: var(--canvas-muted); }
+html[data-dash-style="modern"] .workspace-content .tower-desk .tower-stat-value { font: 700 clamp(34px, 3.6vw, 52px)/1.05 var(--font-display); }
+html[data-dash-style="modern"] .workspace-content .tower-desk .tower-stat-note { font-size: 13px; font-weight: 500; color: var(--canvas-muted); }
+html[data-dash-style="modern"] .workspace-content .tower-desk .tower-whiteboard { padding: 0; }
+html[data-dash-style="modern"] .workspace-content .tower-desk .tower-whiteboard-surface { background: transparent; box-shadow: none; border-radius: 8px; }
+html[data-dash-style="modern"] .workspace-content .tower-desk .tower-marker-title { font: 600 clamp(20px, 2vw, 26px)/1.2 var(--font-display); color: var(--foreground); text-transform: none; letter-spacing: 0; border-bottom: 0; padding-bottom: 0; }
+html[data-dash-style="modern"] .workspace-content .tower-desk .tower-board-tabs { border-color: var(--border); }
+html[data-dash-style="modern"] .workspace-content .tower-desk .tower-board-tabs button { font-style: normal; font-weight: 600; font-size: 14px; font-family: inherit; color: var(--foreground); min-height: 38px; }
+html[data-dash-style="modern"] .workspace-content .tower-desk .tower-board-tabs button[aria-selected="true"] { background: var(--primary); color: var(--primary-foreground); }
+html[data-dash-style="modern"] .workspace-content .tower-desk .tower-select { font-style: normal; font-weight: 500; font-size: 14px; font-family: inherit; color: var(--foreground); background: var(--card); border-color: var(--border); }
+html[data-dash-style="modern"] .workspace-content .tower-desk .tower-grid { font-family: inherit; color: var(--foreground); }
+html[data-dash-style="modern"] .workspace-content .tower-desk .tower-grid th { font-size: 13px; font-weight: 600; color: var(--canvas-muted); border-color: var(--border); }
+html[data-dash-style="modern"] .workspace-content .tower-desk .tower-grid td { font-size: 16px; border-color: var(--border); }
+html[data-dash-style="modern"] .workspace-content .tower-desk .tower-name { font-size: 16px !important; font-weight: 600; }
+html[data-dash-style="modern"] .workspace-content .tower-desk :is(.tower-x, .tower-slash) { font-style: normal; font-weight: 700; font-size: 20px; font-family: inherit; }
+html[data-dash-style="modern"] .workspace-content .tower-desk .tower-x { color: var(--primary); }
+html[data-dash-style="modern"] .workspace-content .tower-desk .tower-slash { color: var(--destructive); }
+html[data-dash-style="modern"] .workspace-content .tower-desk .tower-units { font-size: 18px !important; font-weight: 700; color: var(--primary); }
+html[data-dash-style="modern"] .workspace-content .tower-desk .tower-legend { font-style: normal; font-weight: 500; font-size: 13px; font-family: inherit; color: var(--canvas-muted); }
+html[data-dash-style="modern"] .workspace-content .tower-desk .tower-hand { font-style: normal; font-weight: 500; font-size: 15px; font-family: inherit; }
+html[data-dash-style="modern"] .workspace-content .tower-desk .tower-customers { font-family: inherit; }
+html[data-dash-style="modern"] .workspace-content .tower-desk .tower-customers li { border-color: var(--border); }
+html[data-dash-style="modern"] .workspace-content .tower-desk .tower-customers button { font-size: 16px; font-weight: 600; color: var(--primary); }
+html[data-dash-style="modern"] .workspace-content .tower-desk .tower-customers span { font-size: 13px; color: var(--canvas-muted); }
+html[data-dash-style="modern"] .workspace-content .tower-desk .tower-book { padding: 0; }
+html[data-dash-style="modern"] .workspace-content .tower-desk .tower-page { background: transparent; box-shadow: none; border-radius: 8px; padding: 18px 20px; }
+html[data-dash-style="modern"] .workspace-content .tower-desk .tower-actions .tower-page { background: var(--canvas-paper); box-shadow: var(--canvas-paper-shadow); min-height: 0; }
+html[data-dash-style="modern"] .workspace-content .tower-desk .tower-book-title { font: 600 18px/1.3 var(--font-display); text-align: left; border-bottom: 1px solid var(--border); }
+html[data-dash-style="modern"] .workspace-content .tower-desk .tower-book-empty { font-style: normal; font-weight: 500; font-size: 14px; font-family: inherit; color: var(--canvas-muted); }
+html[data-dash-style="modern"] .workspace-content .tower-desk .tower-page li button { border-color: var(--border); }
+html[data-dash-style="modern"] .workspace-content .tower-desk .tower-appt-main { font-style: normal; font-weight: 600; font-size: 16px; font-family: inherit; }
+html[data-dash-style="modern"] .workspace-content .tower-desk .tower-appt-sub { font-style: normal; font-weight: 500; font-size: 14px; font-family: inherit; color: var(--canvas-muted); }
+html[data-dash-style="modern"] .workspace-content .tower-desk .tower-navy-btn { min-height: 44px; border-radius: 8px; background: var(--primary); color: var(--primary-foreground); font-style: normal; font-weight: 600; font-size: 15px; font-family: inherit; box-shadow: none; }
+html[data-dash-style="modern"] .workspace-content .tower-desk .tower-lower { padding-right: 0; align-items: stretch; }
+html[data-dash-style="modern"] .workspace-content .tower-desk .tower-pad { transform: none; padding: 18px 20px; }
+html[data-dash-style="modern"] .workspace-content .tower-desk .tower-pad::before { display: none; }
+html[data-dash-style="modern"] .workspace-content .tower-desk .tower-pad-title { font: 600 18px/1.3 var(--font-display); margin-bottom: 8px; }
+html[data-dash-style="modern"] .workspace-content .tower-desk .tower-pad-line { height: auto; min-height: 36px; font-style: normal; font-weight: 500; font-size: 15px; font-family: inherit; border-bottom: 1px solid var(--border); }
+html[data-dash-style="modern"] .workspace-content .tower-desk .tower-check { border-color: var(--foreground); border-radius: 3px; }
+html[data-dash-style="modern"] .workspace-content .tower-desk .tower-keys { padding: 18px 20px; align-items: stretch; }
+html[data-dash-style="modern"] .workspace-content .tower-desk .tower-tag { min-height: 44px; padding: 6px 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--card); color: var(--foreground); font-style: normal; font-weight: 600; font-size: 15px; font-family: inherit; box-shadow: none; transform: none; }
+html[data-dash-style="modern"] .workspace-content .tower-desk .tower-tag::before { display: none; }
+html[data-dash-style="modern"] .workspace-content .tower-desk .tower-tag.tag-cream { min-height: 0; padding: 0 0 4px; border: 0; background: transparent; font: 600 18px/1.3 var(--font-display); }
+html[data-dash-style="modern"] .workspace-content .tower-desk .tower-intercom-title { font: 600 18px/1.3 var(--font-display); }
+html[data-dash-style="modern"] .workspace-content .tower-desk .tower-intercom-sub { font-style: normal; font-weight: 500; font-size: 14px; line-height: 1.4; font-family: inherit; color: var(--canvas-muted); }
+html[data-dash-style="modern"] .workspace-content .tower-desk .tower-actions { border-top-color: var(--border); box-shadow: none; }
+html[data-dash-style="modern"] .workspace-content .tower-desk .tower-chrome-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 8px; background: var(--canvas-paper); border: 1px solid var(--canvas-paper-edge); border-radius: 8px; box-shadow: var(--canvas-paper-shadow); backdrop-filter: blur(3px); color: var(--foreground); font-style: normal; font-weight: 600; font-size: 15px; font-family: inherit; }
+html[data-dash-style="modern"] .workspace-content .tower-desk .tower-chrome-btn.big { min-height: 52px; padding: 0 24px; font-size: 16px; }
+html[data-dash-style="modern"] .workspace-content .tower-desk :is(button, a):focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
+@media (min-width: 1101px) { html[data-dash-style="modern"] .workspace-content .tower-desk .tower-lower { grid-template-columns: minmax(0, 1.7fr) minmax(240px, 0.85fr) minmax(300px, 1.05fr); } }
+
 /* CRM-wide Sales Tower paper/ink tokens also reach body-mounted dialogs and menus.
    These never touch print-paper/print-ink or customer-facing routes. */
 html[data-dash-style="tower"] {
