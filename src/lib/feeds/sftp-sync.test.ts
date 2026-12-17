@@ -35,4 +35,13 @@ describe("scheduled SFTP delivery safeguards", () => {
       kind: "skip", reason: SFTP_SKIP_REASONS.future, warning: true,
     });
   });
+
+  it("skips even slightly future-dated files but accepts the current timestamp", () => {
+    for (const offset of [1, 60 * 1000]) {
+      expect(scheduledSftpDecision(input({ modifiedAt: now + offset }))).toEqual({
+        kind: "skip", reason: SFTP_SKIP_REASONS.future, warning: true,
+      });
+    }
+    expect(scheduledSftpDecision(input({ modifiedAt: now }))).toEqual({ kind: "import" });
+  });
 });

@@ -1,5 +1,4 @@
 export const SFTP_FILE_MAX_AGE_MS = 36 * 60 * 60 * 1000;
-export const SFTP_FILE_FUTURE_TOLERANCE_MS = 5 * 60 * 1000;
 
 export const SFTP_SKIP_REASONS = {
   unchanged: "The newest SFTP file has the same content as the last successful import. No inventory was changed.",
@@ -25,7 +24,7 @@ export function scheduledSftpDecision(input: {
   if (input.modifiedAt === undefined || !Number.isFinite(input.modifiedAt) || input.modifiedAt <= 0) {
     return { kind: "skip", reason: SFTP_SKIP_REASONS.invalidTime, warning: true };
   }
-  if (input.modifiedAt > input.now + SFTP_FILE_FUTURE_TOLERANCE_MS) {
+  if (input.modifiedAt > input.now) {
     return { kind: "skip", reason: SFTP_SKIP_REASONS.future, warning: true };
   }
   if (input.now - input.modifiedAt > SFTP_FILE_MAX_AGE_MS) {
