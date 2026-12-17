@@ -542,6 +542,7 @@ export type Database = {
           handoff_status: string
           id: string
           last_message_at: string
+          staff_started: boolean
           status: string
           taken_over_at: string | null
           taken_over_by: string | null
@@ -565,6 +566,7 @@ export type Database = {
           handoff_status?: string
           id?: string
           last_message_at?: string
+          staff_started?: boolean
           status?: string
           taken_over_at?: string | null
           taken_over_by?: string | null
@@ -587,6 +589,7 @@ export type Database = {
           handoff_status?: string
           id?: string
           last_message_at?: string
+          staff_started?: boolean
           status?: string
           taken_over_at?: string | null
           taken_over_by?: string | null
@@ -6074,6 +6077,46 @@ export type Database = {
           },
         ]
       }
+      staff_recovery_email_requests: {
+        Row: {
+          created_at: string
+          dealership_id: string
+          recovery_email: string
+          set_by: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          dealership_id: string
+          recovery_email: string
+          set_by: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          dealership_id?: string
+          recovery_email?: string
+          set_by?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "staff_recovery_email_requests_dealership_id_fkey"
+            columns: ["dealership_id"]
+            isOneToOne: false
+            referencedRelation: "dealerships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "staff_recovery_email_requests_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       staff_recovery_emails: {
         Row: {
           recovery_email: string
@@ -7269,6 +7312,10 @@ export type Database = {
           _total_rows: number
         }
         Returns: string
+      }
+      confirm_my_recovery_email: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
       }
       create_dealership: {
         Args: {
@@ -8573,6 +8620,10 @@ export type Database = {
         Returns: Json
       }
       support_ticket_thread: { Args: { _ticket_id: string }; Returns: Json }
+      team_unfinished_account_for_setup: {
+        Args: { _dealership_id: string; _email: string }
+        Returns: string
+      }
       trade_in_dealers: {
         Args: Record<PropertyKey, never>
         Returns: {

@@ -117,9 +117,11 @@ export const createTeamAccountInPerson = createServerFn({ method: "POST" })
       createdUserId = created.data.user.id;
     } else if (created.error && /already|registered|exists/i.test(created.error.message)) {
       // An unfinished sign-up (email never confirmed): finish it in person.
-      const { data: found } = await supabaseAdmin.rpc("auth_user_id_for_unconfirmed_email", { _email: data.email });
+      // Only an unfinished sign-up invited to this dealership, with no access or invitations
+      // anywhere else, may be finished here; the database decides, not this caller.
+      const { data: found } = await supabaseAdmin.rpc("team_unfinished_account_for_setup", { _dealership_id: data.dealershipId, _email: data.email });
       const pendingId = typeof found === "string" ? found : null;
-      if (!pendingId) throw new Error("That email already has an account. Ask them to sign in with their own password, or use Forgot password.");
+      if (!pendingId) throw new Error("That email already has an account this setup cannot change. Ask them to sign in with their own password or use Forgot password. If they never finished signing up, use the email-code setup so they confirm it themselves.");
       const upd = await supabaseAdmin.auth.admin.updateUserById(pendingId, { password: data.password, email_confirm: true, user_metadata: { full_name: data.fullName } });
       if (upd.error) throw new Error("The unfinished account could not be completed. Retry.");
     } else {

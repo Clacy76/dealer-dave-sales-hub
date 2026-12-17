@@ -249,3 +249,9 @@
 - [x] Explore More: replace the TableSync, HarborShield 360 and Apex AI Solutions text buttons with their real logos, preserving the existing fixed links and privacy behavior
 - [x] Explore More refinement: use Curtis's newly uploaded TableSynq logo exactly, and make HarborShield 360 large and readable on desktop and phone
 - [x] League game lock: only a manager chooses Football or Baseball when creating the game; that choice stays consistent for every salesperson and remains the dealership default for future weeks until a manager changes it, with server-side tenant and role enforcement
+
+## Security findings — Dec 17 (Curtis's selection)
+- [x] League manager entries (no self-scoring, no removing a rival's entry while playing), staff-started chats earn no handoff points and channel is fixed, card sign-up matches by verified email only, manager-entered backup email needs the person's confirmation (My Card & Profile), in-person setup finishes only same-dealership unfinished sign-ups. Migration 0142; database rules exercised in a rolled-back check.
+- [ ] Waiting on Curtis: should a delivery (+25) and an arrived appointment (+7) score only after a manager confirms them? Reps mark both themselves today.
+- [ ] Publish needed before the live site shows the backup-email confirmation box and uses the stricter unfinished-account check; card sign-up was not exercised end to end (needs a verified shopper).
+

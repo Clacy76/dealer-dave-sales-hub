@@ -41,11 +41,21 @@ describe("in-person account setup", () => {
     admin.rpc.mockResolvedValue({ data: "unfinished-user", error: null });
     admin.updateUserById.mockResolvedValue({ error: null });
     await expect(runInPerson(c.supabase)).resolves.toEqual({ status: "created" });
-    expect(admin.rpc).toHaveBeenCalledWith("auth_user_id_for_unconfirmed_email", { _email: input.email });
+    expect(admin.rpc).toHaveBeenCalledWith("team_unfinished_account_for_setup", { _dealership_id: dealershipId, _email: input.email });
     expect(admin.updateUserById).toHaveBeenCalledWith("unfinished-user", { password: "SyntheticCheck123!", email_confirm: true, user_metadata: { full_name: input.fullName } });
     expect(c.rpc).toHaveBeenCalledTimes(3);
     expect(admin.signInWithOtp).not.toHaveBeenCalled();
     expect(admin.deleteUser).not.toHaveBeenCalled();
+  });
+
+  it("never looks up an unfinished account without naming the manager's own dealership", async () => {
+    const c = client("owner", [null]);
+    admin.createUser.mockResolvedValue({ data: { user: null }, error: { message: "Email already registered" } });
+    admin.rpc.mockResolvedValue({ data: null, error: null });
+    await expect(runInPerson(c.supabase)).rejects.toThrow("cannot change");
+    expect(admin.rpc).toHaveBeenCalledTimes(1);
+    expect(admin.rpc).not.toHaveBeenCalledWith("auth_user_id_for_unconfirmed_email", expect.anything());
+    expect(admin.updateUserById).not.toHaveBeenCalled();
   });
 
   it("does not reset a confirmed account when the unfinished-account lookup returns nothing", async () => {

@@ -16,6 +16,7 @@ import { CardQrActions } from "@/components/cards/CardQrActions";
 import { CardLanyardActions } from "@/components/cards/CardLanyardActions";
 import { TeamLanyardSheet } from "@/components/cards/TeamLanyardSheet";
 import { SocialProfileLinks } from "@/components/cards/SocialProfileLinks";
+import { BackupEmailCard } from "@/components/cards/BackupEmailCard";
 import { businessCardUrl } from "@/lib/cards/card-url";
 import { prepareTeamCards } from "@/lib/cards/prepare-team-cards";
 import { isDealerManager } from "@/lib/team/roles";
@@ -178,6 +179,7 @@ export function ProfilePage({ dealershipId }: { dealershipId: string }) {
         </section>
       </div>
       <SocialProfileLinks key={user.id} userId={user.id} />
+      <BackupEmailCard key={`backup-${user.id}`} userId={user.id} accountEmail={user.email} />
       <section id="team-lanyards" className="mt-8 min-w-0 scroll-mt-6">
         <h2 className="mb-4 flex items-center gap-2 font-semibold"><Users className="size-5" />Saved salesperson cards{savedCards.data ? ` (${savedCards.data.length})` : ""}</h2>
         <p className="mb-4 text-sm text-muted-foreground">Fill one Avery 5390 sheet with up to eight different salespeople, or choose Print lanyard beside a team member for individual badge sizes and copies.</p>

@@ -995,6 +995,13 @@
       "when": 1797457996860,
       "tag": "0141_league_manager_sport_lock",
       "breakpoints": true
+    },
+    {
+      "idx": 142,
+      "version": "7",
+      "when": 1797526709967,
+      "tag": "0142_selected_security_fixes_league_cards_recovery_setup",
+      "breakpoints": true
     }
   ]
 }

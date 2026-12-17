@@ -31,7 +31,7 @@ export function DirectTeamOnboarding({ dealershipId, roles, onComplete, initialE
     if (!recoveryEmail.trim()) return "";
     try {
       await saveRecovery({ data: { dealershipId, workEmail, recoveryEmail } });
-      return ` Recovery email saved: Forgot password will also send the reset link to ${recoveryEmail.trim().toLowerCase()}.`;
+      return ` Recovery email ${recoveryEmail.trim().toLowerCase()} was added. It starts receiving reset links once they confirm it under My Card & Profile while signed in.`;
     } catch (error) {
       const message = error instanceof Error ? error.message : "Recovery email was not saved.";
       toast.warning(message);
@@ -128,7 +128,7 @@ export function DirectTeamOnboarding({ dealershipId, roles, onComplete, initialE
           <div className="space-y-1.5"><Label htmlFor="direct-email">Work email</Label><Input id="direct-email" required maxLength={254} type="email" autoComplete="email" value={email} onChange={event => setEmail(event.target.value)} /></div>
           <div className="space-y-1.5"><Label htmlFor="direct-role">Role</Label><select id="direct-role" className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm" value={role} onChange={event => setRole(event.target.value as DealershipRole)}>{options.map(option => <option key={option} value={option}>{ROLE_LABELS[option]}</option>)}</select></div>
         </div>
-        <div className="max-w-sm space-y-1.5"><Label htmlFor="direct-recovery-email">Recovery email (optional)</Label><Input id="direct-recovery-email" type="email" maxLength={254} autoComplete="off" placeholder="Personal email, like Gmail" value={recoveryEmail} onChange={event => setRecoveryEmail(event.target.value)} /><p className="text-xs text-muted-foreground">Forgot password sends the reset link here as well as to the work email, so a work email filter can't block it. Already on the team? Enter their work email and this, then submit to save it.</p></div>
+        <div className="max-w-sm space-y-1.5"><Label htmlFor="direct-recovery-email">Recovery email (optional)</Label><Input id="direct-recovery-email" type="email" maxLength={254} autoComplete="off" placeholder="Personal email, like Gmail" value={recoveryEmail} onChange={event => setRecoveryEmail(event.target.value)} /><p className="text-xs text-muted-foreground">Once they confirm it under My Card & Profile, Forgot password sends the reset link here as well as to the work email, so a work email filter can't block it. Already on the team? Enter their work email and this, then submit to add it.</p></div>
         <div className="flex flex-wrap gap-4 text-sm">
           <label className="flex items-center gap-2"><input type="radio" name="direct-mode" checked={inPerson} onChange={() => setInPerson(true)} />They're with me — set a password now</label>
           <label className="flex items-center gap-2"><input type="radio" name="direct-mode" checked={!inPerson} onChange={() => setInPerson(false)} />Email them a code</label>
