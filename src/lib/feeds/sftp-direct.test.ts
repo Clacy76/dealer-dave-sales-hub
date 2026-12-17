@@ -34,6 +34,11 @@ describe("direct SFTP preview", () => {
     await expect(fetchSftpDirect(source(), "pw", { open: async () => ({ fingerprint: KEY, session: linked }), resolve, pause })).rejects.toThrow(DIRECT_MESSAGES.read);
     await expect(fetchSftpDirect(source(), "pw", { open: async () => ({ fingerprint: KEY, session: session([]) }), resolve, pause })).rejects.toThrow(DIRECT_MESSAGES.none);
   });
+  it("gives up on a server that stops answering mid-read and closes the session", async () => {
+    const stalled = session([{ name: "a.csv", size: text.length, modifiedAt: 1, file: true }], { list: () => new Promise<RemoteEntry[]>(() => {}) });
+    await expect(fetchSftpDirect(source(), "pw", { open: async () => ({ fingerprint: KEY, session: stalled }), resolve, pause, timeoutMs: 50 })).rejects.toThrow(DIRECT_MESSAGES.stalled);
+    expect(stalled.end).toHaveBeenCalled();
+  });
   it("opens no connection to private or unresolvable hosts", async () => {
     for (const host of ["10.0.0.5", "127.0.0.1", "192.168.1.9", "169.254.169.254", "0.0.0.0"]) await expect(publicAddress(host)).rejects.toThrow(DIRECT_MESSAGES.address);
     expect(await publicAddress("159.65.248.5")).toBe("159.65.248.5");

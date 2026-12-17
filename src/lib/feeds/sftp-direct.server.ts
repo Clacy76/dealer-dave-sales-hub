@@ -9,6 +9,19 @@ import { SftpPreviewError } from "./sftp-preview.server";
 const MAX_BYTES = 15 * 1024 * 1024;
 const MAX_ENTRIES = 10000;
 
+/** The whole remote read is bounded: a stalled channel must fail the run, never hang the worker until it is killed. */
+export const FETCH_TIMEOUT_MS = 60_000;
+
+async function withDeadline<T>(ms: number, run: () => Promise<T>, onTimeout: () => Error): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<never>((_, no) => { timer = setTimeout(() => no(onTimeout()), ms); });
+  try {
+    return await Promise.race([run(), deadline]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export const DIRECT_MESSAGES = {
   address: "The SFTP host must be a public address. No connection was opened.",
   lookup: "The SFTP host name could not be looked up. Check the saved host. No connection was opened.",
@@ -23,6 +36,7 @@ export const DIRECT_MESSAGES = {
   changed: "The file changed while being fetched. Try again after the upload finishes.",
   read: "Signed in, but the matching file could not be read.",
   text: "The matching file is not readable text (UTF-8).",
+  stalled: "The SFTP server stopped responding while the file was being read. No inventory was changed. Try again.",
 } as const;
 
 /** The server's key has not been trusted yet. Carries only its SHA-256 fingerprint; no login was attempted. */
@@ -78,7 +92,7 @@ export function fingerprintLabel(hex: string): string {
 export async function fetchSftpDirect(
   source: { id: string; dealership_id: string; sftp_config: unknown },
   password: string,
-  deps: { open: OpenSftp; resolve?: (host: string) => Promise<string>; pause?: (ms: number) => Promise<void> },
+  deps: { open: OpenSftp; resolve?: (host: string) => Promise<string>; pause?: (ms: number) => Promise<void>; timeoutMs?: number },
 ) {
   const cfg = sftpConfigSchema.parse(source.sftp_config);
   const address = await (deps.resolve ?? publicAddress)(cfg.host);
@@ -93,25 +107,27 @@ export async function fetchSftpDirect(
   if (!session) throw new SftpPreviewError(DIRECT_MESSAGES.noAnswer);
   const pause = deps.pause ?? ((ms: number) => new Promise<void>(done => setTimeout(done, ms)));
   try {
-    const root = await session.realPath(cfg.remote_dir);
-    const entries = await session.list(root);
-    if (entries.length > MAX_ENTRIES) throw new SftpPreviewError(DIRECT_MESSAGES.folder);
-    const file = pickFile(entries.filter(e => e.file && e.name !== "." && e.name !== ".." && !/[\\/\u0000-\u001f]/.test(e.name)), cfg);
-    if (!file) throw new SftpPreviewError(DIRECT_MESSAGES.none);
-    if (!Number.isSafeInteger(file.size) || file.size <= 0 || file.size > MAX_BYTES) throw new SftpPreviewError(DIRECT_MESSAGES.size);
-    const remote = `${root.replace(/\/+$/, "")}/${file.name}`;
-    // A link that leads out of the saved folder is refused.
-    if (await session.realPath(remote) !== remote) throw new SftpPreviewError(DIRECT_MESSAGES.read);
-    const before = await session.stat(remote);
-    await pause(2000);
-    const stable = await session.stat(remote);
-    if (before.size !== file.size || before.modifiedAt !== file.modifiedAt || stable.size !== before.size || stable.modifiedAt !== before.modifiedAt) throw new SftpPreviewError(DIRECT_MESSAGES.moving);
-    const bytes = await session.read(remote, file.size);
-    const after = await session.stat(remote);
-    if (bytes.byteLength !== file.size || after.size !== stable.size || after.modifiedAt !== stable.modifiedAt) throw new SftpPreviewError(DIRECT_MESSAGES.changed);
-    let text: string;
-    try { text = new TextDecoder("utf-8", { fatal: true }).decode(bytes); } catch { throw new SftpPreviewError(DIRECT_MESSAGES.text); }
-    return { sourceId: source.id, dealershipId: source.dealership_id, fileName: file.name, bytes: bytes.byteLength, modifiedAt: file.modifiedAt, text };
+    return await withDeadline(deps.timeoutMs ?? FETCH_TIMEOUT_MS, async () => {
+      const root = await session.realPath(cfg.remote_dir);
+      const entries = await session.list(root);
+      if (entries.length > MAX_ENTRIES) throw new SftpPreviewError(DIRECT_MESSAGES.folder);
+      const file = pickFile(entries.filter(e => e.file && e.name !== "." && e.name !== ".." && !/[\\/\u0000-\u001f]/.test(e.name)), cfg);
+      if (!file) throw new SftpPreviewError(DIRECT_MESSAGES.none);
+      if (!Number.isSafeInteger(file.size) || file.size <= 0 || file.size > MAX_BYTES) throw new SftpPreviewError(DIRECT_MESSAGES.size);
+      const remote = `${root.replace(/\/+$/, "")}/${file.name}`;
+      // A link that leads out of the saved folder is refused.
+      if (await session.realPath(remote) !== remote) throw new SftpPreviewError(DIRECT_MESSAGES.read);
+      const before = await session.stat(remote);
+      await pause(2000);
+      const stable = await session.stat(remote);
+      if (before.size !== file.size || before.modifiedAt !== file.modifiedAt || stable.size !== before.size || stable.modifiedAt !== before.modifiedAt) throw new SftpPreviewError(DIRECT_MESSAGES.moving);
+      const bytes = await session.read(remote, file.size);
+      const after = await session.stat(remote);
+      if (bytes.byteLength !== file.size || after.size !== stable.size || after.modifiedAt !== stable.modifiedAt) throw new SftpPreviewError(DIRECT_MESSAGES.changed);
+      let text: string;
+      try { text = new TextDecoder("utf-8", { fatal: true }).decode(bytes); } catch { throw new SftpPreviewError(DIRECT_MESSAGES.text); }
+      return { sourceId: source.id, dealershipId: source.dealership_id, fileName: file.name, bytes: bytes.byteLength, modifiedAt: file.modifiedAt, text };
+    }, () => new SftpPreviewError(DIRECT_MESSAGES.stalled));
   } finally { session.end(); }
 }
 

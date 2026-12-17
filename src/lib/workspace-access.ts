@@ -6,13 +6,14 @@ export const canPrintInventory = (roles: readonly string[]) => isDealerStaff(rol
 export const inventoryOnly = (roles: readonly string[]) => roles.includes("inventory_staff") && !canDeskDeals(roles) && !roles.includes("consultant");
 
 /**
- * The deliberate salesperson sidebar, shared by /c and legacy shared /d destinations. `dashboard` adds the way back to
- * the dashboard for people who may open it (a manager, owner or administrator working in the salesperson view).
+ * The deliberate salesperson sidebar, shared by /c and legacy shared /d destinations. `dashboard` points the way back to
+ * the management dashboard for people who may open it (a manager, owner or administrator working in the salesperson view);
+ * everyone else gets their own salesperson home, so the button is always there.
  */
 export const salespersonNav = (dealershipId: string, dashboard = false) => {
   const base = `/c/${dealershipId}`;
   return [
-    ...(dashboard ? [{ to: `/d/${dealershipId}`, label: "Dashboard" }] : []),
+    { to: dashboard ? `/d/${dealershipId}` : base, label: "Dashboard" },
     { to: `${base}/leads`, label: "Leads" },
     { to: `${base}/conversations`, label: "Conversations" },
     { to: `${base}/internal-chat`, label: "Internal Chat" },

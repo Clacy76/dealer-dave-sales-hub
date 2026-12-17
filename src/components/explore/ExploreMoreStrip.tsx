@@ -7,11 +7,11 @@ import tablesynqLogo from "@/assets/explore/tablesynq-gold-logo.jpg.asset.json";
 import harborshieldLogo from "@/assets/explore/harborshield-360-logo.webp.asset.json";
 import apexLogo from "@/assets/explore/apex-ai-solutions-logo.png.asset.json";
 
-/** Partner-supplied and official marks, stored with the app rather than hot-linked. */
+/** Partner-supplied and official marks, stored with the app rather than hot-linked. Tiles stay compact so the strip never overpowers the page. */
 const LOGOS = {
-  tablesynq: { asset: tablesynqLogo, width: 1154, height: 465, image: "h-24 w-full object-contain sm:h-28", tile: "border-[#c8a34b]/60 bg-[#f1d47b] p-0 hover:bg-[#f7e3a1]" },
-  harborshield: { asset: harborshieldLogo, width: 1920, height: 640, image: "h-16 w-full object-contain sm:h-20", tile: "border-partner-teal/35 bg-white p-3 hover:bg-slate-50 sm:p-4" },
-  apex: { asset: apexLogo, width: 212, height: 207, image: "h-16 w-full object-contain sm:h-20", tile: "border-partner-purple/35 bg-white p-3 hover:bg-slate-50 sm:p-4" },
+  tablesynq: { asset: tablesynqLogo, width: 1154, height: 465, image: "h-12 w-full object-contain sm:h-14", tile: "border-[#c8a34b]/60 bg-[#f1d47b] p-0 hover:bg-[#f7e3a1]" },
+  harborshield: { asset: harborshieldLogo, width: 1920, height: 640, image: "h-8 w-full object-contain sm:h-10", tile: "border-partner-teal/35 bg-white p-1.5 hover:bg-slate-50 sm:p-2" },
+  apex: { asset: apexLogo, width: 212, height: 207, image: "h-8 w-full object-contain sm:h-10", tile: "border-partner-purple/35 bg-white p-1.5 hover:bg-slate-50 sm:p-2" },
 } as const;
 const CARD_TONES: Record<ExplorePartnerId, string> = {
   tablesynq: "border-s-partner-orange",
@@ -36,13 +36,13 @@ export function ExploreMoreStrip({ language, prominent = false }: { language?: s
           <p className="text-xs text-muted-foreground">{T.subtitle}</p>
         </div>
       </div>}
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-2">
+    <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 sm:gap-1.5">
       {EXPLORE_PARTNERS.map((partner) => {
         const logo = LOGOS[partner.id];
         const open = selected === partner.id;
         return <button key={partner.id} type="button" aria-expanded={open} aria-label={partner.name}
           onClick={() => setSelected(partner.id)}
-          className={`flex min-h-24 min-w-0 items-center justify-center overflow-hidden border transition-colors sm:min-h-28 ${prominent ? "rounded-2xl" : "rounded-lg"} ${logo.tile}`}>
+          className={`flex min-h-12 min-w-0 items-center justify-center overflow-hidden border transition-colors sm:min-h-14 ${prominent ? "rounded-2xl" : "rounded-lg"} ${logo.tile}`}>
           <img src={logo.asset.url} alt="" width={logo.width} height={logo.height} loading="lazy" decoding="async" className={logo.image} />
         </button>;
       })}

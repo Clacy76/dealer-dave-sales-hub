@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { allowedViewpoints, clearAllViewpoints, managementPath, readViewpoint, resolveViewpoint, salespersonCanStay, salespersonPath, viewpointDestination, writeViewpoint } from "./workspace-viewpoint";
+import { allowedViewpoints, clearAllViewpoints, isManagementView, managementPath, readViewpoint, resolveViewpoint, salespersonCanStay, salespersonPath, viewpointDestination, writeViewpoint } from "./workspace-viewpoint";
 import { managementNav } from "./workspace-nav";
 import { salespersonNav } from "./workspace-access";
 
@@ -16,6 +16,16 @@ describe("dealership viewpoint", () => {
     expect(allowedViewpoints([])).toEqual([]);
     expect(allowedViewpoints([], true)).toEqual(["platform", "salesperson"]);
     expect(allowedViewpoints(["consultant"], true)).toEqual(["salesperson"]);
+  });
+  it("keeps a salesperson-only login in their own view with no management viewpoint offered", () => {
+    const own = allowedViewpoints(["consultant"]);
+    expect(own).toEqual(["salesperson"]);
+    expect(own.some(isManagementView)).toBe(false);
+    expect(resolveViewpoint("manager", own)).toBe("salesperson");
+  });
+  it("gives every salesperson sidebar a way back to the dashboard", () => {
+    expect(salespersonNav("a")[0]).toEqual({ to: "/c/a", label: "Dashboard" });
+    expect(salespersonNav("a", true)[0]).toEqual({ to: "/d/a", label: "Dashboard" });
   });
   it("keeps an explicit choice, and falls back to the person's own highest view when it is not authorized", () => {
     expect(resolveViewpoint("salesperson", ["owner", "manager", "salesperson"])).toBe("salesperson");

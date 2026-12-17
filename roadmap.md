@@ -258,3 +258,12 @@
 - [ ] Publish needed before the live site shows the backup-email confirmation box and uses the stricter unfinished-account check; card sign-up was not exercised end to end (needs a verified shopper).
 
 - [x] Dec17 make the SFTP feed live (Curtis): opened the platform release gate for live feed ingestion by owner decision, replaced the database rule that refused SFTP approval outright with real prerequisites (saved password + one successful read-only connection test), and let SFTP feeds use Submit for approval / Approve and activate in Integrations. The every-15-minute scheduled pull already exists and aligns daily feeds to 6:30 a.m. Central. Migration 0145 applied to the shared backend; 192 feed tests and 12 SFTP setup tests pass; build OK. Richardson and Claycooley Sherman each have one successful read-only test and a full 17-column mapping; Hi Line Motors has no mapping and no successful test, so it cannot be approved. Feed rows themselves are still draft: activation awaits the owner's store choice.
+- [ ] Dec17 activate Clay Cooley VW of Richardson's SFTP feed (Curtis's choice): feed f5516350 is draft with a saved password, a trusted host key, a 17-column mapping and one successful read-only connection test. Needs submit-for-approval then owner approval to go active; the every-15-minute scheduler then aligns it to 6:30 a.m. Central.
+- [ ] Dec17 shrink the TableSync, HarborShield 360 and Apex AI buttons about half (Curtis): present but not overpowering.
+- [ ] Dec17 salesperson screen needs a dashboard button to get back to the dashboard (Curtis).
+- [ ] Dec17 a salesperson signed in with their own login must see only their own view and must not be able to switch to the manager viewpoint (Curtis).
+- [x] Partner buttons (TableSync, HarborShield 360, Apex AI) shrunk ~50%: desktop 112px -> 58px, mobile 96px -> 48px; all three logos verified visible and readable.
+- [x] Salesperson sidebar always has a Dashboard button: own workspace home for salespeople, store board for managers/owners/admins.
+- [x] Salesperson view lock checked: a consultant-only login is offered only the Salesperson viewpoint; test added pinning it.
+- [ ] One Richardson person holds both Sales Consultant and Inventory duties, so they can still switch to the Inventory viewpoint. Owner decision needed.
+- [ ] Scheduled SFTP import for Richardson started a run that never finished; check for orphaned runs and the stuck next_run_at.
