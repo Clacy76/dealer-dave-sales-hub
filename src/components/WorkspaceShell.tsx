@@ -11,6 +11,7 @@ import { SupportHelp } from "@/components/support/SupportHelp";
 import { SupportBell, useSupportRealtime } from "@/components/support/SupportBell";
 import showroom from "@/assets/showroom-hero-blue.jpg";
 import canvasShowroom from "@/assets/dashboard-showroom-watermark.jpg";
+import { dealerBackdrop } from "@/lib/dealer-backdrops";
 import { useAuth } from "@/lib/auth";
 import { workspaceKey } from "@/lib/dashboard-navigation";
 import { isSalesNext } from "@/lib/sales/login";
@@ -53,6 +54,7 @@ export function WorkspaceShell({ title, subtitle, nav, children, salesperson, vi
   // Both workspace roots are dashboards (store board at /d, salesperson dashboard at /c), so both sit on the photo or wood canvas.
   const photoCanvas = /^\/(?:c|d)\/[0-9a-f-]{36}\/?$/.test(pathname);
   const dealershipId = /^\/(?:c|d)\/([0-9a-f-]{36})/.exec(pathname)?.[1];
+  const backdrop = dealerBackdrop(dealershipId);
   const { t, nav: navT, setDealerPalette, prefs, update } = usePrefs();
   const style = prefs.dashboardTheme ?? "modern";
   useCrmAppearance(style);
@@ -176,7 +178,7 @@ export function WorkspaceShell({ title, subtitle, nav, children, salesperson, vi
       )}
       <div className={cn("min-w-0 flex-1", photoCanvas && "dashboard-photo-canvas")}>
         {photoCanvas && <div className="dashboard-canvas-photo" aria-hidden="true">
-          <img src={canvasShowroom} alt="" width={1536} height={1024} decoding="async" fetchPriority="high" />
+          {backdrop ? <img src={backdrop.src} alt="" width={backdrop.width} height={backdrop.height} decoding="async" fetchPriority="high" className="dealer-backdrop" /> : <img src={canvasShowroom} alt="" width={1536} height={1024} decoding="async" fetchPriority="high" />}
         </div>}
         <main className={cn("workspace-content mx-auto max-w-7xl p-4 pb-28 md:px-7 md:py-6 md:pb-28", !photoCanvas && "crm-tool-surface")}>
           <div className="crm-style-controls mb-4 flex flex-wrap items-center justify-end gap-3">{photoCanvas && <DashboardClock />}<DashboardThemeToggle value={style} onChange={(v) => update({ dashboardTheme: v })} /></div>

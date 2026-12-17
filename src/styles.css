@@ -481,6 +481,9 @@
 .dashboard-photo-canvas { position: relative; isolation: isolate; min-height: calc(100dvh - 68px); }
 .dashboard-canvas-photo { position: fixed; inset-block: 68px 2px; inset-inline: 242px 2px; z-index: -1; pointer-events: none; overflow: hidden; background: var(--background); }
 .dashboard-canvas-photo img { width: 100%; height: 100%; object-fit: cover; object-position: 68% center; }
+.dashboard-canvas-photo img.dealer-backdrop { object-position: 46% center; }
+/* Dealer-supplied backdrops can be busy behind the date line: a small glass chip keeps it readable (Modern only). */
+html[data-dash-style="modern"] .dashboard-photo-canvas:has(img.dealer-backdrop) .crm-style-controls > time { padding: 4px 10px; border-radius: 8px; background: var(--canvas-paper); border: 1px solid var(--canvas-paper-edge); backdrop-filter: blur(3px); }
 .dashboard-canvas-photo::after { content: ''; position: absolute; inset: 0; background: var(--canvas-photo-veil); }
 .dashboard-photo-canvas .workspace-content { position: relative; }
 .dashboard-photo-canvas .editorial-home { --muted-foreground: var(--canvas-muted); }
@@ -513,6 +516,7 @@
 @media (max-width: 767px) {
   .dashboard-canvas-photo { inset-inline-start: 2px; }
   .dashboard-canvas-photo img { object-position: 70% center; }
+  .dashboard-canvas-photo img.dealer-backdrop { object-position: 46% center; }
   .dashboard-photo-canvas .editorial-home > header { padding: 16px; }
   .dashboard-photo-canvas .editorial-spotlight { padding: 10px; }
   .dashboard-photo-canvas .editorial-home .group\/panel { backdrop-filter: none; }
