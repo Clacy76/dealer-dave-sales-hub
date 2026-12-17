@@ -51,6 +51,7 @@ export function SftpFeedSetup({ dealershipId, provider = "custom", onChanged }: 
   const [relayKey, setRelayKey] = useState<string | null>(null);
   const [testing, setTesting] = useState(false);
   const [testMessage, setTestMessage] = useState("");
+  const [offeredKey, setOfferedKey] = useState<{ hex: string; label: string } | null>(null);
   const [filePickMode, setFilePickMode] = useState<"latest" | "keyword">("latest");
   const [transformed, setTransformed] = useState<Extract<Awaited<ReturnType<typeof testSftpConnection>>, { ok: true }> | null>(null);
   const savedCfg = { ...EMPTY, ...(existing?.sftp_config as Partial<SftpConfig> | undefined) };
@@ -77,10 +78,12 @@ export function SftpFeedSetup({ dealershipId, provider = "custom", onChanged }: 
     setTestMessage("Connecting to SFTP and fetching the newest matching file…");
     setRowCount(null);
     setTransformed(null);
+    setOfferedKey(null);
     const toastId = toast.loading("Connecting & fetching SFTP file…");
     try {
       const result = await testConnection({ data: { sourceId: existing.id, dealershipId, ...(Object.keys(mapping).length ? { mapping } : {}) } });
       if (!result.ok) {
+        if ("hostKey" in result && result.hostKey) setOfferedKey({ hex: result.hostKey, label: result.hostKeyLabel });
         setTestMessage(result.error);
         toast.error(result.error, { id: toastId });
         return;
@@ -113,6 +116,23 @@ export function SftpFeedSetup({ dealershipId, provider = "custom", onChanged }: 
   }
   const set = <K extends keyof SftpConfig>(k: K, v: SftpConfig[K]) => setCfg(c => ({ ...c, [k]: v }));
 
+  /** Saves only the server fingerprint onto the already-saved connection, then the test can send the password. */
+  async function trustServer() {
+    if (!existing || !offeredKey || busy) return;
+    setBusy(true);
+    try {
+      const next = { ...(existing.sftp_config as Record<string, unknown>), host_key_sha256: offeredKey.hex };
+      const { error } = await supabase.from("feed_sources").update({ sftp_config: next }).eq("id", existing.id).eq("dealership_id", dealershipId);
+      if (error) throw error;
+      setCfg(c => ({ ...c, host_key_sha256: offeredKey.hex }));
+      setOfferedKey(null);
+      setTestMessage("Server trusted. Run Test connection & fetch again.");
+      toast.success("Server trusted for this dealership.");
+      await qc.invalidateQueries({ queryKey: ["sftp-feed", dealershipId] });
+    } catch (e) { toast.error(e instanceof Error ? e.message : "Could not save the server fingerprint"); }
+    finally { setBusy(false); }
+  }
+
   async function onSample(file: File) {
     try {
       const parsed = parseFeed(await file.text(), "auto", file.type);
@@ -124,6 +144,8 @@ export function SftpFeedSetup({ dealershipId, provider = "custom", onChanged }: 
 
   async function save() {
     const toSave = { ...cfg, match_keyword: filePickMode === "keyword" ? cfg.match_keyword.trim() : "" };
+    // A trusted fingerprint belongs to one server; a different host or port must be confirmed again.
+    if (cfg.host.trim() !== savedCfg.host || Number(cfg.port) !== savedCfg.port) delete toSave.host_key_sha256;
     const parsed = sftpConfigSchema.safeParse(toSave);
     if (!name.trim()) { toast.error("Add a configuration name."); return; }
     if (!parsed.success) { toast.error(parsed.error.issues[0]?.message ?? "Check the connection details."); return; }
@@ -158,7 +180,7 @@ export function SftpFeedSetup({ dealershipId, provider = "custom", onChanged }: 
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="text-lg font-semibold">Connect SFTP import</h2>
-          <p className="text-sm text-muted-foreground">For this dealership only. Save host/IP, port 22, username and password here (password stays in backend secrets). Test fetch uses your Cloudways HTTPS preview bridge — the app never dials SFTP from the browser.</p>
+          <p className="text-sm text-muted-foreground">For this dealership only. Save host/IP, port 22, username and password here (password stays in backend secrets). Test fetch connects from the app's server, read-only — never from the browser.</p>
         </div>
         <Badge variant="outline">{existing ? (existing.status === "draft" ? "Draft" : existing.status) : "Not set up"}</Badge>
       </div>
@@ -216,7 +238,8 @@ export function SftpFeedSetup({ dealershipId, provider = "custom", onChanged }: 
         <TabsContent value="test" className="mt-4 grid gap-3 text-sm">
           <Button className="justify-self-start" disabled={busy || testing} onClick={() => void testRemote()}>{testing ? "Connecting & fetching…" : "Test connection & fetch"}</Button>
           {!existing && <p className="text-muted-foreground">Save this dealership's configuration before testing.</p>}
-          <p className="text-muted-foreground">Uses the saved password from backend secrets, then calls your Cloudways <code>/preview</code> service, which opens SFTP to the saved host:port. Fetches the {cfg.match_keyword.trim() ? <>newest file containing “{cfg.match_keyword.trim()}”</> : "newest matching file"}. Same CSV mapping as Upload CSV. Read-only; no inventory changes.</p>
+          <p className="text-muted-foreground">Uses the saved password from backend secrets and connects to the saved host and port over SFTP, read-only. Fetches the {cfg.match_keyword.trim() ? <>newest file containing “{cfg.match_keyword.trim()}”</> : "newest matching file"} and previews it with the same mapping as Upload CSV. Nothing is imported.</p>
+          {savedCfg.host_key_sha256 && <p className="text-xs text-muted-foreground">Trusted server fingerprint saved. Changing the host or port asks you to confirm the server again.</p>}
           {testing && <p role="status" className="rounded-md border border-primary/30 bg-primary/5 p-3">Connecting to SFTP and fetching the newest matching file for this dealership…</p>}
           {testMessage && !testing && (
             <p
@@ -225,6 +248,15 @@ export function SftpFeedSetup({ dealershipId, provider = "custom", onChanged }: 
             >
               {testMessage}
             </p>
+          )}
+          {offeredKey && !testing && (
+            <div className="grid gap-2 rounded-md border border-primary/40 bg-primary/5 p-3" aria-label="Confirm SFTP server">
+              <p className="font-semibold">Confirm this is your server</p>
+              <p>The server at {savedCfg.host}:{savedCfg.port} identified itself with this fingerprint. Your password has not been sent.</p>
+              <code className="break-all rounded bg-background p-2 text-xs">{offeredKey.label}</code>
+              <p className="text-xs text-muted-foreground">Compare it with the fingerprint your SFTP program shows for this server. If it matches, trust it; the app then refuses any server that presents a different one.</p>
+              <Button className="justify-self-start" disabled={busy} onClick={() => void trustServer()}>Trust this server</Button>
+            </div>
           )}
           <details><summary>Optional sample file review</summary>
           {field("Sample file (CSV, XML or JSON)", <Input type="file" accept=".csv,.xml,.json,.txt" onChange={e => { const f = e.target.files?.[0]; if (f) void onSample(f); }} />)}

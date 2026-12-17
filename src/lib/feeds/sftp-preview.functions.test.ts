@@ -3,10 +3,12 @@ vi.mock("@tanstack/react-start", () => ({ createServerFn: () => {
   const b = { middleware: () => b, inputValidator: () => b, handler: (fn: unknown) => fn }; return b;
 } }));
 vi.mock("@/integrations/supabase/auth-middleware", () => ({ requireSupabaseAuth: {} }));
-const mocks = vi.hoisted(() => ({ admin: { from: vi.fn() }, fetch: vi.fn() }));
+const mocks = vi.hoisted(() => ({ admin: { from: vi.fn() }, fetch: vi.fn(), direct: vi.fn() }));
 vi.mock("@/integrations/supabase/client.server", () => ({ supabaseAdmin: mocks.admin }));
 vi.mock("./sftp-preview.server", async importOriginal => ({ ...await importOriginal<typeof import("./sftp-preview.server")>(), fetchSftpPreview: mocks.fetch }));
+vi.mock("./sftp-direct.server", async importOriginal => ({ ...await importOriginal<typeof import("./sftp-direct.server")>(), fetchSftpDirect: mocks.direct }));
 import { SftpPreviewError } from "./sftp-preview.server";
+import { SftpHostKeyNeeded } from "./sftp-direct.server";
 import { testSftpConnection } from "./sftp-preview.functions";
 type Invoke = (args: { data: { sourceId: string; dealershipId: string }; context: unknown }) => Promise<{ ok: boolean; error?: string; headers?: string[]; totalRows?: number }>;
 const invoke = testSftpConnection as unknown as Invoke;
@@ -38,12 +40,21 @@ describe("SFTP test authorization", () => {
     expect(ctx.eq).toHaveBeenCalledWith("dealership_id", data.dealershipId);
     expect(mocks.admin.from).not.toHaveBeenCalled();
   });
-  it("reports missing hosting without reading credentials or fetching", async () => {
+  it("connects directly when no preview service is configured, and asks to confirm an unknown server before any fetch", async () => {
     vi.stubEnv("SFTP_PREVIEW_URL", ""); vi.stubEnv("SFTP_PREVIEW_SECRET", "");
-    const result = await invoke({ data, context: context(true) });
-    expect(result.ok).toBe(false);
-    expect(result.error).toMatch(/SFTP_PREVIEW_URL/);
-    expect(mocks.admin.from).not.toHaveBeenCalled(); expect(mocks.fetch).not.toHaveBeenCalled();
+    mocks.admin.from.mockImplementation((table: string) => {
+      if (table === "feed_source_secrets") return { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { credential: "fixture-password" } }) }) }) };
+      if (table === "audit_events") return { insert: () => ({ select: () => ({ single: async () => ({ data: { id: "audit-fixture" }, error: null }) }) }) };
+      throw new Error("Unexpected database operation");
+    });
+    mocks.direct.mockRejectedValueOnce(new SftpHostKeyNeeded("ab".repeat(32)));
+    const first = await invoke({ data, context: context(true) }) as { ok: boolean; error?: string; hostKey?: string; hostKeyLabel?: string };
+    expect(first.ok).toBe(false); expect(first.hostKey).toBe("ab".repeat(32)); expect(first.hostKeyLabel).toMatch(/^SHA256:/);
+    mocks.direct.mockResolvedValueOnce({ text: "VIN,Stock\n1HGCM82633A004352,A1", fileName: "sherman.csv", bytes: 35, modifiedAt: 1000 });
+    const second = await invoke({ data, context: context(true) });
+    expect(second.ok).toBe(true); expect(second.totalRows).toBe(1);
+    expect(mocks.fetch).not.toHaveBeenCalled();
+    expect(mocks.admin.from.mock.calls.map(call => call[0])).not.toContain("vehicles");
   });
   it("lets a manager preview a draft file without any inventory operation", async () => {
     vi.stubEnv("SFTP_PREVIEW_URL", "https://preview.example.com/preview"); vi.stubEnv("SFTP_PREVIEW_SECRET", "fixture-service-secret");

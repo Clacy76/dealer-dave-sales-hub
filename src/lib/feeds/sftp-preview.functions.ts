@@ -31,12 +31,8 @@ export const testSftpConnection = createServerFn({ method: "POST" })
       }
       const url = process.env['SFTP_PREVIEW_URL']?.trim();
       const secret = process.env['SFTP_PREVIEW_SECRET']?.trim();
-      if (!url || !secret) {
-        return {
-          ok: false as const,
-          error: "SFTP connection service is not configured (missing SFTP_PREVIEW_URL / SFTP_PREVIEW_SECRET). Deploy scripts/sftp-relay on Cloudways (see CLOUDWAYS.md), set those app secrets to your HTTPS /preview URL, restart, then retry. No inventory was changed.",
-        };
-      }
+      // No preview bridge configured: the app's server opens SFTP itself (read-only), like any SSH-2 client.
+      const direct = !url || !secret;
       let supabaseAdmin;
       try {
         ({ supabaseAdmin } = await import("@/integrations/supabase/client.server"));
@@ -46,7 +42,7 @@ export const testSftpConnection = createServerFn({ method: "POST" })
         return { ok: false as const, error: describeTestFailure(error) };
       }
       // SFTP_PREVIEW_MODE=local: the endpoint sits on the file server and reads its folder directly; no password is read or sent.
-      const local = process.env['SFTP_PREVIEW_MODE']?.trim() === "local";
+      const local = !direct && process.env['SFTP_PREVIEW_MODE']?.trim() === "local";
       let credential = "";
       if (!local) {
         const { data: saved } = await supabaseAdmin.from("feed_source_secrets").select("credential").eq("source_id", source.id).maybeSingle();
@@ -56,13 +52,23 @@ export const testSftpConnection = createServerFn({ method: "POST" })
       const { data: audit, error: auditError } = await supabaseAdmin.from("audit_events").insert({ dealership_id: source.dealership_id, actor_id: context.userId, action: "feed.sftp_preview_requested", entity: "feed_source", entity_id: source.id, details: { read_only: true } }).select("id").single();
       if (auditError || !audit) return { ok: false as const, error: "The connection test could not be recorded. Nothing was fetched." };
       try {
-        const { fetchSftpPreview } = await import("./sftp-preview.server");
-        const file = await fetchSftpPreview(source, credential, { url, secret, local });
+        let file: { fileName: string; bytes: number; modifiedAt: number; text: string };
+        if (direct) {
+          const { fetchSftpDirect, openSsh2 } = await import("./sftp-direct.server");
+          file = await fetchSftpDirect(source, credential, { open: openSsh2 });
+        } else {
+          const { fetchSftpPreview } = await import("./sftp-preview.server");
+          file = await fetchSftpPreview(source, credential, { url, secret, local });
+        }
         const preview = transformSftpPreview(file.text, data.mapping ?? (source.mapping ?? {}) as Record<string, string>);
-        await supabaseAdmin.from("audit_events").insert({ dealership_id: source.dealership_id, actor_id: context.userId, action: "feed.sftp_preview_completed", entity: "feed_source", entity_id: source.id, details: { request_id: audit.id, read_only: true, bytes: file.bytes, rows: preview.totalRows, valid: preview.valid } });
+        await supabaseAdmin.from("audit_events").insert({ dealership_id: source.dealership_id, actor_id: context.userId, action: "feed.sftp_preview_completed", entity: "feed_source", entity_id: source.id, details: { request_id: audit.id, read_only: true, mode: direct ? "direct_sftp" : "https_bridge", bytes: file.bytes, rows: preview.totalRows, valid: preview.valid } });
         return { ok: true as const, fileName: file.fileName, bytes: file.bytes, modifiedAt: file.modifiedAt, ...preview };
       } catch (error) {
-        await supabaseAdmin.from("audit_events").insert({ dealership_id: source.dealership_id, actor_id: context.userId, action: "feed.sftp_preview_failed", entity: "feed_source", entity_id: source.id, details: { request_id: audit.id, read_only: true } });
+        await supabaseAdmin.from("audit_events").insert({ dealership_id: source.dealership_id, actor_id: context.userId, action: "feed.sftp_preview_failed", entity: "feed_source", entity_id: source.id, details: { request_id: audit.id, read_only: true, mode: direct ? "direct_sftp" : "https_bridge" } });
+        const { SftpHostKeyNeeded, fingerprintLabel } = await import("./sftp-direct.server");
+        if (error instanceof SftpHostKeyNeeded) {
+          return { ok: false as const, hostKey: error.fingerprint, hostKeyLabel: fingerprintLabel(error.fingerprint), error: "The server answered. Confirm its identity once before the saved password is sent. Nothing was fetched." };
+        }
         const { SftpPreviewError } = await import("./sftp-preview.server");
         return { ok: false as const, error: error instanceof SftpPreviewError ? error.message : "SFTP connection or file preview failed. Check service approval, server host key, saved login, folder, filename and file format. No inventory was changed." };
       }

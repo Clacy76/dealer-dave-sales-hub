@@ -1,12 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-const mocks = vi.hoisted(() => ({ test: vi.fn(), secret: vi.fn() }));
+const mocks = vi.hoisted(() => ({ test: vi.fn(), secret: vi.fn(), update: vi.fn() }));
 vi.mock("@tanstack/react-start", () => ({ useServerFn: (fn: unknown) => fn }));
 vi.mock("@/lib/feeds/sftp-preview.functions", () => ({ testSftpConnection: mocks.test }));
 vi.mock("@/lib/feeds/feeds.functions", () => ({ saveFeedSecret: mocks.secret }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { from: () => {
-  const chain = { select: () => chain, eq: () => chain, order: () => chain, limit: () => chain, maybeSingle: async () => ({ data: {
+  const chain = { update: (value: unknown) => { mocks.update(value); return chain; }, select: () => chain, eq: () => chain, order: () => chain, limit: () => chain, maybeSingle: async () => ({ data: {
     id: "11111111-1111-4111-8111-111111111111", name: "Sherman", status: "draft", sftp_config: {}, mapping: {}, import_mode: "upsert", schedule_minutes: 1440,
   } }) }; return chain;
 } } }));
@@ -49,5 +49,15 @@ describe("saved SFTP test button", () => {
     await screen.findByText("SFTP connection service is not configured.");
     expect(screen.queryByText(/Connected. Fetched/)).toBeNull();
     expect(screen.getByRole("button", { name: "Test connection & fetch" })).toBeEnabled();
+  });
+  it("shows an unknown server's fingerprint and saves it only when the manager trusts it", async () => {
+    mocks.test.mockResolvedValue({ ok: false, error: "The server answered. Confirm its identity once before the saved password is sent. Nothing was fetched.", hostKey: "ab".repeat(32), hostKeyLabel: "SHA256:fixture-fingerprint" });
+    fireEvent.click(await openTest());
+    await screen.findByText("SHA256:fixture-fingerprint");
+    expect(mocks.update).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Trust this server" }));
+    await screen.findByText("Server trusted. Run Test connection & fetch again.");
+    expect(mocks.update).toHaveBeenCalledWith({ sftp_config: { host_key_sha256: "ab".repeat(32) } });
+    expect(screen.queryByText("SHA256:fixture-fingerprint")).toBeNull();
   });
 });

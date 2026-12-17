@@ -8,6 +8,8 @@ export const sftpConfigSchema = z.object({
   remote_dir: z.string().trim().max(512).default("/").transform(d => (d.startsWith("/") ? d : `/${d}`)),
   file_pattern: z.string().trim().max(128).default("*.csv"),
   match_keyword: z.string().trim().max(128).default(""),
+  /** SHA-256 of the server's SSH host key (hex), saved once a manager confirms the server. Not a secret. */
+  host_key_sha256: z.string().trim().toLowerCase().regex(/^[a-f0-9]{64}$/, "Server fingerprint must be 64 hex characters").optional(),
 });
 export type SftpConfig = z.infer<typeof sftpConfigSchema>;
 
