@@ -23,7 +23,7 @@ type Props = {
   sourceId?: string;
   /** Inventory source label saved on the feed row (vAuto, DealerSync/custom, etc.). */
   provider?: ProviderId;
-  /** Presentation only: approve_feed_source re-checks ownership or administrator + two-step verification. */
+  /** Presentation only: activation re-checks store management or administrator + two-step verification. */
   canApprove?: boolean;
   onChanged?: () => void;
 };
@@ -89,7 +89,7 @@ export function SftpFeedSetup({ dealershipId, sourceId, provider = "custom", can
     : unsavedImportSettings ? "Save your changed connection, mapping and processing settings before importing."
     : !savedMapping["vin"] && !savedMapping["stock_number"] ? "Save a VIN or stock-number mapping before importing."
     : !LIVE_FEED_INGESTION_ENABLED ? "Manual and daily imports are paused pending security and owner review. Test fetch remains read-only."
-    : existing.status !== "active" ? "An owner or two-step-verified platform administrator must approve and activate this feed before manual or daily imports can run."
+    : !existing.has_credential ? "Save the SFTP password before importing."
     : "";
   const steps = [
     { id: "connection", label: "1. Connection", done: Boolean(existing?.id && existing.has_credential) },
@@ -207,31 +207,17 @@ export function SftpFeedSetup({ dealershipId, sourceId, provider = "custom", can
     finally { setBusy(false); }
   }
 
-  async function submitForApproval() {
-    if (!existing || approvalBusy) return;
-    setApprovalBusy(true);
-    try {
-      const { error } = await supabase.from("feed_sources").update({ status: "pending_approval" }).eq("id", existing.id).eq("dealership_id", dealershipId);
-      if (error) throw error;
-      toast.success("Sent for owner or platform-administrator approval.");
-      void qc.invalidateQueries({ queryKey: ["sftp-feed", dealershipId] });
-      void qc.invalidateQueries({ queryKey: ["feed-sources", dealershipId] });
-      onChanged?.();
-    } catch (e) { toast.error(e instanceof Error ? e.message : "Could not submit the feed for approval"); }
-    finally { setApprovalBusy(false); }
-  }
-
   async function approveFeed() {
     if (!existing || !canApprove || approvalBusy) return;
     setApprovalBusy(true);
     try {
       const { error } = await supabase.rpc("approve_feed_source", { _source_id: existing.id });
       if (error) throw error;
-      toast.success("Approved. The SFTP feed is now active.");
+      toast.success("Daily sync enabled. The SFTP feed is now active.");
       void qc.invalidateQueries({ queryKey: ["sftp-feed", dealershipId] });
       void qc.invalidateQueries({ queryKey: ["feed-sources", dealershipId] });
       onChanged?.();
-    } catch (e) { toast.error(e instanceof Error ? e.message : "Could not approve the feed"); }
+    } catch (e) { toast.error(e instanceof Error ? e.message : "Could not activate the feed"); }
     finally { setApprovalBusy(false); }
   }
 
@@ -353,7 +339,7 @@ export function SftpFeedSetup({ dealershipId, sourceId, provider = "custom", can
 
         <TabsContent value="schedule" className="mt-4 grid gap-2 text-sm">
           {field("How often to check for a new file", <select className="h-9 rounded-md border bg-background px-2" value={schedule} onChange={e => setSchedule(Number(e.target.value))}>{SCHEDULES.map(([m, l]) => <option key={m} value={m}>{l}</option>)}</select>)}
-          <p className="text-muted-foreground">Automatic runs stay off while this feed is a draft and live imports are safety-paused. After owner approval and release, {schedule >= 1440 ? "the daily run checks at 6:30 AM Central" : "checks follow the selected interval"} and imports only a fresh, changed file.</p>
+          <p className="text-muted-foreground">Automatic runs stay off until you enable daily sync or confirm the first import. After activation, {schedule >= 1440 ? "the daily run checks at 6:30 AM Central" : "checks follow the selected interval"} and imports only a fresh, changed file.</p>
         </TabsContent>
 
         <TabsContent value="file" className="mt-4 grid gap-3 text-sm">
@@ -364,7 +350,7 @@ export function SftpFeedSetup({ dealershipId, sourceId, provider = "custom", can
           {existing && (
             <div className="grid gap-2 rounded-md border p-3">
               <h3 className="font-semibold">Optional external SFTP relay</h3>
-              <p className="text-muted-foreground">The direct scheduled pull uses this saved connection. A separate relay on your own server remains an optional fallback and posts only to this dealership’s feed. Every automatic import stays platform-gated until owner approval and release.</p>
+              <p className="text-muted-foreground">The direct scheduled pull uses this saved connection. A separate relay on your own server remains an optional fallback and posts only to this dealership’s feed. Every automatic import requires an active feed and the platform release safeguards.</p>
               <p><b>Feed id:</b> <code className="break-all">{existing.id}</code></p>
               {relayKey ? <p className="break-all rounded bg-muted p-2"><b>Signing key (shown once, copy it now):</b> <code>{relayKey}</code></p> : (
                 <Button variant="outline" disabled={busy} onClick={() => { setBusy(true); void saveSecret({ data: { sourceId: existing.id, rotateWebhookSecret: true } }).then(r => { setRelayKey(r.webhookSecret); toast.success(existing.has_webhook_secret ? "New key created. The old key no longer works." : "Relay key created."); }).catch(e => toast.error(e instanceof Error ? e.message : "Could not create key")).finally(() => setBusy(false)); }}>
@@ -377,13 +363,11 @@ export function SftpFeedSetup({ dealershipId, sourceId, provider = "custom", can
       </Tabs>
       <div className="mt-4 grid gap-3 rounded-md border p-4" aria-label="SFTP import controls">
         <h3 className="font-semibold">Import inventory</h3>
-        <p className="text-sm text-muted-foreground">Import now uses the saved connection and mapping. Daily sync stays available separately in Schedule. Both skip unchanged, stale or future-dated files.</p>
+        <p className="text-sm text-muted-foreground">Import now uses the saved connection and mapping. No separate owner approval is needed. Confirming the first import also enables the saved schedule. Activation still requires a successful connection test. Both skip unchanged, stale or future-dated files.</p>
         <div className="flex flex-wrap items-center gap-2">
-          {existing && ["draft", "paused", "error"].includes(existing.status) && <Button variant="outline" disabled={unsavedImportSettings || approvalBusy || busy || importNow.isPending} onClick={() => void submitForApproval()}>{approvalBusy ? "Working…" : "Submit for approval"}</Button>}
-          {existing?.status === "pending_approval" && canApprove && <Button disabled={!LIVE_FEED_INGESTION_ENABLED || unsavedImportSettings || approvalBusy || busy || importNow.isPending} onClick={() => void approveFeed()}>{approvalBusy ? "Approving…" : "Approve and activate"}</Button>}
+          {existing && existing.status !== "active" && canApprove && <Button variant="outline" disabled={Boolean(importBlocked) || approvalBusy || busy || importNow.isPending} onClick={() => void approveFeed()}>{approvalBusy ? "Enabling…" : "Enable daily sync"}</Button>}
           <Button disabled={Boolean(importBlocked) || busy || testing || approvalBusy || importNow.isPending} onClick={() => setConfirmImport(true)}>{importNow.isPending ? "Importing…" : "Import now"}</Button>
         </div>
-        {existing?.status === "pending_approval" && !canApprove && <p className="text-sm text-muted-foreground">Waiting for an owner or two-step-verified platform administrator to approve.</p>}
         {importBlocked && <p className="text-sm text-muted-foreground">{importBlocked}</p>}
         {confirmImport && !importBlocked && <div className="grid gap-2 text-sm">
           <p>Import the newest matching file into this dealership? {mode === "upsert" ? "New cars will be added and matching cars updated. Nothing will be removed." : "New cars will be added, matching cars updated, and missing cars may be flagged for review. Nothing will be deleted."}</p>

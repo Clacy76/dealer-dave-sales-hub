@@ -78,12 +78,18 @@ export const runFeedNow = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) => z.object({ sourceId: id, dealershipId: id.optional() }).parse(d))
   .handler(async ({ data, context }) => {
-    const source = await requireManager(context, data.sourceId);
+    let source = await requireManager(context, data.sourceId);
     if (data.dealershipId && source.dealership_id !== data.dealershipId) throw new Error("Feed source not found for this dealership");
     const { data: manager } = await context.supabase.rpc("is_dealer_manager", { _u: context.userId, _d: source.dealership_id });
     if (!manager && context.claims.aal !== "aal2") throw new Error("Platform administrators must complete two-step verification before importing");
     requireReleaseGate(LIVE_FEED_INGESTION_ENABLED, "Manual feed sync");
-    if (source.status !== "active") throw new Error("Only approved, active feeds can run");
+    if (source.transport === "sftp" && source.status !== "active") {
+      // The caller's RPC checks management/MFA and saved connection prerequisites.
+      const { error } = await context.supabase.rpc("approve_feed_source", { _source_id: source.id });
+      if (error) throw new Error(error.message);
+      source = await requireManager(context, data.sourceId);
+    }
+    if (source.status !== "active") throw new Error("Only active feeds can run");
     if (source.transport !== "https_pull" && source.transport !== "sftp") throw new Error("Only HTTPS and SFTP feeds can be run on demand");
     if (source.last_run_at && Date.now() - new Date(source.last_run_at).getTime() < 2 * 60_000) throw new Error("Please wait 2 minutes between runs");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");

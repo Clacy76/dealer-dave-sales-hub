@@ -10,10 +10,17 @@ vi.mock("./ingest.server", () => ({ loadCredential: mocks.load, ingest: mocks.in
 vi.mock("./sftp-direct.server", () => ({ fetchSftpFeed: mocks.direct }));
 import { runFeedNow } from "./feeds.functions";
 const data = { sourceId: "source", dealershipId: "dealer" };
-function context(over: Record<string, unknown> = {}, manager = true, admin = false, aal = "aal1") {
+function context(over: Record<string, unknown> = {}, manager = true, admin = false, aal = "aal1", activationError: string | null = null) {
   const source = { id: "source", dealership_id: "dealer", status: "active", transport: "sftp", last_run_at: null, ...over };
   const chain = { select: () => chain, eq: () => chain, maybeSingle: async () => ({ data: source }) };
-  return { userId: "user", claims: { aal }, supabase: { from: () => chain, rpc: async (name: string) => ({ data: name === "has_role" ? admin : manager }) } };
+  return { userId: "user", claims: { aal }, supabase: { from: () => chain, rpc: vi.fn(async (name: string) => {
+    if (name === "approve_feed_source") {
+      if (activationError) return { data: null, error: { message: activationError } };
+      source.status = "active";
+      return { data: null, error: null };
+    }
+    return { data: name === "has_role" ? admin : manager };
+  }) } };
 }
 const invoke = runFeedNow as unknown as (args: { data: typeof data; context: ReturnType<typeof context> }) => Promise<unknown>;
 afterEach(() => { vi.clearAllMocks(); mocks.enabled = true; });
@@ -22,12 +29,25 @@ describe("manual SFTP import authorization", () => {
     ["ordinary staff", () => context({}, false), /Only owners/],
     ["another dealership", () => context({ dealership_id: "other" }), /not found for this dealership/],
     ["platform admin without MFA", () => context({}, false, true), /two-step/],
-    ["draft source", () => context({ status: "draft" }), /approved, active/],
+    ["HTTPS draft", () => context({ status: "draft", transport: "https_pull" }), /Only active/],
     ["recent run", () => context({ last_run_at: new Date().toISOString() }), /2 minutes/],
   ] as const)("rejects %s before loading credentials", async (_label, ctx, message) => {
     await expect(invoke({ data, context: ctx() })).rejects.toThrow(message);
     expect(mocks.load).not.toHaveBeenCalled();
     expect(mocks.direct).not.toHaveBeenCalled();
+  });
+  it.each(["draft", "pending_approval", "paused", "error"])("activates %s SFTP under caller permissions before importing", async status => {
+    const ctx = context({ status });
+    mocks.load.mockResolvedValue({ credential: "test-only" });
+    mocks.ingest.mockResolvedValue({ ok: true });
+    await invoke({ data, context: ctx });
+    expect(ctx.supabase.rpc).toHaveBeenCalledWith("approve_feed_source", { _source_id: "source" });
+    expect(mocks.ingest).toHaveBeenCalledWith(mocks.admin, expect.objectContaining({ status: "active" }), "manual", expect.any(Function));
+  });
+  it.each(["Save the SFTP password", "Run a successful SFTP connection test", "Save a VIN or stock-number mapping"])("fails closed when activation refuses: %s", async message => {
+    await expect(invoke({ data, context: context({ status: "draft" }, true, false, "aal1", message) })).rejects.toThrow(message);
+    expect(mocks.load).not.toHaveBeenCalled();
+    expect(mocks.ingest).not.toHaveBeenCalled();
   });
   it("keeps the release lock enforced on the server", async () => {
     mocks.enabled = false;

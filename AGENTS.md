@@ -70,3 +70,5 @@
 - Explore More is the shared bilingual `ExploreMoreStrip`; its fixed partner URLs never carry shopper, garage, dealership or session data, cards open only on explicit tile taps, and garage saves never auto-open the panel.
 
 - Dealership badge design choices and scoping live in src/lib/cards/lanyard-template.ts; the shared print renderer consumes presentation-only fields, preserving existing card identity, permissions and Avery geometry.
+
+- SFTP manual imports activate inactive sources through the caller-authorized activation RPC (store manager or MFA platform admin), without a separate owner-signoff stage; connection/password/mapping/test checks and existing importer safety remain authoritative. Other feed types retain owner approval.

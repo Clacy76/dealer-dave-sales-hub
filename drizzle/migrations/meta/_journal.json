@@ -1051,6 +1051,13 @@
       "when": 1797608205374,
       "tag": "0149_sftp_platform_admin_approval",
       "breakpoints": true
+    },
+    {
+      "idx": 150,
+      "version": "7",
+      "when": 1797610485275,
+      "tag": "0150_sftp_manager_direct_activation",
+      "breakpoints": true
     }
   ]
 }
