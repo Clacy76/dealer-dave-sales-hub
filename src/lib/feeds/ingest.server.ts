@@ -19,6 +19,7 @@ export function diagnose(message: string): string {
   if (m.includes("timeout") || m.includes("abort")) return "The provider took too long to respond. We'll retry automatically with backoff.";
   if (m.includes("redirect")) return "The feed tried to redirect elsewhere. For safety we only fetch the exact URL; ask for the final URL.";
   if (m.includes("json") || m.includes("xml") || m.includes("records")) return "The file format changed or isn't a vehicle list. Run a test preview and remap columns.";
+  if (m.includes("nothing to fetch")) return "Choose a CSV or XML file, or paste a sample, then press Test & preview again.";
   if (m.includes("vin or stock")) return "No VIN or stock column is mapped, so vehicles can't be matched safely.";
   if (m.includes("no valid")) return "Every row failed validation, so nothing was changed. Check the column mapping.";
   if (m.includes("approver")) return "The owner who approved this feed lost inventory access. An owner must re-approve it.";

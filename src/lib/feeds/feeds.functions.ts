@@ -53,6 +53,7 @@ export const testFeed = createServerFn({ method: "POST" })
     try {
       let text: string; let contentType = "";
       if (data.sample) text = data.sample;
+      else if (source.transport !== "https_pull") throw new Error("This connection receives files, so there is nothing to fetch. Upload or paste a sample file to test it");
       else { const { credential } = await loadCredential(supabaseAdmin, source.id); ({ text, contentType } = await fetchFeed(source, credential)); }
       const parsed = parseFeed(text, source.format as "auto", contentType);
       const saved = (source.mapping ?? {}) as Record<string, string>;
