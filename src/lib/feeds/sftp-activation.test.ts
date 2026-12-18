@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { LIVE_FEED_INGESTION_ENABLED } from "../release-gates";
 
-const sql = readFileSync("drizzle/migrations/0145_sftp_feed_activation.sql", "utf8");
+const sql = readFileSync("drizzle/migrations/0149_sftp_platform_admin_approval.sql", "utf8");
 
 describe("SFTP feed activation", () => {
   it("lets approved feeds import now that the owner has enabled live ingestion", () => {
@@ -19,8 +19,9 @@ describe("SFTP feed activation", () => {
     expect(sql).toContain("feed.sftp_preview_completed");
   });
 
-  it("keeps approval owner-only, submission-first, and audited", () => {
-    expect(sql).toContain("Only the dealership owner can approve a feed");
+  it("keeps approval limited to owners and two-step-verified platform administrators, submission-first, and audited", () => {
+    expect(sql).toContain("Only the dealership owner or a two-step-verified platform administrator can approve a feed");
+    expect(sql).toContain("public.has_role(auth.uid(), 'platform_admin') AND (auth.jwt() ->> 'aal') = 'aal2'");
     expect(sql).toContain("Submit the feed for approval first");
     expect(sql).toContain("'feed.approved'");
   });

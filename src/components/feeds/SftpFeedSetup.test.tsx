@@ -1,21 +1,21 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-const mocks = vi.hoisted(() => ({ test: vi.fn(), secret: vi.fn(), update: vi.fn(), run: vi.fn(), enabled: false, source: {} as Record<string, unknown> }));
+const mocks = vi.hoisted(() => ({ test: vi.fn(), secret: vi.fn(), update: vi.fn(), rpc: vi.fn(), run: vi.fn(), enabled: false, source: {} as Record<string, unknown> }));
 vi.mock("@tanstack/react-start", () => ({ useServerFn: (fn: unknown) => fn }));
 vi.mock("@/lib/feeds/sftp-preview.functions", () => ({ testSftpConnection: mocks.test }));
 vi.mock("@/lib/feeds/feeds.functions", () => ({ saveFeedSecret: mocks.secret, runFeedNow: mocks.run }));
 vi.mock("@/lib/release-gates", () => ({ get LIVE_FEED_INGESTION_ENABLED() { return mocks.enabled; } }));
-vi.mock("@/integrations/supabase/client", () => ({ supabase: { from: () => {
+vi.mock("@/integrations/supabase/client", () => ({ supabase: { rpc: (...args: unknown[]) => mocks.rpc(...args), from: () => {
   const chain = { update: (value: unknown) => { mocks.update(value); return chain; }, select: () => chain, eq: () => chain, order: () => chain, limit: () => chain, maybeSingle: async () => ({ data: {
     id: "11111111-1111-4111-8111-111111111111", name: "Sherman", status: "draft", sftp_config: {}, mapping: {}, import_mode: "upsert", schedule_minutes: 1440, ...mocks.source,
   } }) }; return chain;
 } } }));
 import { SftpFeedSetup } from "./SftpFeedSetup";
 const dealershipId = "22222222-2222-4222-8222-222222222222";
-async function openTest() {
+async function openTest(canApprove = false) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  render(<QueryClientProvider client={client}><SftpFeedSetup dealershipId={dealershipId} /></QueryClientProvider>);
+  render(<QueryClientProvider client={client}><SftpFeedSetup dealershipId={dealershipId} canApprove={canApprove} /></QueryClientProvider>);
   await screen.findByDisplayValue("Sherman");
   fireEvent.mouseDown(screen.getByRole("tab", { name: /^Test$/ }), { button: 0, ctrlKey: false });
   return screen.findByRole("button", { name: "Test connection & fetch" });
@@ -48,12 +48,38 @@ describe("saved SFTP test button", () => {
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(mocks.run).not.toHaveBeenCalled();
   });
-  it("requires active owner approval even when the release lock is open", async () => {
+  it("requires active owner or administrator approval even when the release lock is open", async () => {
     mocks.enabled = true;
     mocks.source = { mapping: { vin: "VIN" } };
     await openTest();
     expect(screen.getByRole("button", { name: "Import now" })).toBeDisabled();
-    expect(screen.getByText(/An owner must approve and activate/)).toBeInTheDocument();
+    expect(screen.getByText(/An owner or two-step-verified platform administrator must approve and activate/)).toBeInTheDocument();
+  });
+  it("submits a saved SFTP draft for approval without importing", async () => {
+    mocks.enabled = true;
+    mocks.source = { mapping: { vin: "VIN" }, status: "draft" };
+    await openTest(true);
+    fireEvent.click(screen.getByRole("button", { name: "Submit for approval" }));
+    await waitFor(() => expect(mocks.update).toHaveBeenCalledWith({ status: "pending_approval" }));
+    expect(mocks.rpc).not.toHaveBeenCalled();
+    expect(mocks.run).not.toHaveBeenCalled();
+  });
+  it("lets an authorized administrator approve a pending SFTP feed", async () => {
+    mocks.enabled = true;
+    mocks.source = { mapping: { vin: "VIN" }, status: "pending_approval" };
+    mocks.rpc.mockResolvedValue({ error: null });
+    await openTest(true);
+    fireEvent.click(screen.getByRole("button", { name: "Approve and activate" }));
+    await waitFor(() => expect(mocks.rpc).toHaveBeenCalledWith("approve_feed_source", { _source_id: "11111111-1111-4111-8111-111111111111" }));
+    expect(mocks.run).not.toHaveBeenCalled();
+  });
+  it("does not offer approval to a manager without approval authority", async () => {
+    mocks.enabled = true;
+    mocks.source = { mapping: { vin: "VIN" }, status: "pending_approval" };
+    await openTest(false);
+    expect(screen.queryByRole("button", { name: "Approve and activate" })).toBeNull();
+    expect(screen.getByText("Waiting for an owner or two-step-verified platform administrator to approve.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Import now" })).toBeDisabled();
   });
   it.each(["Host URL", "Password", "Remote Directory", "File Pattern", "File Match Keyword"])("requires saving changed %s before either fetch entry point", async label => {
     await openTest();

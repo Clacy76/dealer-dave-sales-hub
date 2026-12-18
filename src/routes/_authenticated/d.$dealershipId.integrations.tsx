@@ -55,9 +55,10 @@ function Integrations() {
 function DealershipIntegrations({ dealershipId }: { dealershipId: string }) {
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
-  const { roles, dealership } = useWorkspace(dealershipId);
+  const { roles, dealership, platformAdmin } = useWorkspace(dealershipId);
   const manager = isManager(roles);
   const owner = isDealerOwner(roles);
+  const canApprove = owner || platformAdmin;
   const providers = visibleProviders(dealershipId);
   const showVAuto = providerVisible(dealershipId, "vauto");
   const dealerSyncOnly = providers.length === 1 && providers[0]?.id === "custom";
@@ -251,6 +252,7 @@ function DealershipIntegrations({ dealershipId }: { dealershipId: string }) {
             {...(selectedSource?.transport === "sftp" ? { sourceId: selectedSource.id } : {})}
             dealershipId={dealershipId}
             provider={sftpProvider}
+            canApprove={canApprove}
             onChanged={refresh}
           />
         )}

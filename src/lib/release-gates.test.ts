@@ -13,9 +13,9 @@ describe("owner remediation release locks", () => {
     expect(FOLLOWUP_DISPATCH_ENABLED).toBe(false);
     expect(() => requireReleaseGate(FOLLOWUP_DISPATCH_ENABLED, "Follow-up dispatch")).toThrow(/paused/);
   });
-  it("keeps live feeds paused", () => {
-    expect(LIVE_FEED_INGESTION_ENABLED).toBe(false);
-    expect(() => requireReleaseGate(LIVE_FEED_INGESTION_ENABLED, "Feed ingestion")).toThrow(/paused/);
+  it("allows owner-approved live feeds while other release locks stay closed", () => {
+    expect(LIVE_FEED_INGESTION_ENABLED).toBe(true);
+    expect(() => requireReleaseGate(LIVE_FEED_INGESTION_ENABLED, "Feed ingestion")).not.toThrow();
   });
   it("opens owner-approved vehicle-QR chat now that inquiries carry their own vehicle", () => {
     expect(CUSTOMER_QR_SUBMISSION_ENABLED).toBe(true);

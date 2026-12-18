@@ -23,15 +23,18 @@ type Props = {
   sourceId?: string;
   /** Inventory source label saved on the feed row (vAuto, DealerSync/custom, etc.). */
   provider?: ProviderId;
+  /** Presentation only: approve_feed_source re-checks ownership or administrator + two-step verification. */
+  canApprove?: boolean;
   onChanged?: () => void;
 };
 
-export function SftpFeedSetup({ dealershipId, sourceId, provider = "custom", onChanged }: Props) {
+export function SftpFeedSetup({ dealershipId, sourceId, provider = "custom", canApprove = false, onChanged }: Props) {
   const qc = useQueryClient();
   const saveSecret = useServerFn(saveFeedSecret);
   const testConnection = useServerFn(testSftpConnection);
   const runImport = useServerFn(runFeedNow);
   const [confirmImport, setConfirmImport] = useState(false);
+  const [approvalBusy, setApprovalBusy] = useState(false);
   const [importMessage, setImportMessage] = useState("");
   const importNow = useMutation({
     mutationFn: (input: Parameters<typeof runImport>[0]) => runImport(input),
@@ -86,7 +89,7 @@ export function SftpFeedSetup({ dealershipId, sourceId, provider = "custom", onC
     : unsavedImportSettings ? "Save your changed connection, mapping and processing settings before importing."
     : !savedMapping["vin"] && !savedMapping["stock_number"] ? "Save a VIN or stock-number mapping before importing."
     : !LIVE_FEED_INGESTION_ENABLED ? "Manual and daily imports are paused pending security and owner review. Test fetch remains read-only."
-    : existing.status !== "active" ? "An owner must approve and activate this feed before manual or daily imports can run."
+    : existing.status !== "active" ? "An owner or two-step-verified platform administrator must approve and activate this feed before manual or daily imports can run."
     : "";
   const steps = [
     { id: "connection", label: "1. Connection", done: Boolean(existing?.id && existing.has_credential) },
@@ -202,6 +205,34 @@ export function SftpFeedSetup({ dealershipId, sourceId, provider = "custom", onC
       setTab("test");
     } catch (e) { toast.error(e instanceof Error ? e.message : "Save failed"); }
     finally { setBusy(false); }
+  }
+
+  async function submitForApproval() {
+    if (!existing || approvalBusy) return;
+    setApprovalBusy(true);
+    try {
+      const { error } = await supabase.from("feed_sources").update({ status: "pending_approval" }).eq("id", existing.id).eq("dealership_id", dealershipId);
+      if (error) throw error;
+      toast.success("Sent for owner or platform-administrator approval.");
+      void qc.invalidateQueries({ queryKey: ["sftp-feed", dealershipId] });
+      void qc.invalidateQueries({ queryKey: ["feed-sources", dealershipId] });
+      onChanged?.();
+    } catch (e) { toast.error(e instanceof Error ? e.message : "Could not submit the feed for approval"); }
+    finally { setApprovalBusy(false); }
+  }
+
+  async function approveFeed() {
+    if (!existing || !canApprove || approvalBusy) return;
+    setApprovalBusy(true);
+    try {
+      const { error } = await supabase.rpc("approve_feed_source", { _source_id: existing.id });
+      if (error) throw error;
+      toast.success("Approved. The SFTP feed is now active.");
+      void qc.invalidateQueries({ queryKey: ["sftp-feed", dealershipId] });
+      void qc.invalidateQueries({ queryKey: ["feed-sources", dealershipId] });
+      onChanged?.();
+    } catch (e) { toast.error(e instanceof Error ? e.message : "Could not approve the feed"); }
+    finally { setApprovalBusy(false); }
   }
 
   const field = (label: string, el: React.ReactNode) => <label className="grid gap-1 text-sm font-medium">{label}{el}</label>;
@@ -347,7 +378,12 @@ export function SftpFeedSetup({ dealershipId, sourceId, provider = "custom", onC
       <div className="mt-4 grid gap-3 rounded-md border p-4" aria-label="SFTP import controls">
         <h3 className="font-semibold">Import inventory</h3>
         <p className="text-sm text-muted-foreground">Import now uses the saved connection and mapping. Daily sync stays available separately in Schedule. Both skip unchanged, stale or future-dated files.</p>
-        <Button className="justify-self-start" disabled={Boolean(importBlocked) || busy || testing || importNow.isPending} onClick={() => setConfirmImport(true)}>{importNow.isPending ? "Importing…" : "Import now"}</Button>
+        <div className="flex flex-wrap items-center gap-2">
+          {existing && ["draft", "paused", "error"].includes(existing.status) && <Button variant="outline" disabled={unsavedImportSettings || approvalBusy || busy || importNow.isPending} onClick={() => void submitForApproval()}>{approvalBusy ? "Working…" : "Submit for approval"}</Button>}
+          {existing?.status === "pending_approval" && canApprove && <Button disabled={!LIVE_FEED_INGESTION_ENABLED || unsavedImportSettings || approvalBusy || busy || importNow.isPending} onClick={() => void approveFeed()}>{approvalBusy ? "Approving…" : "Approve and activate"}</Button>}
+          <Button disabled={Boolean(importBlocked) || busy || testing || approvalBusy || importNow.isPending} onClick={() => setConfirmImport(true)}>{importNow.isPending ? "Importing…" : "Import now"}</Button>
+        </div>
+        {existing?.status === "pending_approval" && !canApprove && <p className="text-sm text-muted-foreground">Waiting for an owner or two-step-verified platform administrator to approve.</p>}
         {importBlocked && <p className="text-sm text-muted-foreground">{importBlocked}</p>}
         {confirmImport && !importBlocked && <div className="grid gap-2 text-sm">
           <p>Import the newest matching file into this dealership? {mode === "upsert" ? "New cars will be added and matching cars updated. Nothing will be removed." : "New cars will be added, matching cars updated, and missing cars may be flagged for review. Nothing will be deleted."}</p>
@@ -363,7 +399,7 @@ export function SftpFeedSetup({ dealershipId, sourceId, provider = "custom", onC
         {!!transformed.errors?.length && <ul className="text-xs text-destructive">{transformed.errors.slice(0, 10).map((error, index) => <li key={index}>Row {error.row}: {error.field} · {error.message}</li>)}</ul>}
         <p className="text-xs text-muted-foreground">After changing a mapping, use Fetch & preview mapping to refresh these results. Save configuration to retain the mapping.</p>
       </div>}
-      <div className="mt-4 flex justify-end"><Button onClick={() => void save()} disabled={busy || importNow.isPending}>{busy ? "Saving…" : "Save configuration"}</Button></div>
+      <div className="mt-4 flex justify-end"><Button onClick={() => void save()} disabled={busy || approvalBusy || importNow.isPending}>{busy ? "Saving…" : "Save configuration"}</Button></div>
     </section>
   );
 }
