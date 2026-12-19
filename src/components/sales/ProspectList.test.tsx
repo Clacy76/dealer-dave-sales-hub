@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ProspectList } from "./ProspectList";
 import type { SalesCtx } from "./SalesShell";
+import type { SalesListSearch } from "@/lib/sales/list-session";
 
 const mocks = vi.hoisted(() => ({ navigate: vi.fn(), from: vi.fn() }));
 vi.mock("@tanstack/react-router", () => ({
@@ -12,6 +13,7 @@ vi.mock("@tanstack/react-router", () => ({
 vi.mock("@tanstack/react-start", () => ({ useServerFn: (fn: unknown) => fn }));
 vi.mock("@/lib/sales/directory.functions", () => ({ searchSalesDealerships: vi.fn(), openSalesDirectoryLead: vi.fn() }));
 vi.mock("@/components/sales/DealershipFinder", () => ({ DealershipFinder: () => <div>Finder fixture</div> }));
+vi.mock("@/components/sales/PartnerFinder", () => ({ PartnerFinder: () => <div>Partner finder fixture</div> }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { from: mocks.from } }));
 
 const prospect = {
@@ -23,12 +25,12 @@ const prospect = {
 const rep: SalesCtx = { userId: "rep-1", role: "rep", staff: [{ user_id: "rep-1", email: "rep@example.com", role: "rep", active: true }] };
 const manager: SalesCtx = { ...rep, role: "manager" };
 
-function setup(ctx: SalesCtx) {
+function setup(ctx: SalesCtx, listSearch: SalesListSearch = {}) {
   mocks.from.mockImplementation((table: string) => table === "diq_sales_prospects"
     ? { select: () => ({ order: () => ({ limit: async () => ({ data: [prospect], error: null }) }) }) }
     : { select: () => ({ eq: () => ({ gte: () => ({ order: () => ({ limit: async () => ({ data: [], error: null }) }) }) }) }) });
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(<QueryClientProvider client={client}><ProspectList ctx={ctx} /></QueryClientProvider>);
+  return render(<QueryClientProvider client={client}><ProspectList ctx={ctx} listSearch={listSearch} /></QueryClientProvider>);
 }
 
 describe("ProspectList", () => {
@@ -53,5 +55,13 @@ describe("ProspectList", () => {
     expect(screen.getByText("Finder fixture")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Find Dealerships" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Add manually" })).toBeInTheDocument();
+  });
+
+  it("hides the partner tab but keeps direct partner links working", () => {
+    setup(rep, { view: "partners" });
+    expect(screen.queryByRole("tab", { name: "Find Partners" })).not.toBeInTheDocument();
+    expect(screen.getAllByRole("tab")).toHaveLength(2);
+    expect(screen.getByRole("heading", { name: "Find Partners" })).toBeInTheDocument();
+    expect(screen.getByText("Partner finder fixture")).toBeInTheDocument();
   });
 });

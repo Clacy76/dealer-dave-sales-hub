@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Building2, Phone, Plus, Search } from "lucide-react";
+import { Phone, Plus, Search } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { PageHeader } from "@/components/WorkspaceShell";
 import { Button } from "@/components/ui/button";
@@ -52,10 +52,9 @@ export function ProspectList({ ctx, listSearch = {}, onSearchChange }: { ctx: Sa
   const openRow = (id: string) => navigate({ to: "/sales/prospects/$prospectId", params: { prospectId: id } });
 
   return <>
-    <div role="tablist" aria-label="Sales prospect views" className="mb-6 grid grid-cols-1 gap-2 rounded-lg border bg-muted/40 p-1.5 sm:max-w-3xl sm:grid-cols-3">
+    <div role="tablist" aria-label="Sales prospect views" className="mb-6 grid grid-cols-1 gap-2 rounded-lg border bg-muted/40 p-1.5 sm:max-w-3xl sm:grid-cols-2">
       <button role="tab" aria-selected={view === "leads"} onClick={() => setView("leads")} className={`min-h-11 rounded-md px-3 text-sm font-semibold ${view === "leads" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground"}`}>{leadLabel}</button>
       <button role="tab" aria-selected={view === "find"} onClick={() => setView("find")} className={`flex min-h-11 items-center justify-center gap-2 rounded-md px-3 text-sm font-semibold ${view === "find" ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground"}`}><Search className="size-4" />Find Dealerships</button>
-      <button role="tab" aria-selected={view === "partners"} onClick={() => setView("partners")} className={`flex min-h-11 items-center justify-center gap-2 rounded-md px-3 text-sm font-semibold ${view === "partners" ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground"}`}><Building2 className="size-4" />Find Partners</button>
     </div>
 
     {view === "partners" ? <>
