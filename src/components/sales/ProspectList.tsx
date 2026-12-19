@@ -12,6 +12,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { STAGES, stageLabel, followUpBucket, fmtInTz, telHref } from "@/lib/sales/sales";
 import { staffName, type SalesCtx } from "./SalesShell";
 import { DealershipFinder } from "./DealershipFinder";
+import { companyTypeLabel } from "@/lib/sales/directory";
 import { PartnerFinder } from "./PartnerFinder";
 import { useSalesListSession, type SalesListSearch } from "@/lib/sales/list-session";
 
@@ -84,7 +85,7 @@ export function ProspectList({ ctx, listSearch = {}, onSearchChange }: { ctx: Sa
         <table className="w-full text-sm"><thead className="bg-muted/50 text-left text-xs uppercase text-muted-foreground"><tr>
           <th className="p-2">Store / group</th><th className="p-2">Location</th><th className="p-2">Contact</th><th className="p-2">Rep</th><th className="p-2">Stage</th><th className="p-2">Next follow-up</th><th className="p-2">Actions</th></tr></thead>
           <tbody>{rows.map((p) => { const b = followUpBucket(p.next_follow_up_at); return <tr key={p.id} tabIndex={0} aria-label={`Open ${p.store_name}`} onClick={(e) => { if (!(e.target as HTMLElement).closest("a,button")) openRow(p.id); }} onKeyDown={(e) => { if (e.key === "Enter") openRow(p.id); }} className="cursor-pointer border-t align-top outline-none transition-colors hover:bg-muted/30 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
-            <td className="p-2"><Link to="/sales/prospects/$prospectId" params={{ prospectId: p.id }} className="font-medium text-primary hover:underline">{p.store_name}</Link>{p.group_name && <div className="text-xs text-muted-foreground">{p.group_name}</div>}</td>
+            <td className="p-2"><Link to="/sales/prospects/$prospectId" params={{ prospectId: p.id }} className="font-medium text-primary hover:underline">{p.store_name}</Link>{p.company_type !== "dealership" && <div className="text-xs text-muted-foreground">{companyTypeLabel(p.company_type)}</div>}{p.group_name && <div className="text-xs text-muted-foreground">{p.group_name}</div>}</td>
             <td className="p-2">{[p.city, p.state].filter(Boolean).join(", ") || "—"}{p.address_line && <div className="max-w-52 truncate text-xs text-muted-foreground">{p.address_line}</div>}</td>
             <td className="p-2">{p.contact_name}{p.contact_title && <div className="text-xs text-muted-foreground">{p.contact_title}</div>}{p.phone && <a href={telHref(p.phone)} className="inline-flex items-center gap-1 text-xs text-primary"><Phone className="h-3 w-3" />{p.phone}</a>}{p.email && <div className="text-xs">{p.email}</div>}</td>
             <td className="p-2 text-xs">{staffName(ctx.staff, p.assigned_rep)}</td>

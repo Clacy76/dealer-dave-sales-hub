@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useSyncExternalStore } from "react";
-import type { DealershipSearchKind, DirectoryResult } from "./directory";
+import type { CompanyType, DealershipSearchKind, DirectoryResult } from "./directory";
 import { EMPTY_PARTNER_FILTERS, type PartnerFilters } from "./partners";
 
 export type SalesListSearch = { view?: string; q?: string; stage?: string; rep?: string };
@@ -12,12 +12,12 @@ export function parseSalesListSearch(raw: Record<string, unknown>): SalesListSea
 export type SalesListSession = {
   view: "leads" | "find" | "partners";
   q: string; stage: string; rep: string;
-  keyword: string; location: string; kind: DealershipSearchKind;
+  keyword: string; location: string; kind: DealershipSearchKind; companyType: CompanyType;
   results: DirectoryResult[] | null;
   partner: PartnerFilters;
 };
 const empty: SalesListSession = {
-  view: "leads", q: "", stage: "", rep: "", keyword: "", location: "", kind: "all", results: null, partner: EMPTY_PARTNER_FILTERS,
+  view: "leads", q: "", stage: "", rep: "", keyword: "", location: "", kind: "all", companyType: "dealership", results: null, partner: EMPTY_PARTNER_FILTERS,
 };
 export const salesListSessionKey = (userId: string, role: string) => ["sales-list-session", userId, role] as const;
 

@@ -17,6 +17,7 @@ import { F, selectCls } from "./ProspectList";
 import { AppointmentDialog, setApptStatus, type Appt } from "./AppointmentDialog";
 import { assignmentPatch } from "@/lib/sales/card-assignment";
 import { useSalesListSession } from "@/lib/sales/list-session";
+import { COMPANY_TYPES, companyTypeLabel } from "@/lib/sales/directory";
 
 const toLocalInput = (iso: string | null) => { if (!iso) return ""; const d = new Date(iso); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
 
@@ -47,7 +48,7 @@ export function ProspectDetail({ ctx, id }: { ctx: SalesCtx; id: string }) {
   const saveInfo = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault(); const f = new FormData(e.currentTarget); const v = (k: string) => (String(f.get(k) ?? "").trim() || null);
     const next = v("next");
-    const patch: { assigned_rep?: string | null; [k: string]: string | null | undefined } = { store_name: v("store_name") ?? pr.store_name, group_name: v("group_name"), address_line: v("address_line"), city: v("city"), state: v("state"), contact_name: v("contact_name"), contact_title: v("contact_title"), phone: v("phone"), email: v("email"), website: v("website"), dealership_kind: v("dealership_kind") ?? pr.dealership_kind, stage: v("stage") ?? pr.stage, next_follow_up_at: next ? new Date(next).toISOString() : null };
+    const patch: { assigned_rep?: string | null; [k: string]: string | null | undefined } = { store_name: v("store_name") ?? pr.store_name, group_name: v("group_name"), address_line: v("address_line"), city: v("city"), state: v("state"), contact_name: v("contact_name"), contact_title: v("contact_title"), phone: v("phone"), email: v("email"), website: v("website"), dealership_kind: v("dealership_kind") ?? pr.dealership_kind, company_type: v("company_type") ?? pr.company_type, stage: v("stage") ?? pr.stage, next_follow_up_at: next ? new Date(next).toISOString() : null };
     if (ctx.role === "manager") {
       const change = assignmentPatch(pr.assigned_rep, v("rep"));
       if ('assigned_rep' in change && !window.confirm(change.assigned_rep ? "Change this lead's assigned salesperson?" : "Remove the assigned salesperson from this lead?")) return;
@@ -66,7 +67,7 @@ export function ProspectDetail({ ctx, id }: { ctx: SalesCtx; id: string }) {
 
   return <>
     {back}
-    <PageHeader eyebrow={pr.group_name ?? "Dealership prospect"} title={pr.store_name} description={[pr.city, pr.state].filter(Boolean).join(", ") || undefined}
+    <PageHeader eyebrow={pr.group_name ?? `${companyTypeLabel(pr.company_type)} prospect`} title={pr.store_name} description={[pr.city, pr.state].filter(Boolean).join(", ") || undefined}
       action={pr.phone ? <Button asChild size="lg"><a href={telHref(pr.phone)}><Phone className="mr-1 h-5 w-5" />Call {pr.phone}</a></Button> : undefined} />
     {(pr.address_line || pr.website || pr.source_provider) && <section className="mb-6 flex flex-wrap items-center gap-x-5 gap-y-2 rounded-lg border bg-card p-4 text-sm">
       {pr.address_line && <p className="flex items-start gap-1.5"><MapPin className="mt-0.5 size-4 shrink-0 text-muted-foreground" />{pr.address_line}</p>}
@@ -103,6 +104,7 @@ export function ProspectDetail({ ctx, id }: { ctx: SalesCtx; id: string }) {
           <F name="contact_name" label="Contact name" defaultValue={pr.contact_name ?? ""} /><F name="contact_title" label="Title" defaultValue={pr.contact_title ?? ""} />
           <F name="phone" label="Business phone" type="tel" defaultValue={pr.phone ?? ""} /><F name="email" label="Email" type="email" defaultValue={pr.email ?? ""} />
           <F name="website" label="Business website" type="url" defaultValue={pr.website ?? ""} />
+          <div className="grid gap-1"><Label htmlFor="company_type">Company type</Label><select id="company_type" name="company_type" defaultValue={pr.company_type} className={selectCls}>{COMPANY_TYPES.map((t) => <option key={t.id} value={t.id}>{t.short}</option>)}</select></div>
           <div className="grid gap-1"><Label htmlFor="dealership_kind">Dealership type</Label><select id="dealership_kind" name="dealership_kind" defaultValue={pr.dealership_kind} className={selectCls}><option value="unknown">Not confirmed</option><option value="independent">Independent</option><option value="franchise">Franchise</option></select></div>
           <div className="grid gap-1"><Label htmlFor="stage">Stage</Label><select id="stage" name="stage" defaultValue={pr.stage} className={selectCls}>{STAGES.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</select></div>
           <F name="next" label="Next follow-up" type="datetime-local" defaultValue={toLocalInput(pr.next_follow_up_at)} />

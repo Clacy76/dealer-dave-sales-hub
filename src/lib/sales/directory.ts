@@ -1,4 +1,6 @@
-// Public dealership-directory search helpers. No private contact data is requested or stored.
+// Public business-directory search helpers. No private contact data is requested or stored.
+import { z } from "zod";
+
 export const DIRECTORY_SOURCE = "Google Maps";
 export const DIRECTORY_PROVIDER = "google_maps";
 
@@ -9,6 +11,48 @@ export type DealershipSearchInput = {
   location: string;
   kind: DealershipSearchKind;
 };
+
+/** What the rep is looking for. "dealership" is the default and keeps the original search unchanged. */
+export const COMPANY_TYPES = [
+  { id: "dealership", label: "Dealerships", short: "Dealership" },
+  { id: "finance", label: "Finance / lenders (incl. floorplan)", short: "Finance / lender" },
+  { id: "warranty_fi", label: "Warranty / F&I", short: "Warranty / F&I" },
+  { id: "crm_dms", label: "CRM / DMS", short: "CRM / DMS" },
+  { id: "other_vendor", label: "Other dealership vendors", short: "Dealership vendor" },
+] as const;
+export type CompanyType = (typeof COMPANY_TYPES)[number]["id"];
+const COMPANY_TYPE_IDS = COMPANY_TYPES.map((t) => t.id) as [CompanyType, ...CompanyType[]];
+export const companyTypeLabel = (id: string | null | undefined) => COMPANY_TYPES.find((t) => t.id === id)?.short ?? "Dealership";
+
+/** Category-intent phrases: each names the dealer-facing business, never a generic consumer term such as "finance". */
+const VENDOR_INTENT: Record<Exclude<CompanyType, "dealership">, string> = {
+  finance: "auto dealer finance company or dealer floorplan lender",
+  warranty_fi: "vehicle service contract and F&I products provider for car dealerships",
+  crm_dms: "automotive dealership CRM or DMS software company",
+  other_vendor: "automotive dealership vendor or supplier",
+};
+
+export const DirectorySearchSchema = z.object({
+  keyword: z.string().trim().max(160),
+  location: z.string().trim().min(2).max(120),
+  kind: z.enum(["all", "independent", "franchise"]),
+  companyType: z.enum(COMPANY_TYPE_IDS).default("dealership"),
+});
+export type DirectorySearchInput = z.infer<typeof DirectorySearchSchema>;
+
+/** Vendor searches keep the same "near <city/ZIP>" location clause as dealership searches. */
+export function buildVendorQuery(input: { keyword: string; location: string; companyType: Exclude<CompanyType, "dealership"> }): string {
+  const keyword = input.keyword.trim();
+  return `${keyword ? `${keyword} ` : ""}${VENDOR_INTENT[input.companyType]} near ${input.location.trim()}`;
+}
+
+/** The provider request body. Only dealership searches carry Google's car_dealer type filter. */
+export function buildDirectoryRequest(input: DirectorySearchInput): Record<string, unknown> {
+  const base = { pageSize: 10, languageCode: "en", regionCode: "US" };
+  return input.companyType === "dealership"
+    ? { textQuery: buildDealershipQuery(input), ...base, includedType: "car_dealer" }
+    : { textQuery: buildVendorQuery({ keyword: input.keyword, location: input.location, companyType: input.companyType }), ...base };
+}
 
 export type DirectoryDealership = {
   placeId: string;
@@ -21,7 +65,7 @@ export type DirectoryDealership = {
   mapsUrl: string | null;
 };
 
-export type DirectoryResult = DirectoryDealership & { existingProspectId?: string };
+export type DirectoryResult = DirectoryDealership & { existingProspectId?: string; companyType?: CompanyType };
 
 export type ExistingDirectoryLead = {
   id: string;

@@ -37,7 +37,7 @@ describe("DealershipFinder", () => {
     fireEvent.change(screen.getByLabelText("Dealership search"), { target: { value: "independent" } });
     fireEvent.click(screen.getByRole("button", { name: "Find Dealerships" }));
     expect(await screen.findByText("Autos of Plano")).toBeInTheDocument();
-    expect(mocks.search).toHaveBeenCalledWith({ data: { keyword: "Autos", location: "Plano, TX", kind: "independent" } });
+    expect(mocks.search).toHaveBeenCalledWith({ data: { keyword: "Autos", location: "Plano, TX", kind: "independent", companyType: "dealership" } });
     expect(screen.getByRole("link", { name: "Call Autos of Plano" })).toHaveAttribute("href", "tel:9724222244");
     expect(screen.getByText("Source: Google Maps")).toBeInTheDocument();
     const add = screen.getByRole("button", { name: "Add & Open Lead" });
@@ -96,5 +96,51 @@ describe("DealershipFinder", () => {
     render(<DealershipFinder userId="rep-1" role="rep" />);
     fireEvent.click(screen.getByRole("button", { name: "Find Dealerships" }));
     expect(mocks.search).not.toHaveBeenCalled();
+  });
+
+  it("searches a vendor type from the same form and saves that type on the same lead", async () => {
+    const lender: DirectoryResult = { ...result, placeId: "lender-place", name: "Example Dealer Floorplan Co", companyType: "finance" };
+    mocks.search.mockResolvedValue({ ok: true, results: [lender] });
+    mocks.open.mockResolvedValue({ ok: true, prospectId: "lead-9", alreadyExists: false });
+    render(<DealershipFinder userId="rep-1" role="rep" />);
+    expect(screen.getByLabelText("Search for")).toHaveValue("dealership");
+    expect(mocks.search).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText("Search for"), { target: { value: "finance" } });
+    expect(mocks.search).not.toHaveBeenCalled();
+    expect(screen.getByLabelText("Dealership search")).toBeDisabled();
+    fireEvent.change(screen.getByLabelText("Name or keyword"), { target: { value: "floorplan" } });
+    fireEvent.change(screen.getByLabelText(/City\/state or ZIP/), { target: { value: "75024" } });
+    fireEvent.click(screen.getByRole("button", { name: "Find Companies" }));
+    expect(await screen.findByText("Example Dealer Floorplan Co")).toBeInTheDocument();
+    expect(mocks.search).toHaveBeenCalledTimes(1);
+    expect(mocks.search).toHaveBeenCalledWith({ data: { keyword: "floorplan", location: "75024", kind: "all", companyType: "finance" } });
+    expect(screen.getByText(/not checked for fit/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Add & Open Lead" }));
+    await waitFor(() => expect(mocks.navigate).toHaveBeenCalledWith({ to: "/sales/prospects/$prospectId", params: { prospectId: "lead-9" } }));
+    expect(mocks.open).toHaveBeenCalledWith({ data: expect.objectContaining({ placeId: "lender-place", companyType: "finance" }) });
+  });
+
+  it("keeps the type each result was searched with when the selector changes afterwards", async () => {
+    mocks.search.mockResolvedValue({ ok: true, results: [{ ...result, companyType: "crm_dms" }] });
+    mocks.open.mockResolvedValue({ ok: true, prospectId: "lead-3", alreadyExists: false });
+    render(<DealershipFinder userId="rep-1" role="rep" />);
+    fireEvent.change(screen.getByLabelText("Search for"), { target: { value: "crm_dms" } });
+    fireEvent.change(screen.getByLabelText(/City\/state or ZIP/), { target: { value: "Plano, TX" } });
+    fireEvent.click(screen.getByRole("button", { name: "Find Companies" }));
+    await screen.findByText("Autos of Plano");
+    fireEvent.change(screen.getByLabelText("Search for"), { target: { value: "dealership" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add & Open Lead" }));
+    await waitFor(() => expect(mocks.open).toHaveBeenCalledWith({ data: expect.objectContaining({ companyType: "crm_dms" }) }));
+    expect(mocks.search).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows a vendor provider error and no stand-in list", async () => {
+    mocks.search.mockResolvedValue({ ok: false, error: "Google Maps business search is temporarily rate-limited. Wait a moment and try again." });
+    render(<DealershipFinder userId="rep-1" role="rep" />);
+    fireEvent.change(screen.getByLabelText("Search for"), { target: { value: "warranty_fi" } });
+    fireEvent.change(screen.getByLabelText(/City\/state or ZIP/), { target: { value: "Plano, TX" } });
+    fireEvent.click(screen.getByRole("button", { name: "Find Companies" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("rate-limited");
+    expect(screen.queryByRole("button", { name: /Open Lead/ })).not.toBeInTheDocument();
   });
 });
