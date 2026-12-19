@@ -57,7 +57,7 @@ export function CampaignDetail({ ctx, id }: { ctx: SalesCtx; id: string }) {
   const save = async () => {
     if (loaded.status !== "draft" && !window.confirm("Saving changes cancels the current review or approval. A manager will need to approve again. Continue?")) return;
     const batch_cap = Math.min(100, Math.max(1, Math.round(form.batch_cap) || 1));
-    await act(() => supabase.from("diq_sales_campaigns").update({ ...Object.fromEntries(CONTENT.map((k) => [k, form[k]])), batch_cap, segment: form.segment as Json }).eq("id", id),
+    await act(() => supabase.from("diq_sales_campaigns").update({ ...Object.fromEntries(CONTENT.map((k) => [k, form[k]])), batch_cap, segment: form.segment as NonNullable<Json> }).eq("id", id),
       loaded.status === "draft" ? "Draft saved" : "Saved. Approval cancelled; send it for review again.");
   };
   const build = () => act(() => supabase.rpc("diq_sales_campaign_build_audience", { _campaign: id }), (d) => { const x = d as { total: number; ready: number; held: number }; return `Audience built: ${x.ready} cleared, ${x.held} held.`; });

@@ -19,7 +19,7 @@ import { assignmentPatch } from "@/lib/sales/card-assignment";
 import { staffName, type SalesCtx } from "./SalesShell";
 import { selectCls } from "./ProspectList";
 
-type Contact = Tables<"diq_sales_partner_contacts">;
+type Contact = Omit<Tables<"diq_sales_partner_contacts">, "diq_sales_contact_holds">;
 const toLocalInput = (iso: string | null) => { if (!iso) return ""; const d = new Date(iso); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
 
 export function PartnerDetail({ ctx, id }: { ctx: SalesCtx; id: string }) {

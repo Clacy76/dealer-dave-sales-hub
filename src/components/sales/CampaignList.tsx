@@ -31,7 +31,7 @@ export function CampaignList({ ctx }: { ctx: SalesCtx }) {
   const create = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault(); const fd = new FormData(e.currentTarget); const name = String(fd.get("name") ?? "").trim(); const t = CAMPAIGN_TEMPLATES.find((x) => x.id === fd.get("template"));
     const r = await supabase.from("diq_sales_campaigns").insert({ name, owner_id: ctx.userId, created_by: ctx.userId,
-      ...(t ? { segment: t.segment as Json, subject: t.subject, body: t.body, followup_subject: t.followup_subject, followup_body: t.followup_body } : {}) }).select("id").single();
+      ...(t ? { segment: t.segment as NonNullable<Json>, subject: t.subject, body: t.body, followup_subject: t.followup_subject, followup_body: t.followup_body } : {}) }).select("id").single();
     if (r.error) { toast.error(r.error.message); return; }
     await qc.invalidateQueries({ queryKey: ["diq-sales-campaigns"] }); setCreating(false);
     await navigate({ to: "/sales/campaigns/$campaignId", params: { campaignId: r.data.id } });
