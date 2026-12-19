@@ -10,6 +10,7 @@ import { RequireTwoStep } from "@/components/security/RequireTwoStep";
 
 export const SALES_NAV = [
   { to: "/sales", label: "My Leads" },
+  { to: "/sales/campaigns", label: "Campaigns" },
   { to: "/sales/calendar", label: "Calendar" },
   { to: "/sales/cards", label: "Cards & Lanyards" },
 ];

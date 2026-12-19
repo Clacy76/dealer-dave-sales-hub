@@ -1058,6 +1058,55 @@
       "when": 1797610485275,
       "tag": "0150_sftp_manager_direct_activation",
       "breakpoints": true
+    },
+    {
+      "idx": 151,
+      "version": "7",
+      "when": 1797694255002,
+      "tag": "0151_sales_partners_campaigns",
+      "breakpoints": true
+    },
+    {
+      "idx": 152,
+      "version": "7",
+      "when": 1797694274330,
+      "tag": "0152_sales_campaign_delete_policy_fix",
+      "breakpoints": true
+    },
+    {
+      "idx": 153,
+      "version": "7",
+      "when": 1797694786269,
+      "tag": "0153_sales_partners_campaigns_grants",
+      "breakpoints": true
+    },
+    {
+      "idx": 154,
+      "version": "7",
+      "when": 1797694993898,
+      "tag": "0154_sales_campaign_recipient_change_guard",
+      "breakpoints": true
+    },
+    {
+      "idx": 155,
+      "version": "7",
+      "when": 1797695040397,
+      "tag": "0155_sales_campaign_company_change_suppression",
+      "breakpoints": true
+    },
+    {
+      "idx": 156,
+      "version": "7",
+      "when": 1797695095129,
+      "tag": "0156_sales_campaign_monotonic_audience",
+      "breakpoints": true
+    },
+    {
+      "idx": 157,
+      "version": "7",
+      "when": 1797695296713,
+      "tag": "0157_sales_campaign_approved_copy_history",
+      "breakpoints": true
     }
   ]
 }

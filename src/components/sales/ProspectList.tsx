@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Phone, Plus, Search } from "lucide-react";
+import { Building2, Phone, Plus, Search } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { PageHeader } from "@/components/WorkspaceShell";
 import { Button } from "@/components/ui/button";
@@ -12,6 +12,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { STAGES, stageLabel, followUpBucket, fmtInTz, telHref } from "@/lib/sales/sales";
 import { staffName, type SalesCtx } from "./SalesShell";
 import { DealershipFinder } from "./DealershipFinder";
+import { PartnerFinder } from "./PartnerFinder";
 import { useSalesListSession, type SalesListSearch } from "@/lib/sales/list-session";
 
 export const selectCls = "h-9 rounded-md border border-input bg-background px-2 text-sm text-foreground";
@@ -20,13 +21,13 @@ export function ProspectList({ ctx, listSearch = {}, onSearchChange }: { ctx: Sa
   const qc = useQueryClient();
   const navigate = useNavigate();
   const session = useSalesListSession(ctx.userId, ctx.role);
-  const view = listSearch.view === "find" || listSearch.view === "leads" ? listSearch.view : session.state.view;
+  const view = listSearch.view === "find" || listSearch.view === "leads" || listSearch.view === "partners" ? listSearch.view : session.state.view;
   const q = listSearch.q ?? session.state.q; const stage = listSearch.stage ?? session.state.stage; const rep = listSearch.rep ?? session.state.rep;
   const change = (patch: Partial<Pick<typeof session.state, "view" | "q" | "stage" | "rep">>) => {
     const next = { view, q, stage, rep, ...patch };
     session.set(next); onSearchChange?.(next);
   };
-  const setView = (view: "leads" | "find") => change({ view });
+  const setView = (view: "leads" | "find" | "partners") => change({ view });
   const setQ = (q: string) => change({ q }); const setStage = (stage: string) => change({ stage }); const setRep = (rep: string) => change({ rep });
   const [adding, setAdding] = useState(false);
   const prospects = useQuery({ queryKey: ["diq-sales-prospects"], queryFn: async () => {
@@ -50,12 +51,16 @@ export function ProspectList({ ctx, listSearch = {}, onSearchChange }: { ctx: Sa
   const openRow = (id: string) => navigate({ to: "/sales/prospects/$prospectId", params: { prospectId: id } });
 
   return <>
-    <div role="tablist" aria-label="Sales prospect views" className="mb-6 grid grid-cols-2 gap-2 rounded-lg border bg-muted/40 p-1.5 sm:max-w-xl">
+    <div role="tablist" aria-label="Sales prospect views" className="mb-6 grid grid-cols-1 gap-2 rounded-lg border bg-muted/40 p-1.5 sm:max-w-3xl sm:grid-cols-3">
       <button role="tab" aria-selected={view === "leads"} onClick={() => setView("leads")} className={`min-h-11 rounded-md px-3 text-sm font-semibold ${view === "leads" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground"}`}>{leadLabel}</button>
       <button role="tab" aria-selected={view === "find"} onClick={() => setView("find")} className={`flex min-h-11 items-center justify-center gap-2 rounded-md px-3 text-sm font-semibold ${view === "find" ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground"}`}><Search className="size-4" />Find Dealerships</button>
+      <button role="tab" aria-selected={view === "partners"} onClick={() => setView("partners")} className={`flex min-h-11 items-center justify-center gap-2 rounded-md px-3 text-sm font-semibold ${view === "partners" ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground"}`}><Building2 className="size-4" />Find Partners</button>
     </div>
 
-    {view === "find" ? <>
+    {view === "partners" ? <>
+      <PageHeader eyebrow="Partner directory" title="Find Partners" description="CRM, DMS, finance, warranty and other companies that sell to dealerships." />
+      <PartnerFinder ctx={ctx} />
+    </> : view === "find" ? <>
       <PageHeader eyebrow="New business directory" title="Find Dealerships" description="Find a real rooftop, add it to your leads, and start calling." action={<Button variant="outline" onClick={() => setAdding(true)}><Plus className="mr-1 h-4 w-4" />Add manually</Button>} />
       <DealershipFinder userId={ctx.userId} role={ctx.role} />
     </> : <>

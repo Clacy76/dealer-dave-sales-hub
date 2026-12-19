@@ -45,6 +45,7 @@ import { Route as VTokenRouteImport } from './routes/v.$token'
 import { Route as AuthenticatedCDealershipIdRouteImport } from './routes/_authenticated/c.$dealershipId'
 import { Route as AuthenticatedDDealershipIdRouteImport } from './routes/_authenticated/d.$dealershipId'
 import { Route as AuthenticatedSalesCalendarRouteImport } from './routes/_authenticated/sales_.calendar'
+import { Route as AuthenticatedSalesCampaignsRouteImport } from './routes/_authenticated/sales_.campaigns'
 import { Route as AuthenticatedSalesCardsRouteImport } from './routes/_authenticated/sales_.cards'
 import { Route as AuthenticatedSuperAdminAdminsRouteImport } from './routes/_authenticated/super-admin_.admins'
 import { Route as AuthenticatedSuperAdminIndependentBaseRouteImport } from './routes/_authenticated/super-admin_.independent-base'
@@ -98,6 +99,8 @@ import { Route as AuthenticatedDDealershipIdTeamRouteImport } from './routes/_au
 import { Route as AuthenticatedDDealershipIdTestDaveRouteImport } from './routes/_authenticated/d.$dealershipId.test-dave'
 import { Route as AuthenticatedDDealershipIdTradeInsRouteImport } from './routes/_authenticated/d.$dealershipId.trade-ins'
 import { Route as AuthenticatedDDealershipIdWebsiteChatRouteImport } from './routes/_authenticated/d.$dealershipId.website-chat'
+import { Route as AuthenticatedSalesCampaignsCampaignIdRouteImport } from './routes/_authenticated/sales_.campaigns_.$campaignId'
+import { Route as AuthenticatedSalesPartnersPartnerIdRouteImport } from './routes/_authenticated/sales_.partners.$partnerId'
 import { Route as AuthenticatedSalesProspectsProspectIdRouteImport } from './routes/_authenticated/sales_.prospects.$prospectId'
 import { Route as ApiPublicFeedsSourceIdRouteImport } from './routes/api/public/feeds/$sourceId'
 import { Route as ApiPublicGarageExchangeRouteImport } from './routes/api/public/garage/exchange'
@@ -313,6 +316,12 @@ const AuthenticatedSalesCalendarRoute =
   AuthenticatedSalesCalendarRouteImport.update({
     id: '/sales_/calendar',
     path: '/sales/calendar',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedSalesCampaignsRoute =
+  AuthenticatedSalesCampaignsRouteImport.update({
+    id: '/sales_/campaigns',
+    path: '/sales/campaigns',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
 const AuthenticatedSalesCardsRoute = AuthenticatedSalesCardsRouteImport.update({
@@ -630,6 +639,18 @@ const AuthenticatedDDealershipIdWebsiteChatRoute =
     path: '/website-chat',
     getParentRoute: () => AuthenticatedDDealershipIdRoute,
   } as any)
+const AuthenticatedSalesCampaignsCampaignIdRoute =
+  AuthenticatedSalesCampaignsCampaignIdRouteImport.update({
+    id: '/sales_/campaigns_/$campaignId',
+    path: '/sales/campaigns/$campaignId',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedSalesPartnersPartnerIdRoute =
+  AuthenticatedSalesPartnersPartnerIdRouteImport.update({
+    id: '/sales_/partners/$partnerId',
+    path: '/sales/partners/$partnerId',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 const AuthenticatedSalesProspectsProspectIdRoute =
   AuthenticatedSalesProspectsProspectIdRouteImport.update({
     id: '/sales_/prospects/$prospectId',
@@ -863,6 +884,7 @@ export interface FileRoutesByFullPath {
   '/c/$dealershipId': typeof AuthenticatedCDealershipIdRouteWithChildren
   '/d/$dealershipId': typeof AuthenticatedDDealershipIdRouteWithChildren
   '/sales/calendar': typeof AuthenticatedSalesCalendarRoute
+  '/sales/campaigns': typeof AuthenticatedSalesCampaignsRoute
   '/sales/cards': typeof AuthenticatedSalesCardsRoute
   '/super-admin/admins': typeof AuthenticatedSuperAdminAdminsRoute
   '/super-admin/independent-base': typeof AuthenticatedSuperAdminIndependentBaseRoute
@@ -914,6 +936,8 @@ export interface FileRoutesByFullPath {
   '/d/$dealershipId/test-dave': typeof AuthenticatedDDealershipIdTestDaveRoute
   '/d/$dealershipId/trade-ins': typeof AuthenticatedDDealershipIdTradeInsRoute
   '/d/$dealershipId/website-chat': typeof AuthenticatedDDealershipIdWebsiteChatRoute
+  '/sales/campaigns/$campaignId': typeof AuthenticatedSalesCampaignsCampaignIdRoute
+  '/sales/partners/$partnerId': typeof AuthenticatedSalesPartnersPartnerIdRoute
   '/sales/prospects/$prospectId': typeof AuthenticatedSalesProspectsProspectIdRoute
   '/api/public/feeds/$sourceId': typeof ApiPublicFeedsSourceIdRoute
   '/api/public/garage/exchange': typeof ApiPublicGarageExchangeRoute
@@ -985,6 +1009,7 @@ export interface FileRoutesByTo {
   '/v/$token': typeof VTokenRoute
   '/garage': typeof GarageIndexRoute
   '/sales/calendar': typeof AuthenticatedSalesCalendarRoute
+  '/sales/campaigns': typeof AuthenticatedSalesCampaignsRoute
   '/sales/cards': typeof AuthenticatedSalesCardsRoute
   '/super-admin/admins': typeof AuthenticatedSuperAdminAdminsRoute
   '/super-admin/independent-base': typeof AuthenticatedSuperAdminIndependentBaseRoute
@@ -1036,6 +1061,8 @@ export interface FileRoutesByTo {
   '/d/$dealershipId/test-dave': typeof AuthenticatedDDealershipIdTestDaveRoute
   '/d/$dealershipId/trade-ins': typeof AuthenticatedDDealershipIdTradeInsRoute
   '/d/$dealershipId/website-chat': typeof AuthenticatedDDealershipIdWebsiteChatRoute
+  '/sales/campaigns/$campaignId': typeof AuthenticatedSalesCampaignsCampaignIdRoute
+  '/sales/partners/$partnerId': typeof AuthenticatedSalesPartnersPartnerIdRoute
   '/sales/prospects/$prospectId': typeof AuthenticatedSalesProspectsProspectIdRoute
   '/api/public/feeds/$sourceId': typeof ApiPublicFeedsSourceIdRoute
   '/api/public/garage/exchange': typeof ApiPublicGarageExchangeRoute
@@ -1111,6 +1138,7 @@ export interface FileRoutesById {
   '/_authenticated/c/$dealershipId': typeof AuthenticatedCDealershipIdRouteWithChildren
   '/_authenticated/d/$dealershipId': typeof AuthenticatedDDealershipIdRouteWithChildren
   '/_authenticated/sales_/calendar': typeof AuthenticatedSalesCalendarRoute
+  '/_authenticated/sales_/campaigns': typeof AuthenticatedSalesCampaignsRoute
   '/_authenticated/sales_/cards': typeof AuthenticatedSalesCardsRoute
   '/_authenticated/super-admin_/admins': typeof AuthenticatedSuperAdminAdminsRoute
   '/_authenticated/super-admin_/independent-base': typeof AuthenticatedSuperAdminIndependentBaseRoute
@@ -1162,6 +1190,8 @@ export interface FileRoutesById {
   '/_authenticated/d/$dealershipId/test-dave': typeof AuthenticatedDDealershipIdTestDaveRoute
   '/_authenticated/d/$dealershipId/trade-ins': typeof AuthenticatedDDealershipIdTradeInsRoute
   '/_authenticated/d/$dealershipId/website-chat': typeof AuthenticatedDDealershipIdWebsiteChatRoute
+  '/_authenticated/sales_/campaigns_/$campaignId': typeof AuthenticatedSalesCampaignsCampaignIdRoute
+  '/_authenticated/sales_/partners/$partnerId': typeof AuthenticatedSalesPartnersPartnerIdRoute
   '/_authenticated/sales_/prospects/$prospectId': typeof AuthenticatedSalesProspectsProspectIdRoute
   '/api/public/feeds/$sourceId': typeof ApiPublicFeedsSourceIdRoute
   '/api/public/garage/exchange': typeof ApiPublicGarageExchangeRoute
@@ -1237,6 +1267,7 @@ export interface FileRouteTypes {
     | '/c/$dealershipId'
     | '/d/$dealershipId'
     | '/sales/calendar'
+    | '/sales/campaigns'
     | '/sales/cards'
     | '/super-admin/admins'
     | '/super-admin/independent-base'
@@ -1288,6 +1319,8 @@ export interface FileRouteTypes {
     | '/d/$dealershipId/test-dave'
     | '/d/$dealershipId/trade-ins'
     | '/d/$dealershipId/website-chat'
+    | '/sales/campaigns/$campaignId'
+    | '/sales/partners/$partnerId'
     | '/sales/prospects/$prospectId'
     | '/api/public/feeds/$sourceId'
     | '/api/public/garage/exchange'
@@ -1359,6 +1392,7 @@ export interface FileRouteTypes {
     | '/v/$token'
     | '/garage'
     | '/sales/calendar'
+    | '/sales/campaigns'
     | '/sales/cards'
     | '/super-admin/admins'
     | '/super-admin/independent-base'
@@ -1410,6 +1444,8 @@ export interface FileRouteTypes {
     | '/d/$dealershipId/test-dave'
     | '/d/$dealershipId/trade-ins'
     | '/d/$dealershipId/website-chat'
+    | '/sales/campaigns/$campaignId'
+    | '/sales/partners/$partnerId'
     | '/sales/prospects/$prospectId'
     | '/api/public/feeds/$sourceId'
     | '/api/public/garage/exchange'
@@ -1484,6 +1520,7 @@ export interface FileRouteTypes {
     | '/_authenticated/c/$dealershipId'
     | '/_authenticated/d/$dealershipId'
     | '/_authenticated/sales_/calendar'
+    | '/_authenticated/sales_/campaigns'
     | '/_authenticated/sales_/cards'
     | '/_authenticated/super-admin_/admins'
     | '/_authenticated/super-admin_/independent-base'
@@ -1535,6 +1572,8 @@ export interface FileRouteTypes {
     | '/_authenticated/d/$dealershipId/test-dave'
     | '/_authenticated/d/$dealershipId/trade-ins'
     | '/_authenticated/d/$dealershipId/website-chat'
+    | '/_authenticated/sales_/campaigns_/$campaignId'
+    | '/_authenticated/sales_/partners/$partnerId'
     | '/_authenticated/sales_/prospects/$prospectId'
     | '/api/public/feeds/$sourceId'
     | '/api/public/garage/exchange'
@@ -1874,6 +1913,13 @@ declare module '@tanstack/react-router' {
       path: '/sales/calendar'
       fullPath: '/sales/calendar'
       preLoaderRoute: typeof AuthenticatedSalesCalendarRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/sales_/campaigns': {
+      id: '/_authenticated/sales_/campaigns'
+      path: '/sales/campaigns'
+      fullPath: '/sales/campaigns'
+      preLoaderRoute: typeof AuthenticatedSalesCampaignsRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/sales_/cards': {
@@ -2246,6 +2292,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/d/$dealershipId/website-chat'
       preLoaderRoute: typeof AuthenticatedDDealershipIdWebsiteChatRouteImport
       parentRoute: typeof AuthenticatedDDealershipIdRoute
+    }
+    '/_authenticated/sales_/campaigns_/$campaignId': {
+      id: '/_authenticated/sales_/campaigns_/$campaignId'
+      path: '/sales/campaigns/$campaignId'
+      fullPath: '/sales/campaigns/$campaignId'
+      preLoaderRoute: typeof AuthenticatedSalesCampaignsCampaignIdRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/sales_/partners/$partnerId': {
+      id: '/_authenticated/sales_/partners/$partnerId'
+      path: '/sales/partners/$partnerId'
+      fullPath: '/sales/partners/$partnerId'
+      preLoaderRoute: typeof AuthenticatedSalesPartnersPartnerIdRouteImport
+      parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/sales_/prospects/$prospectId': {
       id: '/_authenticated/sales_/prospects/$prospectId'
@@ -2693,6 +2753,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedCDealershipIdRoute: typeof AuthenticatedCDealershipIdRouteWithChildren
   AuthenticatedDDealershipIdRoute: typeof AuthenticatedDDealershipIdRouteWithChildren
   AuthenticatedSalesCalendarRoute: typeof AuthenticatedSalesCalendarRoute
+  AuthenticatedSalesCampaignsRoute: typeof AuthenticatedSalesCampaignsRoute
   AuthenticatedSalesCardsRoute: typeof AuthenticatedSalesCardsRoute
   AuthenticatedSuperAdminAdminsRoute: typeof AuthenticatedSuperAdminAdminsRoute
   AuthenticatedSuperAdminIndependentBaseRoute: typeof AuthenticatedSuperAdminIndependentBaseRoute
@@ -2700,6 +2761,8 @@ interface AuthenticatedRouteChildren {
   AuthenticatedSuperAdminSalesTeamRoute: typeof AuthenticatedSuperAdminSalesTeamRoute
   AuthenticatedSuperAdminSupportRoute: typeof AuthenticatedSuperAdminSupportRoute
   AuthenticatedSuperAdminWebsiteChatRoute: typeof AuthenticatedSuperAdminWebsiteChatRoute
+  AuthenticatedSalesCampaignsCampaignIdRoute: typeof AuthenticatedSalesCampaignsCampaignIdRoute
+  AuthenticatedSalesPartnersPartnerIdRoute: typeof AuthenticatedSalesPartnersPartnerIdRoute
   AuthenticatedSalesProspectsProspectIdRoute: typeof AuthenticatedSalesProspectsProspectIdRoute
 }
 
@@ -2713,6 +2776,7 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedCDealershipIdRoute: AuthenticatedCDealershipIdRouteWithChildren,
   AuthenticatedDDealershipIdRoute: AuthenticatedDDealershipIdRouteWithChildren,
   AuthenticatedSalesCalendarRoute: AuthenticatedSalesCalendarRoute,
+  AuthenticatedSalesCampaignsRoute: AuthenticatedSalesCampaignsRoute,
   AuthenticatedSalesCardsRoute: AuthenticatedSalesCardsRoute,
   AuthenticatedSuperAdminAdminsRoute: AuthenticatedSuperAdminAdminsRoute,
   AuthenticatedSuperAdminIndependentBaseRoute:
@@ -2722,6 +2786,10 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedSuperAdminSupportRoute: AuthenticatedSuperAdminSupportRoute,
   AuthenticatedSuperAdminWebsiteChatRoute:
     AuthenticatedSuperAdminWebsiteChatRoute,
+  AuthenticatedSalesCampaignsCampaignIdRoute:
+    AuthenticatedSalesCampaignsCampaignIdRoute,
+  AuthenticatedSalesPartnersPartnerIdRoute:
+    AuthenticatedSalesPartnersPartnerIdRoute,
   AuthenticatedSalesProspectsProspectIdRoute:
     AuthenticatedSalesProspectsProspectIdRoute,
 }
