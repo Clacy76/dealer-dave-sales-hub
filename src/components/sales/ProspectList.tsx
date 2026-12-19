@@ -54,7 +54,7 @@ export function ProspectList({ ctx, listSearch = {}, onSearchChange }: { ctx: Sa
   return <>
     <div role="tablist" aria-label="Sales prospect views" className="mb-6 grid grid-cols-1 gap-2 rounded-lg border bg-muted/40 p-1.5 sm:max-w-3xl sm:grid-cols-2">
       <button role="tab" aria-selected={view === "leads"} onClick={() => setView("leads")} className={`min-h-11 rounded-md px-3 text-sm font-semibold ${view === "leads" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground"}`}>{leadLabel}</button>
-      <button role="tab" aria-selected={view === "find"} onClick={() => setView("find")} className={`flex min-h-11 items-center justify-center gap-2 rounded-md px-3 text-sm font-semibold ${view === "find" ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground"}`}><Search className="size-4" />Find Dealerships</button>
+      <button role="tab" aria-selected={view === "find"} onClick={() => setView("find")} className={`flex min-h-11 items-center justify-center gap-2 rounded-md px-3 text-sm font-semibold ${view === "find" ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground"}`}><Search className="size-4" />Find partners</button>
     </div>
 
     {view === "partners" ? <>

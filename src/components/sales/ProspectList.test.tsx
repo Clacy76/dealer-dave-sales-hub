@@ -51,7 +51,7 @@ describe("ProspectList", () => {
   it("labels rep saved leads My Leads and opens the prominent finder tab", async () => {
     setup(rep);
     expect(await screen.findByRole("heading", { name: "My Leads" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("tab", { name: "Find Dealerships" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Find partners" }));
     expect(screen.getByText("Finder fixture")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Find Dealerships" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Add manually" })).toBeInTheDocument();
