@@ -13,7 +13,7 @@ export type TradeUpVehicle = { id: string; token: string; title: string; stock: 
 export type TradeUpContact = { name: string; email: string; phone: string };
 export type TradeUpBackend = {
   /** Throws unless this chat came from an active, approved service sign at a store with service trade-up switched on. */
-  scope(): Promise<{ dealerId: string; submitted: boolean }>;
+  scope(): Promise<{ dealerId: string; submitted: boolean; chatId?: string }>;
   /** The selected car from this store's customer-visible available inventory, or null. */
   vehicle(dealerId: string, token: string): Promise<TradeUpVehicle | null>;
   offers(dealerId: string): Promise<ServiceOffer[]>;
@@ -96,7 +96,7 @@ export function tradeUpBackend(secret: string): TradeUpBackend {
         chat?.data ? a.from('signage_signs').select('journey,active').eq('id', chat.data.sign_id).eq('dealership_id', ctx.dealerId).maybeSingle() : Promise.resolve({ data: null }),
       ]);
       if (!chat?.data || !settings.data?.service_trade_enabled || sign.data?.journey !== 'service' || !sign.data.active) throw new Error('Service trade-up is not available on this sign.');
-      return { dealerId: ctx.dealerId, submitted: !!chat.data.conversation_id };
+      return { dealerId: ctx.dealerId, submitted: !!chat.data.conversation_id, ...(ctx.signChatId ? { chatId: ctx.signChatId } : {}) };
     },
     async vehicle(dealerId, token) {
       const a = await admin();

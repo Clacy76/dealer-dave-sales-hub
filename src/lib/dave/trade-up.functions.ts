@@ -1,6 +1,7 @@
 import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
 import { CUSTOMER_QR_SUBMISSION_ENABLED, requireReleaseGate } from '@/lib/release-gates';
+import { comfortSchema } from './trade-up';
 import { confirmTradeUp, decodeShopperVin, tradeUpBackend, tradeUpOffers, tradeUpRates } from './trade-up.server';
 
 const access = { guest: z.string().regex(/^[a-f0-9]{32}$/).optional(), secret: z.string().regex(/^[a-f0-9]{64}$/) };
@@ -9,7 +10,7 @@ const amount = z.number().finite().nonnegative().max(10_000_000).nullable();
 const current = z.object({
   year: z.number().int().min(1900).max(2100).nullable(), make: z.string().trim().max(40), model: z.string().trim().max(40),
   vin: z.union([z.literal(''), z.string().regex(/^[A-HJ-NPR-Z0-9]{17}$/)]), miles: z.number().int().nonnegative().max(2_000_000).nullable(),
-  condition: z.enum(['', 'excellent', 'good', 'fair', 'needs_work']), payoff: amount, payment: amount, remainingTerm: z.number().int().nonnegative().max(120).nullable(), improve: z.string().trim().max(160),
+  condition: z.enum(['', 'excellent', 'good', 'fair', 'needs_work']), payoff: amount, payment: amount, remainingTerm: z.number().int().nonnegative().max(120).nullable(), improve: z.string().trim().max(160), comfort: comfortSchema.optional(),
 });
 const inputs = z.object({ down: z.number().finite().nonnegative().max(10_000_000), tax: amount, fees: amount, apr: z.number().min(0).max(36).nullable(), term: z.number().int().min(1).max(96).nullable(), tradeValue: amount });
 

@@ -4,6 +4,7 @@ import { HILINE_EMBED_SIGN } from '@/lib/dave/website-embed';
 
 const fn = vi.hoisted(() => ({ qrChatStart: vi.fn(), qrChatResume: vi.fn(), qrChatInventory: vi.fn(), qrChatTurn: vi.fn(), qrChatSubmit: vi.fn(), qrChatPhoto: vi.fn(), toast: vi.fn() }));
 vi.mock('@/lib/dave/qr.functions', () => fn);
+vi.mock('@/lib/dave/appraisal.functions', () => ({ appraisalAsk: vi.fn(), appraisalCheck: vi.fn() }));
 vi.mock('@/lib/dave/trade-up.functions', () => ({ tradeUpOptions: vi.fn(), tradeUpConfirm: vi.fn() }));
 vi.mock('@tanstack/react-start', () => ({ useServerFn: (f: unknown) => f }));
 vi.mock('sonner', () => ({ toast: { error: fn.toast, success: vi.fn() } }));

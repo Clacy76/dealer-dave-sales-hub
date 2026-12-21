@@ -4,7 +4,7 @@ import { Scale } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { tradeUpConfirm, tradeUpOptions, type TradeUpOptions } from '@/lib/dave/trade-up.functions';
-import { TRADE_UP_CONDITIONS, TRADE_UP_DISCLOSURE, featureDifferences, keepVsUpgrade, money, type CurrentVehicle, type TradeUpCondition, type UpgradeInputs } from '@/lib/dave/trade-up';
+import { COMFORT_CHOICES, TRADE_UP_CONDITIONS, TRADE_UP_DISCLOSURE, featureDifferences, keepVsUpgrade, money, type ComfortKind, type CurrentVehicle, type TradeUpCondition, type UpgradeInputs } from '@/lib/dave/trade-up';
 
 type Api = { options: (a: { data: { secret: string; selected: string | null; currentVin: string } }) => Promise<TradeUpOptions>; confirm: (a: { data: { secret: string; selected: string | null; current: CurrentVehicle; inputs: UpgradeInputs; contact: { name: string; email: string; phone: string }; consent: true } }) => Promise<{ queued: true; duplicate: boolean }> };
 const num = (s: string) => (s.trim() === '' || !Number.isFinite(Number(s)) ? null : Number(s));
@@ -16,11 +16,11 @@ export function ServiceTradeUpPanel({ secret, activeToken, dealer, assistant, qu
   const real: Api = { options: useServerFn(tradeUpOptions), confirm: useServerFn(tradeUpConfirm) };
   const call = api ?? real;
   const [optIn, setOptIn] = useState(false), [busy, setBusy] = useState(false), [error, setError] = useState(''), [sendError, setSendError] = useState(''), [sent, setSent] = useState(false);
-  const [f, setF] = useState({ year: '', make: '', model: '', vin: '', miles: '', condition: '' as TradeUpCondition, payoff: '', noLoan: false, payment: '', months: '', improve: '', down: '', tax: '', fees: '', apr: '', term: '', tradeValue: '' });
+  const [f, setF] = useState({ year: '', make: '', model: '', vin: '', miles: '', condition: '' as TradeUpCondition, payoff: '', noLoan: false, payment: '', months: '', improve: '', comfort: 'skip' as ComfortKind, comfortAmount: '', down: '', tax: '', fees: '', apr: '', term: '', tradeValue: '' });
   const [options, setOptions] = useState<TradeUpOptions | null>(null), [shownFor, setShownFor] = useState<string | null>(null);
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF(x => ({ ...x, [k]: e.target.value }));
   const vin = f.vin.trim().toUpperCase();
-  const current: CurrentVehicle = { year: num(f.year), make: f.make.trim(), model: f.model.trim(), vin: /^[A-HJ-NPR-Z0-9]{17}$/.test(vin) ? vin : '', miles: num(f.miles), condition: f.condition, payoff: f.noLoan ? 0 : num(f.payoff), payment: f.noLoan ? 0 : num(f.payment), remainingTerm: f.noLoan ? 0 : num(f.months), improve: f.improve.trim() };
+  const current: CurrentVehicle = { year: num(f.year), make: f.make.trim(), model: f.model.trim(), vin: /^[A-HJ-NPR-Z0-9]{17}$/.test(vin) ? vin : '', miles: num(f.miles), condition: f.condition, payoff: f.noLoan ? 0 : num(f.payoff), payment: f.noLoan ? 0 : num(f.payment), remainingTerm: f.noLoan ? 0 : num(f.months), improve: f.improve.trim(), ...(f.comfort === 'skip' ? {} : { comfort: { kind: f.comfort, amount: f.comfort === 'other' ? num(f.comfortAmount) : null } }) };
   const inputs: UpgradeInputs = { down: num(f.down) ?? 0, tax: num(f.tax), fees: num(f.fees), apr: num(f.apr), term: num(f.term), tradeValue: num(f.tradeValue) };
   const fresh = options && shownFor === activeToken ? options : null;
   const car = fresh?.vehicle ?? null;
@@ -58,6 +58,8 @@ export function ServiceTradeUpPanel({ secret, activeToken, dealer, assistant, qu
         <label className="block text-xs">Condition<select aria-label="Condition" className={sel} value={f.condition} disabled={done} onChange={set('condition')}><option value="">Prefer not to say</option>{TRADE_UP_CONDITIONS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
         <label className="col-span-2 flex items-center gap-2 text-xs sm:col-span-3"><input type="checkbox" checked={f.noLoan} disabled={done} onChange={e => setF(x => ({ ...x, noLoan: e.target.checked }))} />I have no loan on this car</label>
         {!f.noLoan && <>{field('payoff', 'Loan payoff, if you know it', money$)}{field('payment', 'Current monthly payment', money$)}{field('months', 'Months left', { type: 'number', min: 0, max: 120, inputMode: 'numeric' })}</>}
+        <label className="col-span-2 block text-xs">What would make an upgrade worthwhile? (optional)<select aria-label="What would make an upgrade worthwhile?" className={sel} value={f.comfort} disabled={done} onChange={set('comfort')}>{COMFORT_CHOICES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
+        {f.comfort === 'other' && field('comfortAmount', 'Comfortable monthly amount', money$)}
         <label className="col-span-2 block text-xs sm:col-span-3">What would you like to improve?<Input aria-label="What would you like to improve?" maxLength={160} placeholder="More room, newer safety features, lower mileage…" value={f.improve} disabled={done} onChange={set('improve')} /></label>
       </fieldset>
       <div className="rounded-md border p-3 text-sm"><p className="font-semibold">Upgrade to compare</p>{activeToken ? <p className="text-muted-foreground">The car you are talking about in this chat{car ? `: ${car.title}` : ''}.</p> : <p className="text-muted-foreground">No car chosen yet.</p>}<Button type="button" variant="outline" size="sm" className="mt-2" onClick={onBrowse}>{activeToken ? 'Choose a different car' : 'Choose a car from this dealership'}</Button></div>

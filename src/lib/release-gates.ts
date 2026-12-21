@@ -20,3 +20,6 @@ export const WEBSITE_CHAT_OPENS_ENABLED = false;
 
 /** Service Trade-Up offers: off until the additive columns in docs/remediation/13-service-offers.sql are owner-approved and applied. While off, no service offer is read, saved or applied. */
 export const SERVICE_OFFERS_STORAGE_READY = false;
+
+/** Service appraisal desk (claim, private photos, release, in-chat offer display): off until docs/remediation/14-service-appraisals.sql is owner-approved and applied. While off, a consented request still reaches the existing manager queue, and offers are given in person. */
+export const SERVICE_APPRAISAL_STORAGE_READY = false;

@@ -8,8 +8,12 @@ import { paymentScenario } from './shopping';
 
 export const TRADE_UP_CONDITIONS = [['excellent', 'Excellent'], ['good', 'Good'], ['fair', 'Fair'], ['needs_work', 'Needs work']] as const;
 export type TradeUpCondition = '' | (typeof TRADE_UP_CONDITIONS)[number][0];
+export const COMFORT_CHOICES = [['same', 'About the same payment'], ['plus75', 'Up to $75 more a month'], ['plus100', 'Up to $100 more a month'], ['other', 'Another monthly amount'], ['skip', 'Skip this']] as const;
+export type ComfortKind = (typeof COMFORT_CHOICES)[number][0];
+/** What the shopper said would make an upgrade worthwhile. Optional, shopper-stated, and never a credit or approval input. */
+export type Comfort = { kind: ComfortKind; amount: number | null };
 /** Everything is typed in by the shopper; payoff 0 means they said there is no loan, null means not given. */
-export type CurrentVehicle = { year: number | null; make: string; model: string; vin: string; miles: number | null; condition: TradeUpCondition; payoff: number | null; payment: number | null; remainingTerm: number | null; improve: string };
+export type CurrentVehicle = { year: number | null; make: string; model: string; vin: string; miles: number | null; condition: TradeUpCondition; payoff: number | null; payment: number | null; remainingTerm: number | null; improve: string; comfort?: Comfort | undefined };
 export type UpgradeInputs = { down: number; tax: number | null; fees: number | null; apr: number | null; term: number | null; tradeValue: number | null };
 export type ScenarioKind = 'none' | 'excluding_trade' | 'excluding_unknowns' | 'all_in';
 export type KeepVsUpgrade = {
@@ -149,11 +153,12 @@ export function validateServiceOffer(d: ServiceOfferDraft): string[] {
 }
 
 const nn = z.number().finite().nonnegative().max(10_000_000).nullable();
+export const comfortSchema = z.object({ kind: z.enum(['same', 'plus75', 'plus100', 'other', 'skip']), amount: nn });
 /** The only trade-up data shared with the dealership, written once by the consented submission. No contact details, score or service records. */
 export const tradeUpSummarySchema = z.object({
   v: z.literal(1), status: z.literal('needs_manager_review'), at: z.string().max(40),
   vehicle: z.object({ title: z.string().max(80), stock: z.string().max(40).nullable(), vin: z.string().max(17).nullable(), price: nn }),
-  current: z.object({ year: z.number().int().min(1900).max(2100).nullable(), make: z.string().max(40), model: z.string().max(40), vin: z.string().max(17), miles: nn, condition: z.string().max(20), payoff: nn, payment: nn, remainingTerm: nn, improve: z.string().max(160) }),
+  current: z.object({ year: z.number().int().min(1900).max(2100).nullable(), make: z.string().max(40), model: z.string().max(40), vin: z.string().max(17), miles: nn, condition: z.string().max(20), payoff: nn, payment: nn, remainingTerm: nn, improve: z.string().max(160), comfort: comfortSchema.optional() }),
   assumptions: z.object({ down: nn, tax: nn, fees: nn, apr: z.number().min(0).max(36).nullable(), term: z.number().int().min(1).max(96).nullable(), tradeValue: nn }),
   result: z.object({ kind: z.enum(['none', 'excluding_trade', 'excluding_unknowns', 'all_in']), rebate: nn, financed: nn, monthly: nn, totalOfPayments: nn, equity: z.number().finite().nullable() }),
   offers: z.array(z.object({ title: z.string().max(80), category: z.string().max(20), status: z.enum(['applied', 'review', 'info']), amount: nn })).max(4),
@@ -164,7 +169,7 @@ export function tradeUpSummary(vehicle: { title: string; stock: string | null; v
   return tradeUpSummarySchema.parse({
     v: 1, status: 'needs_manager_review', at,
     vehicle: { title: vehicle.title.slice(0, 80), stock: vehicle.stock?.slice(0, 40) ?? null, vin: vehicle.vin, price: r.upgrade.price },
-    current: { year: c.year, make: c.make.slice(0, 40), model: c.model.slice(0, 40), vin: c.vin, miles: c.miles, condition: c.condition, payoff: c.payoff, payment: c.payment, remainingTerm: c.remainingTerm, improve: c.improve.slice(0, 160) },
+    current: { year: c.year, make: c.make.slice(0, 40), model: c.model.slice(0, 40), vin: c.vin, miles: c.miles, condition: c.condition, payoff: c.payoff, payment: c.payment, remainingTerm: c.remainingTerm, improve: c.improve.slice(0, 160), ...(c.comfort && c.comfort.kind !== 'skip' ? { comfort: c.comfort } : {}) },
     assumptions: { down: i.down, tax: i.tax, fees: i.fees, apr: i.apr, term: i.term, tradeValue: i.tradeValue },
     result: { kind: r.kind, rebate: r.upgrade.rebate, financed: r.upgrade.financed, monthly: r.upgrade.monthly, totalOfPayments: r.upgrade.totalOfPayments, equity: r.upgrade.equity },
     offers: offers.slice(0, 4).map(o => ({ title: o.title.slice(0, 80), category: o.category, status: o.status, amount: o.amount })),

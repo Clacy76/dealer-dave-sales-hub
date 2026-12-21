@@ -21,6 +21,8 @@ import {ShopperSessionThread} from '@/components/crm/ShopperSessionThread';
 import { orderedShopperSessions } from '@/lib/crm/session-navigation';
 import { parseTradeUpSummary, type TradeUpSummary } from '@/lib/dave/trade-up';
 import { TradeUpReviewCard } from '@/components/crm/TradeUpReviewCard';
+import { AppraisalDeskCard } from '@/components/crm/AppraisalDeskCard';
+import { parseAppraisalRequest, type AppraisalRequest } from '@/lib/dave/appraisal';
 
 const sel = "h-9 rounded-md border border-input bg-background px-2 text-sm";
 const KIND_STYLE: Record<string, string> = {
@@ -61,8 +63,8 @@ export function ConversationsPage({ dealershipId, search, scope = "d" }: { deale
         supabase.from("dave_qr_chats").select("conversation_id, facts").eq("dealership_id", dealershipId).in("conversation_id", ids),
         supabase.from("conversation_messages").select("conversation_id, body").eq("dealership_id", dealershipId).eq("kind", "customer").in("conversation_id", ids).limit(2000),
       ]);
-      const m = new Map<string, { entry?: unknown; stated?: unknown; texts: string[]; tradeUp?: TradeUpSummary | null }>();
-      for (const c of chats.data ?? []) { if (!c.conversation_id) continue; const sub = ((c.facts ?? {}) as Record<string, unknown>)["submission"] as Record<string, unknown> | undefined; m.set(c.conversation_id, { entry: sub?.["entry"], stated: sub?.["presence"], texts: [], tradeUp: parseTradeUpSummary(sub?.["tradeUp"]) }); }
+      const m = new Map<string, { entry?: unknown; stated?: unknown; texts: string[]; tradeUp?: TradeUpSummary | null; appraisal?: AppraisalRequest | null }>();
+      for (const c of chats.data ?? []) { if (!c.conversation_id) continue; const sub = ((c.facts ?? {}) as Record<string, unknown>)["submission"] as Record<string, unknown> | undefined; m.set(c.conversation_id, { entry: sub?.["entry"], stated: sub?.["presence"], texts: [], tradeUp: parseTradeUpSummary(sub?.["tradeUp"]), appraisal: parseAppraisalRequest(sub?.["appraisal"]) }); }
       for (const x of msgs.data ?? []) { const e = m.get(x.conversation_id) ?? { texts: [] }; e.texts.push(x.body); m.set(x.conversation_id, e); }
       return m;
     },
@@ -121,6 +123,7 @@ export function ConversationsPage({ dealershipId, search, scope = "d" }: { deale
         {filter==='sessions'?(currentSession?<ShopperSessionThread key={`${dealershipId}:${currentSession.kind}:${currentSession.id}`} session={currentSession} dealershipId={dealershipId} scope={scope}/>:<div className="grid place-items-center rounded-lg border bg-card p-10 text-muted-foreground">{shopperSession&&sessions.isSuccess?'This session is not available in your dealership scope.':'Choose a saved session.'}</div>):current ? (
           <div className="min-w-0 space-y-3">
             {(() => { const t = meta.data?.get(current.id)?.tradeUp; return t ? <TradeUpReviewCard summary={t} /> : null; })()}
+            {(() => { const a = meta.data?.get(current.id)?.appraisal; return a ? <AppraisalDeskCard key={current.id} request={a} conversationId={current.id} dealershipId={dealershipId} userId={user.id} people={people.map((m) => ({ user_id: m.user_id, name: m.profile?.full_name || m.profile?.email || "Teammate" }))} /> : null; })()}
             <Thread key={current.id} presence={presenceOf(current)} customerTexts={meta.data?.get(current.id)?.texts ?? []} conv={current} userId={user.id} dealershipId={dealershipId} people={people} onPatch={patch} />
           </div>
         ) : (

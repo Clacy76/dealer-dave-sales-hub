@@ -1,4 +1,5 @@
 import { money, type TradeUpSummary } from "@/lib/dave/trade-up";
+import { budgetFit, comfortLabel, comfortMax } from "@/lib/dave/appraisal";
 
 const KIND: Record<TradeUpSummary["result"]["kind"], string> = {
   none: "No payment was shown to the shopper",
@@ -23,6 +24,7 @@ export function TradeUpReviewCard({ summary: s }: { summary: TradeUpSummary }) {
         <dl><p className="font-semibold">Customer's current car</p>
           {row("Vehicle", [c.year, c.make, c.model].filter(Boolean).join(" ") || "Not given")}{c.vin && row("VIN (customer-entered)", c.vin)}{row("Miles", c.miles === null ? "Not given" : c.miles.toLocaleString())}{row("Condition (stated)", c.condition ? c.condition.replace("_", " ") : "Not given")}
           {row("Payoff (stated)", amt(c.payoff))}{row("Payment (stated)", amt(c.payment))}{row("Months left (stated)", c.remainingTerm === null ? "Not given" : String(c.remainingTerm))}
+          {c.comfort && row("Upgrade worthwhile at (stated)", comfortLabel(c.comfort))}
           {c.improve && <p className="mt-1 break-words"><span className="text-muted-foreground">Wants to improve: </span>{c.improve}</p>}
         </dl>
         <dl><p className="font-semibold">Selected car</p>
@@ -35,6 +37,7 @@ export function TradeUpReviewCard({ summary: s }: { summary: TradeUpSummary }) {
         </dl>
       </div>
       <p className="mt-2 font-medium">{KIND[r.kind]}.</p>
+      {c.comfort && <p className="mt-1"><span className="font-semibold">Internal fit read: </span>{r.kind === "all_in" ? budgetFit(comfortMax(c.payment, c.comfort), r.monthly).reason : "Need more info — the illustration is not all-in until the appraisal, payoff, taxes and fees are confirmed."}</p>}
       {s.missing.length > 0 && <p className="mt-1"><span className="font-semibold">Missing: </span>{s.missing.join("; ")}.</p>}
       {s.offers.length > 0 && <p className="mt-1"><span className="font-semibold">Dealer offers: </span>{s.offers.map((o) => `${o.title} (${o.status === "applied" ? "applied" : o.status === "review" ? "for review, not applied" : "service offer"})`).join("; ")}.</p>}
       <div className="mt-2"><p className="font-semibold">Confirm each separately before quoting</p><ul className="list-disc ps-5"><li>Appraisal of the customer's vehicle</li><li>Lender payoff</li><li>Dealer terms and any offer</li><li>Lender approval</li></ul></div>
