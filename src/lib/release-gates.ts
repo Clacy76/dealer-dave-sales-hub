@@ -17,3 +17,6 @@ export function unavailableUploadResponse(): Response {
   });
 }/** Website chat opens metric: off until the additive storage in docs/remediation/09 is applied and the site row activated. */
 export const WEBSITE_CHAT_OPENS_ENABLED = false;
+
+/** Service Trade-Up offers: off until the additive columns in docs/remediation/13-service-offers.sql are owner-approved and applied. While off, no service offer is read, saved or applied. */
+export const SERVICE_OFFERS_STORAGE_READY = false;

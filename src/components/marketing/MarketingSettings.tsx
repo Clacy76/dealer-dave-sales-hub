@@ -11,6 +11,7 @@ import { Switch } from "@/components/ui/switch";
 import { CollapsiblePanel } from "@/components/dashboard/CollapsiblePanel";
 import { CHANNELS, CHANNEL_IDS, type Channel } from "@/lib/marketing/channels";
 import { useMarketingSettings } from "./MarketingStudio";
+import { ServiceOffersPanel } from "./ServiceOffersPanel";
 
 /** Owner/manager controls. RLS lets only managers write these tables. */
 export function MarketingSettings({ dealershipId, me }: { dealershipId: string; me: string }) {
@@ -72,6 +73,7 @@ export function MarketingSettings({ dealershipId, me }: { dealershipId: string; 
         </div>
         <Button className="mt-2" size="sm" disabled={!pr.title.trim()} onClick={addPromo}>Add approved promotion</Button>
       </CollapsiblePanel>
+      <ServiceOffersPanel dealershipId={dealershipId} me={me} />
     </div>
   );
 }
