@@ -1,5 +1,5 @@
 import QRCode from 'qrcode';
-import {signPaper,signErrors,type SignDesign,clayCooleySignText,CLAY_COOLEY_TABLETOP_PROMPT,CLAY_COOLEY_TABLETOP_EXPLANATION,CLAY_COOLEY_TABLETOP_CTA_LINES,CLAY_COOLEY_WELCOME_HEADLINE,serviceSignLayout,SERVICE_SIGN_LAYOUTS,SERVICE_SIGN_GEOMETRY,CLAY_COOLEY_SERVICE_ASK,safePanelColor,type ServiceSignLayout} from './signage';
+import {signPaper,signErrors,type SignDesign,clayCooleySignText,CLAY_COOLEY_TABLETOP_PROMPT,CLAY_COOLEY_TABLETOP_EXPLANATION,CLAY_COOLEY_TABLETOP_CTA_LINES,CLAY_COOLEY_WELCOME_HEADLINE,serviceSignLayout,SERVICE_SIGN_LAYOUTS,SERVICE_SIGN_GEOMETRY,CLAY_COOLEY_SERVICE_ASK,safePanelColor,type ServiceSignLayout,isPostcard,POSTCARD_GEOMETRY,SERVICE_POSTCARD_TAG,SERVICE_POSTCARD_BACK_LABEL,SERVICE_POSTCARD_BACK_LINES,SERVICE_POSTCARD_FOOT,SERVICE_POSTCARD_PROOF} from './signage';
 const image=(src:string)=>new Promise<HTMLImageElement>((resolve,reject)=>{const img=new Image();img.crossOrigin='anonymous';img.onload=()=>resolve(img);img.onerror=()=>reject(Error('Sign image failed to load.'));img.src=src;});
 function lines(ctx:CanvasRenderingContext2D,text:string,width:number){const result:string[]=[];for(const paragraph of text.split('\n')){let line='';for(const word of paragraph.split(/\s+/)){if(ctx.measureText(`${line} ${word}`).width>width&&line){result.push(line);line='';}line+=(line?' ':'')+word;}if(line)result.push(line);}return result;}
 type FitOptions={weight?:number;italic?:boolean;family?:string;lineHeight?:number};
@@ -50,7 +50,58 @@ async function renderClayCooleyService(ctx:CanvasRenderingContext2D,s:SignDesign
  if(dealer.length===2)dealer.forEach((l,i)=>fitted(ctx,l,8,h*(g.dealerTops[i]??g.dealerTops[0]),84,h*g.dealerHeight,h*.024,{weight:i?600:800,lineHeight:1.02}));
  else fitted(ctx,s.dealer,8,h*g.dealerTops[0],84,h*(g.dealerTops[1]+g.dealerHeight-g.dealerTops[0]),h*.024,{weight:800,lineHeight:1.05});
 }
-export async function renderSign(design:SignDesign,target:string,test:boolean,dpi=90){const s=clayCooleySignText(design);const errors=signErrors(s);if(errors.length)throw Error(errors.join(' '));await document.fonts.ready;const p=signPaper(s);const c=document.createElement('canvas');c.width=Math.round(p.width*dpi);c.height=Math.round(p.height*dpi);const ctx=c.getContext('2d');if(!ctx)throw Error('Canvas unavailable');const w=100,h=p.height/p.width*100;ctx.scale(c.width/100,c.width/100);
+/** Left-aligned single line that shrinks until it fits its width. */
+function leftLine(ctx:CanvasRenderingContext2D,text:string,x:number,y:number,width:number,size:number,weight=800){let fs=size;const font=()=>{ctx.font=`${weight} ${fs}px Archivo, Arial`;};font();while(fs>0.8&&ctx.measureText(text).width>width){fs-=0.15;font();}if(fs<=0.8)throw Error('Text cannot fit. Shorten it.');ctx.textAlign='left';ctx.textBaseline='top';ctx.fillText(text,x,y);return fs;}
+type PostcardColors={dark:string;band:string;cream:string;orange:string;brown:string;muted:string};
+/** Postcard front: headline on the store's dark panel, the supplied photo on the right, dealer lockup along the bottom. */
+async function renderPostcardFront(ctx:CanvasRenderingContext2D,s:SignDesign,c:PostcardColors,h:number){
+ const g=POSTCARD_GEOMETRY,band=h*g.bandTop;ctx.fillStyle=c.dark;ctx.fillRect(0,0,100,h);
+ const photo=s.photo?await image(s.photo).catch(()=>null):null,logo=s.brandLogo?await image(s.brandLogo).catch(()=>null):null;
+ const pw=100-g.photoLeft;
+ if(photo){const scale=Math.max(pw/photo.width,band/photo.height),sw=pw/scale,sh=band/scale;ctx.drawImage(photo,photo.width-sw,(photo.height-sh)/2,sw,sh,g.photoLeft,0,pw,band);}
+ // No photo for this store: a plain panel in the band color, never another store's picture.
+ else{ctx.fillStyle=c.band;ctx.fillRect(g.photoLeft,0,pw,band);ctx.fillStyle=c.orange;ctx.fillRect(g.photoLeft,0,.5,band);if(logo){const scale=Math.min((pw-14)/logo.width,band*.5/logo.height);ctx.drawImage(logo,g.photoLeft+(pw-logo.width*scale)/2,(band-logo.height*scale)/2,logo.width*scale,logo.height*scale);}}
+ ctx.fillStyle=c.orange;ctx.fillRect(5,h*.062,29.6,h*.073);ctx.fillStyle=c.dark;leftLine(ctx,SERVICE_POSTCARD_TAG,6.9,h*.082,26,h*.036);
+ const cut=s.headline.indexOf('. '),big=(cut>0?s.headline.slice(0,cut+1):s.headline).trim(),sub=cut>0?s.headline.slice(cut+2).trim():'';
+ const tw=g.photoLeft-g.textLeft-3;ctx.fillStyle=c.cream;
+ const words=big.split(/\s+/).slice(0,3);let fs=h*.165;const font=()=>{ctx.font=`800 ${fs}px Archivo, Arial`;};font();while(fs>0.8&&words.some(w=>ctx.measureText(w).width>tw)){fs-=0.2;font();}
+ ctx.textAlign='left';ctx.textBaseline='top';words.forEach((w,i)=>ctx.fillText(w,g.textLeft-.3,h*.185+i*fs*.98));
+ if(sub){let ss=h*.082,ls:string[]=[];for(;;){ctx.font=`800 ${ss}px Archivo, Arial`;ls=lines(ctx,sub,tw);if((ls.length<=2&&ls.every(l=>ctx.measureText(l).width<=tw))||ss<=0.8)break;ss-=0.15;}if(ss<=0.8)throw Error('Text cannot fit. Shorten it.');ls.forEach((l,i)=>ctx.fillText(l,g.textLeft,h*.565+i*ss*1.16));}
+ ctx.fillStyle=c.band;ctx.fillRect(0,band,100,h-band);
+ let x=5;if(logo){const lh=h*.088,lw=logo.width*lh/logo.height;ctx.drawImage(logo,x,band+(h-band-lh)/2,lw,lh);x+=lw+2.6;}
+ ctx.fillStyle=c.cream;const split=s.dealer==='Clay Cooley Volkswagen of Richardson'?['CLAY COOLEY VOLKSWAGEN','OF RICHARDSON']:[s.dealer.toUpperCase()];
+ if(split.length===2){leftLine(ctx,split[0]??'',x,h*.878,74-x,h*.034);leftLine(ctx,split[1]??'',x,h*.928,74-x,h*.025,600);}else leftLine(ctx,split[0]??'',x,h*.9,74-x,h*.034);
+ ctx.strokeStyle=c.orange;ctx.lineWidth=.28;ctx.beginPath();const ay=band+(h-band)/2;ctx.moveTo(80.5,ay);ctx.lineTo(91.6,ay);ctx.moveTo(90,ay-1.4);ctx.lineTo(91.6,ay);ctx.lineTo(90,ay+1.4);ctx.stroke();
+}
+/** Postcard back: three short lines, the QR square and the scan button. A proof shows a marked placeholder instead of any scannable code. */
+async function renderPostcardBack(ctx:CanvasRenderingContext2D,s:SignDesign,target:string,test:boolean,c:PostcardColors,paper:string,ink:string,h:number){
+ const g=POSTCARD_GEOMETRY,x=g.textLeft;ctx.fillStyle=c.cream;ctx.fillRect(0,0,100,h);ctx.fillStyle=c.orange;ctx.fillRect(0,0,100,h*.04);
+ ctx.fillStyle=c.brown;leftLine(ctx,SERVICE_POSTCARD_BACK_LABEL,x,h*.105,g.textMaxWidth,h*.04);
+ ctx.globalAlpha=.3;ctx.fillRect(x,h*.178,100-2*x-.5,.12);ctx.fillRect(x,h*g.ruleTop,100-2*x-.5,.12);ctx.globalAlpha=1;
+ ctx.fillStyle=c.dark;SERVICE_POSTCARD_BACK_LINES.split('\n').forEach((l,i)=>leftLine(ctx,l,x-.3,h*(.225+i*.145),g.textMaxWidth,h*.138));
+ ctx.fillStyle=c.orange;ctx.fillRect(x,h*.665,10.8,h*.014);
+ const copy=(s.copy?.trim()||'').split('\n');ctx.fillStyle=c.dark;if(copy[0])leftLine(ctx,copy[0],x,h*.74,g.textMaxWidth,h*.039);ctx.fillStyle=c.muted;if(copy[1])leftLine(ctx,copy.slice(1).join(' '),x,h*.802,g.textMaxWidth,h*.037,500);
+ ctx.fillStyle=c.brown;leftLine(ctx,SERVICE_POSTCARD_FOOT,x,h*.915,50,h*.031);
+ const qy=h*g.qrTop;ctx.fillStyle=paper;ctx.fillRect(g.qrX,qy,g.qrSize,g.qrSize);
+ if(test){
+  // Proof: corner marks and a label only. Nothing here can be scanned.
+  ctx.strokeStyle=c.dark;ctx.lineWidth=.3;const e=g.qrX+g.qrSize,b=qy+g.qrSize,k=4;ctx.beginPath();for(const [cx,cy,dx,dy] of [[g.qrX,qy,1,1],[e,qy,-1,1],[g.qrX,b,1,-1],[e,b,-1,-1]] as const){ctx.moveTo(cx+dx*k,cy);ctx.lineTo(cx,cy);ctx.lineTo(cx,cy+dy*k);}ctx.stroke();
+  ctx.fillStyle=c.dark;ctx.textAlign='center';ctx.textBaseline='top';ctx.font=`800 ${h*.036}px Archivo, Arial`;ctx.fillText('SERVICE QR',g.qrX+g.qrSize/2,qy+g.qrSize*.44);ctx.fillStyle=c.muted;ctx.font=`700 ${h*.026}px Archivo, Arial`;ctx.fillText('GOES HERE',g.qrX+g.qrSize/2,qy+g.qrSize*.58);
+  ctx.fillStyle=c.muted;leftLine(ctx,SERVICE_POSTCARD_PROOF,57.5,h*.922,37,h*.024);
+ }else{const qr=await qrImage(target);ctx.imageSmoothingEnabled=false;ctx.drawImage(qr,g.qrX,qy,g.qrSize,g.qrSize);ctx.imageSmoothingEnabled=true;ctx.fillStyle=ink;}
+ const by=h*g.buttonTop,bh=h*g.buttonHeight;ctx.fillStyle=c.orange;ctx.fillRect(g.qrX,by,g.qrSize,bh);ctx.fillStyle=c.dark;let fs=h*.031;const label=s.cta.toUpperCase();const font=()=>{ctx.font=`800 ${fs}px Archivo, Arial`;};font();while(fs>0.8&&ctx.measureText(label).width>g.qrSize-3){fs-=0.1;font();}if(fs<=0.8)throw Error('Text cannot fit. Shorten it.');ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(label,g.qrX+g.qrSize/2,by+bh/2);
+}
+/** Every printed side of a design, in order. Ordinary signs have one; the postcard has a front and a back. */
+export async function renderSignPages(design:SignDesign,target:string,test:boolean,dpi=90):Promise<HTMLCanvasElement[]>{
+ if(!isPostcard(design))return [await renderSign(design,target,test,dpi)];
+ const s=clayCooleySignText(design);const errors=signErrors(s);if(errors.length)throw Error(errors.join(' '));await document.fonts.ready;const p=signPaper(s),h=p.height/p.width*100;
+ const css=getComputedStyle(document.documentElement),v=(n:string)=>css.getPropertyValue(n).trim();
+ const c:PostcardColors={dark:safePanelColor(s.panel)||v('--print-postcard-dark'),band:v('--print-postcard-band'),cream:v('--print-postcard-cream'),orange:v('--print-postcard-orange'),brown:v('--print-postcard-brown'),muted:v('--print-postcard-muted')};
+ const side=()=>{const el=document.createElement('canvas');el.width=Math.round(p.width*dpi);el.height=Math.round(p.height*dpi);const ctx=el.getContext('2d');if(!ctx)throw Error('Canvas unavailable');ctx.scale(el.width/100,el.width/100);return {el,ctx};};
+ const front=side(),back=side();await renderPostcardFront(front.ctx,s,c,h);await renderPostcardBack(back.ctx,s,target,test,c,v('--print-paper'),v('--print-ink'),h);
+ return [front.el,back.el];
+}
+export async function renderSign(design:SignDesign,target:string,test:boolean,dpi=90){if(isPostcard(design)){const [front]=await renderSignPages(design,target,test,dpi);if(!front)throw Error('Canvas unavailable');return front;}const s=clayCooleySignText(design);const errors=signErrors(s);if(errors.length)throw Error(errors.join(' '));await document.fonts.ready;const p=signPaper(s);const c=document.createElement('canvas');c.width=Math.round(p.width*dpi);c.height=Math.round(p.height*dpi);const ctx=c.getContext('2d');if(!ctx)throw Error('Canvas unavailable');const w=100,h=p.height/p.width*100;ctx.scale(c.width/100,c.width/100);
   const css=getComputedStyle(document.documentElement);const paper=css.getPropertyValue('--print-paper').trim();const ink=css.getPropertyValue('--print-ink').trim();
   if(s.layout==='clay-cooley-tabletop'){await renderClayCooley(ctx,s,target,test,paper,css.getPropertyValue('--print-navy').trim(),h);return c;}
   {const service=serviceSignLayout(s);if(service){const navy=css.getPropertyValue('--print-navy').trim();

@@ -23,3 +23,6 @@ export const SERVICE_OFFERS_STORAGE_READY = false;
 
 /** Service appraisal desk (claim, private photos, release, in-chat offer display): off until docs/remediation/14-service-appraisals.sql is owner-approved and applied. While off, a consented request still reaches the existing manager queue, and offers are given in person. */
 export const SERVICE_APPRAISAL_STORAGE_READY = false;
+
+/** Service QR as its own Digital Lot Traffic source: off until docs/remediation/15-service-qr-traffic.sql is owner-approved and applied. While off, service sign openings stay counted under Showroom QR and no Service QR numbers are shown. */
+export const SERVICE_QR_TRAFFIC_READY = false;

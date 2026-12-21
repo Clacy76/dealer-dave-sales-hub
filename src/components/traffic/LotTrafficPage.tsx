@@ -10,7 +10,9 @@ import { cn } from "@/lib/utils";
 import { teamQuery } from "@/lib/queries";
 import { useWorkspace } from "@/lib/use-workspace";
 import { isDealerManager } from "@/lib/team/roles";
-import { GUEST_MODES, GUEST_SOURCES, MODE_HELP, SOURCE_LABEL, engagedLabel, funnel, interestReasons, isLive, type GuestSource } from "@/lib/traffic/traffic";
+import { GATE_SOURCES, GUEST_MODES, GUEST_SOURCES, MODE_HELP, SOURCE_LABEL, engagedLabel, funnel, interestReasons, isLive, placementLabel, readServiceTraffic, type GuestSource } from "@/lib/traffic/traffic";
+import { SERVICE_QR_TRAFFIC_READY } from "@/lib/release-gates";
+import { ServiceQrTraffic } from "./ServiceQrTraffic";
 import { RANGES, REFRESH_MS, SHOWS, guestSettingsQuery, saveGuestSettings, trafficDetailQuery, trafficSessionsQuery, trafficSummaryQuery, type GuestSettings, type RangeKey, type Show, type TrafficSearch } from "@/lib/traffic/queries";
 
 const sel = "h-10 rounded-md border border-input bg-background px-2 text-sm";
@@ -41,6 +43,8 @@ export function LotTrafficPage({ dealershipId, search }: { dealershipId: string;
   }
   const nameOf = (id: string | null) => { if (!id) return "No salesperson"; const p = (team.data ?? []).find((m) => m.user_id === id)?.profile; return p?.full_name || p?.email || "Teammate"; };
   const t = summary.data;
+  const service = SERVICE_QR_TRAFFIC_READY ? readServiceTraffic(t?.service) : null;
+  const place = (r: { id: string; source: string }) => (r.source === "service_qr" ? ` · ${placementLabel(sessions.data?.placements.get(r.id))}` : "");
   const all = sessions.data?.rows ?? [];
   const rows = search.show === "high" ? all.filter((r) => interestReasons(r).high) : all;
   const veh = (id: string | null) => (id ? sessions.data?.vehicles.get(id) ?? null : null);
@@ -79,7 +83,7 @@ export function LotTrafficPage({ dealershipId, search }: { dealershipId: string;
             <div className="flex justify-between gap-3 text-sm"><span className="min-w-0 truncate">{s.label}</span><span className="shrink-0 font-semibold">{s.count} <span className="font-normal text-muted-foreground">· {s.pct}%</span></span></div>
             <div className="mt-1 h-2 overflow-hidden rounded-full bg-muted"><div className="h-full bg-primary" style={{ width: `${s.pct}%` }} /></div>
           </li>)}</ol> : <p className="mt-3 text-sm text-muted-foreground">{summary.isLoading ? "Loading…" : "No QR openings recorded in this period yet."}</p>}
-          {t && t.sessions > 0 && <p className="mt-3 text-xs text-muted-foreground">By source: {GUEST_SOURCES.map((s) => `${SOURCE_LABEL[s]} ${t.by_source[s] ?? 0}`).join(" · ")}. {t.salesperson} asked for a salesperson.</p>}
+          {t && t.sessions > 0 && <p className="mt-3 text-xs text-muted-foreground">By source: {(service ? GUEST_SOURCES : GATE_SOURCES).map((s) => `${SOURCE_LABEL[s]} ${t.by_source[s] ?? 0}`).join(" · ")}{service ? "" : " · Service QR not counted separately yet"}. {t.salesperson} asked for a salesperson.</p>}
           <p className="mt-2 text-xs text-muted-foreground">After-hours traffic isn't shown because store opening hours aren't saved in DealerIQ yet.</p>
         </section>
         <section aria-labelledby="top-h" className="rounded-xl border bg-card p-4 shadow-sm">
@@ -91,9 +95,11 @@ export function LotTrafficPage({ dealershipId, search }: { dealershipId: string;
         </section>
       </div>
 
+      <ServiceQrTraffic data={service} loading={summary.isLoading} onView={() => go({ source: "service_qr" })} />
+
       <section aria-labelledby="guests-h" className="rounded-xl border bg-card shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3"><h2 id="guests-h" className="font-display text-sm font-bold">Guests{search.show ? ` · ${SHOW_LABEL[search.show]}` : ""}</h2><p className="text-xs text-muted-foreground">{sessions.isFetching ? "Refreshing…" : `${rows.length} shown${sessions.data?.capped ? " (latest 200 only; narrow the period for more)" : ""}`}</p></div>
-        {sessions.isError ? <p role="alert" className="p-4 text-sm text-destructive">{sessions.error.message}</p> : !rows.length ? <p className="p-4 text-sm text-muted-foreground">{sessions.isLoading ? "Loading…" : all.length ? "No guests match this filter." : "No guests yet. A guest appears here when someone opens a vehicle, showroom or lanyard QR link."}</p>
+        {sessions.isError ? <p role="alert" className="p-4 text-sm text-destructive">{sessions.error.message}</p> : !rows.length ? <p className="p-4 text-sm text-muted-foreground">{sessions.isLoading ? "Loading…" : all.length ? "No guests match this filter." : search.source === "service_qr" && !service ? "Service QR guests are not counted separately yet; service sign openings appear under Showroom QR." : "No guests yet. A guest appears here when someone opens a vehicle, showroom, service or lanyard QR link."}</p>
         : <ul className="divide-y">{rows.map((r) => { const hi = interestReasons(r); const v = veh(r.last_vehicle_id); return (
           <li key={r.id}><button type="button" onClick={() => go({ guest: r.id })} className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 text-left hover:bg-muted/40 focus-visible:outline-2 focus-visible:outline-ring">
             <span className="min-w-0">
@@ -104,7 +110,7 @@ export function LotTrafficPage({ dealershipId, search }: { dealershipId: string;
                 {r.customer_id ? <span className="rounded-full bg-kpi-teal/15 px-2 py-0.5 text-[11px] font-bold text-kpi-teal">Identified</span> : <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">Guest</span>}
                 {hi.high && <span className="inline-flex items-center gap-1 rounded-full bg-destructive/10 px-2 py-0.5 text-[11px] font-bold text-destructive"><Flame className="size-3" />High interest</span>}
               </span>
-              <span className="mt-0.5 block truncate text-xs text-muted-foreground">{SOURCE_LABEL[r.source as GuestSource] ?? r.source}{v?.stock ? ` · Stock ${v.stock}` : ""} · {nameOf(r.salesperson_id)} · {when(r.started_at)} · {engagedLabel(r.engaged_ms)} · {r.questions} {r.questions === 1 ? "question" : "questions"} · {r.vehicles_viewed} {r.vehicles_viewed === 1 ? "vehicle" : "vehicles"}</span>
+              <span className="mt-0.5 block truncate text-xs text-muted-foreground">{SOURCE_LABEL[r.source as GuestSource] ?? r.source}{place(r)}{v?.stock ? ` · Stock ${v.stock}` : ""} · {nameOf(r.salesperson_id)} · {when(r.started_at)} · {engagedLabel(r.engaged_ms)} · {r.questions} {r.questions === 1 ? "question" : "questions"} · {r.vehicles_viewed} {r.vehicles_viewed === 1 ? "vehicle" : "vehicles"}</span>
               {hi.reasons.length > 0 && <span className="mt-0.5 block truncate text-xs">{hi.reasons.join(" · ")}</span>}
             </span>
             <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
@@ -127,7 +133,7 @@ function GuestDetail({ dealershipId, guestId, onClose, nameOf, now }: { dealersh
       <SheetHeader><SheetTitle>Guest timeline</SheetTitle><SheetDescription>What this guest did on the store's QR pages. No name or contact details exist until they verify their email.</SheetDescription></SheetHeader>
       {q.isLoading ? <p role="status" className="p-4 text-sm text-muted-foreground">Loading…</p> : q.isError ? <p role="alert" className="p-4 text-sm text-destructive">{q.error.message}</p> : !s || !d || !hi ? <p className="p-4 text-sm text-muted-foreground">This guest wasn't found. They may have opted out, which erases the visit.</p> : <div className="space-y-4 p-4 pt-0">
         <dl className="grid grid-cols-2 gap-2 text-sm">
-          {([["Status", s.customer_id ? "Identified lead" : isLive(s, now) ? "Live now · guest" : "Guest"], ["Source", SOURCE_LABEL[s.source as GuestSource] ?? s.source], ["Salesperson", nameOf(s.salesperson_id)], ["Visit", s.visit_number > 1 ? `Returning · visit ${s.visit_number}` : "First visit from this browser"],
+          {([["Status", s.customer_id ? "Identified lead" : isLive(s, now) ? "Live now · guest" : "Guest"], ["Source", `${SOURCE_LABEL[s.source as GuestSource] ?? s.source}${s.source === "service_qr" ? ` · ${placementLabel((d.events.find((e) => e.kind === "open")?.detail as Record<string, unknown> | null | undefined)?.["placement"])}` : ""}`], ["Salesperson", nameOf(s.salesperson_id)], ["Visit", s.visit_number > 1 ? `Returning · visit ${s.visit_number}` : "First visit from this browser"],
             ["Started", when(s.started_at)], ["Last active", when(s.last_seen_at)], ["Time on page", engagedLabel(s.engaged_ms)], ["Questions", String(s.questions)], ["Language", s.language === "es" ? "Spanish" : "English"]] as [string, string][]).map(([k, v]) =>
             <div key={k} className="rounded-lg border border-border/60 bg-muted/30 px-3 py-2"><dt className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{k}</dt><dd className="mt-0.5 font-semibold">{v}</dd></div>)}
         </dl>
@@ -169,9 +175,9 @@ function GuestSettingsPanel({ dealershipId }: { dealershipId: string }) {
           <input type="radio" name="guest-mode" className="mt-1" checked={draft.mode === m} onChange={() => setDraft({ ...draft, mode: m })} /><span><span className="block font-semibold capitalize">{m}</span><span className="text-xs text-muted-foreground">{MODE_HELP[m]}</span></span></label>)}
       </fieldset>
       <fieldset className="grid gap-3 sm:grid-cols-3"><legend className="mb-1 text-xs font-semibold text-muted-foreground">Completed D.A.V.E. replies before the save prompt (progressive)</legend>
-        {GUEST_SOURCES.map((s) => <label key={s} className="block text-sm font-medium">{SOURCE_LABEL[s]}<Input className="mt-1 h-10" type="number" min={1} max={30} required value={draft.limits[s]} onChange={(e) => setDraft({ ...draft, limits: { ...draft.limits, [s]: Number(e.target.value) } })} /></label>)}
+        {GATE_SOURCES.map((s) => <label key={s} className="block text-sm font-medium">{SOURCE_LABEL[s]}<Input className="mt-1 h-10" type="number" min={1} max={30} required value={draft.limits[s]} onChange={(e) => setDraft({ ...draft, limits: { ...draft.limits, [s]: Number(e.target.value) } })} /></label>)}
       </fieldset>
-      <p className="text-xs text-muted-foreground">Guest chat currently runs on vehicle QR pages. Showroom and lanyard links keep their existing sign-up steps and are counted here; their limits are saved for when guest chat reaches them. The Hi Line website chat keeps its own required verification.</p>
+      <p className="text-xs text-muted-foreground">Guest chat currently runs on vehicle QR pages. Showroom, service and lanyard links keep their existing sign-up steps and are counted here; their limits are saved for when guest chat reaches them. The Hi Line website chat keeps its own required verification.</p>
       <Button type="submit" className="min-h-11" disabled={busy}>{busy ? "Saving…" : "Save guest settings"}</Button>
     </form>}
   </section>;

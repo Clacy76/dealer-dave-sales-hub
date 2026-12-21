@@ -2,10 +2,11 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { guestPolicy, trafficClient } from "./guest.server";
-import { GUEST_SOURCES, readPolicy } from "./traffic";
+import { GATE_SOURCES, readPolicy } from "./traffic";
 
 const secret = z.string().regex(/^[a-f0-9]{64}$/);
-const source = z.enum(GUEST_SOURCES);
+/** Link kinds only. Whether a sign link is a service visit is decided by the database from the sign itself. */
+const source = z.enum(GATE_SOURCES);
 const token = z.string().regex(/^[a-z0-9]{8,32}$/);
 
 /** Public: which guest gate this QR link uses. Says nothing about any visitor. */

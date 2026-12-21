@@ -1,6 +1,6 @@
 import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { DEFAULT_LIMIT, GUEST_MODES, GUEST_SOURCES, clampLimit, type GuestMode, type GuestSource } from "./traffic";
+import { DEFAULT_LIMIT, GUEST_MODES, GUEST_SOURCES, clampLimit, type GateSource, type GuestMode, type GuestSource } from "./traffic";
 
 /** Management screen reads. Everything runs as the signed-in person; the database shows a store's traffic to its managers only. */
 export const REFRESH_MS = 15000;
@@ -22,7 +22,7 @@ export function trafficSearch(s: Record<string, unknown>): TrafficSearch {
 const since = (range: RangeKey) => new Date(Date.now() - RANGES[range].hours * 3600000).toISOString();
 
 export type Summary = { sessions: number; live: number; returning: number; identified: number; unconverted: number; viewed_vehicle: number; asked: number; gate: number; save_started: number; salesperson: number;
-  by_source: Record<string, number>; top_vehicles: { id: string; guests: number; questions: number; title: string | null; stock: string | null; vin: string | null }[] };
+  by_source: Record<string, number>; /** Present only once the Service QR counting change is applied; read with readServiceTraffic. */ service?: unknown; top_vehicles: { id: string; guests: number; questions: number; title: string | null; stock: string | null; vin: string | null }[] };
 export const trafficSummaryQuery = (dealershipId: string, range: RangeKey) => queryOptions({
   queryKey: ["lot-traffic", dealershipId, "summary", range], refetchInterval: REFRESH_MS,
   queryFn: async () => {
@@ -55,7 +55,15 @@ export const trafficSessionsQuery = (dealershipId: string, f: { range: RangeKey;
     const { data, error } = await q.order("last_seen_at", { ascending: false }).order("id").limit(PAGE);
     if (error) throw new Error("Guests could not be loaded.");
     const rows = data ?? [];
-    return { rows, vehicles: await vehicleNames(dealershipId, rows.flatMap((r) => [r.first_vehicle_id, r.last_vehicle_id])), capped: rows.length === PAGE };
+    // Service visits: the placement saved on each visit's own "open" event.
+    const service = rows.filter((r) => r.source === "service_qr").map((r) => r.id);
+    const placements = new Map<string, string>();
+    if (service.length) {
+      const opens = await supabase.from("lot_guest_events").select("session_id, detail").eq("dealership_id", dealershipId).eq("kind", "open").in("session_id", service);
+      if (opens.error) throw new Error("Guests could not be loaded.");
+      for (const e of opens.data ?? []) { const p = (e.detail as Record<string, unknown> | null)?.["placement"]; if (!placements.has(e.session_id)) placements.set(e.session_id, typeof p === "string" ? p : "unknown"); }
+    }
+    return { rows, placements, vehicles: await vehicleNames(dealershipId, rows.flatMap((r) => [r.first_vehicle_id, r.last_vehicle_id])), capped: rows.length === PAGE };
   },
 });
 
@@ -77,7 +85,7 @@ export const trafficDetailQuery = (dealershipId: string, sessionId: string) => q
   },
 });
 
-export type GuestSettings = { mode: GuestMode; limits: Record<GuestSource, number> };
+export type GuestSettings = { mode: GuestMode; limits: Record<GateSource, number> };
 export const guestSettingsQuery = (dealershipId: string) => queryOptions({
   queryKey: ["lot-traffic", dealershipId, "settings"],
   queryFn: async (): Promise<GuestSettings> => {

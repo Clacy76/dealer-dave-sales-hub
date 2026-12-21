@@ -1,7 +1,41 @@
 /** Digital Lot Traffic: pure rules shared by the guest page, the server checks and the management screen. */
-export const GUEST_SOURCES = ["vehicle_qr", "showroom_qr", "lanyard_qr"] as const;
+/** The kinds of link a browser can open and a manager can set a guest limit for. */
+export const GATE_SOURCES = ["vehicle_qr", "showroom_qr", "lanyard_qr"] as const;
+export type GateSource = (typeof GATE_SOURCES)[number];
+/** What a visit is counted as. "service_qr" is decided by the server from the saved sign (its service journey); a browser can never send it. */
+export const GUEST_SOURCES = [...GATE_SOURCES, "service_qr"] as const;
 export type GuestSource = (typeof GUEST_SOURCES)[number];
-export const SOURCE_LABEL: Record<GuestSource, string> = { vehicle_qr: "Vehicle QR", showroom_qr: "Showroom QR", lanyard_qr: "Lanyard QR" };
+export const SOURCE_LABEL: Record<GuestSource, string> = { vehicle_qr: "Vehicle QR", showroom_qr: "Showroom QR", lanyard_qr: "Lanyard QR", service_qr: "Service QR" };
+
+/** Where a service sign sits. Taken only from the layout saved on the sign; anything else is "unknown". Mirrors lot_service_placement() in docs/remediation/15-service-qr-traffic.sql. */
+export const SERVICE_PLACEMENTS = ["check_in", "lounge", "cashier_exit", "pickup_postcard"] as const;
+export type ServicePlacement = (typeof SERVICE_PLACEMENTS)[number] | "unknown";
+export const PLACEMENT_LABEL: Record<ServicePlacement, string> = { check_in: "Check-in", lounge: "Lounge", cashier_exit: "Cashier / exit", pickup_postcard: "Pickup postcard", unknown: "Placement not set" };
+const LAYOUT_PLACEMENT: Record<string, ServicePlacement> = { "service-check-in": "check_in", "clay-cooley-service-check-in": "check_in", "service-lounge": "lounge", "clay-cooley-service-lounge": "lounge", "service-pickup": "cashier_exit", "service-pickup-postcard": "pickup_postcard" };
+export const servicePlacement = (layout: unknown): ServicePlacement => (typeof layout === "string" && Object.hasOwn(LAYOUT_PLACEMENT, layout) ? LAYOUT_PLACEMENT[layout]! : "unknown");
+export const placementLabel = (value: unknown): string => PLACEMENT_LABEL[(SERVICE_PLACEMENTS as readonly string[]).includes(String(value)) ? (value as ServicePlacement) : "unknown"];
+
+export type ServiceTrafficRow = { placement: ServicePlacement; label: string; scans: number; visits: number; chats: number; requests: number };
+export type ServiceTraffic = { scans: number; visits: number; rows: ServiceTrafficRow[] };
+/**
+ * Reads the service block of the traffic summary. Returns null when the database does not report it, so the screen can say
+ * "not counted yet" instead of showing zeros. The four known placements are always listed; "Placement not set" only when it has activity.
+ */
+export function readServiceTraffic(raw: unknown): ServiceTraffic | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const o = raw as Record<string, unknown>;
+  if (!Array.isArray(o["by_placement"])) return null;
+  const n = (v: unknown) => { const x = Number(v); return Number.isFinite(x) && x > 0 ? Math.floor(x) : 0; };
+  const sums = new Map<ServicePlacement, ServiceTrafficRow>();
+  for (const p of [...SERVICE_PLACEMENTS, "unknown"] as ServicePlacement[]) sums.set(p, { placement: p, label: PLACEMENT_LABEL[p], scans: 0, visits: 0, chats: 0, requests: 0 });
+  for (const item of o["by_placement"]) {
+    const r = (item ?? {}) as Record<string, unknown>;
+    const key: ServicePlacement = (SERVICE_PLACEMENTS as readonly string[]).includes(String(r["placement"])) ? (r["placement"] as ServicePlacement) : "unknown";
+    const row = sums.get(key)!; row.scans += n(r["scans"]); row.visits += n(r["visits"]); row.chats += n(r["chats"]); row.requests += n(r["requests"]);
+  }
+  const rows = [...sums.values()].filter((r) => r.placement !== "unknown" || r.scans + r.visits + r.chats + r.requests > 0);
+  return { scans: rows.reduce((a, r) => a + r.scans, 0), visits: rows.reduce((a, r) => a + r.visits, 0), rows };
+}
 export const GUEST_MODES = ["strict", "progressive", "open"] as const;
 export type GuestMode = (typeof GUEST_MODES)[number];
 export const MODE_HELP: Record<GuestMode, string> = {

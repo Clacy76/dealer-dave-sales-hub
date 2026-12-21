@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { lotGuestOpen, lotGuestOptOut, lotGuestPing, lotGuestTrack } from "@/lib/traffic/traffic.functions";
-import { DEFAULT_POLICY, type GuestPolicy, type GuestSource } from "@/lib/traffic/traffic";
+import { DEFAULT_POLICY, type GuestPolicy, type GateSource } from "@/lib/traffic/traffic";
 import { GUEST_COPY, type GuestLang } from "@/lib/traffic/guest-copy";
 import { PUBLIC_CHAT_LANGUAGE_KEY } from "@/lib/dave/public-chat-language";
 
@@ -18,7 +18,7 @@ function rememberBrowser(dealer: string, t: string, days: number) {
 }
 
 type TrackKind = "gate_shown" | "keep_browsing" | "save_started" | "salesperson_request";
-type Visit = { source: GuestSource; token: string; dealer: string; policy: GuestPolicy; session: () => string | null; ensureSession: () => Promise<string | null>; track: (kind: TrackKind) => void };
+type Visit = { source: GateSource; token: string; dealer: string; policy: GuestPolicy; session: () => string | null; ensureSession: () => Promise<string | null>; track: (kind: TrackKind) => void };
 const Ctx = createContext<Visit | null>(null);
 export const useGuestVisit = () => useContext(Ctx);
 
@@ -26,7 +26,7 @@ export const useGuestVisit = () => useContext(Ctx);
  * Counts one QR opening for the store that owns this link and keeps the visit alive while the page is in view.
  * `trackOnly` pages keep their existing chat rules untouched. Nothing is sent when the visitor has opted out.
  */
-export function GuestVisit({ source, token, dealer, policy = DEFAULT_POLICY, bottomBar = false, children }: { source: GuestSource; token: string; dealer: string; policy?: GuestPolicy; /** The page has a fixed bar at the bottom; keep the notice clear of it. */ bottomBar?: boolean; children: ReactNode }) {
+export function GuestVisit({ source, token, dealer, policy = DEFAULT_POLICY, bottomBar = false, children }: { source: GateSource; token: string; dealer: string; policy?: GuestPolicy; /** The page has a fixed bar at the bottom; keep the notice clear of it. */ bottomBar?: boolean; children: ReactNode }) {
   const open = useServerFn(lotGuestOpen), ping = useServerFn(lotGuestPing), trackFn = useServerFn(lotGuestTrack), optOutFn = useServerFn(lotGuestOptOut);
   const session = useRef<string | null>(null), opening = useRef<Promise<string | null> | null>(null);
   const [live, setLive] = useState<GuestPolicy>(policy), [opted, setOpted] = useState<boolean | null>(null), [lang, setLang] = useState<GuestLang>("en");

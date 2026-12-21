@@ -1,6 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
-import { questionTopics, readPolicy, type GuestPolicy, type GuestSource } from "./traffic";
+import { questionTopics, readPolicy, type GuestPolicy, type GateSource } from "./traffic";
 
 /** Publishable-key client with no session: every call below runs as a signed-out visitor through the checked `lot_guest_*` functions. */
 export function trafficClient() {
@@ -10,7 +10,7 @@ export function trafficClient() {
 }
 
 /** The store's guest setting for this QR link, read from the database by the link's own token. A failed read is treated as strict. */
-export async function guestPolicy(source: GuestSource, token: string): Promise<GuestPolicy> {
+export async function guestPolicy(source: GateSource, token: string): Promise<GuestPolicy> {
   const r = await trafficClient().rpc("lot_guest_policy", { _source: source, _token: token });
   if (r.error || !r.data) return { mode: "strict", limit: 1 };
   return readPolicy(r.data);

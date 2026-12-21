@@ -230,7 +230,9 @@
 @layer base {
 }
 
-:root { --print-paper: oklch(1 0 0); --print-ink: oklch(0 0 0); --print-green: oklch(0.49 0.12 155); --print-orange: oklch(0.66 0.17 48); --print-graphite: oklch(0.25 0.01 260); --print-blue: oklch(0.54 0.23 260); --print-navy: oklch(0.24 0.09 255); --print-red: oklch(0.55 0.21 25); }
+:root { --print-paper: oklch(1 0 0); --print-ink: oklch(0 0 0); --print-green: oklch(0.49 0.12 155); --print-orange: oklch(0.66 0.17 48); --print-graphite: oklch(0.25 0.01 260); --print-blue: oklch(0.54 0.23 260); --print-navy: oklch(0.24 0.09 255); --print-red: oklch(0.55 0.21 25);
+  /* Service pickup postcard: warm dark, cream and orange. */
+  --print-postcard-dark: oklch(0.2 0.02 40); --print-postcard-band: oklch(0.235 0.012 40); --print-postcard-cream: oklch(0.972 0.025 78); --print-postcard-orange: oklch(0.74 0.14 50); --print-postcard-brown: oklch(0.32 0.055 35); --print-postcard-muted: oklch(0.48 0.03 45); }
 .print-proof-surface { background: var(--muted); }
 .print-sheet { background: var(--print-paper); color: var(--print-ink); position: relative; width: 215.9mm; height: 279.4mm; flex-shrink: 0; }
 .print-swatch-orange { background: var(--primary); }

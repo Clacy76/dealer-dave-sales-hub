@@ -7,10 +7,10 @@ export const SIGN_SIZES = {
 } as const;
 export type SignSize = keyof typeof SIGN_SIZES;
 /** Extra papers offered only to the layouts in SERVICE_SIGN_LAYOUTS. Saved signs keep a standard `size` beside `paper`, so the generic size choices and the stored size contract stay as they were. */
-export const SIGN_PAPERS = { 'five-by-seven': { label: '5 × 7 in', width: 5, height: 7 } } as const;
+export const SIGN_PAPERS = { 'five-by-seven': { label: '5 × 7 in', width: 5, height: 7 }, /** Landscape, two printed sides; offered only to the service pickup postcard. */ postcard: { label: '4 × 6 in postcard · two-sided', width: 6, height: 4 } } as const;
 export type SignPaper = keyof typeof SIGN_PAPERS;
-export type SignLayout = 'clay-cooley-tabletop'|'clay-cooley-welcome-desk'|'clay-cooley-service-lounge'|'clay-cooley-service-check-in'|'service-lounge'|'service-check-in'|'service-pickup'|'service-certify';
-export type SignDesign = { size: SignSize; dealer: string; headline: string; cta: string; accent: 'blue'|'green'|'red'|'graphite'; background: string; logo: string; qrX: number; qrY: number; qrSize: number; layout?: SignLayout; brandLogo?: string; paper?: SignPaper; /** Standard service signs only: the dealership's own dark brand color for the upper panel, and brand-specific supporting copy. */ panel?: string; copy?: string };
+export type SignLayout = 'clay-cooley-tabletop'|'clay-cooley-welcome-desk'|'clay-cooley-service-lounge'|'clay-cooley-service-check-in'|'service-lounge'|'service-check-in'|'service-pickup'|'service-certify'|'service-pickup-postcard';
+export type SignDesign = { size: SignSize; dealer: string; headline: string; cta: string; accent: 'blue'|'green'|'red'|'graphite'; background: string; logo: string; qrX: number; qrY: number; qrSize: number; layout?: SignLayout; brandLogo?: string; paper?: SignPaper; /** Standard service signs only: the dealership's own dark brand color for the upper panel, and brand-specific supporting copy. */ panel?: string; copy?: string; /** Postcard only: a project-hosted photo for the front. */ photo?: string };
 export const RICHARDSON_SIGNAGE_DEALER = '9a8a1f4c-9214-4462-a0f4-74ce194f03f6';
 export const CLAY_COOLEY_TABLETOP_NAME = 'Clay Cooley D.A.V.E. tabletop';
 export const CLAY_COOLEY_WELCOME_DESK_NAME = 'Clay Cooley welcome desk';
@@ -90,22 +90,54 @@ function clayCooleyServiceDesign(layout:ServiceSignLayout,dealer:string,brandLog
 }
 export function clayCooleyServiceLoungeDesign(dealer='Clay Cooley Volkswagen of Richardson',brandLogo=''):SignDesign{return clayCooleyServiceDesign('clay-cooley-service-lounge',dealer,brandLogo,'five-by-seven');}
 export function clayCooleyServiceCheckInDesign(dealer='Clay Cooley Volkswagen of Richardson',brandLogo=''):SignDesign{return clayCooleyServiceDesign('clay-cooley-service-check-in',dealer,brandLogo);}
+/** Two-sided 4 × 6 handout for service pickup: one design, front and back, with its own QR position fixed by the layout. */
+export const POSTCARD_LAYOUT = 'service-pickup-postcard' as const;
+export const SERVICE_POSTCARD_NAME = 'Service Pickup · Take D.A.V.E. With You';
+export const SERVICE_POSTCARD_PLACEMENT = 'Service pickup · handout postcard';
+export const SERVICE_POSTCARD_HEADLINE = 'Service done. What’s your car worth now?';
+export const SERVICE_POSTCARD_COPY = 'Ask what your car could be worth.\nOn your break or back at home.';
+export const SERVICE_POSTCARD_CTA = 'Scan when you’re ready';
+export const SERVICE_POSTCARD_TAG = 'SERVICE PICKUP';
+export const SERVICE_POSTCARD_BACK_LABEL = 'TAKE D.A.V.E. WITH YOU';
+export const SERVICE_POSTCARD_BACK_LINES = 'Keep it.\nSell it.\nTrade it.';
+export const SERVICE_POSTCARD_FOOT = 'NO PRESSURE.  YOUR CALL.';
+export const SERVICE_POSTCARD_PROOF = 'DESIGN PROOF  /  QR NOT ACTIVE';
+/** Richardson's approved Volkswagen wording for the same postcard. */
+export const RICHARDSON_POSTCARD_HEADLINE = 'Service done. What’s your VW worth now?';
+export const RICHARDSON_POSTCARD_COPY = 'Ask what your VW could be worth.\nOn your break or back at home.';
+/** Postcard positions: x and widths are % of the 6 in width; tops and heights are fractions of the 4 in height. The QR square (with its four-module white margin) sits on the back, clear of the button and the lower rule. */
+export const POSTCARD_GEOMETRY = { photoLeft: 53.2, bandTop: .84, qrX: 64.3, qrTop: .25, qrSize: 29.2, buttonTop: .722, buttonHeight: .076, ruleTop: .875, textLeft: 5.3, textMaxWidth: 55 } as const;
+export const isPostcard=(s:Pick<SignDesign,'layout'>)=>s.layout===POSTCARD_LAYOUT;
+/** Every service-journey design: the four service signs and the pickup postcard. */
+export const isServiceSign=(s:Pick<SignDesign,'layout'>)=>Boolean(serviceSignLayout(s))||isPostcard(s);
+export const signPageCount=(s:Pick<SignDesign,'layout'>)=>isPostcard(s)?2:1;
+/** Only a photo hosted by this project can be placed on the postcard; nothing is fetched from the public web. */
+export const postcardPhotoAllowed=(url:string)=>/^\/__l5e\/assets-v1\/[0-9a-f-]{36}\/[A-Za-z0-9._-]+\.(jpg|jpeg|png)$/.test(url);
+export type PostcardBrand=ServiceSignBrand&{photo?:string|null};
+/** The pickup postcard for any dealership: its own name, logo and dark color, generic wording and no photo unless one is supplied for that store. */
+export function servicePostcardDesign(dealer:string,brand:PostcardBrand={}):SignDesign{
+ const panel=safePanelColor(brand.color);
+ return {size:'letter',paper:'postcard',dealer,headline:brand.headline||SERVICE_POSTCARD_HEADLINE,cta:SERVICE_POSTCARD_CTA,accent:'blue',background:'',logo:'',brandLogo:brand.logo??'',layout:POSTCARD_LAYOUT,qrX:35,qrY:62.5,qrSize:30,copy:brand.copy||SERVICE_POSTCARD_COPY,...(panel?{panel}:{}),...(brand.photo?{photo:brand.photo}:{})};
+}
 /** Printed page for a design: the layout-scoped paper when present, otherwise the standard size. */
 export function signPaper(s:Pick<SignDesign,'size'|'paper'>):{label:string;width:number;height:number}{return (s.paper?SIGN_PAPERS[s.paper]:undefined)??SIGN_SIZES[s.size];}
 /** Paper choices for the designer: the four standard sizes for every sign, plus 5 × 7 only on the service layouts. */
 export function signPaperChoices(s:Pick<SignDesign,'layout'>):{value:string;label:string}[]{
+ if(isPostcard(s))return [{value:'postcard',label:SIGN_PAPERS.postcard.label}];
  const standard=Object.entries(SIGN_SIZES).map(([value,p])=>({value,label:p.label}));
- return serviceSignLayout(s)?[...Object.entries(SIGN_PAPERS).map(([value,p])=>({value,label:p.label})),...standard]:standard;
+ return serviceSignLayout(s)?[{value:'five-by-seven',label:SIGN_PAPERS['five-by-seven'].label},...standard]:standard;
 }
 export function withSignPaper(s:SignDesign,value:string):SignDesign{
+ if(isPostcard(s))return s;
  const {paper:_paper,...rest}=s;
- if(value in SIGN_PAPERS)return serviceSignLayout(s)?{...rest,size:'letter',paper:value as SignPaper}:s;
+ if(value in SIGN_PAPERS)return value==='five-by-seven'&&serviceSignLayout(s)?{...rest,size:'letter',paper:'five-by-seven'}:s;
  return value in SIGN_SIZES?{...rest,size:value as SignSize}:s;
 }
 export type SignTemplateChoice={name:string;headline:string;cta:string;kind:string;design:SignDesign};
 type TemplateDestination={id:string;kind:string;approved:boolean;internal_dave?:boolean|null};
 /** What picking a gallery template pre-fills. Service signs start inactive on the approved dealership-wide D.A.V.E. destination; every other template keeps its original defaults. */
 export function signTemplateDefaults(t:SignTemplateChoice,destinations:readonly TemplateDestination[]=[]):{placement:string;journey:'showroom'|'service';destination:string;active:boolean}{
+ if(isPostcard(t.design))return {placement:SERVICE_POSTCARD_PLACEMENT,journey:'service',destination:destinations.find(d=>d.kind==='dave'&&d.internal_dave===true&&d.approved)?.id??'',active:false};
  const service=serviceSignLayout(t.design);
  if(service)return {placement:SERVICE_SIGN_LAYOUTS[service].placement,journey:'service',destination:destinations.find(d=>d.kind==='dave'&&d.internal_dave===true&&d.approved)?.id??'',active:false};
  const destination=destinations.find(d=>d.kind===t.kind&&d.approved)?.id??'';
@@ -135,9 +167,24 @@ export function signTemplates(dealerId:string,dealer='Your dealership',tabletopL
   ...standard,
  ];
 }
+/** Handouts for one dealership. Kept apart from `signTemplates`, so the sign gallery lists stay exactly as they were. Richardson's approved Volkswagen wording, logo and supplied photo are used only for Richardson. */
+export function handoutTemplates(dealerId:string,dealer='Your dealership',own:SignBrand={},richardson:{logo?:string;pickupPhoto?:string}={}):SignTemplateChoice[]{
+ const design=dealerId===RICHARDSON_SIGNAGE_DEALER
+  ?servicePostcardDesign('Clay Cooley Volkswagen of Richardson',{logo:richardson.logo??'',headline:RICHARDSON_POSTCARD_HEADLINE,copy:RICHARDSON_POSTCARD_COPY,photo:richardson.pickupPhoto??''})
+  :servicePostcardDesign(dealer,own);
+ return [{name:SERVICE_POSTCARD_NAME,headline:design.headline,cta:'4 × 6 postcard · two-sided · Service pickup handout · service D.A.V.E. QR',kind:'dave',design}];
+}
+/** Gallery sections. A handout that is also a service piece appears under both headings as the same template, never a copy. */
+export function signTemplateGroups(signs:readonly SignTemplateChoice[],handouts:readonly SignTemplateChoice[]):{title:string;items:SignTemplateChoice[]}[]{
+ return [
+  {title:'Showroom & general',items:signs.filter(t=>!isServiceSign(t.design))},
+  {title:'Service',items:[...signs.filter(t=>isServiceSign(t.design)),...handouts.filter(t=>isServiceSign(t.design))]},
+  {title:'Handouts & Marketing',items:[...handouts]},
+ ].filter(g=>g.items.length>0);
+}
 /** Why a service sign cannot be printed for real yet, or '' when it can. A service sign prints only while it is active, on the service journey and bound to the store's approved dealership-wide D.A.V.E. destination; it never falls back to a showroom destination. */
 export function serviceSignPrintBlocker(design:Pick<SignDesign,'layout'>,sign:{journey:string;active:boolean;destination?:TemplateDestination|null|undefined}):string{
- if(!serviceSignLayout(design))return '';
+ if(!isServiceSign(design))return '';
  if(sign.journey!=='service')return 'This is a service sign: set its D.A.V.E. journey to Service before printing.';
  if(!sign.destination||sign.destination.kind!=='dave'||sign.destination.internal_dave!==true||!sign.destination.approved)return 'Choose this dealership’s approved Talk to D.A.V.E. destination before printing. A service sign never prints with a showroom or outside link.';
  if(!sign.active)return 'This service sign is not active yet. Test it, then activate it before printing.';
@@ -146,10 +193,12 @@ export function serviceSignPrintBlocker(design:Pick<SignDesign,'layout'>,sign:{j
 export function signErrors(s:SignDesign):string[] {
   const e:string[]=[];
   const service=serviceSignLayout(s);
-  if(!SIGN_SIZES[s.size]||(s.paper!==undefined&&(!SIGN_PAPERS[s.paper]||!service)))e.push('Choose a supported paper size.');
+  const postcard=isPostcard(s);
+  if(!SIGN_SIZES[s.size]||(postcard?s.paper!=='postcard':s.paper!==undefined&&(s.paper!=='five-by-seven'||!service)))e.push('Choose a supported paper size.');
+  if(s.photo!==undefined&&(!postcard||!postcardPhotoAllowed(s.photo)))e.push('That photo is not available on this sign.');
   if(!s.dealer.trim()||!s.headline.trim()||!s.cta.trim())e.push('Dealer, headline and CTA are required.');
   if(s.dealer.length>100||s.headline.length>180||s.cta.length>180||(s.copy??'').length>180)e.push('Shorten the sign text.');
-  if((s.copy!==undefined||s.panel!==undefined)&&(!service||(s.panel!==undefined&&safePanelColor(s.panel)!==s.panel)))e.push('That color or wording is not available on this sign.');
+  if((s.copy!==undefined||s.panel!==undefined)&&(!(service||postcard)||(s.panel!==undefined&&safePanelColor(s.panel)!==s.panel)))e.push('That color or wording is not available on this sign.');
   if(![s.qrX,s.qrY,s.qrSize].every(Number.isFinite)||s.qrSize<15||s.qrSize>40||s.qrX<3||s.qrY<62||s.qrX+s.qrSize>97||s.qrY+s.qrSize>97)e.push('Keep the square QR inside the lower safe area (3% margins).');
   const p=SIGN_SIZES[s.size]?signPaper(s):undefined;if(p&&s.qrSize/100*p.width*25.4<25)e.push('QR must be at least 25 mm wide.');
   if(service&&p&&s.qrY+s.qrSize*p.width/p.height>SERVICE_SIGN_GEOMETRY.qrMaxBottom*100)e.push('Keep the QR above the “Scan to start” line: move it up or make it smaller.');
@@ -164,4 +213,4 @@ export function approvedSignUrl(url:string, website:string, dealerOrigin='', ext
 import { isDealerManager, isDealerOwner, isDealerStaff } from "@/lib/team/roles";
 
 export function signPermissions(roles:string[]){return {edit:isDealerStaff(roles),approve:isDealerManager(roles),origin:isDealerOwner(roles)};}
-export async function signPdf(png:string,size:SignSize|Pick<SignDesign,'size'|'paper'>,title:string){const p=typeof size==='string'?SIGN_SIZES[size]:signPaper(size);const doc=await PDFDocument.create();const page=doc.addPage([p.width*72,p.height*72]);const image=await doc.embedPng(png);page.drawImage(image,{x:0,y:0,width:p.width*72,height:p.height*72});doc.setTitle(title);doc.setSubject('300 DPI. Print at Actual size / 100%. Margins are inside the page.');return doc.save();}
+export async function signPdf(png:string|readonly string[],size:SignSize|Pick<SignDesign,'size'|'paper'>,title:string){const p=typeof size==='string'?SIGN_SIZES[size]:signPaper(size);const doc=await PDFDocument.create();for(const side of typeof png==='string'?[png]:png){const page=doc.addPage([p.width*72,p.height*72]);const image=await doc.embedPng(side);page.drawImage(image,{x:0,y:0,width:p.width*72,height:p.height*72});}doc.setTitle(title);doc.setSubject('300 DPI. Print at Actual size / 100%. Margins are inside the page.');return doc.save();}
