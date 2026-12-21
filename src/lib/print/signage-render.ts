@@ -1,5 +1,5 @@
 import QRCode from 'qrcode';
-import {SIGN_SIZES,signErrors,type SignDesign,clayCooleySignText,CLAY_COOLEY_TABLETOP_PROMPT,CLAY_COOLEY_TABLETOP_EXPLANATION,CLAY_COOLEY_TABLETOP_CTA_LINES,CLAY_COOLEY_WELCOME_HEADLINE} from './signage';
+import {signPaper,signErrors,type SignDesign,clayCooleySignText,CLAY_COOLEY_TABLETOP_PROMPT,CLAY_COOLEY_TABLETOP_EXPLANATION,CLAY_COOLEY_TABLETOP_CTA_LINES,CLAY_COOLEY_WELCOME_HEADLINE,serviceSignLayout,SERVICE_SIGN_LAYOUTS,SERVICE_SIGN_GEOMETRY,CLAY_COOLEY_SERVICE_ASK,CLAY_COOLEY_SERVICE_COPY,type ServiceSignLayout} from './signage';
 const image=(src:string)=>new Promise<HTMLImageElement>((resolve,reject)=>{const img=new Image();img.crossOrigin='anonymous';img.onload=()=>resolve(img);img.onerror=()=>reject(Error('Sign image failed to load.'));img.src=src;});
 function lines(ctx:CanvasRenderingContext2D,text:string,width:number){const result:string[]=[];for(const paragraph of text.split('\n')){let line='';for(const word of paragraph.split(/\s+/)){if(ctx.measureText(`${line} ${word}`).width>width&&line){result.push(line);line='';}line+=(line?' ':'')+word;}if(line)result.push(line);}return result;}
 type FitOptions={weight?:number;italic?:boolean;family?:string;lineHeight?:number};
@@ -30,9 +30,27 @@ async function renderClayCooleyWelcome(ctx:CanvasRenderingContext2D,s:SignDesign
  ctx.fillStyle=navy;fitted(ctx,s.cta.toUpperCase(),7,h*.855,86,h*.065,7.6,{weight:800,lineHeight:1.02});
  fitted(ctx,test?'TEST · NOT FOR PRODUCTION':'Powered by DealerIQ',10,h*.93,80,h*.032,2.3,{italic:!test,weight:test?800:600,lineHeight:1.05});
 }
-export async function renderSign(design:SignDesign,target:string,test:boolean,dpi=90){const s=clayCooleySignText(design);const errors=signErrors(s);if(errors.length)throw Error(errors.join(' '));await document.fonts.ready;const p=SIGN_SIZES[s.size];const c=document.createElement('canvas');c.width=Math.round(p.width*dpi);c.height=Math.round(p.height*dpi);const ctx=c.getContext('2d');if(!ctx)throw Error('Canvas unavailable');const w=100,h=p.height/p.width*100;ctx.scale(c.width/100,c.width/100);
+/** Shared Richardson service sign (lounge and check-in variants); every vertical position is a fraction of page height so 5 × 7 and Letter keep the same proportions. */
+async function renderClayCooleyService(ctx:CanvasRenderingContext2D,s:SignDesign,layout:ServiceSignLayout,target:string,test:boolean,paper:string,navy:string,h:number){
+ const g=SERVICE_SIGN_GEOMETRY,v=SERVICE_SIGN_LAYOUTS[layout];ctx.fillStyle=paper;ctx.fillRect(0,0,100,h);ctx.fillStyle=navy;ctx.fillRect(0,0,100,h*g.navyEnd);
+ if(s.brandLogo){const im=await image(s.brandLogo);const scale=Math.min(40/im.width,h*g.logoMaxHeight/im.height);const dw=im.width*scale,dh=im.height*scale;ctx.drawImage(im,(100-dw)/2,h*g.logoTop,dw,dh);}
+ ctx.fillStyle=paper;fitted(ctx,v.label,10,h*g.labelTop,80,h*g.labelHeight,h*.024,{weight:700,lineHeight:1.05});
+ const headline=s.headline.trim().toUpperCase()===v.headline.toUpperCase()?v.lines.split('\n'):null;
+ if(headline){let fs=h*g.headlineHeight;const font=()=>{ctx.font=`800 ${fs}px Archivo, Arial`;};font();while(fs>0.8&&headline.some(l=>ctx.measureText(l).width>88)){fs-=0.2;font();}ctx.textAlign='center';ctx.textBaseline='top';headline.forEach((l,i)=>ctx.fillText(l,50,h*(g.headlineTops[i]??g.headlineTops[0])));}
+ else fitted(ctx,s.headline.toUpperCase(),6,h*g.headlineTops[0],88,h*(g.headlineTops[1]+g.headlineHeight-g.headlineTops[0]),h*g.headlineHeight,{weight:800,lineHeight:1.08});
+ fitted(ctx,CLAY_COOLEY_SERVICE_ASK,10,h*g.askTop,80,h*g.askHeight,h*.046,{weight:700,lineHeight:1.05});
+ ctx.fillStyle=navy;const cw=Math.min(82,h*.58);fitted(ctx,CLAY_COOLEY_SERVICE_COPY,(100-cw)/2,h*g.copyTop,cw,h*g.copyHeight,h*.036,{weight:600,lineHeight:1.16});
+ if(test)fitted(ctx,'TEST · NOT FOR PRODUCTION',10,h*g.testTop,80,h*g.testHeight,h*.02,{weight:800,lineHeight:1.05});
+ const qr=await qrImage(target);ctx.imageSmoothingEnabled=false;ctx.drawImage(qr,s.qrX,s.qrY/100*h,s.qrSize,s.qrSize);ctx.imageSmoothingEnabled=true;
+ ctx.fillStyle=navy;fitted(ctx,s.cta.toUpperCase(),8,h*g.scanTop,84,h*g.scanHeight,h*.034,{weight:800,lineHeight:1.02});
+ const dealer=s.dealer==='Clay Cooley Volkswagen of Richardson'?['Clay Cooley','Volkswagen of Richardson']:[s.dealer];
+ if(dealer.length===2)dealer.forEach((l,i)=>fitted(ctx,l,8,h*(g.dealerTops[i]??g.dealerTops[0]),84,h*g.dealerHeight,h*.024,{weight:i?600:800,lineHeight:1.02}));
+ else fitted(ctx,s.dealer,8,h*g.dealerTops[0],84,h*(g.dealerTops[1]+g.dealerHeight-g.dealerTops[0]),h*.024,{weight:800,lineHeight:1.05});
+}
+export async function renderSign(design:SignDesign,target:string,test:boolean,dpi=90){const s=clayCooleySignText(design);const errors=signErrors(s);if(errors.length)throw Error(errors.join(' '));await document.fonts.ready;const p=signPaper(s);const c=document.createElement('canvas');c.width=Math.round(p.width*dpi);c.height=Math.round(p.height*dpi);const ctx=c.getContext('2d');if(!ctx)throw Error('Canvas unavailable');const w=100,h=p.height/p.width*100;ctx.scale(c.width/100,c.width/100);
   const css=getComputedStyle(document.documentElement);const paper=css.getPropertyValue('--print-paper').trim();const ink=css.getPropertyValue('--print-ink').trim();
   if(s.layout==='clay-cooley-tabletop'){await renderClayCooley(ctx,s,target,test,paper,css.getPropertyValue('--print-navy').trim(),h);return c;}
+  {const service=serviceSignLayout(s);if(service){await renderClayCooleyService(ctx,s,service,target,test,paper,css.getPropertyValue('--print-navy').trim(),h);return c;}}
   if(s.layout==='clay-cooley-welcome-desk'){await renderClayCooleyWelcome(ctx,s,target,test,paper,css.getPropertyValue('--print-navy').trim(),h);return c;}
   const accent=css.getPropertyValue(`--print-${s.accent}`).trim();
   ctx.fillStyle=paper;ctx.fillRect(0,0,w,h);ctx.fillStyle=accent;ctx.fillRect(0,0,w,2);ctx.fillRect(0,h-2,w,2);
