@@ -14,9 +14,10 @@ export type PostStatus = "draft" | "submitted" | "approved" | "rejected" | "sche
 export const STATUS_LABEL: Record<PostStatus, string> = { draft: "Draft", submitted: "Awaiting approval", approved: "Approved", rejected: "Changes requested", scheduled: "Scheduled", published: "Published", failed: "Failed" };
 
 /** Mirror of the SQL marketing_transition rules, used to show only buttons the database will accept. */
-export function allowedActions(p: { status: PostStatus; scope: "personal" | "official"; author: boolean }, who: { manager: boolean; repSelfApprovePersonal: boolean }) {
+export function allowedActions(p: { status: PostStatus; scope: "personal" | "official"; author: boolean; offer?: boolean }, who: { manager: boolean; repSelfApprovePersonal: boolean }) {
   const a: string[] = [];
-  const canApprove = who.manager || (p.scope === "personal" && p.author && who.repSelfApprovePersonal);
+  // Offer posts (a promotion or a discount claim) are never self-approved by a rep, on personal or official accounts.
+  const canApprove = who.manager || (!p.offer && p.scope === "personal" && p.author && who.repSelfApprovePersonal);
   if (p.author && (p.status === "draft" || p.status === "rejected")) a.push("submit");
   if (p.status === "submitted" && canApprove) a.push("approve", "reject");
   if ((p.status === "approved" || p.status === "scheduled") && (p.author || who.manager)) a.push("schedule", "mark_published", "mark_failed");

@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { CHANNEL_IDS, CHANNELS, type Channel } from "./channels";
-import { checkDraft, blocking, type GuardFacts } from "./guard";
+import { checkDraft, blocking, copyBlockReason, isOfferPost, postText, promoActive, type GuardFacts } from "./guard";
 
 type Ctx = { supabase: any; userId: string };
 const uuid = z.string().uuid();
@@ -14,17 +14,20 @@ async function member(c: Ctx, d: string) {
 }
 
 async function guardFacts(c: Ctx, d: string, vehicleIds: string[], promotionId: string | null): Promise<GuardFacts> {
-  const [{ data: vs }, { data: s }, { data: dealer }, { data: promo }] = await Promise.all([
+  const [{ data: vs }, { data: s }, { data: dealer }, { data: found }] = await Promise.all([
     vehicleIds.length ? c.supabase.from("vehicles").select("price, msrp").eq("dealership_id", d).in("id", vehicleIds) : { data: [] },
     c.supabase.from("marketing_settings").select("banned_phrases").eq("dealership_id", d).maybeSingle(),
     c.supabase.from("dealerships").select("phone").eq("id", d).single(),
-    promotionId ? c.supabase.from("marketing_promotions").select("title, details, disclaimer").eq("id", promotionId).eq("dealership_id", d).eq("approved", true).maybeSingle() : { data: null },
+    promotionId ? c.supabase.from("marketing_promotions").select("title, details, disclaimer, starts_on, ends_on").eq("id", promotionId).eq("dealership_id", d).eq("approved", true).maybeSingle() : { data: null },
   ]);
+  // Re-read on every check: a promotion that expired, was switched off, reworded or belongs to another dealership stops counting.
+  const promo = found && promoActive(found, new Date().toISOString().slice(0, 10)) ? { title: String(found.title ?? ""), details: String(found.details ?? ""), disclaimer: String(found.disclaimer ?? "") } : null;
   return {
     prices: (vs ?? []).flatMap((v: { price: number | null; msrp: number | null }) => [v.price, v.msrp].filter((x): x is number => x != null)),
     bannedPhrases: s?.banned_phrases ?? ["guaranteed approval", "everyone approved", "no credit check"],
     dealerPhone: dealer?.phone ?? null,
     promotionTexts: promo ? [promo.title, promo.details, promo.disclaimer].map((t: string) => t.replace(/\s/g, "")) : [],
+    promotion: promo, promotionSelected: !!promotionId,
   };
 }
 
@@ -54,7 +57,7 @@ export const marketingChat = createServerFn({ method: "POST" })
     const channels = data.channels.filter((ch) => allowed.includes(ch));
     if (!channels.length) throw new Error("None of those channels are allowed by your dealership.");
     const today = new Date().toISOString().slice(0, 10);
-    const activePromos = (promos ?? []).filter((p: { starts_on: string | null; ends_on: string | null }) => (!p.starts_on || p.starts_on <= today) && (!p.ends_on || p.ends_on >= today));
+    const activePromos = (promos ?? []).filter((p: { starts_on: string | null; ends_on: string | null }) => promoActive(p, today));
     const promo = data.promotionId ? activePromos.find((p: { id: string }) => p.id === data.promotionId) ?? null : null;
     if (data.promotionId && !promo) throw new Error("That promotion isn't approved or active.");
     const unavailable = (vehicles ?? []).filter((v: { status: string }) => v.status !== "available");
@@ -86,7 +89,7 @@ export const marketingChat = createServerFn({ method: "POST" })
         vehicle_ids: Array.isArray(x.vehicle_ids) ? x.vehicle_ids.filter((i) => vIds.has(i as string)) : [], photo_ids: Array.isArray(x.photo_ids) ? x.photo_ids.filter((i) => pIds.has(i as string)) : [],
         promotion_id: promo && x.promotion_id === promo.id ? promo.id : null, title: String(x.title ?? "").slice(0, 200), media_concept: String(x.media_concept ?? "").slice(0, 2000) });
       if (!parsed.success || !channels.includes(parsed.data.channel)) return [];
-      return [{ ...parsed.data, flags: checkDraft(`${parsed.data.title}\n${parsed.data.body}\n${parsed.data.hashtags.join(" ")}`, parsed.data.channel, gf) }];
+      return [{ ...parsed.data, flags: checkDraft(postText(parsed.data), parsed.data.channel, parsed.data.promotion_id ? gf : { ...gf, promotion: null, promotionSelected: false }) }];
     });
     const reply = String(raw.reply ?? "").slice(0, 3000) || (proposals.length ? "Here are your drafts." : "I couldn't produce a useful answer — try rephrasing.");
     const notes = [unavailable.length ? `Heads up: ${unavailable.length} selected vehicle(s) aren't marked available — I didn't promise availability.` : "", (vehicles?.length && !facts.approved_photos.length) ? "No approved photos for these vehicles, so drafts have no images attached. Ask a manager to approve photos." : ""].filter(Boolean);
@@ -114,7 +117,7 @@ export const saveMarketingDraft = createServerFn({ method: "POST" })
       const { data: ph } = await c.supabase.from("vehicle_photos").select("id").eq("dealership_id", d).eq("approved", true).in("id", p.photo_ids);
       if ((ph ?? []).length !== p.photo_ids.length) throw new Error("Only approved photos from this dealership can be attached.");
     }
-    const flags = checkDraft(`${p.title}\n${p.body}\n${p.hashtags.join(" ")}`, p.channel, await guardFacts(c, d, p.vehicle_ids, p.promotion_id));
+    const flags = checkDraft(postText(p), p.channel, await guardFacts(c, d, p.vehicle_ids, p.promotion_id));
     const row = { title: p.title, body: p.body, hashtags: p.hashtags, media_concept: p.media_concept, vehicle_ids: p.vehicle_ids, photo_ids: p.photo_ids, promotion_id: p.promotion_id, channel: p.channel, scope: data.scope, guard_flags: flags as never };
     if (data.postId) {
       const { data: r, error } = await c.supabase.from("marketing_posts").update(row).eq("id", data.postId).eq("dealership_id", d).select("id").maybeSingle();
@@ -132,13 +135,32 @@ export const transitionMarketingPost = createServerFn({ method: "POST" })
   .inputValidator((i: unknown) => z.object({ postId: uuid, action: z.enum(["submit", "approve", "reject", "schedule", "mark_published", "mark_failed", "reopen"]), reason: z.string().max(500).optional(), when: z.string().datetime({ offset: true }).optional(), url: z.string().url().max(500).optional() }).parse(i))
   .handler(async ({ data, context }) => {
     const c = context as Ctx;
-    if (data.action === "submit" || data.action === "approve") {
+    const verb = { submit: "submitting", approve: "approving", schedule: "scheduling", mark_published: "marking it published" } as const;
+    if (data.action === "submit" || data.action === "approve" || data.action === "schedule" || data.action === "mark_published") {
       const { data: p } = await c.supabase.from("marketing_posts").select("dealership_id, title, body, hashtags, channel, vehicle_ids, promotion_id").eq("id", data.postId).maybeSingle();
       if (!p) throw new Error("Post not found.");
-      const flags = checkDraft(`${p.title}\n${p.body}\n${p.hashtags.join(" ")}`, p.channel, await guardFacts(c, p.dealership_id, p.vehicle_ids, p.promotion_id));
-      if (blocking(flags)) throw new Error(`Fix before ${data.action === "submit" ? "submitting" : "approving"}: ${flags.filter((f) => f.block).map((f) => f.message).join(" ")}`);
+      const flags = checkDraft(postText(p), p.channel, await guardFacts(c, p.dealership_id, p.vehicle_ids, p.promotion_id));
+      if (blocking(flags)) throw new Error(`Fix before ${verb[data.action]}: ${flags.filter((f) => f.block).map((f) => f.message).join(" ")}`);
+      if (data.action === "approve" && isOfferPost(postText(p), p.promotion_id)) {
+        const { data: mgr } = await c.supabase.rpc("is_dealer_manager", { _u: c.userId, _d: p.dealership_id });
+        if (!mgr) throw new Error("This post makes an offer, so a manager has to approve it. Offer posts can't be self-approved.");
+      }
     }
     const { data: status, error } = await c.supabase.rpc("marketing_transition", { _post: data.postId, _action: data.action, _reason: data.reason ?? null, _when: data.when ?? null, _url: data.url ?? null });
     if (error) throw new Error(error.message);
     return { status: status as string };
+  });
+
+/** Re-checks a saved post right before its text is copied or downloaded for posting. Read-only. */
+export const checkMarketingCopy = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((i: unknown) => z.object({ postId: uuid }).parse(i))
+  .handler(async ({ data, context }) => {
+    const c = context as Ctx;
+    const { data: p } = await c.supabase.from("marketing_posts").select("dealership_id, status, title, body, hashtags, channel, vehicle_ids, promotion_id").eq("id", data.postId).maybeSingle();
+    if (!p) throw new Error("Post not found.");
+    const text = postText(p);
+    const offer = isOfferPost(text, p.promotion_id);
+    const flags = offer ? checkDraft(text, p.channel, await guardFacts(c, p.dealership_id, p.vehicle_ids, p.promotion_id)) : [];
+    return { reason: copyBlockReason({ status: p.status, offer, flags }) };
   });

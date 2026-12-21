@@ -13,7 +13,8 @@ import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { CollapsiblePanel, TONE, type Tone } from "@/components/dashboard/CollapsiblePanel";
 import { CHANNELS, CHANNEL_IDS, STATUS_LABEL, allowedActions, type Channel, type PostStatus } from "@/lib/marketing/channels";
-import { marketingChat, saveMarketingDraft, transitionMarketingPost, type Proposal } from "@/lib/marketing/marketing.functions";
+import { marketingChat, saveMarketingDraft, transitionMarketingPost, checkMarketingCopy, type Proposal } from "@/lib/marketing/marketing.functions";
+import { isOfferPost, postText, promoActive } from "@/lib/marketing/guard";
 import { vehicleTitle, money, signedPhotoUrls } from "@/lib/inventory/queries";
 import { cn } from "@/lib/utils";
 
@@ -31,6 +32,14 @@ function usePosts(d: string) {
 }
 export function useMarketingSettings(d: string) {
   return useQuery({ queryKey: ["marketing-settings", d], queryFn: async () => (await supabase.from("marketing_settings").select("*").eq("dealership_id", d).maybeSingle()).data });
+}
+/** Approved promotions of this dealership that are inside their dates today — the only offers a post may use. */
+function useActivePromos(d: string) {
+  return useQuery({ queryKey: ["mkt-promos", d], queryFn: async () => {
+    const today = new Date().toISOString().slice(0, 10);
+    const { data } = await supabase.from("marketing_promotions").select("id, title, starts_on, ends_on").eq("dealership_id", d).eq("approved", true).order("title");
+    return (data ?? []).filter((p) => promoActive(p, today));
+  } });
 }
 function ChannelChip({ ch }: { ch: Channel }) { return <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-semibold", TONE[CH_TONE[ch]].chip)}>{CHANNELS[ch].label}</span>; }
 function StatusChip({ s }: { s: PostStatus }) { return <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-semibold", TONE[ST_TONE[s]].chip)}>{STATUS_LABEL[s]}</span>; }
@@ -54,7 +63,7 @@ export function MarketingChat({ dealershipId, compact = false }: { dealershipId:
   const [busy, setBusy] = useState(false);
   const [vq, setVq] = useState("");
   const vehicles = useQuery({ queryKey: ["mkt-vehicles", dealershipId], queryFn: async () => (await supabase.from("vehicles").select("id, year, make, model, trim_level, price, stock_number, status").eq("dealership_id", dealershipId).eq("status", "available").order("updated_at", { ascending: false }).limit(200)).data ?? [] });
-  const promos = useQuery({ queryKey: ["mkt-promos", dealershipId], queryFn: async () => (await supabase.from("marketing_promotions").select("id, title").eq("dealership_id", dealershipId).eq("approved", true)).data ?? [] });
+  const promos = useActivePromos(dealershipId);
   const history = useQuery({ queryKey: ["mkt-chat", dealershipId], queryFn: async () => (await supabase.from("marketing_chat_messages").select("id, role, body, proposals, created_at").order("created_at", { ascending: false }).eq("dealership_id", dealershipId).limit(compact ? 4 : 20)).data?.reverse() ?? [] });
   const filtered = (vehicles.data ?? []).filter((v) => !vq || `${vehicleTitle(v)} ${v.stock_number ?? ""}`.toLowerCase().includes(vq.toLowerCase())).slice(0, compact ? 5 : 12);
 
@@ -104,7 +113,9 @@ export function MarketingChat({ dealershipId, compact = false }: { dealershipId:
                 {!!p.hashtags.length && <p className="text-xs text-primary">{p.hashtags.join(" ")}</p>}
                 {p.media_concept && <p className="text-xs text-muted-foreground"><b>Media concept:</b> {p.media_concept}</p>}
                 <Flags flags={p.flags} />
-                <div className="flex gap-1.5"><Button size="sm" onClick={() => saveProposal(p)}>Save as draft</Button><Button size="sm" variant="outline" onClick={() => { navigator.clipboard.writeText(fullText(p)); toast.success("Copied"); }}><Copy className="size-3.5" /></Button></div>
+                <div className="flex gap-1.5"><Button size="sm" onClick={() => saveProposal(p)}>Save as draft</Button>{isOfferPost(postText(p), p.promotion_id)
+                  ? <span className="self-center text-[11px] text-muted-foreground">Offer copy needs manager approval — save it as a draft and submit it.</span>
+                  : <Button size="sm" variant="outline" onClick={() => { navigator.clipboard.writeText(fullText(p)); toast.success("Copied"); }}><Copy className="size-3.5" /></Button>}</div>
               </div>
             ))}
           </div>
@@ -188,14 +199,16 @@ export function MarketingBoards({ dealershipId, me, manager }: { dealershipId: s
 
 function PostDialog({ post, dealershipId, me, manager, repSelf, onClose }: { post: Post; dealershipId: string; me: string; manager: boolean; repSelf: boolean; onClose: () => void }) {
   const qc = useQueryClient();
-  const save = useServerFn(saveMarketingDraft); const move = useServerFn(transitionMarketingPost);
+  const save = useServerFn(saveMarketingDraft); const move = useServerFn(transitionMarketingPost); const checkCopy = useServerFn(checkMarketingCopy);
+  const promos = useActivePromos(dealershipId);
+  const [copyNote, setCopyNote] = useState<string | null>(null);
   const author = post.author_id === me;
   const editable = author && (post.status === "draft" || post.status === "rejected");
-  const [f, setF] = useState({ title: post.title, body: post.body, hashtags: post.hashtags.join(" "), media: post.media_concept, scope: post.scope, channel: post.channel });
+  const [f, setF] = useState({ title: post.title, body: post.body, hashtags: post.hashtags.join(" "), media: post.media_concept, scope: post.scope, channel: post.channel, promotionId: post.promotion_id ?? "" });
   const [reason, setReason] = useState(""); const [when, setWhen] = useState(""); const [url, setUrl] = useState("");
   const versions = useQuery({ queryKey: ["mkt-versions", post.id, post.version, post.status], queryFn: async () => (await supabase.from("marketing_post_versions").select("id, version, status, note, created_at, changed_by").eq("post_id", post.id).order("created_at", { ascending: false })).data ?? [] });
   const refresh = () => qc.invalidateQueries({ queryKey: postsKey(dealershipId) });
-  const actions = allowedActions({ status: post.status, scope: post.scope, author }, { manager, repSelfApprovePersonal: repSelf });
+  const actions = allowedActions({ status: post.status, scope: post.scope, author, offer: isOfferPost(postText(post), post.promotion_id) }, { manager, repSelfApprovePersonal: repSelf });
   const run = async (action: "submit" | "approve" | "reject" | "schedule" | "mark_published" | "mark_failed" | "reopen") => {
     try {
       const r = await move({ data: { postId: post.id, action, ...(reason ? { reason } : {}), ...(when ? { when: new Date(when).toISOString() } : {}), ...(url ? { url } : {}) } });
@@ -204,10 +217,16 @@ function PostDialog({ post, dealershipId, me, manager, repSelf, onClose }: { pos
   };
   const saveEdit = async () => {
     try {
-      const r = await save({ data: { dealershipId, postId: post.id, scope: f.scope, aiGenerated: post.ai_generated, draft: { channel: f.channel, title: f.title, body: f.body, hashtags: f.hashtags.split(/\s+/).filter(Boolean).map((h) => h.startsWith("#") ? h : `#${h}`), media_concept: f.media, vehicle_ids: post.vehicle_ids, photo_ids: post.photo_ids, promotion_id: post.promotion_id } } });
+      const r = await save({ data: { dealershipId, postId: post.id, scope: f.scope, aiGenerated: post.ai_generated, draft: { channel: f.channel, title: f.title, body: f.body, hashtags: f.hashtags.split(/\s+/).filter(Boolean).map((h) => h.startsWith("#") ? h : `#${h}`), media_concept: f.media, vehicle_ids: post.vehicle_ids, photo_ids: post.photo_ids, promotion_id: f.promotionId || null } } });
       toast.success(r.flags.some((x) => x.block) ? "Saved — flagged items still need fixing" : "Saved new version"); refresh();
     } catch (e) { toast.error((e as Error).message); }
   };
+  /** Offer posts are re-checked on the server (promotion still approved, active and worded as entered) before any publish-ready copy leaves. */
+  const guarded = async (go: () => void) => {
+    try { const r = await checkCopy({ data: { postId: post.id } }); setCopyNote(r.reason); if (!r.reason) go(); }
+    catch (e) { toast.error((e as Error).message); }
+  };
+  const draftOffer = isOfferPost(`${f.title}\n${f.body}\n${f.hashtags}`, null);
   const exportTxt = () => { const b = new Blob([`${fullText(post)}\n\nMedia: ${post.media_concept}\n`], { type: "text/plain" }); const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = `${post.channel}-post-v${post.version}.txt`; a.click(); };
 
   return (
@@ -228,6 +247,16 @@ function PostDialog({ post, dealershipId, me, manager, repSelf, onClose }: { pos
             <div><Label htmlFor="mk-b">Text <span className="text-muted-foreground">({f.body.length}/{CHANNELS[f.channel].max})</span></Label><Textarea id="mk-b" rows={8} value={f.body} onChange={(e) => setF({ ...f, body: e.target.value })} /></div>
             <div><Label htmlFor="mk-h">Hashtags</Label><Input id="mk-h" value={f.hashtags} onChange={(e) => setF({ ...f, hashtags: e.target.value })} /></div>
             <div><Label htmlFor="mk-m">Image / video concept</Label><Textarea id="mk-m" rows={2} value={f.media} onChange={(e) => setF({ ...f, media: e.target.value })} /></div>
+            <div>
+              <Label htmlFor="mk-pr">Approved promotion</Label>
+              <select id="mk-pr" value={f.promotionId} onChange={(e) => setF({ ...f, promotionId: e.target.value })} className="h-9 w-full rounded-md border bg-background px-2 text-sm">
+                <option value="">No promotion</option>
+                {f.promotionId && !promos.data?.some((x) => x.id === f.promotionId) && <option value={f.promotionId}>Selected promotion (no longer approved or active)</option>}
+                {promos.data?.map((x) => <option key={x.id} value={x.id}>{x.title}</option>)}
+              </select>
+              {draftOffer && !f.promotionId && <p role="status" className="mt-1 rounded-md bg-destructive/10 px-2 py-1 text-xs text-destructive">This text mentions a discount, rebate or savings offer. Pick a current approved promotion and use its exact wording, or remove the claim. {promos.data?.length ? "" : "No approved promotion is active right now — ask a manager to add one."}</p>}
+              {!!f.promotionId && <p className="mt-1 text-xs text-muted-foreground">Keep the promotion's wording and disclosure exactly as the manager entered them. A manager reviews every offer post.</p>}
+            </div>
             <Button onClick={saveEdit} variant="outline">Save new version</Button>
           </div>
         ) : (
@@ -240,12 +269,13 @@ function PostDialog({ post, dealershipId, me, manager, repSelf, onClose }: { pos
           </div>
         )}
         <div className="flex flex-wrap gap-2">
-          <Button size="sm" variant="outline" onClick={() => { navigator.clipboard.writeText(fullText(post)); toast.success("Copied for manual posting"); }}><Copy className="size-3.5" />Copy</Button>
-          <Button size="sm" variant="outline" onClick={exportTxt}><Download className="size-3.5" />Export</Button>
+          <Button size="sm" variant="outline" onClick={() => guarded(() => { navigator.clipboard.writeText(fullText(post)); toast.success("Copied for manual posting"); })}><Copy className="size-3.5" />Copy</Button>
+          <Button size="sm" variant="outline" onClick={() => guarded(exportTxt)}><Download className="size-3.5" />Export</Button>
           {actions.includes("submit") && <Button size="sm" onClick={() => run("submit")}>Submit for approval</Button>}
           {actions.includes("approve") && <Button size="sm" onClick={() => run("approve")}>Approve</Button>}
           {actions.includes("reopen") && <Button size="sm" variant="ghost" onClick={() => run("reopen")}>Move back to draft</Button>}
         </div>
+        {copyNote && <p role="alert" className="rounded-md bg-destructive/10 px-2 py-1 text-xs text-destructive">{copyNote}</p>}
         {actions.includes("reject") && <div className="flex gap-2"><Input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="What needs to change?" aria-label="Rejection reason" /><Button size="sm" variant="destructive" disabled={!reason.trim()} onClick={() => run("reject")}>Request changes</Button></div>}
         {actions.includes("schedule") && (
           <div className="space-y-2 rounded-xl border p-3">
