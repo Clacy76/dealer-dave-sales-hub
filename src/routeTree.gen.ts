@@ -15,6 +15,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as GetAppRouteImport } from './routes/get-app'
 import { Route as MyChatsRouteImport } from './routes/my-chats'
 import { Route as MyGarageRouteImport } from './routes/my-garage'
+import { Route as NetworkRouteImport } from './routes/network'
 import { Route as PoliciesRouteImport } from './routes/policies'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
@@ -88,6 +89,7 @@ import { Route as AuthenticatedDDealershipIdLeagueRouteImport } from './routes/_
 import { Route as AuthenticatedDDealershipIdLendersRouteImport } from './routes/_authenticated/d.$dealershipId.lenders'
 import { Route as AuthenticatedDDealershipIdLotTrafficRouteImport } from './routes/_authenticated/d.$dealershipId.lot-traffic'
 import { Route as AuthenticatedDDealershipIdMarketingRouteImport } from './routes/_authenticated/d.$dealershipId.marketing'
+import { Route as AuthenticatedDDealershipIdMarketplaceRouteImport } from './routes/_authenticated/d.$dealershipId.marketplace'
 import { Route as AuthenticatedDDealershipIdOffersRouteImport } from './routes/_authenticated/d.$dealershipId.offers'
 import { Route as AuthenticatedDDealershipIdOnboardingRouteImport } from './routes/_authenticated/d.$dealershipId.onboarding'
 import { Route as AuthenticatedDDealershipIdPrintRouteImport } from './routes/_authenticated/d.$dealershipId.print'
@@ -163,6 +165,11 @@ const MyChatsRoute = MyChatsRouteImport.update({
 const MyGarageRoute = MyGarageRouteImport.update({
   id: '/my-garage',
   path: '/my-garage',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NetworkRoute = NetworkRouteImport.update({
+  id: '/network',
+  path: '/network',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PoliciesRoute = PoliciesRouteImport.update({
@@ -573,6 +580,12 @@ const AuthenticatedDDealershipIdMarketingRoute =
     path: '/marketing',
     getParentRoute: () => AuthenticatedDDealershipIdRoute,
   } as any)
+const AuthenticatedDDealershipIdMarketplaceRoute =
+  AuthenticatedDDealershipIdMarketplaceRouteImport.update({
+    id: '/marketplace',
+    path: '/marketplace',
+    getParentRoute: () => AuthenticatedDDealershipIdRoute,
+  } as any)
 const AuthenticatedDDealershipIdOffersRoute =
   AuthenticatedDDealershipIdOffersRouteImport.update({
     id: '/offers',
@@ -854,6 +867,7 @@ export interface FileRoutesByFullPath {
   '/get-app': typeof GetAppRoute
   '/my-chats': typeof MyChatsRoute
   '/my-garage': typeof MyGarageRoute
+  '/network': typeof NetworkRoute
   '/policies': typeof PoliciesRoute
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -925,6 +939,7 @@ export interface FileRoutesByFullPath {
   '/d/$dealershipId/lenders': typeof AuthenticatedDDealershipIdLendersRoute
   '/d/$dealershipId/lot-traffic': typeof AuthenticatedDDealershipIdLotTrafficRoute
   '/d/$dealershipId/marketing': typeof AuthenticatedDDealershipIdMarketingRoute
+  '/d/$dealershipId/marketplace': typeof AuthenticatedDDealershipIdMarketplaceRoute
   '/d/$dealershipId/offers': typeof AuthenticatedDDealershipIdOffersRoute
   '/d/$dealershipId/onboarding': typeof AuthenticatedDDealershipIdOnboardingRoute
   '/d/$dealershipId/print': typeof AuthenticatedDDealershipIdPrintRoute
@@ -981,6 +996,7 @@ export interface FileRoutesByTo {
   '/get-app': typeof GetAppRoute
   '/my-chats': typeof MyChatsRoute
   '/my-garage': typeof MyGarageRoute
+  '/network': typeof NetworkRoute
   '/policies': typeof PoliciesRoute
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -1050,6 +1066,7 @@ export interface FileRoutesByTo {
   '/d/$dealershipId/lenders': typeof AuthenticatedDDealershipIdLendersRoute
   '/d/$dealershipId/lot-traffic': typeof AuthenticatedDDealershipIdLotTrafficRoute
   '/d/$dealershipId/marketing': typeof AuthenticatedDDealershipIdMarketingRoute
+  '/d/$dealershipId/marketplace': typeof AuthenticatedDDealershipIdMarketplaceRoute
   '/d/$dealershipId/offers': typeof AuthenticatedDDealershipIdOffersRoute
   '/d/$dealershipId/onboarding': typeof AuthenticatedDDealershipIdOnboardingRoute
   '/d/$dealershipId/print': typeof AuthenticatedDDealershipIdPrintRoute
@@ -1108,6 +1125,7 @@ export interface FileRoutesById {
   '/get-app': typeof GetAppRoute
   '/my-chats': typeof MyChatsRoute
   '/my-garage': typeof MyGarageRoute
+  '/network': typeof NetworkRoute
   '/policies': typeof PoliciesRoute
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -1179,6 +1197,7 @@ export interface FileRoutesById {
   '/_authenticated/d/$dealershipId/lenders': typeof AuthenticatedDDealershipIdLendersRoute
   '/_authenticated/d/$dealershipId/lot-traffic': typeof AuthenticatedDDealershipIdLotTrafficRoute
   '/_authenticated/d/$dealershipId/marketing': typeof AuthenticatedDDealershipIdMarketingRoute
+  '/_authenticated/d/$dealershipId/marketplace': typeof AuthenticatedDDealershipIdMarketplaceRoute
   '/_authenticated/d/$dealershipId/offers': typeof AuthenticatedDDealershipIdOffersRoute
   '/_authenticated/d/$dealershipId/onboarding': typeof AuthenticatedDDealershipIdOnboardingRoute
   '/_authenticated/d/$dealershipId/print': typeof AuthenticatedDDealershipIdPrintRoute
@@ -1237,6 +1256,7 @@ export interface FileRouteTypes {
     | '/get-app'
     | '/my-chats'
     | '/my-garage'
+    | '/network'
     | '/policies'
     | '/privacy'
     | '/reset-password'
@@ -1308,6 +1328,7 @@ export interface FileRouteTypes {
     | '/d/$dealershipId/lenders'
     | '/d/$dealershipId/lot-traffic'
     | '/d/$dealershipId/marketing'
+    | '/d/$dealershipId/marketplace'
     | '/d/$dealershipId/offers'
     | '/d/$dealershipId/onboarding'
     | '/d/$dealershipId/print'
@@ -1364,6 +1385,7 @@ export interface FileRouteTypes {
     | '/get-app'
     | '/my-chats'
     | '/my-garage'
+    | '/network'
     | '/policies'
     | '/privacy'
     | '/reset-password'
@@ -1433,6 +1455,7 @@ export interface FileRouteTypes {
     | '/d/$dealershipId/lenders'
     | '/d/$dealershipId/lot-traffic'
     | '/d/$dealershipId/marketing'
+    | '/d/$dealershipId/marketplace'
     | '/d/$dealershipId/offers'
     | '/d/$dealershipId/onboarding'
     | '/d/$dealershipId/print'
@@ -1490,6 +1513,7 @@ export interface FileRouteTypes {
     | '/get-app'
     | '/my-chats'
     | '/my-garage'
+    | '/network'
     | '/policies'
     | '/privacy'
     | '/reset-password'
@@ -1561,6 +1585,7 @@ export interface FileRouteTypes {
     | '/_authenticated/d/$dealershipId/lenders'
     | '/_authenticated/d/$dealershipId/lot-traffic'
     | '/_authenticated/d/$dealershipId/marketing'
+    | '/_authenticated/d/$dealershipId/marketplace'
     | '/_authenticated/d/$dealershipId/offers'
     | '/_authenticated/d/$dealershipId/onboarding'
     | '/_authenticated/d/$dealershipId/print'
@@ -1619,6 +1644,7 @@ export interface RootRouteChildren {
   GetAppRoute: typeof GetAppRoute
   MyChatsRoute: typeof MyChatsRoute
   MyGarageRoute: typeof MyGarageRoute
+  NetworkRoute: typeof NetworkRoute
   PoliciesRoute: typeof PoliciesRoute
   PrivacyRoute: typeof PrivacyRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
@@ -1703,6 +1729,13 @@ declare module '@tanstack/react-router' {
       path: '/my-garage'
       fullPath: '/my-garage'
       preLoaderRoute: typeof MyGarageRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/network': {
+      id: '/network'
+      path: '/network'
+      fullPath: '/network'
+      preLoaderRoute: typeof NetworkRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/policies': {
@@ -2216,6 +2249,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDDealershipIdMarketingRouteImport
       parentRoute: typeof AuthenticatedDDealershipIdRoute
     }
+    '/_authenticated/d/$dealershipId/marketplace': {
+      id: '/_authenticated/d/$dealershipId/marketplace'
+      path: '/marketplace'
+      fullPath: '/d/$dealershipId/marketplace'
+      preLoaderRoute: typeof AuthenticatedDDealershipIdMarketplaceRouteImport
+      parentRoute: typeof AuthenticatedDDealershipIdRoute
+    }
     '/_authenticated/d/$dealershipId/offers': {
       id: '/_authenticated/d/$dealershipId/offers'
       path: '/offers'
@@ -2634,6 +2674,7 @@ interface AuthenticatedDDealershipIdRouteChildren {
   AuthenticatedDDealershipIdLendersRoute: typeof AuthenticatedDDealershipIdLendersRoute
   AuthenticatedDDealershipIdLotTrafficRoute: typeof AuthenticatedDDealershipIdLotTrafficRoute
   AuthenticatedDDealershipIdMarketingRoute: typeof AuthenticatedDDealershipIdMarketingRoute
+  AuthenticatedDDealershipIdMarketplaceRoute: typeof AuthenticatedDDealershipIdMarketplaceRoute
   AuthenticatedDDealershipIdOffersRoute: typeof AuthenticatedDDealershipIdOffersRoute
   AuthenticatedDDealershipIdOnboardingRoute: typeof AuthenticatedDDealershipIdOnboardingRoute
   AuthenticatedDDealershipIdPrintRoute: typeof AuthenticatedDDealershipIdPrintRoute
@@ -2694,6 +2735,8 @@ const AuthenticatedDDealershipIdRouteChildren: AuthenticatedDDealershipIdRouteCh
       AuthenticatedDDealershipIdLotTrafficRoute,
     AuthenticatedDDealershipIdMarketingRoute:
       AuthenticatedDDealershipIdMarketingRoute,
+    AuthenticatedDDealershipIdMarketplaceRoute:
+      AuthenticatedDDealershipIdMarketplaceRoute,
     AuthenticatedDDealershipIdOffersRoute:
       AuthenticatedDDealershipIdOffersRoute,
     AuthenticatedDDealershipIdOnboardingRoute:
@@ -2805,6 +2848,7 @@ const rootRouteChildren: RootRouteChildren = {
   GetAppRoute: GetAppRoute,
   MyChatsRoute: MyChatsRoute,
   MyGarageRoute: MyGarageRoute,
+  NetworkRoute: NetworkRoute,
   PoliciesRoute: PoliciesRoute,
   PrivacyRoute: PrivacyRoute,
   ResetPasswordRoute: ResetPasswordRoute,

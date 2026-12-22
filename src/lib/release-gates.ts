@@ -26,3 +26,6 @@ export const SERVICE_APPRAISAL_STORAGE_READY = false;
 
 /** Service QR as its own Digital Lot Traffic source: off until docs/remediation/15-service-qr-traffic.sql is owner-approved and applied. While off, service sign openings stay counted under Showroom QR and no Service QR numbers are shown. */
 export const SERVICE_QR_TRAFFIC_READY = false;
+
+/** DealerIQ Marketplace network (employer/lender links, dealer participation, My Garage requests and offers): off until docs/remediation/16-marketplace-network.sql is owner-approved and applied and the marketplace bridge is verified. While off, nothing is read or saved, the My Garage panel is hidden and enrollment is closed. */
+export const MARKETPLACE_NETWORK_READY = false;

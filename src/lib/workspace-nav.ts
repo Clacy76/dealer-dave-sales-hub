@@ -1,3 +1,4 @@
+import { MARKETPLACE_NETWORK_READY } from "@/lib/release-gates";
 import { isDealerManager, isDealerOwner } from "@/lib/team/roles";
 import { inventoryOnly } from "@/lib/workspace-access";
 
@@ -14,6 +15,7 @@ export function managementNav(dealershipId: string, roles: readonly string[], pl
     { to: `${base}/calendar`, label: "Calendar" },
     { to: `${base}/deals`, label: "Deal Desk" },
     ...(isDealerManager(roles) ? [{ to: `${base}/offers`, label: "Rates & incentives" }] : []),
+    ...(MARKETPLACE_NETWORK_READY && isDealerManager(roles) ? [{ to: `${base}/marketplace`, label: "Marketplace" }] : []),
     { to: `${base}/trade-ins`, label: "Trade-Ins" },
     { to: `${base}/inspect`, label: "Inspect Vehicle" },
     { to: `${base}/inspect?mode=auction`, label: "Auction Evaluation" },

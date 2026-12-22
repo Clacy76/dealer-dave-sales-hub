@@ -74,3 +74,4 @@
 - SFTP manual imports activate inactive sources through the caller-authorized activation RPC (store manager or MFA platform admin), without a separate owner-signoff stage; connection/password/mapping/test checks and existing importer safety remain authoritative. Other feed types retain owner approval.
 
 - Internal Sales partner/campaign data uses separate `diq_sales_partners`, contacts and campaign tables under the existing Sales role, not tenant roles; checked RPCs own approval, versioned audiences, simulation messages and append-only history, and campaign live-send fails closed without any network path. This preserves business-development ownership and prevents customer/finance data access or accidental email.
+- DealerIQ Marketplace network rules: `src/lib/network/AGENTS.md`.
