@@ -2,11 +2,13 @@ import { createServerFn } from '@tanstack/react-start';
 import { setResponseHeader } from '@tanstack/react-start/server';
 import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
-import { MARKETPLACE_NETWORK_READY } from '@/lib/release-gates';
-import { MAX_REQUEST_CARS, NETWORK_CODE, NETWORK_LISTING, NETWORK_TERMS_VERSION, VEHICLE_TOKEN, answerSchema, dealerSettingsSchema, enrollSchema, prefsSchema, readDealer, readInbox, readNames, readOrgs, readPublicCar, readPublicOrg, readRequests, readSend } from './network';
+import { MARKETPLACE_NETWORK_READY, NETWORK_EMPLOYER_ENROLLMENT_READY } from '@/lib/release-gates';
+import { MAX_REQUEST_CARS, NETWORK_CODE, NETWORK_LISTING, NETWORK_TERMS_VERSION, VEHICLE_TOKEN, answerSchema, dealerSettingsSchema, enrollSchema, prefsSchema, readDealer, readAdmin, readInbox, readNames, readOrgs, readPublicCar, readPublicOrg, readRequests, readSend } from './network';
 import { networkRpc, publicClient } from './network.server';
 
-const READY = MARKETPLACE_NETWORK_READY;
+const READY = MARKETPLACE_NETWORK_READY as boolean;
+/** Employer enrollment, its approval queue and link attribution; open on its own or with the whole network. */
+const ENROLL = READY || NETWORK_EMPLOYER_ENROLLMENT_READY;
 const uuid = z.string().uuid(), none = z.object({}).strict();
 const noStore = () => setResponseHeader('Cache-Control', 'no-store');
 
@@ -14,34 +16,36 @@ const noStore = () => setResponseHeader('Cache-Control', 'no-store');
 export const networkLanding = createServerFn({ method: 'POST' })
   .inputValidator(d => z.object({ ref: z.string().regex(NETWORK_CODE).nullable(), v: z.string().regex(VEHICLE_TOKEN).nullable(), listing: z.string().regex(NETWORK_LISTING).nullable() }).strict().parse(d))
   .handler(async ({ data }) => {
-    if (!READY) return { ready: false, org: null, car: null };
+    if (!ENROLL) return { ready: false, enrollment: false, org: null, car: null };
     const sb = publicClient();
     const [org, car] = await Promise.all([
       data.ref ? networkRpc(sb, 'network_code_info', { _code: data.ref }, '').catch(() => null) : null,
-      data.v || data.listing ? networkRpc(sb, 'network_vehicle_ref', { _token: data.v, _listing: data.v ? null : data.listing }, '').catch(() => null) : null,
+      READY && (data.v || data.listing) ? networkRpc(sb, 'network_vehicle_ref', { _token: data.v, _listing: data.v ? null : data.listing }, '').catch(() => null) : null,
     ]);
-    return { ready: true, org: readPublicOrg(org), car: readPublicCar(car) };
+    const found = readPublicOrg(org);
+    return { ready: READY, enrollment: true, org: found && (READY || found.kind === 'employer') ? found : null, car: readPublicCar(car) };
   });
 
 /** Verified shopper: remember which approved organization's link they arrived through. The link never grants anything. */
 export const networkAttribute = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
   .inputValidator(d => z.object({ ref: z.string().regex(NETWORK_CODE) }).strict().parse(d))
-  .handler(async ({ data, context }) => { noStore(); if (!READY) return { ok: false }; return { ok: (await networkRpc(context.supabase, 'network_attribute', { _code: data.ref }, 'This link could not be used.')) === true }; });
+  .handler(async ({ data, context }) => { noStore(); if (!ENROLL) return { ok: false }; return { ok: (await networkRpc(context.supabase, 'network_attribute', { _code: data.ref }, 'This link could not be used.')) === true }; });
 
 export const networkEnroll = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
   .inputValidator(d => enrollSchema.parse(d))
   .handler(async ({ data, context }) => {
     noStore();
-    await networkRpc(context.supabase, 'network_org_enroll', { _kind: data.kind, _name: data.name, _contact_name: data.contactName, _contact_role: data.contactRole, _size_band: data.sizeBand, _apply_url: data.kind === 'lender' ? data.applyUrl : null, _attest: data.attest, _terms: NETWORK_TERMS_VERSION }, 'Your enrollment could not be sent. Please try again.');
+    if (!READY && data.kind !== 'employer') throw new Error('Only employer enrollment is open.');
+    await networkRpc(context.supabase, 'network_org_enroll', { _kind: data.kind, _name: data.name, _employees: data.kind === 'employer' ? data.employees : null, _contact_name: data.contactName || null, _contact_role: data.contactRole || null, _apply_url: data.kind === 'lender' ? data.applyUrl : null, _attest: data.attest, _terms: NETWORK_TERMS_VERSION }, 'Your enrollment could not be sent. Please try again.');
     return { ok: true };
   });
 /** The signed-in contact's own organizations, with totals only. */
 export const networkMyOrgs = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(d => none.parse(d))
-  .handler(async ({ context }) => { noStore(); return READY ? { ready: true, orgs: readOrgs(await networkRpc(context.supabase, 'network_org_mine', {}, 'Your organizations could not be loaded.')) } : { ready: false, orgs: [] }; });
+  .handler(async ({ context }) => { noStore(); return ENROLL ? { ready: true, orgs: readOrgs(await networkRpc(context.supabase, 'network_org_mine', {}, 'Your organizations could not be loaded.')) } : { ready: false, orgs: [] }; });
 
-/** Platform administrator with two-step verification (checked in the database): the approval queue. */
+/** Platform administrator with two-step verification (checked in the database): company totals and the approval queue. */
 export const networkQueue = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(d => none.parse(d))
-  .handler(async ({ context }) => { noStore(); return READY ? { ready: true, orgs: readOrgs(await networkRpc(context.supabase, 'network_org_queue', {}, 'The queue could not be loaded.')) } : { ready: false, orgs: [] }; });
+  .handler(async ({ context }) => { noStore(); return ENROLL ? { ready: true, ...readAdmin(await networkRpc(context.supabase, 'network_org_queue', {}, 'The queue could not be loaded.')) } : { ready: false, ...readAdmin(null) }; });
 export const networkReview = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
   .inputValidator(d => z.object({ id: uuid, decision: z.enum(['approve', 'reject', 'revoke']) }).strict().parse(d))
   .handler(async ({ data, context }) => { noStore(); return { status: String(await networkRpc(context.supabase, 'network_org_review', { _id: data.id, _decision: data.decision }, 'That decision could not be saved.')) }; });

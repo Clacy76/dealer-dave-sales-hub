@@ -9,6 +9,8 @@ vi.mock('@/lib/garage/garage.functions', () => ({ garageSave: vi.fn() }));
 const shopper = { verified: true, loading: false, user: { id: 'u1' } as { id: string } | null };
 vi.mock('@/components/garage/Garage', () => ({ useVerifiedShopper: () => shopper }));
 vi.mock('@/components/garage/GarageVerify', () => ({ GarageVerify: () => <p>Email code step</p> }));
+import jsQR from 'jsqr';
+import { PNG } from 'pngjs';
 import * as fns from '@/lib/network/network.functions';
 import { garageSave } from '@/lib/garage/garage.functions';
 import { NetworkGaragePanel } from './NetworkGaragePanel';
@@ -24,6 +26,8 @@ const wrap = (ui: ReactNode) => render(<QueryClientProvider client={new QueryCli
 const card = (token: string, title: string, dealer: string, state: GarageCard['state'] = 'available'): GarageCard => ({ id: token, token, savedAt: '2026-12-01', notes: 'PRIVATE NOTE never sent', dealer, title, stock: 'SYN', state, price: 24000, photo: null });
 const cards = [card('aaaaaaaa01', '2025 Synthetic Sedan', 'Synthetic Motors'), card('bbbbbbbb01', '2023 Synthetic Coupe', 'Example Auto'), card('cccccccc01', '2020 Synthetic Van', 'Example Auto', 'sold')];
 const offer = (o: Partial<Offer>): Offer => ({ id: '00000000-0000-4000-8000-0000000000a1', kind: 'offer', title: '2025 Synthetic Sedan', stock: 'SYN-1', price: 24000, fees: 600, tax: 1500, protection: null, protection_price: 0, otd: 26100, down: 2000, trade_allowance: null, funding: 'dealer', term: 60, apr: 6.9, conditions: 'Subject to availability.', expires_on: '2099-01-01', expired: false, ...o });
+/** The QR image is the real generated code: its bytes are decoded back to the address it carries. */
+const decodeQr = (src: string) => { const png = PNG.sync.read(Buffer.from(src.split(',')[1] ?? '', 'base64')); return jsQR(new Uint8ClampedArray(png.data), png.width, png.height)?.data ?? null; };
 const click = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }));
 beforeEach(() => { shopper.verified = true; shopper.user = { id: 'u1' }; });
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
@@ -104,58 +108,112 @@ describe('dealership Marketplace page', () => {
   });
 });
 
-describe('network page and approval queue', () => {
-  const bridge = { ref: 'a'.repeat(20), v: 'aaaaaaaa01', listing: null, back: null };
+describe('network page: employer enrollment only', () => {
+  const none = { ref: null, v: null, listing: null, back: null }, code = 'b'.repeat(20);
+  const fill = (label: string | RegExp, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
   it('says the network is not open and takes no enrollment while not released', async () => {
-    f.networkLanding.mockResolvedValue({ ready: false, org: null, car: null });
-    wrap(<NetworkJoin bridge={bridge} />);
+    f.networkLanding.mockResolvedValue({ ready: false, enrollment: false, org: null, car: null });
+    wrap(<NetworkJoin bridge={{ ...none, ref: 'a'.repeat(20), v: 'aaaaaaaa01' }} />);
     expect(await screen.findByText(/The DealerIQ network is not open yet/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Ask to join' })).toBeNull(); expect(f.networkAttribute).not.toHaveBeenCalled(); expect(f.networkMyOrgs).not.toHaveBeenCalled();
   });
-  it('a marketplace visitor signs in the existing way, is attributed on the server and saves the exact car to My Garage', async () => {
-    f.networkLanding.mockResolvedValue({ ready: true, org: { kind: 'lender', name: 'Synthetic Credit Union', apply_url: 'https://apply.synthetic-cu.example/auto' }, car: { token: 'aaaaaaaa01', title: '2025 Synthetic Sedan', dealer: 'Synthetic Motors' } });
-    f.networkMyOrgs.mockResolvedValue({ ready: true, orgs: [] }); f.networkAttribute.mockResolvedValue({ ok: true }); vi.mocked(garageSave).mockResolvedValue({ id: 'g1', created: true } as never);
+  it('asks an unverified visitor to verify first and offers no form', async () => {
+    f.networkLanding.mockResolvedValue({ ready: false, enrollment: true, org: null, car: null }); shopper.verified = false; shopper.user = null;
+    wrap(<NetworkJoin bridge={none} />);
+    expect(await screen.findByText('Email code step')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Ask to join' })).toBeNull(); expect(f.networkMyOrgs).not.toHaveBeenCalled();
+  });
+  it('takes the minimum: company, an exact headcount of 10 or more and authorization; name and role stay blank; no lender, offer or dealer wording', async () => {
+    f.networkLanding.mockResolvedValue({ ready: false, enrollment: true, org: null, car: null }); f.networkMyOrgs.mockResolvedValue({ ready: true, orgs: [] }); f.networkEnroll.mockResolvedValue({ ok: true });
+    const { container } = wrap(<NetworkJoin bridge={none} />);
+    await screen.findByRole('button', { name: 'Ask to join' });
+    expect(screen.queryByLabelText('Organization type')).toBeNull(); expect(screen.queryByText('Dealerships')).toBeNull();
+    expect(container.textContent).not.toMatch(/lender|credit union|out-the-door|best offer|guarantee/i);
+    expect(container.textContent).toMatch(/not a promise of discounts, financing approval or dealer offers/);
+    expect(container.querySelector('input[type=password], input[name*=ssn i], input[type=file]')).toBeNull();
+    fill('Company name', 'Synthetic Employer'); fireEvent.click(screen.getByLabelText(/I am authorized to ask/));
+    for (const [typed, message] of [['', /exact number/], ['20+', /exact number/], ['about 50', /exact number/], ['9', /10 or more employees/]] as const) {
+      fill('Number of employees', typed); click('Ask to join');
+      expect((await screen.findByRole('alert')).textContent).toMatch(message);
+    }
+    expect(f.networkEnroll).not.toHaveBeenCalled();
+    fill('Number of employees', '137'); fireEvent.click(screen.getByLabelText(/I am authorized to ask/)); click('Ask to join');
+    expect((await screen.findByRole('alert')).textContent).toMatch(/confirm you are authorized/); expect(f.networkEnroll).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByLabelText(/I am authorized to ask/)); click('Ask to join');
+    await waitFor(() => expect(f.networkEnroll).toHaveBeenCalledWith({ data: { kind: 'employer', name: 'Synthetic Employer', employees: 137, contactName: '', contactRole: '', applyUrl: '', attest: true } }));
+    expect(await screen.findByText(/pending DealerIQ approval. No email was sent/)).toBeTruthy();
+  });
+  it('shows pending with no link, and approved with a copyable link and a printable working QR code; small totals stay withheld', async () => {
+    f.networkLanding.mockResolvedValue({ ready: false, enrollment: true, org: null, car: null });
+    f.networkMyOrgs.mockResolvedValue({ ready: true, orgs: [{ id: 'o1', kind: 'employer', name: 'Waiting Co', status: 'pending', employee_count: 40, code: null, signups: null, requests: null }, { id: 'o2', kind: 'employer', name: 'Synthetic Employer', status: 'approved', employee_count: 137, code, signups: null, requests: null }] });
+    const writeText = vi.fn().mockResolvedValue(undefined); Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    wrap(<NetworkJoin bridge={none} />);
+    expect(await screen.findByText('Pending approval')).toBeTruthy(); expect(screen.getByText(/no link to share until it is approved/)).toBeTruthy();
+    const link = await screen.findByTestId('network-share-link');
+    expect(screen.getAllByTestId('network-share-link')).toHaveLength(1);
+    await waitFor(() => expect(link.textContent).toBe(`${window.location.origin}/network?ref=${code}`));
+    const img = await screen.findByAltText("QR code for Synthetic Employer's DealerIQ link") as HTMLImageElement;
+    expect(decodeQr(img.src)).toBe(link.textContent);
+    click('Copy link'); await waitFor(() => expect(writeText).toHaveBeenCalledWith(link.textContent));
+    expect(screen.getByRole('button', { name: 'Print QR code' })).toBeTruthy();
+    expect(screen.getByText(/chose to use your link: Fewer than 5\./)).toBeTruthy();
+  });
+  it('counts an employee only after they verify and choose to use the link; a dead or locked link counts nothing', async () => {
+    const bridge = { ...none, ref: code };
+    f.networkLanding.mockResolvedValue({ ready: false, enrollment: true, org: { kind: 'employer', name: 'Synthetic Employer', apply_url: null }, car: null }); f.networkAttribute.mockResolvedValue({ ok: true });
     shopper.verified = false; shopper.user = null;
     const first = wrap(<NetworkJoin bridge={bridge} />);
-    expect(await screen.findByText('Welcome from Synthetic Credit Union')).toBeTruthy();
-    expect(screen.getAllByText('Email code step').length).toBeGreaterThan(0); expect(f.networkAttribute).not.toHaveBeenCalled(); expect(screen.queryByRole('button', { name: 'Save to My Garage' })).toBeNull();
-    const apply = screen.getByRole('link', { name: 'Apply directly with Synthetic Credit Union' });
-    expect(apply.getAttribute('href')).toBe('https://apply.synthetic-cu.example/auto'); expect(apply.getAttribute('rel')).toBe('noopener noreferrer');
-    first.unmount();
+    expect(await screen.findByText('Welcome from Synthetic Employer')).toBeTruthy(); expect(screen.getByText('Email code step')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Use my/ })).toBeNull(); expect(screen.queryByRole('button', { name: 'Ask to join' })).toBeNull(); first.unmount();
     shopper.verified = true; shopper.user = { id: 'u1' };
-    wrap(<NetworkJoin bridge={bridge} />);
-    click(await screen.findByRole('button', { name: 'Save to My Garage' }).then(() => 'Save to My Garage'));
-    await waitFor(() => expect(garageSave).toHaveBeenCalledWith({ data: { token: 'aaaaaaaa01' } }));
-    expect(f.networkAttribute).toHaveBeenCalledWith({ data: { ref: bridge.ref } });
-    await waitFor(() => expect(screen.getAllByRole('link', { name: 'Open My Garage' })).toHaveLength(2));
+    const second = wrap(<NetworkJoin bridge={bridge} />);
+    await screen.findByRole('button', { name: 'Use my Synthetic Employer benefit' }); expect(f.networkAttribute).not.toHaveBeenCalled();
+    click('Use my Synthetic Employer benefit');
+    expect(await screen.findByText(/sees one more in its total, never your name/)).toBeTruthy(); expect(f.networkAttribute).toHaveBeenCalledWith({ data: { ref: code } }); second.unmount();
+    vi.clearAllMocks(); f.networkLanding.mockResolvedValue({ ready: false, enrollment: true, org: null, car: null }); f.networkMyOrgs.mockResolvedValue({ ready: true, orgs: [] });
+    wrap(<NetworkJoin bridge={{ ...bridge, v: 'aaaaaaaa01' }} />);
+    expect(await screen.findByText(/This invitation link is no longer active/)).toBeTruthy(); expect(screen.queryByRole('button', { name: /Use my/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Save to My Garage' })).toBeNull(); expect(f.networkAttribute).not.toHaveBeenCalled();
   });
-  it('denies an unmapped, sold or unauthorized listing and a dead invitation link', async () => {
-    f.networkLanding.mockResolvedValue({ ready: true, org: null, car: null }); f.networkMyOrgs.mockResolvedValue({ ready: true, orgs: [] });
-    wrap(<NetworkJoin bridge={{ ref: 'a'.repeat(20), v: null, listing: 'mkt-listing-9999', back: null }} />);
-    expect(await screen.findByText(/This vehicle is not available through DealerIQ/)).toBeTruthy();
-    expect(screen.getByText(/This invitation link is no longer active/)).toBeTruthy(); expect(f.networkAttribute).not.toHaveBeenCalled();
+  it('with the whole network released, a marketplace visitor still saves the exact car and sees a lender\'s own link', async () => {
+    f.networkLanding.mockResolvedValue({ ready: true, enrollment: true, org: { kind: 'lender', name: 'Synthetic Credit Union', apply_url: 'https://apply.synthetic-cu.example/auto' }, car: { token: 'aaaaaaaa01', title: '2025 Synthetic Sedan', dealer: 'Synthetic Motors' } });
+    vi.mocked(garageSave).mockResolvedValue({ id: 'g1', created: true } as never);
+    wrap(<NetworkJoin bridge={{ ...none, ref: 'a'.repeat(20), v: 'aaaaaaaa01' }} />);
+    const apply = await screen.findByRole('link', { name: 'Apply directly with Synthetic Credit Union' });
+    expect(apply.getAttribute('href')).toBe('https://apply.synthetic-cu.example/auto'); expect(apply.getAttribute('rel')).toBe('noopener noreferrer');
+    click('Save to My Garage');
+    await waitFor(() => expect(garageSave).toHaveBeenCalledWith({ data: { token: 'aaaaaaaa01' } })); expect(f.networkAttribute).not.toHaveBeenCalled();
   });
-  it('an employer under 10 employees cannot enroll; partner totals stay withheld while small', async () => {
-    f.networkLanding.mockResolvedValue({ ready: true, org: null, car: null });
-    f.networkMyOrgs.mockResolvedValue({ ready: true, orgs: [{ id: 'o1', kind: 'employer', name: 'Synthetic Employer', status: 'approved', code: 'b'.repeat(20), signups: null, requests: null }] });
-    wrap(<NetworkJoin bridge={{ ref: null, v: null, listing: null, back: null }} />);
-    expect(await screen.findByText(/People who joined through your link: Fewer than 5/)).toBeTruthy();
-    fireEvent.change(screen.getByLabelText('Organization name'), { target: { value: 'Tiny Co' } }); fireEvent.change(screen.getByLabelText('Your name'), { target: { value: 'A Person' } }); fireEvent.change(screen.getByLabelText('Your role'), { target: { value: 'Owner' } });
-    fireEvent.click(screen.getByLabelText(/I am authorized to enroll/)); click('Ask to join');
-    expect((await screen.findByRole('alert')).textContent).toMatch(/10 or more employees/); expect(f.networkEnroll).not.toHaveBeenCalled();
-    fireEvent.change(screen.getByLabelText('Number of employees'), { target: { value: '20+' } }); f.networkEnroll.mockResolvedValue({ ok: true }); click('Ask to join');
-    await waitFor(() => expect(f.networkEnroll).toHaveBeenCalledWith({ data: expect.objectContaining({ kind: 'employer', sizeBand: '20+', attest: true }) }));
-    expect(await screen.findByText(/waiting for review. No email was sent/)).toBeTruthy();
-  });
-  it('the approval queue is closed while not released and approves only on an administrator\'s click', async () => {
-    f.networkQueue.mockResolvedValueOnce({ ready: false, orgs: [] });
+});
+
+describe('Corporate Console network enrollments', () => {
+  const totals = { pending: 0, approved: 0, reach: 0, attributed: 0 };
+  it('is closed while not released; with no data every number reads zero, never a sample', async () => {
+    f.networkQueue.mockResolvedValueOnce({ ready: false, totals, orgs: [] });
     const a = wrap(<NetworkApprovalQueue />);
     expect(await screen.findByText(/nothing is approved from a link or a website address/)).toBeTruthy(); a.unmount();
-    f.networkQueue.mockResolvedValue({ ready: true, orgs: [{ id: '00000000-0000-4000-8000-0000000000c1', kind: 'employer', name: 'Synthetic Employer', status: 'pending', contact_name: 'A Person', contact_role: 'HR', contact_email: 'hr@example.test', size_band: '20+', apply_url: null }] });
+    f.networkQueue.mockResolvedValue({ ready: true, totals, orgs: [] });
+    wrap(<NetworkApprovalQueue />);
+    expect(await screen.findByText('No enrollments yet.')).toBeTruthy();
+    for (const label of ['Employer applications pending', 'Approved companies', 'Reported employee reach', 'Verified shoppers through employer links']) expect(screen.getByText(label).parentElement?.querySelector('dd')?.textContent).toBe('0');
+  });
+  it('shows the four numbers and each company\'s row, a link only for approved companies, and decides only on an administrator\'s click', async () => {
+    const row = { kind: 'employer', contact_name: null, contact_role: null, apply_url: null, created_at: '2026-12-20T15:00:00Z' };
+    f.networkQueue.mockResolvedValue({ ready: true, totals: { pending: 1, approved: 1, reach: 1370, attributed: 6 }, orgs: [
+      { ...row, id: '00000000-0000-4000-8000-0000000000c1', name: 'Waiting Co', status: 'pending', contact_email: 'someone@gmail.com', employee_count: 40, code: null, attributed: 0, same_name: 0 },
+      { ...row, id: '00000000-0000-4000-8000-0000000000c2', name: 'Synthetic Employer', status: 'approved', contact_email: 'hr@example.test', employee_count: 1370, code: 'c'.repeat(20), attributed: 6, same_name: 0 }] });
     f.networkReview.mockResolvedValue({ status: 'approved' });
     wrap(<NetworkApprovalQueue />);
-    await screen.findByText(/Employer, 20\+ employees/); expect(f.networkReview).not.toHaveBeenCalled();
-    click('Approve');
+    const card = (label: string) => screen.getByText(label).parentElement?.querySelector('dd')?.textContent;
+    await screen.findByText('Waiting Co');
+    expect([card('Employer applications pending'), card('Approved companies'), card('Reported employee reach'), card('Verified shoppers through employer links')]).toEqual(['1', '1', '1,370', '6']);
+    const waiting = within(screen.getByText('Waiting Co').closest('tr')!), ok = within(screen.getByText('Synthetic Employer').closest('tr')!);
+    expect(waiting.getByText('Only after approval')).toBeTruthy(); expect(waiting.queryByTestId('network-share-link')).toBeNull(); expect(waiting.getByText(/Personal email address/)).toBeTruthy(); expect(waiting.getByText('Dec 20, 2026')).toBeTruthy();
+    await waitFor(() => expect(ok.getByTestId('network-share-link').textContent).toBe(`${window.location.origin}/network?ref=${'c'.repeat(20)}`));
+    expect(ok.getByText('1,370')).toBeTruthy(); expect(ok.getByRole('button', { name: 'Revoke' })).toBeTruthy(); expect(f.networkReview).not.toHaveBeenCalled();
+    fireEvent.click(waiting.getByRole('button', { name: 'Approve' }));
     await waitFor(() => expect(f.networkReview).toHaveBeenCalledWith({ data: { id: '00000000-0000-4000-8000-0000000000c1', decision: 'approve' } }));
+    fireEvent.click(ok.getByRole('button', { name: 'Revoke' }));
+    await waitFor(() => expect(f.networkReview).toHaveBeenCalledWith({ data: { id: '00000000-0000-4000-8000-0000000000c2', decision: 'revoke' } }));
   });
 });

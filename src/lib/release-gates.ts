@@ -29,3 +29,6 @@ export const SERVICE_QR_TRAFFIC_READY = false;
 
 /** DealerIQ Marketplace network (employer/lender links, dealer participation, My Garage requests and offers): off until docs/remediation/16-marketplace-network.sql is owner-approved and applied and the marketplace bridge is verified. While off, nothing is read or saved, the My Garage panel is hidden and enrollment is closed. */
 export const MARKETPLACE_NETWORK_READY = false;
+
+/** Employer enrollment only (owner-approved Dec 23 2026, drizzle/migrations/0159_network_employer_enrollment.sql applied): a verified contact asks to join with an exact headcount of 10 or more, a two-step administrator approves or revokes, an approved employer gets a share link and QR, and verified shoppers who choose to use it are counted. It opens nothing else: lenders, dealer participation, requests, offers, the marketplace bridge and email stay behind MARKETPLACE_NETWORK_READY, and their database functions do not exist. */
+export const NETWORK_EMPLOYER_ENROLLMENT_READY = true;

@@ -38,3 +38,6 @@ Anything else in the address is ignored. The marketplace needs no API call and n
 - Never send or accept identity, session or contact data; never embed DealerIQ pages in a frame.
 - Show the link only for listings with a known token or mapping; otherwise link without a vehicle.
 - Do not label scraped stores as partners or "participating".
+
+## Status, Dec 23 2026
+Only employer enrollment is released in the main project (migration 0159). `/network?ref=<code>` now resolves an approved employer's name and lets a verified visitor choose to be counted. `v=`, `listing=` and `back=` are still ignored: vehicle references answer nothing, the return allowlist is empty, and no marketplace change is needed or expected for this release.

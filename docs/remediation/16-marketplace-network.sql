@@ -1,30 +1,9 @@
--- DealerIQ Marketplace network. PROPOSAL ONLY: not applied to any database. Additive: new tables and functions, no change to an existing table,
+-- DealerIQ Marketplace network. PROPOSAL ONLY: not applied to any database. Additive: new tables and functions on top of the applied employer enrollment (migration 0159), no change to an existing table,
 -- policy, role or function. Release also needs MARKETPLACE_NETWORK_READY in src/lib/release-gates.ts.
 -- Every table is closed to browsers (row security on, no policy, no grant); all reads and writes go through the checked functions below.
 -- Verified by tests/sql/network_local_test.sh with src/lib/network/network.fixture.sql on a throwaway PostgreSQL.
 
--- Employer and lender organizations. The enrolling contact's email stays in the sign-in system; it is not copied here.
-CREATE TABLE public.network_orgs (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  kind text NOT NULL CHECK (kind IN ('employer','lender')),
-  name text NOT NULL CHECK (length(btrim(name)) BETWEEN 2 AND 120),
-  contact_name text NOT NULL CHECK (length(btrim(contact_name)) BETWEEN 2 AND 80),
-  contact_role text NOT NULL CHECK (length(btrim(contact_role)) BETWEEN 2 AND 80),
-  contact_user uuid NOT NULL,
-  size_band text CHECK (size_band IN ('10-19','20+')),
-  apply_url text CHECK (apply_url IS NULL OR (length(apply_url) <= 300 AND apply_url ~ '^https://[a-z0-9.-]+\.[a-z]{2,}(/[^[:space:]]*)?$')),
-  terms_version text NOT NULL CHECK (length(terms_version) BETWEEN 1 AND 40),
-  status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','approved','rejected','revoked')),
-  code text UNIQUE CHECK (code IS NULL OR code ~ '^[a-f0-9]{20}$'),
-  reviewed_by uuid, reviewed_at timestamptz, created_at timestamptz NOT NULL DEFAULT now(),
-  CHECK (kind <> 'employer' OR size_band IS NOT NULL),
-  CHECK (kind = 'lender' OR apply_url IS NULL),
-  UNIQUE (contact_user, kind, name)
-);
--- Which organization's link a verified shopper arrived through. One per shopper, first valid link wins. Never listed to anyone.
-CREATE TABLE public.network_attributions (
-  user_id uuid PRIMARY KEY, org_id uuid NOT NULL REFERENCES public.network_orgs(id) ON DELETE CASCADE, created_at timestamptz NOT NULL DEFAULT now());
-CREATE INDEX network_attributions_org ON public.network_attributions(org_id);
+-- Employer organizations and link attribution (network_orgs, network_attributions) are applied separately by drizzle/migrations/0159_network_employer_enrollment.sql, which must run first.
 
 -- A dealership's own marketplace participation. A capability of the store, not a role: it grants nothing in any other module.
 CREATE TABLE public.network_dealers (
@@ -87,11 +66,10 @@ CREATE TABLE public.network_outbox (
   dealership_id uuid, user_id uuid, ref uuid NOT NULL, dedupe text NOT NULL UNIQUE,
   status text NOT NULL DEFAULT 'held' CHECK (status = 'held'), created_at timestamptz NOT NULL DEFAULT now());
 
-ALTER TABLE public.network_orgs ENABLE ROW LEVEL SECURITY; ALTER TABLE public.network_attributions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.network_dealers ENABLE ROW LEVEL SECURITY; ALTER TABLE public.network_listing_map ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.network_requests ENABLE ROW LEVEL SECURITY; ALTER TABLE public.network_request_dealers ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.network_offers ENABLE ROW LEVEL SECURITY; ALTER TABLE public.network_outbox ENABLE ROW LEVEL SECURITY;
-REVOKE ALL ON public.network_orgs, public.network_attributions, public.network_dealers, public.network_listing_map, public.network_requests,
+REVOKE ALL ON public.network_dealers, public.network_listing_map, public.network_requests,
   public.network_request_dealers, public.network_offers, public.network_outbox FROM PUBLIC, anon, authenticated;
 
 -- A vehicle may be shown or requested only while its own store has consented and is active, and the car is on the store's current public inventory.
@@ -109,60 +87,32 @@ BEGIN
 END $$;
 
 -- ORGANIZATIONS ---------------------------------------------------------------------------------------------------------
--- Enrollment by a verified account only; always pending. Nothing is approved from a link, an email domain or a website address.
-CREATE FUNCTION public.network_org_enroll(_kind text, _name text, _contact_name text, _contact_role text, _size_band text, _apply_url text, _attest boolean, _terms text)
+-- network_orgs, network_attributions and their functions are already applied by drizzle/migrations/0159_network_employer_enrollment.sql. This file only widens two of them:
+-- enrollment also accepts lenders, and a contact's totals also count who asked for offers.
+CREATE OR REPLACE FUNCTION public.network_org_enroll(_kind text, _name text, _employees integer, _contact_name text, _contact_role text, _apply_url text, _attest boolean, _terms text)
 RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE uid uuid := garage_shopper(); new_id uuid; nm text := btrim(coalesce(_name, ''));
 BEGIN
+  IF _kind IS NULL OR _kind NOT IN ('employer','lender') THEN RAISE EXCEPTION 'Unknown organization type'; END IF;
   IF _attest IS NOT TRUE THEN RAISE EXCEPTION 'Confirm you are authorized to enroll this organization'; END IF;
-  IF _kind = 'employer' AND coalesce(_size_band, '') NOT IN ('10-19','20+') THEN RAISE EXCEPTION 'The employer network is for organizations with 10 or more employees'; END IF;
+  IF _kind = 'employer' AND (_employees IS NULL OR _employees < 10) THEN RAISE EXCEPTION 'The employer network is for organizations with 10 or more employees'; END IF;
+  SELECT id INTO new_id FROM network_orgs WHERE contact_user = uid AND kind = _kind AND lower(btrim(name)) = lower(nm);
+  IF new_id IS NOT NULL THEN RETURN new_id; END IF;
   IF (SELECT count(*) FROM network_orgs WHERE contact_user = uid AND status = 'pending') >= 3 THEN RAISE EXCEPTION 'You already have enrollments waiting for review'; END IF;
-  INSERT INTO network_orgs(kind, name, contact_name, contact_role, contact_user, size_band, apply_url, terms_version)
-    VALUES (_kind, nm, btrim(_contact_name), btrim(_contact_role), uid, CASE WHEN _kind = 'employer' THEN _size_band END, CASE WHEN _kind = 'lender' THEN nullif(btrim(coalesce(_apply_url, '')), '') END, _terms)
-    ON CONFLICT (contact_user, kind, name) DO NOTHING RETURNING id INTO new_id;
-  IF new_id IS NULL THEN SELECT id INTO new_id FROM network_orgs WHERE contact_user = uid AND kind = _kind AND name = nm; END IF;
+  INSERT INTO network_orgs(kind, name, employee_count, contact_name, contact_role, contact_user, apply_url, terms_version)
+    VALUES (_kind, nm, CASE WHEN _kind = 'employer' THEN _employees END, nullif(btrim(coalesce(_contact_name, '')), ''), nullif(btrim(coalesce(_contact_role, '')), ''), uid,
+      CASE WHEN _kind = 'lender' THEN nullif(btrim(coalesce(_apply_url, '')), '') END, _terms)
+    RETURNING id INTO new_id;
   RETURN new_id;
 END $$;
--- The enrolling contact's own organizations, with totals only. Small totals are withheld so no individual can be picked out.
-CREATE FUNCTION public.network_org_mine() RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public AS $$
+CREATE OR REPLACE FUNCTION public.network_org_mine() RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public AS $$
 DECLARE uid uuid := garage_shopper();
 BEGIN
-  RETURN coalesce((SELECT jsonb_agg(jsonb_build_object('id', o.id, 'kind', o.kind, 'name', o.name, 'status', o.status,
+  RETURN coalesce((SELECT jsonb_agg(jsonb_build_object('id', o.id, 'kind', o.kind, 'name', o.name, 'status', o.status, 'employee_count', o.employee_count,
       'code', CASE WHEN o.status = 'approved' THEN o.code END,
       'signups', CASE WHEN s.n >= 5 THEN s.n END, 'requests', CASE WHEN s.n >= 5 AND s.r >= 5 THEN s.r END) ORDER BY o.created_at)
     FROM network_orgs o CROSS JOIN LATERAL (SELECT count(*)::int AS n, count(*) FILTER (WHERE EXISTS (SELECT 1 FROM network_requests q WHERE q.user_id = a.user_id))::int AS r
       FROM network_attributions a WHERE a.org_id = o.id) s WHERE o.contact_user = uid), '[]'::jsonb);
-END $$;
-CREATE FUNCTION public.network_org_queue() RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public AS $$
-BEGIN
-  PERFORM platform_require_admin();
-  RETURN coalesce((SELECT jsonb_agg(jsonb_build_object('id', o.id, 'kind', o.kind, 'name', o.name, 'status', o.status, 'contact_name', o.contact_name, 'contact_role', o.contact_role,
-      'contact_email', u.email, 'size_band', o.size_band, 'apply_url', o.apply_url, 'created_at', o.created_at) ORDER BY (o.status = 'pending') DESC, o.created_at DESC)
-    FROM network_orgs o LEFT JOIN auth.users u ON u.id = o.contact_user), '[]'::jsonb);
-END $$;
--- Approve issues a fresh opaque link code; reject or revoke removes it, so an old link stops working at once.
-CREATE FUNCTION public.network_org_review(_id uuid, _decision text) RETURNS text LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
-DECLARE admin uuid := platform_require_admin(); st text;
-BEGIN
-  IF _decision NOT IN ('approve','reject','revoke') THEN RAISE EXCEPTION 'Unknown decision'; END IF;
-  st := CASE _decision WHEN 'approve' THEN 'approved' WHEN 'reject' THEN 'rejected' ELSE 'revoked' END;
-  UPDATE network_orgs SET status = st, reviewed_by = admin, reviewed_at = now(),
-    code = CASE WHEN st = 'approved' THEN coalesce(CASE WHEN status = 'approved' THEN code END, left(replace(gen_random_uuid()::text, '-', ''), 20)) END
-   WHERE id = _id;
-  IF NOT FOUND THEN RAISE EXCEPTION 'Organization not found'; END IF;
-  INSERT INTO audit_events(actor_id, action, entity, entity_id, details) VALUES (admin, 'network.org_' || _decision, 'network_orgs', _id, '{}');
-  RETURN st;
-END $$;
--- Public: what a link code stands for. Only an approved organization answers; a lender's own apply address is returned for the visitor to open themselves.
-CREATE FUNCTION public.network_code_info(_code text) RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
-  SELECT jsonb_build_object('kind', kind, 'name', name, 'apply_url', apply_url) FROM network_orgs WHERE _code ~ '^[a-f0-9]{20}$' AND code = _code AND status = 'approved' $$;
-CREATE FUNCTION public.network_attribute(_code text) RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
-DECLARE uid uuid := garage_shopper(); org uuid;
-BEGIN
-  SELECT id INTO org FROM network_orgs WHERE _code ~ '^[a-f0-9]{20}$' AND code = _code AND status = 'approved';
-  IF org IS NULL THEN RETURN false; END IF;
-  INSERT INTO network_attributions(user_id, org_id) VALUES (uid, org) ON CONFLICT DO NOTHING;
-  RETURN true;
 END $$;
 
 -- DEALERS ---------------------------------------------------------------------------------------------------------------
@@ -347,12 +297,10 @@ BEGIN
 END $$;
 
 REVOKE ALL ON FUNCTION public.network_vehicle_ok(uuid), public.network_used(uuid, uuid), public.network_manager(uuid), public.network_offer_json(public.network_offers),
-  public.network_org_enroll(text, text, text, text, text, text, boolean, text), public.network_org_mine(), public.network_org_queue(), public.network_org_review(uuid, text),
-  public.network_code_info(text), public.network_attribute(text), public.network_dealer_get(uuid), public.network_dealer_save(uuid, jsonb), public.network_dealer_cap(uuid, integer),
+  public.network_dealer_get(uuid), public.network_dealer_save(uuid, jsonb), public.network_dealer_cap(uuid, integer),
   public.network_vehicle_ref(text, text), public.network_alt_dealers(), public.network_request_send(text, text[], jsonb, boolean), public.network_my_requests(),
   public.network_inbox(uuid), public.network_respond(uuid, text, jsonb), public.network_select(uuid, boolean), public.network_withdraw(uuid) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.network_org_enroll(text, text, text, text, text, text, boolean, text), public.network_org_mine(), public.network_org_queue(), public.network_org_review(uuid, text),
-  public.network_attribute(text), public.network_dealer_get(uuid), public.network_dealer_save(uuid, jsonb), public.network_dealer_cap(uuid, integer), public.network_alt_dealers(),
+GRANT EXECUTE ON FUNCTION public.network_dealer_get(uuid), public.network_dealer_save(uuid, jsonb), public.network_dealer_cap(uuid, integer), public.network_alt_dealers(),
   public.network_request_send(text, text[], jsonb, boolean), public.network_my_requests(), public.network_inbox(uuid), public.network_respond(uuid, text, jsonb),
   public.network_select(uuid, boolean), public.network_withdraw(uuid) TO authenticated;
-GRANT EXECUTE ON FUNCTION public.network_code_info(text), public.network_vehicle_ref(text, text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.network_vehicle_ref(text, text) TO anon, authenticated;

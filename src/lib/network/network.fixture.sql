@@ -36,17 +36,17 @@ RESET ROLE;
 
 -- Organization enrollment: verified account only, employer size required, always pending, no self-approval.
 SELECT pg_temp.as_user('50000000-0000-4000-8000-000000000002'); SET LOCAL ROLE authenticated;
-DO $$ BEGIN BEGIN PERFORM public.network_org_enroll('employer','Unverified Co','A Person','HR','20+',NULL,true,'v1'); RAISE EXCEPTION 'unverified enrolled'; EXCEPTION WHEN insufficient_privilege THEN NULL; END; END $$;
+DO $$ BEGIN BEGIN PERFORM public.network_org_enroll('employer','Unverified Co',25,'A Person','HR',NULL,true,'v1'); RAISE EXCEPTION 'unverified enrolled'; EXCEPTION WHEN insufficient_privilege THEN NULL; END; END $$;
 RESET ROLE;
 SELECT pg_temp.as_user('50000000-0000-4000-8000-000000000005'); SET LOCAL ROLE authenticated;
 DO $$ DECLARE a uuid; b uuid; m jsonb; BEGIN
- BEGIN PERFORM public.network_org_enroll('employer','Small Co','A Person','HR',NULL,NULL,true,'v1'); RAISE EXCEPTION 'employer without 10+ attestation'; EXCEPTION WHEN raise_exception THEN NULL; END;
- BEGIN PERFORM public.network_org_enroll('employer','No Attest Co','A Person','HR','20+',NULL,false,'v1'); RAISE EXCEPTION 'enrolled without authorization'; EXCEPTION WHEN raise_exception THEN NULL; END;
- BEGIN PERFORM public.network_org_enroll('lender','Bad Link CU','A Person','Lending',NULL,'http://insecure.example',true,'v1'); RAISE EXCEPTION 'non-https apply link'; EXCEPTION WHEN check_violation THEN NULL; END;
- a := public.network_org_enroll('employer','Synthetic Employer','A Person','HR','20+','https://ignored.example',true,'v1');
- b := public.network_org_enroll('employer','Synthetic Employer','A Person','HR','20+',NULL,true,'v1');
+ BEGIN PERFORM public.network_org_enroll('employer','Small Co',9,'A Person','HR',NULL,true,'v1'); RAISE EXCEPTION 'employer without 10+ attestation'; EXCEPTION WHEN raise_exception THEN NULL; END;
+ BEGIN PERFORM public.network_org_enroll('employer','No Attest Co',25,'A Person','HR',NULL,false,'v1'); RAISE EXCEPTION 'enrolled without authorization'; EXCEPTION WHEN raise_exception THEN NULL; END;
+ BEGIN PERFORM public.network_org_enroll('lender','Bad Link CU',NULL,'A Person','Lending','http://insecure.example',true,'v1'); RAISE EXCEPTION 'non-https apply link'; EXCEPTION WHEN check_violation THEN NULL; END;
+ a := public.network_org_enroll('employer','Synthetic Employer',25,'A Person','HR','https://ignored.example',true,'v1');
+ b := public.network_org_enroll('employer','synthetic employer ',25,NULL,NULL,NULL,true,'v1');
  IF a <> b THEN RAISE EXCEPTION 'repeat enrollment made a second organization'; END IF;
- PERFORM public.network_org_enroll('lender','Synthetic Credit Union','A Person','Lending',NULL,'https://apply.synthetic-cu.example/auto',true,'v1');
+ PERFORM public.network_org_enroll('lender','Synthetic Credit Union',NULL,'A Person','Lending','https://apply.synthetic-cu.example/auto',true,'v1');
  m := public.network_org_mine();
  IF jsonb_array_length(m) <> 2 OR m::text LIKE '%approved%' OR m->0->>'code' IS NOT NULL THEN RAISE EXCEPTION 'enrollment not pending: %', m; END IF;
  BEGIN PERFORM public.network_org_review(a, 'approve'); RAISE EXCEPTION 'contact approved their own organization'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
@@ -60,7 +60,7 @@ DO $$ BEGIN BEGIN PERFORM public.network_org_review(current_setting('fx.org')::u
 RESET ROLE;
 SELECT pg_temp.as_user('20000000-0000-4000-8000-000000000011','aal2'); SET LOCAL ROLE authenticated;
 DO $$ DECLARE q jsonb; BEGIN
- q := public.network_org_queue();
+ q := public.network_org_queue()->'orgs';
  IF jsonb_array_length(q) <> 2 OR q->0->>'contact_email' <> 'hr@fixture.invalid' THEN RAISE EXCEPTION 'queue wrong: %', q; END IF;
  IF public.network_org_review(current_setting('fx.org')::uuid, 'approve') <> 'approved' THEN RAISE EXCEPTION 'approve failed'; END IF;
  PERFORM public.network_org_review((SELECT (e->>'id')::uuid FROM jsonb_array_elements(q) e WHERE e->>'kind' = 'lender'), 'approve');

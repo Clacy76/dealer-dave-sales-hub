@@ -5203,6 +5203,85 @@ export type Database = {
           },
         ]
       }
+      network_attributions: {
+        Row: {
+          created_at: string
+          org_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          org_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          org_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "network_attributions_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "network_orgs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      network_orgs: {
+        Row: {
+          apply_url: string | null
+          code: string | null
+          contact_name: string | null
+          contact_role: string | null
+          contact_user: string
+          created_at: string
+          employee_count: number | null
+          id: string
+          kind: string
+          name: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          terms_version: string
+        }
+        ComputedFields: never
+        Insert: {
+          apply_url?: string | null
+          code?: string | null
+          contact_name?: string | null
+          contact_role?: string | null
+          contact_user: string
+          created_at?: string
+          employee_count?: number | null
+          id?: string
+          kind: string
+          name: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          terms_version: string
+        }
+        Update: {
+          apply_url?: string | null
+          code?: string | null
+          contact_name?: string | null
+          contact_role?: string | null
+          contact_user?: string
+          created_at?: string
+          employee_count?: number | null
+          id?: string
+          kind?: string
+          name?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          terms_version?: string
+        }
+        Relationships: []
+      }
       notifications: {
         Row: {
           body: string
@@ -8533,6 +8612,27 @@ export type Database = {
           _url?: string
           _when?: string
         }
+        Returns: string
+      }
+      network_attribute: { Args: { _code: string }; Returns: boolean }
+      network_code_info: { Args: { _code: string }; Returns: Json }
+      network_org_enroll: {
+        Args: {
+          _apply_url: string
+          _attest: boolean
+          _contact_name: string
+          _contact_role: string
+          _employees: number
+          _kind: string
+          _name: string
+          _terms: string
+        }
+        Returns: string
+      }
+      network_org_mine: { Args: Record<PropertyKey, never>; Returns: Json }
+      network_org_queue: { Args: Record<PropertyKey, never>; Returns: Json }
+      network_org_review: {
+        Args: { _decision: string; _id: string }
         Returns: string
       }
       photo_transfer_authorize: {

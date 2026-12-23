@@ -30,10 +30,18 @@ export function bridgeParams(s: Record<string, unknown>, origins: readonly strin
 export const shareLink = (origin: string, code: string) => `${origin.replace(/\/$/, '')}/network?ref=${code}`;
 
 const money = z.number().finite().nonnegative().max(10_000_000);
+export const MIN_EMPLOYEES = 10;
+/** Name and role are optional: blank is saved as nothing, never a made-up value. */
+const optionalText = z.union([z.literal(''), z.string().trim().min(2).max(80)]);
 export const enrollSchema = z.object({
-  kind: z.enum(['employer', 'lender']), name: z.string().trim().min(2).max(120), contactName: z.string().trim().min(2).max(80), contactRole: z.string().trim().min(2).max(80),
-  sizeBand: z.enum(['10-19', '20+']).nullable(), applyUrl: z.union([z.literal(''), z.string().url().startsWith('https://').max(300)]), attest: z.literal(true),
-}).strict().refine(v => v.kind !== 'employer' || v.sizeBand !== null, 'The employer network is for organizations with 10 or more employees');
+  kind: z.enum(['employer', 'lender']), name: z.string().trim().min(2).max(120), contactName: optionalText, contactRole: optionalText,
+  employees: z.number().int().min(MIN_EMPLOYEES).max(5_000_000).nullable(), applyUrl: z.union([z.literal(''), z.string().url().startsWith('https://').max(300)]), attest: z.literal(true),
+}).strict().refine(v => v.kind !== 'employer' || v.employees !== null, 'The employer network is for organizations with 10 or more employees');
+/** A whole number typed by the contact; anything else (blank, a range, "about 50") is not a headcount. */
+export const parseEmployees = (v: string): number | null => (/^\d{1,7}$/.test(v.trim()) ? Number(v.trim()) : null);
+const PERSONAL_EMAIL = /@(gmail|googlemail|yahoo|ymail|hotmail|outlook|live|msn|aol|icloud|me|proton|protonmail|gmx|mail)\.[a-z.]+$/i;
+/** A hint for the administrator reviewing an enrollment; never an automatic decision. */
+export const isPersonalEmail = (email: string | null | undefined) => !!email && PERSONAL_EMAIL.test(email.trim());
 /** Strict on purpose: a request has no place for a name, email, phone, credit score or any other extra field. */
 export const prefsSchema = z.object({
   financing: z.enum(['cash', 'dealer', 'credit_union', 'undecided']), timing: z.enum(['this_week', 'this_month', 'later']),
@@ -74,7 +82,11 @@ export type InboxRow = z.infer<typeof inboxSchema>[number];
 const dealerSchema = z.object({ status: z.enum(['off', 'active', 'withdrawn']), consent_at: z.string().nullable(), accepts_requests: z.boolean(), outside_financing: z.enum(['yes', 'no', 'unknown']), methods: z.array(z.enum(METHODS)), cu_friendly: z.boolean(), alt_financing: z.boolean(), plan: z.string(), cap: n, used: n, listed: n });
 export type DealerView = z.infer<typeof dealerSchema>;
 const orgsSchema = z.array(z.object({ id: z.string(), kind: z.enum(['employer', 'lender']), name: z.string(), status: z.enum(['pending', 'approved', 'rejected', 'revoked']), code: z.string().nullable().optional(), signups: nn.optional(), requests: nn.optional(),
-  contact_name: z.string().optional(), contact_role: z.string().optional(), contact_email: z.string().nullable().optional(), size_band: z.string().nullable().optional(), apply_url: z.string().nullable().optional() }));
+  contact_name: z.string().nullable().optional(), contact_role: z.string().nullable().optional(), contact_email: z.string().nullable().optional(), employee_count: nn.optional(), apply_url: z.string().nullable().optional(),
+  created_at: z.string().optional(), attributed: n.optional(), same_name: n.optional() }));
+const totalsSchema = z.object({ pending: n, approved: n, reach: n, attributed: n });
+export type NetworkTotals = z.infer<typeof totalsSchema>;
+const NO_TOTALS: NetworkTotals = { pending: 0, approved: 0, reach: 0, attributed: 0 };
 export type NetworkOrg = z.infer<typeof orgsSchema>[number];
 const sendSchema = z.object({ request: z.string().nullable(), repeat: z.boolean(), results: z.array(z.object({ token: z.string(), sent: z.boolean(), reason: z.string().optional() })) });
 export type SendResult = z.infer<typeof sendSchema>;
@@ -84,6 +96,8 @@ export const readRequests = (v: unknown) => read(requestsSchema, v, []);
 export const readInbox = (v: unknown) => read(inboxSchema, v, []);
 export const readDealer = (v: unknown): DealerView | null => read(dealerSchema.nullable(), v, null);
 export const readOrgs = (v: unknown) => read(orgsSchema, v, []);
+/** The administrator's view: company totals plus every enrollment. */
+export const readAdmin = (v: unknown) => read(z.object({ totals: totalsSchema, orgs: orgsSchema }), v, { totals: NO_TOTALS, orgs: [] });
 export const readSend = (v: unknown): SendResult | null => read(sendSchema.nullable(), v, null);
 export const readNames = (v: unknown) => read(z.array(z.string()), v, []);
 export const readPublicOrg = (v: unknown) => read(z.object({ kind: z.enum(['employer', 'lender']), name: z.string(), apply_url: z.string().startsWith('https://').nullable() }).nullable(), v, null);

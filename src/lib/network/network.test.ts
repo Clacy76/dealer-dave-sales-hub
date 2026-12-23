@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
-import { MARKETPLACE_NETWORK_READY } from '@/lib/release-gates';
+import { MARKETPLACE_NETWORK_READY, NETWORK_EMPLOYER_ENROLLMENT_READY } from '@/lib/release-gates';
 import { monthlyPayment } from '@/lib/deals/math';
 import { managementNav } from '@/lib/workspace-nav';
-import { NETWORK_EMAIL_ENABLED, NETWORK_RETURN_ORIGINS, answerSchema, bridgeParams, capView, compareOffers, dealerSettingsSchema, enrollSchema, networkError, offerMath, prefsSchema, readRequests, requestEstimate, shareLink, totalText, type Offer } from './network';
-import { networkRpc } from './network.server';
+import { NETWORK_EMAIL_ENABLED, NETWORK_RETURN_ORIGINS, answerSchema, bridgeParams, capView, compareOffers, dealerSettingsSchema, enrollSchema, isPersonalEmail, networkError, offerMath, parseEmployees, prefsSchema, readAdmin, readRequests, requestEstimate, shareLink, totalText, type Offer } from './network';
+import { EMPLOYER_RELEASE_FUNCTIONS, networkRpc } from './network.server';
 
 const offer = (o: Partial<Offer>): Offer => ({ id: 'o1', kind: 'offer', title: '2025 Synthetic Sedan', stock: 'SYN-1', price: 24000, fees: 600, tax: 1500, protection: null, protection_price: 0, otd: 26100, down: 2000, trade_allowance: null, funding: 'dealer', term: 60, apr: 6.9, conditions: '', expires_on: '2099-01-01', expired: false, ...o });
 const prefs = { financing: 'credit_union', timing: 'this_month', term: 60, down: 2000, budgetPayment: 450, trade: null, altOk: false };
@@ -13,10 +13,21 @@ describe('marketplace network release gate', () => {
     expect(MARKETPLACE_NETWORK_READY).toBe(false); expect(NETWORK_EMAIL_ENABLED).toBe(false); expect(NETWORK_RETURN_ORIGINS).toEqual([]);
     expect(managementNav('d1', ['owner'], true).some(n => n.label === 'Marketplace')).toBe(false);
   });
-  it('never reaches the database while off', async () => {
-    const rpc = vi.fn();
-    await expect(networkRpc({ rpc }, 'network_request_send', {}, 'x')).rejects.toThrow(/paused/);
+  it('employer enrollment is released on its own; every offer, request, dealer and listing function stays locked before any database call', async () => {
+    expect(NETWORK_EMPLOYER_ENROLLMENT_READY).toBe(true);
+    expect([...EMPLOYER_RELEASE_FUNCTIONS].sort()).toEqual(['network_attribute', 'network_code_info', 'network_org_enroll', 'network_org_mine', 'network_org_queue', 'network_org_review']);
+    const rpc = vi.fn().mockResolvedValue({ data: 'ok', error: null });
+    for (const name of ['network_request_send', 'network_my_requests', 'network_respond', 'network_select', 'network_withdraw', 'network_inbox', 'network_dealer_get', 'network_dealer_save', 'network_alt_dealers', 'network_vehicle_ref'])
+      await expect(networkRpc({ rpc }, name, {}, 'x')).rejects.toThrow(/paused/);
     expect(rpc).not.toHaveBeenCalled();
+    await expect(networkRpc({ rpc }, 'network_org_mine', {}, 'x')).resolves.toBe('ok');
+    expect(rpc).toHaveBeenCalledTimes(1);
+    await expect(networkRpc({ rpc }, 'network_org_mine', {}, 'x', { network: false, employer: false })).rejects.toThrow(/paused/);
+    expect(rpc).toHaveBeenCalledTimes(1);
+  });
+  it('reads the administrator numbers, and an unexpected shape as zeros rather than a guess', () => {
+    expect(readAdmin({ totals: { pending: 3, approved: 2, reach: 190, attributed: 6 }, orgs: [] }).totals).toEqual({ pending: 3, approved: 2, reach: 190, attributed: 6 });
+    expect(readAdmin([{ id: 'x' }])).toEqual({ totals: { pending: 0, approved: 0, reach: 0, attributed: 0 }, orgs: [] });
   });
 });
 
@@ -43,13 +54,18 @@ describe('what may be sent', () => {
     expect(prefsSchema.safeParse({ ...prefs, trade: { year: 2018, make: 'Synthetic', model: 'Hatch', payoff: 4000, vin: 'X' } }).success).toBe(false);
     expect(prefsSchema.safeParse({ ...prefs, term: 84 }).success).toBe(false);
   });
-  it('employers attest to 10 or more employees; a lender link must be https', () => {
-    const base = { name: 'Synthetic Employer', contactName: 'A Person', contactRole: 'HR', applyUrl: '', attest: true };
-    expect(enrollSchema.safeParse({ ...base, kind: 'employer', sizeBand: '10-19' }).success).toBe(true);
-    expect(enrollSchema.safeParse({ ...base, kind: 'employer', sizeBand: null }).success).toBe(false);
-    expect(enrollSchema.safeParse({ ...base, kind: 'employer', sizeBand: '20+', attest: false }).success).toBe(false);
-    expect(enrollSchema.safeParse({ ...base, kind: 'lender', sizeBand: null, applyUrl: 'http://insecure.example' }).success).toBe(false);
-    expect(enrollSchema.safeParse({ ...base, kind: 'lender', sizeBand: null, applyUrl: 'https://apply.synthetic-cu.example/auto' }).success).toBe(true);
+  it('employers give an exact headcount of 10 or more; name and role are optional; a lender link must be https', () => {
+    const base = { name: 'Synthetic Co', contactName: '', contactRole: '', applyUrl: '', attest: true };
+    expect(enrollSchema.safeParse({ ...base, kind: 'employer', employees: 10 }).success).toBe(true);
+    expect(enrollSchema.safeParse({ ...base, kind: 'employer', employees: 137, contactName: 'A Person', contactRole: 'HR' }).success).toBe(true);
+    for (const employees of [null, 9, 0, -20, 12.5, 6_000_000]) expect(enrollSchema.safeParse({ ...base, kind: 'employer', employees }).success).toBe(false);
+    expect(enrollSchema.safeParse({ ...base, kind: 'employer', employees: 50, attest: false }).success).toBe(false);
+    expect(enrollSchema.safeParse({ ...base, kind: 'employer', employees: 50, name: 'X' }).success).toBe(false);
+    expect(enrollSchema.safeParse({ ...base, kind: 'employer', employees: 50, ssn: '000-00-0000' }).success).toBe(false);
+    expect(enrollSchema.safeParse({ ...base, kind: 'lender', employees: null, applyUrl: 'http://insecure.example' }).success).toBe(false);
+    expect(enrollSchema.safeParse({ ...base, kind: 'lender', employees: null, applyUrl: 'https://apply.synthetic-cu.example/auto' }).success).toBe(true);
+    expect(['48', ' 1200 ', '20+', '10-19', 'about 50', '', '12.5'].map(parseEmployees)).toEqual([48, 1200, null, null, null, null, null]);
+    expect([isPersonalEmail('a@gmail.com'), isPersonalEmail('hr@synthetic-co.example'), isPersonalEmail(null)]).toEqual([true, false, false]);
   });
   it('a dealer joins only with display consent and states an APR and term for dealer financing', () => {
     const s = { participate: true, consent: false, acceptsRequests: true, outsideFinancing: 'unknown', methods: [], cuFriendly: false, altFinancing: false };
