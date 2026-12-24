@@ -20,18 +20,22 @@ describe('Phase 1 regional presentation', () => {
   });
   it('uses only local preview controls for all four pathways, with no form or US transactional links', () => {
     const { container } = render(<UkPreview />);
-    for (const title of ['Ask for D.A.V.E.', 'Shop Vehicles', 'For Dealers', 'For Partners']) expect(screen.getByRole('heading', { name: title })).toBeVisible();
-    const buttons = screen.getAllByRole('button', { name: 'Explore preview' });
+    for (const title of ['Shop Vehicles', 'For Dealers', 'For Partners']) expect(screen.getByRole('heading', { name: title })).toBeVisible();
+    const buttons = ['Ask for D.A.V.E.', 'Shop Vehicles', 'For Dealers', 'For Partners'].map(title => screen.getAllByRole('button', { name: `${title} preview` })[0]!);
     buttons.forEach(button => { fireEvent.click(button); expect(screen.getByRole('status')).toHaveTextContent('Preview only.'); expect(button).toHaveAttribute('aria-expanded', 'true'); });
     expect(container.querySelector('form, input, textarea')).toBeNull();
     expect([...container.querySelectorAll('a')].some(a => /\/(auth|network|my-garage|take-dave|d\/)/.test(a.getAttribute('href') ?? ''))).toBe(false);
     expect(screen.getByText(/No live UK inventory/)).toBeVisible();
   });
-  it('discloses real photo provenance and high-priority loading without claiming a partnership', () => {
-    render(<UkPreview />);
-    expect(screen.getByRole('img', { name: /Evening view/ })).toHaveAttribute('fetchpriority', 'high');
-    expect(screen.getByText('Illustrative UK forecourt · not a DealerIQ partner')).toBeVisible();
-    expect(screen.getByRole('link', { name: 'CC BY-SA 4.0' })).toHaveAttribute('href', 'https://creativecommons.org/licenses/by-sa/4.0/');
+  it('keeps approved concept photography separate from HTML and discloses preview limitations', () => {
+    const { container } = render(<UkPreview />);
+    expect(screen.getByRole('img', { name: /Illustrative British street/ })).toHaveAttribute('fetchpriority', 'high');
+    expect(screen.getByText('UK PREVIEW')).toBeVisible();
+    expect(screen.getByText(/All photographs are supplied concept imagery/)).toBeVisible();
+    expect(container.querySelectorAll('img')).toHaveLength(5);
+    expect(screen.getByRole('navigation', { name: 'UK preview navigation' })).toBeVisible();
+    expect(screen.getByRole('link', { name: 'How it works' })).toHaveAttribute('href', '#uk-how-it-works');
+    expect(screen.getByRole('button', { name: 'Choose region, current region UK' })).toHaveAttribute('aria-haspopup', 'menu');
   });
   it('country choice is informational only and explicitly not live', () => {
     const { container } = render(<EuropePreview />);

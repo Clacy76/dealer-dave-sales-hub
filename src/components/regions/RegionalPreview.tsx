@@ -1,10 +1,14 @@
 import { useState } from 'react';
 import { Link } from '@tanstack/react-router';
-import { ArrowUpRight, MessageCircle, CarFront, Building2, Handshake } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, MessageCircle, CarFront, Building2, Handshake } from 'lucide-react';
 import { BrandLogo } from '@/components/BrandLogo';
 import { RegionSelector } from './RegionSelector';
 import { EUROPE_COUNTRIES, UK_PROFILE, type RegionId } from '@/lib/region-profile';
-import forecourt from '@/assets/uk-london-forecourt.jpg.asset.json';
+import ukHero from '@/assets/uk-editorial-hero.jpg.asset.json';
+import ukShopper from '@/assets/uk-editorial-shopper.jpg.asset.json';
+import ukDealer from '@/assets/uk-editorial-dealer.jpg.asset.json';
+import ukPartner from '@/assets/uk-editorial-partner.jpg.asset.json';
+import silverLogo from '@/assets/dealeriq-silver-logo.png.asset.json';
 
 const PATHWAYS = [
   { title: 'Ask for D.A.V.E.', icon: MessageCircle, description: 'A calmer way to explore your next car, with plain-English answers.', detail: 'Preview only. UK D.A.V.E. conversations are coming soon. No chat or personal details are collected here.' },
@@ -19,16 +23,36 @@ function RegionalHeader({ region }: { region: RegionId }) {
 
 export function UkPreview() {
   const [active, setActive] = useState<string | null>(null);
-  return <div className="regional-preview" lang={UK_PROFILE.locale}>
+  const previewButton = (index: number, label: string, className = 'uk-editorial-link') => {
+    const path = PATHWAYS[index]!;
+    return <button type="button" className={className} aria-label={`${path.title} preview`} aria-expanded={active === path.title} aria-controls={`uk-path-${index}`} onClick={() => setActive(active === path.title ? null : path.title)}>{label}<ArrowRight aria-hidden="true" size={24} /></button>;
+  };
+  const detail = (index: number) => {
+    const path = PATHWAYS[index]!;
+    return active === path.title ? <p id={`uk-path-${index}`} role="status" className="uk-editorial-detail">{path.detail}</p> : null;
+  };
+  return <div className="regional-preview uk-editorial" lang={UK_PROFILE.locale}>
     <a className="regional-skip" href="#uk-main">Skip to content</a>
-    <RegionalHeader region="uk" />
+    <header className="uk-editorial-header">
+      <Link to="/uk" aria-label="DealerIQ UK home" className="uk-editorial-brand"><img src={silverLogo.url} alt="DealerIQ" width={1836} height={602} /><span>United Kingdom</span></Link>
+      <nav className="uk-editorial-nav" aria-label="UK preview navigation"><a href="#uk-how-it-works">How it works</a><a href="#uk-dealers">For dealers</a><a href="#uk-partners">For partners</a></nav>
+      <RegionSelector region="uk" />
+    </header>
     <main id="uk-main">
-      <section className="regional-intro"><div><p className="regional-eyebrow">United Kingdom / Phase 1 preview</p><h1>Your next car.<br /><span>A clearer way forward.</span></h1></div><div className="regional-intro-note"><p>Less friction. More confidence.<br />From your first question to the forecourt.</p><p className="regional-muted">Meet the future of DealerIQ in the UK, powered by D.A.V.E. (Dealership Automotive Virtual Expert).</p></div></section>
-      <figure className="regional-forecourt"><img src={forecourt.url} width={1800} height={1200} fetchPriority="high" alt="Evening view of a real automotive forecourt in Chingford, London, photographed in 2020" /><div className="regional-photo-caption"><span>Built for the next conversation.</span><span>Illustrative UK forecourt · not a DealerIQ partner</span></div></figure>
-      <section className="regional-pathways" aria-label="UK preview pathways">{PATHWAYS.map((path, index) => <article key={path.title}><div className="regional-path-number"><span>0{index + 1}</span><path.icon aria-hidden="true" size={21} /></div><h2>{path.title}</h2><p>{path.description}</p><button type="button" aria-expanded={active === path.title} aria-controls={`path-${index}`} onClick={() => setActive(active === path.title ? null : path.title)}>Explore preview <ArrowUpRight aria-hidden="true" size={17} /></button><span className="regional-coming">Preview / coming soon</span>{active === path.title && <p id={`path-${index}`} role="status" className="regional-path-detail">{path.detail}</p>}</article>)}</section>
-      <section className="regional-bottom"><div><p className="regional-eyebrow">Made for the UK journey</p><h2>Ask. Compare.<br />Take your time.</h2></div><div><p>Future capabilities include comparing vehicles, exploring a part-exchange and making test drive enquiries. A frictionless purchase starts with clearer information, not pressure.</p><ul className="regional-specs"><li>GBP · en-GB</li><li>UK postcode</li><li>Registration plate</li><li>Miles</li></ul><p className="regional-muted">Sample editorial content only. No live UK inventory, partnerships, finance offers, lending, credit approval or enquiries. This preview does not collect customer information.</p></div></section>
+      <section className="uk-editorial-hero" aria-labelledby="uk-headline">
+        <img className="uk-editorial-hero-photo" src={ukHero.url} width={886} height={477} fetchPriority="high" alt="Illustrative British street scene with a dark car outside a warmly lit brick showroom" />
+        <div className="uk-editorial-hero-copy"><p className="uk-editorial-badge">UK PREVIEW</p><h1 id="uk-headline">Your car.<br />Your terms.</h1><h2 className="uk-editorial-subhead">Meet D.A.V.E. Your personal car-buying assistant.</h2><p className="uk-editorial-subcopy">Compare cars. Explore part-exchange. No pressure.</p><div className="uk-editorial-actions">{previewButton(0, 'Ask for D.A.V.E.', 'uk-editorial-silver')}{previewButton(1, 'Explore vehicles')}</div>{detail(0)}{detail(1)}</div>
+      </section>
+      <section id="uk-how-it-works" className="uk-editorial-spreads" aria-label="UK preview pathways">
+        <article className="uk-editorial-shopping"><img src={ukShopper.url} width={441} height={413} loading="lazy" alt="Illustrative shopper exploring cars on her phone on a British street" /><div className="uk-editorial-story"><h2>Shop Vehicles</h2><p>A clearer, smarter way to find the right car for you, with part-exchange options built in.</p>{previewButton(1, 'Explore vehicles')}<small>Preview / coming soon</small></div></article>
+        <div className="uk-editorial-business">
+          <article id="uk-dealers"><img src={ukDealer.url} width={384} height={185} loading="lazy" alt="Illustrative brick forecourt and showroom at dusk, not a DealerIQ partner" /><div className="uk-editorial-story"><h2>For Dealers</h2><p>Tools to attract buyers, manage part-exchange interest and move stock with confidence.</p>{previewButton(2, 'For dealers')}<small>Preview / coming soon</small>{detail(2)}</div></article>
+          <article id="uk-partners"><img src={ukPartner.url} width={384} height={188} loading="lazy" alt="Illustrative car keys, notebook and coffee on a wooden table" /><div className="uk-editorial-story"><h2>For Partners</h2><p>Work with DealerIQ to bring a smarter car-buying experience to more UK drivers.</p>{previewButton(3, 'For partners')}<small>Preview / coming soon</small>{detail(3)}</div></article>
+        </div>
+      </section>
+      <section className="uk-editorial-disclosure" aria-label="UK preview limitations"><p><strong>Preview / coming soon.</strong> Future capabilities include a frictionless purchase, vehicle comparisons, part-exchange and test drive enquiries. No pressure. Take your time.</p><p>Sample editorial content only. No live UK inventory, actual partnerships, finance or lender offers, lending, credit approval or enquiries. This preview does not collect customer information. All photographs are supplied concept imagery, not current listings or participating dealerships.</p><ul className="uk-editorial-specs"><li>GBP · en-GB</li><li>UK postcode</li><li>Registration plate</li><li>Miles</li></ul></section>
     </main>
-    <footer className="regional-footer"><p>DealerIQ UK · Preview only</p><p>Photo: <a href="https://commons.wikimedia.org/wiki/File:Peugeot_dealership,_Chingford,_Waltham_Forest,_London_1.jpg" target="_blank" rel="noopener noreferrer">Acabashi / Wikimedia Commons</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a> · resized; displayed crop. Photograph is not current stock or an offer. No endorsement implied.</p></footer>
+    <footer className="uk-editorial-footer">DealerIQ UK · Preview only · No UK market activation</footer>
   </div>;
 }
 
