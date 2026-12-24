@@ -44,6 +44,7 @@ import { Route as MeetTokenRouteImport } from './routes/meet.$token'
 import { Route as OnboardingVwRichardsonRouteImport } from './routes/onboarding.vw-richardson'
 import { Route as StipsTokenRouteImport } from './routes/stips.$token'
 import { Route as TalkTokenRouteImport } from './routes/talk.$token'
+import { Route as UkDealRouteImport } from './routes/uk_.deal'
 import { Route as VTokenRouteImport } from './routes/v.$token'
 import { Route as AuthenticatedCDealershipIdRouteImport } from './routes/_authenticated/c.$dealershipId'
 import { Route as AuthenticatedDDealershipIdRouteImport } from './routes/_authenticated/d.$dealershipId'
@@ -312,6 +313,11 @@ const StipsTokenRoute = StipsTokenRouteImport.update({
 const TalkTokenRoute = TalkTokenRouteImport.update({
   id: '/talk/$token',
   path: '/talk/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const UkDealRoute = UkDealRouteImport.update({
+  id: '/uk_/deal',
+  path: '/uk/deal',
   getParentRoute: () => rootRouteImport,
 } as any)
 const VTokenRoute = VTokenRouteImport.update({
@@ -907,6 +913,7 @@ export interface FileRoutesByFullPath {
   '/onboarding/vw-richardson': typeof OnboardingVwRichardsonRoute
   '/stips/$token': typeof StipsTokenRoute
   '/talk/$token': typeof TalkTokenRoute
+  '/uk/deal': typeof UkDealRoute
   '/v/$token': typeof VTokenRoute
   '/garage/': typeof GarageIndexRoute
   '/c/$dealershipId': typeof AuthenticatedCDealershipIdRouteWithChildren
@@ -1038,6 +1045,7 @@ export interface FileRoutesByTo {
   '/onboarding/vw-richardson': typeof OnboardingVwRichardsonRoute
   '/stips/$token': typeof StipsTokenRoute
   '/talk/$token': typeof TalkTokenRoute
+  '/uk/deal': typeof UkDealRoute
   '/v/$token': typeof VTokenRoute
   '/garage': typeof GarageIndexRoute
   '/sales/calendar': typeof AuthenticatedSalesCalendarRoute
@@ -1169,6 +1177,7 @@ export interface FileRoutesById {
   '/onboarding/vw-richardson': typeof OnboardingVwRichardsonRoute
   '/stips/$token': typeof StipsTokenRoute
   '/talk/$token': typeof TalkTokenRoute
+  '/uk_/deal': typeof UkDealRoute
   '/v/$token': typeof VTokenRoute
   '/garage/': typeof GarageIndexRoute
   '/_authenticated/c/$dealershipId': typeof AuthenticatedCDealershipIdRouteWithChildren
@@ -1302,6 +1311,7 @@ export interface FileRouteTypes {
     | '/onboarding/vw-richardson'
     | '/stips/$token'
     | '/talk/$token'
+    | '/uk/deal'
     | '/v/$token'
     | '/garage/'
     | '/c/$dealershipId'
@@ -1433,6 +1443,7 @@ export interface FileRouteTypes {
     | '/onboarding/vw-richardson'
     | '/stips/$token'
     | '/talk/$token'
+    | '/uk/deal'
     | '/v/$token'
     | '/garage'
     | '/sales/calendar'
@@ -1563,6 +1574,7 @@ export interface FileRouteTypes {
     | '/onboarding/vw-richardson'
     | '/stips/$token'
     | '/talk/$token'
+    | '/uk_/deal'
     | '/v/$token'
     | '/garage/'
     | '/_authenticated/c/$dealershipId'
@@ -1690,6 +1702,7 @@ export interface RootRouteChildren {
   OnboardingVwRichardsonRoute: typeof OnboardingVwRichardsonRoute
   StipsTokenRoute: typeof StipsTokenRoute
   TalkTokenRoute: typeof TalkTokenRoute
+  UkDealRoute: typeof UkDealRoute
   VTokenRoute: typeof VTokenRoute
   GarageIndexRoute: typeof GarageIndexRoute
   ApiGarageExchangeRoute: typeof ApiGarageExchangeRoute
@@ -1958,6 +1971,13 @@ declare module '@tanstack/react-router' {
       path: '/talk/$token'
       fullPath: '/talk/$token'
       preLoaderRoute: typeof TalkTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/uk_/deal': {
+      id: '/uk_/deal'
+      path: '/uk/deal'
+      fullPath: '/uk/deal'
+      preLoaderRoute: typeof UkDealRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/v/$token': {
@@ -2910,6 +2930,7 @@ const rootRouteChildren: RootRouteChildren = {
   OnboardingVwRichardsonRoute: OnboardingVwRichardsonRoute,
   StipsTokenRoute: StipsTokenRoute,
   TalkTokenRoute: TalkTokenRoute,
+  UkDealRoute: UkDealRoute,
   VTokenRoute: VTokenRoute,
   GarageIndexRoute: GarageIndexRoute,
   ApiGarageExchangeRoute: ApiGarageExchangeRoute,

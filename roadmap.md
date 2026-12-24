@@ -284,3 +284,4 @@
 - [x] Dec17 Modern salesperson dashboard: show the salesperson match-up (Curtis).
 - [x] Dec17 My Game Plan collapsible; Modern salesperson dashboard needs the view switch back to the main dashboard (Curtis).
 - [x] Dec24 Curtis: Phase 1 UK/Europe public previews, presentation-only profiles and selector. 40 focused tests passed; build OK; actual desktop/mobile keyboard navigation, US return, preview pathways, country choice, direct routes, employer enrollment entry and Sales login checked. Screenshots captured. No publishing, schema/data writes or market activation; signed-in submission not tested.
+- [x] Dec24 Curtis: UK Phase 2 — headline capitals, scripted D.A.V.E. demo band, demo deal screen at /uk/deal with a UK-only calculator (cash, HP, PCP; PCH never quoted). Preview only; nothing published, sent or stored.

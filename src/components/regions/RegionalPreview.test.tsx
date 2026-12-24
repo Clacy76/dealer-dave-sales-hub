@@ -32,10 +32,21 @@ describe('Phase 1 regional presentation', () => {
     expect(screen.getByRole('img', { name: /Illustrative British street/ })).toHaveAttribute('fetchpriority', 'high');
     expect(screen.getByText('UK PREVIEW')).toBeVisible();
     expect(screen.getByText(/All photographs are supplied concept imagery/)).toBeVisible();
-    expect(container.querySelectorAll('img')).toHaveLength(5);
+    expect(container.querySelectorAll('img')).toHaveLength(6);
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Your Car.Your Terms.');
     expect(screen.getByRole('navigation', { name: 'UK preview navigation' })).toBeVisible();
     expect(screen.getByRole('link', { name: 'How it works' })).toHaveAttribute('href', '#uk-how-it-works');
     expect(screen.getByRole('button', { name: 'Choose region, current region UK' })).toHaveAttribute('aria-haspopup', 'menu');
+  });
+  it('makes D.A.V.E. a scripted demo centrepiece with an obvious deal-screen entry', () => {
+    const { container } = render(<UkPreview />);
+    expect(screen.getByRole('heading', { name: 'Meet D.A.V.E.' })).toBeVisible();
+    expect(screen.getByText('Demo · not a live chat')).toBeVisible();
+    expect(screen.getByText(/nothing is sent or stored/)).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Can I simply pay cash?' }));
+    expect(screen.getByText(/No pressure\. Take your time\./, { selector: '.uk-dave-reply' })).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Open the UK deal screen' })).toHaveAttribute('href', '/uk/deal');
+    expect(container.querySelector('form, input, textarea, [contenteditable]')).toBeNull();
   });
   it('country choice is informational only and explicitly not live', () => {
     const { container } = render(<EuropePreview />);
