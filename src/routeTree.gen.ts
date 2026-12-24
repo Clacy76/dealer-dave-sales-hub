@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as EuropeRouteImport } from './routes/europe'
 import { Route as GetAppRouteImport } from './routes/get-app'
 import { Route as MyChatsRouteImport } from './routes/my-chats'
 import { Route as MyGarageRouteImport } from './routes/my-garage'
@@ -22,6 +23,7 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as TakeDaveRouteImport } from './routes/take-dave'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as TryRouteImport } from './routes/try'
+import { Route as UkRouteImport } from './routes/uk'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedAppRouteImport } from './routes/_authenticated/app'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
@@ -152,6 +154,11 @@ const AuthRoute = AuthRouteImport.update({
   path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
+const EuropeRoute = EuropeRouteImport.update({
+  id: '/europe',
+  path: '/europe',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const GetAppRoute = GetAppRouteImport.update({
   id: '/get-app',
   path: '/get-app',
@@ -200,6 +207,11 @@ const TermsRoute = TermsRouteImport.update({
 const TryRoute = TryRouteImport.update({
   id: '/try',
   path: '/try',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const UkRoute = UkRouteImport.update({
+  id: '/uk',
+  path: '/uk',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
@@ -864,6 +876,7 @@ const ApiPublicPhotosHilineBridgeOpRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/europe': typeof EuropeRoute
   '/get-app': typeof GetAppRoute
   '/my-chats': typeof MyChatsRoute
   '/my-garage': typeof MyGarageRoute
@@ -874,6 +887,7 @@ export interface FileRoutesByFullPath {
   '/take-dave': typeof TakeDaveRoute
   '/terms': typeof TermsRoute
   '/try': typeof TryRoute
+  '/uk': typeof UkRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/app': typeof AuthenticatedAppRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
@@ -993,6 +1007,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/europe': typeof EuropeRoute
   '/get-app': typeof GetAppRoute
   '/my-chats': typeof MyChatsRoute
   '/my-garage': typeof MyGarageRoute
@@ -1003,6 +1018,7 @@ export interface FileRoutesByTo {
   '/take-dave': typeof TakeDaveRoute
   '/terms': typeof TermsRoute
   '/try': typeof TryRoute
+  '/uk': typeof UkRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/app': typeof AuthenticatedAppRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
@@ -1122,6 +1138,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteWithChildren
   '/auth': typeof AuthRoute
+  '/europe': typeof EuropeRoute
   '/get-app': typeof GetAppRoute
   '/my-chats': typeof MyChatsRoute
   '/my-garage': typeof MyGarageRoute
@@ -1132,6 +1149,7 @@ export interface FileRoutesById {
   '/take-dave': typeof TakeDaveRoute
   '/terms': typeof TermsRoute
   '/try': typeof TryRoute
+  '/uk': typeof UkRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/app': typeof AuthenticatedAppRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
@@ -1253,6 +1271,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/auth'
+    | '/europe'
     | '/get-app'
     | '/my-chats'
     | '/my-garage'
@@ -1263,6 +1282,7 @@ export interface FileRouteTypes {
     | '/take-dave'
     | '/terms'
     | '/try'
+    | '/uk'
     | '/admin'
     | '/app'
     | '/dashboard'
@@ -1382,6 +1402,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/auth'
+    | '/europe'
     | '/get-app'
     | '/my-chats'
     | '/my-garage'
@@ -1392,6 +1413,7 @@ export interface FileRouteTypes {
     | '/take-dave'
     | '/terms'
     | '/try'
+    | '/uk'
     | '/admin'
     | '/app'
     | '/dashboard'
@@ -1510,6 +1532,7 @@ export interface FileRouteTypes {
     | '/'
     | '/_authenticated'
     | '/auth'
+    | '/europe'
     | '/get-app'
     | '/my-chats'
     | '/my-garage'
@@ -1520,6 +1543,7 @@ export interface FileRouteTypes {
     | '/take-dave'
     | '/terms'
     | '/try'
+    | '/uk'
     | '/_authenticated/admin'
     | '/_authenticated/app'
     | '/_authenticated/dashboard'
@@ -1641,6 +1665,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRoute: typeof AuthenticatedRouteWithChildren
   AuthRoute: typeof AuthRoute
+  EuropeRoute: typeof EuropeRoute
   GetAppRoute: typeof GetAppRoute
   MyChatsRoute: typeof MyChatsRoute
   MyGarageRoute: typeof MyGarageRoute
@@ -1651,6 +1676,7 @@ export interface RootRouteChildren {
   TakeDaveRoute: typeof TakeDaveRoute
   TermsRoute: typeof TermsRoute
   TryRoute: typeof TryRoute
+  UkRoute: typeof UkRoute
   AdminInviteTokenRoute: typeof AdminInviteTokenRoute
   AuthConfirmRoute: typeof AuthConfirmRoute
   CardTokenRoute: typeof CardTokenRoute
@@ -1708,6 +1734,13 @@ declare module '@tanstack/react-router' {
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/europe': {
+      id: '/europe'
+      path: '/europe'
+      fullPath: '/europe'
+      preLoaderRoute: typeof EuropeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/get-app': {
@@ -1778,6 +1811,13 @@ declare module '@tanstack/react-router' {
       path: '/try'
       fullPath: '/try'
       preLoaderRoute: typeof TryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/uk': {
+      id: '/uk'
+      path: '/uk'
+      fullPath: '/uk'
+      preLoaderRoute: typeof UkRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/admin': {
@@ -2845,6 +2885,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRoute: AuthenticatedRouteWithChildren,
   AuthRoute: AuthRoute,
+  EuropeRoute: EuropeRoute,
   GetAppRoute: GetAppRoute,
   MyChatsRoute: MyChatsRoute,
   MyGarageRoute: MyGarageRoute,
@@ -2855,6 +2896,7 @@ const rootRouteChildren: RootRouteChildren = {
   TakeDaveRoute: TakeDaveRoute,
   TermsRoute: TermsRoute,
   TryRoute: TryRoute,
+  UkRoute: UkRoute,
   AdminInviteTokenRoute: AdminInviteTokenRoute,
   AuthConfirmRoute: AuthConfirmRoute,
   CardTokenRoute: CardTokenRoute,

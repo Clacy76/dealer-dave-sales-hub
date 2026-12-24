@@ -75,3 +75,4 @@
 
 - Internal Sales partner/campaign data uses separate `diq_sales_partners`, contacts and campaign tables under the existing Sales role, not tenant roles; checked RPCs own approval, versioned audiences, simulation messages and append-only history, and campaign live-send fails closed without any network path. This preserves business-development ownership and prevents customer/finance data access or accidental email.
 - DealerIQ Marketplace network rules: `src/lib/network/AGENTS.md`.
+- UK/Europe profiles and styles are presentation-only; the selector never changes auth, pricing or data routing, and previews never connect to US transactions.

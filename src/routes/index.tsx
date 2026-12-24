@@ -4,6 +4,7 @@ import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth";
 import showroom from "@/assets/editorial-showroom.jpg";
+import { RegionSelector } from "@/components/regions/RegionSelector";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -23,9 +24,9 @@ function Index() {
   const { user } = useAuth();
   return (
     <div className="min-h-screen bg-background text-foreground">
-      <header className="mx-auto flex max-w-6xl items-center justify-between px-6 py-6">
+      <header className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-6 py-6">
         <BrandLogo plate className="[&_img]:h-5 sm:[&_img]:h-8" />
-        <div className="flex flex-wrap justify-end gap-2"><Button asChild variant="outline"><Link to="/auth" search={{ next: "/sales" }}>Sales Team Login</Link></Button><Button asChild variant="outline"><Link to="/manuals" search={{}}>Tools &amp; Manuals</Link></Button><Button asChild variant="default">
+        <div className="flex flex-wrap justify-end gap-2"><RegionSelector /><Button asChild variant="outline"><Link to="/auth" search={{ next: "/sales" }}>Sales Team Login</Link></Button><Button asChild variant="outline"><Link to="/manuals" search={{}}>Tools &amp; Manuals</Link></Button><Button asChild variant="default">
           <Link to={user ? "/app" : "/auth"}>{user ? "Open workspace" : "Sign in"}</Link>
         </Button></div>
       </header>
